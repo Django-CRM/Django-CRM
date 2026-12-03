@@ -68,6 +68,7 @@ login, loading demo data, and what each service does.
 ## One-click deploy
 
 [![Deploy on RepoCloud](https://d16t0pc4846x52.cloudfront.net/deploylobe.svg)](https://repocloud.io/details/BottleCRM/)
+[![Deploy to ZopDay](https://zop.dev/deploytozopday-inkhard.svg)](https://zop.dev/zopday/app/deploy?repo=https://github.com/Django-CRM/Django-CRM&name=django-crm&port=8000&utm_source=github&utm_medium=one_click&utm_content=django-crm)
 
 ## Documentation
 
