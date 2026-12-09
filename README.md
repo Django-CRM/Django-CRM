@@ -69,6 +69,8 @@ login, loading demo data, and what each service does.
 
 [![Deploy on RepoCloud](https://d16t0pc4846x52.cloudfront.net/deploylobe.svg)](https://repocloud.io/details/BottleCRM/)
 
+[![Self-host on Simafri](https://www.simafri.com/assets/img/self-host-on-simafri.svg)](https://www.simafri.com/en/guides/self-host-bottlecrm/)
+
 ## Documentation
 
 The full documentation (setup, self-hosting, architecture, the REST API, and contributing) is
