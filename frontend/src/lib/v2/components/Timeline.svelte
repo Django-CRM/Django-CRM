@@ -56,8 +56,13 @@
             }}
         >
           <input type="hidden" name="note" value={e.note.id} />
-          <textarea name="comment" rows="3" class="v2-input" maxlength={10000} required
-            >{e.body}</textarea
+          <textarea
+            name="comment"
+            aria-label="Edit note"
+            rows="3"
+            class="v2-input"
+            maxlength={10000}
+            required>{e.body}</textarea
           >
           {#if failure?.id === e.note.id}
             <p class="v2-error" role="alert">{failure.message}</p>

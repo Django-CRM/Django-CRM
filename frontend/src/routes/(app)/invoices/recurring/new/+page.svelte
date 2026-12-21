@@ -379,12 +379,26 @@
         </div>
 
         <div class="v2-card" style="padding:16px 18px;margin-top:14px">
-          <div class="v2-label" style="margin-bottom:8px">Notes to the customer</div>
-          <textarea rows="3" bind:value={notes} placeholder="Appears on every invoice raised"
-          ></textarea>
-          <div class="v2-label" style="margin:14px 0 8px">Terms</div>
-          <textarea rows="3" bind:value={terms} placeholder="Payment terms and conditions"
-          ></textarea>
+          <label
+            for="recurring-invoice-notes"
+            class="v2-label"
+            style="display:block;margin-bottom:8px">Notes to the customer</label
+          >
+          <textarea
+            id="recurring-invoice-notes"
+            rows="3"
+            bind:value={notes}
+            placeholder="Appears on every invoice raised"></textarea>
+          <label
+            for="recurring-invoice-terms"
+            class="v2-label"
+            style="display:block;margin:14px 0 8px">Terms</label
+          >
+          <textarea
+            id="recurring-invoice-terms"
+            rows="3"
+            bind:value={terms}
+            placeholder="Payment terms and conditions"></textarea>
         </div>
         {#if data.customFields?.length}
           <div class="v2-card" style="padding:16px 18px;margin-top:14px">
