@@ -168,7 +168,7 @@
            load, which SvelteKit routes client-side, no goto() needed. -->
       <form method="GET" class="v2-board-form">
         <select
-          name="board"
+          name="board" aria-label="Board"
           class="v2-btn v2-board-select"
           value={data.board?.id}
           onchange={(e) => e.currentTarget.form?.requestSubmit()}
@@ -224,7 +224,7 @@
         <input
           class="v2-input"
           name="name"
-          placeholder="Board name"
+          aria-label="Board name" placeholder="Board name"
           maxlength="255"
           required
           autofocus
@@ -379,7 +379,7 @@
             <input
               class="v2-input v2-lane-add-input"
               name="title"
-              placeholder="Card title"
+              aria-label="Card title" placeholder="Card title"
               required
               autofocus
               disabled={addCardBusy}
@@ -390,7 +390,7 @@
               placeholder="Description (optional)"
               rows="2"
               disabled={addCardBusy}></textarea>
-            <select class="v2-input v2-lane-add-input" name="priority" disabled={addCardBusy}>
+            <select class="v2-input v2-lane-add-input" name="priority" aria-label="Priority" disabled={addCardBusy}>
               {#each Object.entries(BOARD_PRIORITY_LABEL) as [value, label] (value)}
                 <option {value} selected={value === 'medium'}>{label}</option>
               {/each}
@@ -446,7 +446,7 @@
               };
             }}
           >
-            <input type="hidden" name="board" value={data.board.id} />
+            <input type="hidden" name="board" aria-label="Board" value={data.board.id} />
             <!-- Append, don't prepend: a column defaulting to order 0 would land
                  in front of "To Do". Send one past the current highest. -->
             <input
@@ -459,7 +459,7 @@
               <input
                 class="v2-input v2-lane-add-input"
                 name="name"
-                placeholder="Column name"
+                aria-label="Column name" placeholder="Column name"
                 required
                 autofocus
                 disabled={addColumnBusy}
