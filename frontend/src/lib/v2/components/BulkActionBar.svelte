@@ -93,26 +93,26 @@
       <input type="hidden" name="field" value={action} />
 
       {#if action === 'assigned_to'}
-        <select class="v2-input" name="value" required>
+        <select class="v2-input" name="value" aria-label="Assign to" required>
           <option value="">Choose a person</option>
           {#each people as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
         </select>
       {:else if action === 'tags'}
-        <select class="v2-input" name="value" multiple required>
+        <select class="v2-input" name="value" aria-label="Tags" multiple required>
           {#each tags as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
         </select>
       {:else if action === 'priority'}
-        <select class="v2-input" name="value" required>
+        <select class="v2-input" name="value" aria-label="Priority" required>
           <option value="">Choose a priority</option>
           {#each CASE_PRIORITIES as v (v)}<option value={v}>{v}</option>{/each}
         </select>
       {:else if action === 'case_type'}
-        <select class="v2-input" name="value" required>
+        <select class="v2-input" name="value" aria-label="Type" required>
           <option value="">Choose a type</option>
           {#each CASE_TYPES as v (v)}<option value={v}>{v}</option>{/each}
         </select>
       {:else if action === 'status'}
-        <select class="v2-input" name="value" bind:value={statusValue} required>
+        <select class="v2-input" name="value" aria-label="Status" bind:value={statusValue} required>
           <option value="">Choose a status</option>
           {#each SETTABLE_STATUSES as v (v)}<option value={v}>{v}</option>{/each}
         </select>
