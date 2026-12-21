@@ -10,11 +10,13 @@
   let {
     error = null,
     placeholder = 'Write a comment…',
+    ariaLabel = undefined,
     files = true,
     maxlength = undefined
   }: {
     error?: string | null;
     placeholder?: string;
+    ariaLabel?: string;
     files?: boolean;
     maxlength?: number;
   } = $props();
@@ -50,8 +52,14 @@
     };
   }}
 >
-  <textarea name="comment" rows="2" bind:value={text} {maxlength} class="cc-input" {placeholder}
-  ></textarea>
+  <textarea
+    name="comment"
+    rows="2"
+    bind:value={text}
+    {maxlength}
+    class="cc-input"
+    aria-label={ariaLabel ?? (placeholder.replace(/\u2026+$/, '').trim() || 'Comment')}
+    {placeholder}></textarea>
   <div class="cc-actions">
     <button
       class="v2-btn v2-btn-primary"
