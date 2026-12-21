@@ -323,6 +323,7 @@
                     id={i === 0 ? 'r-cond-0' : undefined}
                     class="v2-input"
                     name="condition_field_{i}"
+                    aria-label="Condition {i + 1} field"
                     bind:value={row.field}
                   >
                     <option value="">Choose a field</option>
@@ -337,7 +338,12 @@
                       <option {value}>{label}</option>
                     {/each}
                   </select>
-                  <select class="v2-input" name="condition_op_{i}" bind:value={row.op}>
+                  <select
+                    class="v2-input"
+                    name="condition_op_{i}"
+                    aria-label="Condition {i + 1} operator"
+                    bind:value={row.op}
+                  >
                     {#each Object.entries(CONDITION_OP_LABEL) as [value, label] (value)}
                       <option {value}>{label}</option>
                     {/each}
@@ -345,6 +351,7 @@
                   <input
                     class="v2-input"
                     name="condition_value_{i}"
+                    aria-label="Condition {i + 1} value"
                     bind:value={row.value}
                     placeholder="Value"
                   />
