@@ -138,6 +138,11 @@ cd backend
 uv run celery -A crm beat --loglevel=INFO
 ```
 
+Before beat is first started, or when restarting it after a long outage, run
+[`advance_missed_recurring_invoices`](../reference/management-commands.md#advance_missed_recurring_invoices)
+once (with `--dry-run` first) so recurring-invoice templates skip the periods missed while beat
+was off instead of billing them one a night until they catch up.
+
 Neither process is required for the API itself to answer requests, only for background and
 scheduled work to actually run. A running `beat` keeps the schedule it started with, so restart it
 after an upgrade that adds an entry, or the new job never fires. `docker-compose.yml` runs both as their own services,

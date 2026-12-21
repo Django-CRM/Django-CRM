@@ -1,8 +1,9 @@
 # Management commands
 
-Every command below is BottleCRM's own. The entire `common/management/commands/` package holds
-exactly these five files. Run `uv run python manage.py help` from `backend/` and everything
-outside the `[common]` section comes from Django itself or an installed third-party package
+Every command below is BottleCRM's own. Five live in `common/management/commands/` and one,
+`advance_missed_recurring_invoices`, lives in `invoices/management/commands/`. Run
+`uv run python manage.py help` from `backend/` and everything outside the `[common]` and
+`[invoices]` sections comes from Django itself or an installed third-party package
 (`django`, `auth`, `contenttypes`, `sessions`, `staticfiles`, `django_ses`, `drf_spectacular`,
 `rest_framework`, `token_blacklist`), none of it is project-specific, so it isn't repeated here.
 Run any command from `backend/` with `uv run python manage.py <command>` (or, against the Docker
@@ -154,3 +155,29 @@ nothing.
 Output uses ✅/❌/⚠️ markers per model and ends with a summary and a suggested next-steps block
 (create a migration, run `makemigrations`/`migrate`): it never modifies the schema itself, only
 data, and only when `--fix` is passed.
+
+## advance_missed_recurring_invoices
+
+Moves active recurring-invoice templates past the periods missed while Celery beat was off.
+Run it once before beat is first started, or when restarting beat after a long outage. Without
+it, `generate_recurring_invoices` bills one missed period per template per run and advances by
+one period, so a template months behind would bill every missed period, one a night, until it
+caught up. This command skips those periods instead: each active template whose next generation
+date is before today, in its org's timezone, is advanced until the date is on or after today.
+A date equal to today is the current period and is left alone.
+
+It creates no invoices, sends no email, and touches only `next_generation_date`. A template
+whose `end_date` has passed is left as it is, so the scheduled task handles it as usual
+(deactivated, not billed). Running it twice changes nothing the second time.
+
+```bash
+uv run python manage.py advance_missed_recurring_invoices --dry-run
+uv run python manage.py advance_missed_recurring_invoices
+```
+
+| Flag | What it does |
+| --- | --- |
+| `--dry-run` | Reports what would change and changes nothing: for each org with templates to move, a line with the org id, name and template count, then one line per template with its id and old and new dates, ending with a `DRY RUN, nothing changed.` total. Run this first to see the size of the backlog before applying it. |
+
+Without `--dry-run` the same per-org and per-template lines are printed, with the dates actually
+written, and the final line gives the total number of templates advanced.
