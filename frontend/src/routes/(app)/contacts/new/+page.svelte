@@ -41,6 +41,10 @@
   let touched = $state<Record<string, boolean>>({});
   let submitted = $state(false);
 
+  // Disables the submit button while the create action is in flight, so a
+  // double-click cannot fire two creates.
+  let busy = $state(false);
+
   let errors = $derived.by(() => {
     const e: Record<string, string> = {};
     if (!form.first_name.trim()) e.first_name = 'A person needs a first name.';
@@ -68,7 +72,13 @@
       await tick();
       const first: HTMLElement | null = document.querySelector('[aria-invalid="true"]');
       first?.focus();
+      return;
     }
+    busy = true;
+    return async ({ update }) => {
+      await update();
+      busy = false;
+    };
   };
 
   let chosenAccount = $derived(data.accounts.find((a) => a.id === form.account) ?? null);
@@ -257,7 +267,7 @@
     />
 
     <div class="actions">
-      <button class="v2-btn v2-btn-primary" type="submit">Create contact</button>
+      <button class="v2-btn v2-btn-primary" type="submit" disabled={busy}>Create contact</button>
       <a class="v2-btn" href={resolve('contacts')}>Cancel</a>
     </div>
   </form>
