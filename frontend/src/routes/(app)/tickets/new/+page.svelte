@@ -12,12 +12,14 @@
    */
   import { tick, untrack } from 'svelte';
   import { enhance } from '$app/forms';
+  import { beginSubmit } from '#lib/v2/submission.js';
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import { ChevronRight, TriangleAlert } from '@lucide/svelte';
   import type { PageProps, SubmitFunction } from './$types';
 
   let { data, form: result }: PageProps = $props();
+  const submission = $state({ busy: false });
 
   // `untrack` so a re-render after a failed save does not throw away what the
   // person typed; `result.values` is the server's echo of the same fields.
@@ -57,7 +59,9 @@
       await tick();
       const first: HTMLElement | null = document.querySelector('[aria-invalid="true"]');
       first?.focus();
+      return;
     }
+    return beginSubmit(submission, cancel);
   };
 </script>
 
@@ -188,7 +192,9 @@
     />
 
     <div class="actions">
-      <button class="v2-btn v2-btn-primary" type="submit">Raise ticket</button>
+      <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}
+        >Raise ticket</button
+      >
       <a class="v2-btn" href={resolve('tickets')}>Cancel</a>
     </div>
   </form>
