@@ -59,11 +59,11 @@ which is worth knowing before you rotate it as a routine maintenance step rather
 an actual compromise.
 
 `crm/settings.py` itself guards against the worst case of forgetting to set it: if `SECRET_KEY` is
-empty or still starts with `"django-insecure"` **and** `ENV_TYPE` is anything other than `dev`, the
-module raises `ValueError("SECRET_KEY must be set to a secure value in non-dev environments")` at
-import time, a hard startup failure rather than a silent insecure default. That guard only fires
-when `ENV_TYPE` is explicitly non-`dev`, so set a real, unique `SECRET_KEY` regardless of whether you
-ever set `ENV_TYPE=prod`.
+empty or still starts with `"django-insecure"`, the module raises a `ValueError` at import time, a
+hard startup failure rather than a silent insecure default. The only exception is a local
+development server, `ENV_TYPE=dev` with `DEBUG=True`. The placeholders ship in this repository, so
+anyone could sign a login token with one; the guard makes sure a server with `DEBUG=False` never
+starts on one.
 
 ## Token surfaces
 

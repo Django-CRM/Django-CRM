@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
@@ -459,8 +460,7 @@ class LeadsNotifier extends AsyncNotifier<LeadsListData> {
       final response = await _apiService.get(url);
 
       if (!response.success || response.data == null) {
-        // ignore: avoid_print
-        print(
+        debugPrint(
           '[leads_provider] getLeadDetail($id) HTTP failed: '
           'status=${response.statusCode} message=${response.message}',
         );
@@ -471,8 +471,7 @@ class LeadsNotifier extends AsyncNotifier<LeadsListData> {
       final data = api.LeadDetailResponse.fromJson(response.data!);
       final leadObj = data.leadObj;
       if (leadObj == null) {
-        // ignore: avoid_print
-        print('[leads_provider] getLeadDetail($id): missing lead_obj');
+        debugPrint('[leads_provider] getLeadDetail($id): missing lead_obj');
         return null;
       }
 
@@ -505,8 +504,7 @@ class LeadsNotifier extends AsyncNotifier<LeadsListData> {
         canDelete: data.canDelete ?? false,
       );
     } catch (e, st) {
-      // ignore: avoid_print
-      print('[leads_provider] getLeadDetail($id) threw: $e\n$st');
+      debugPrint('[leads_provider] getLeadDetail($id) threw: $e\n$st');
       return null;
     }
   }

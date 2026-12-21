@@ -122,7 +122,6 @@ async function handleOAuthCallback(
     // Exchange code for tokens via Django backend
     // The backend handles the actual token exchange with Google using the client secret
     const apiUrl = publicEnv.PUBLIC_DJANGO_API_URL;
-    console.log('Using API URL:', apiUrl);
     const response = await axios.post<Schemas['GoogleOAuthResponse']>(
       `${apiUrl}/api/auth/google/callback/`,
       {

@@ -21,10 +21,20 @@ SECRET_KEY = os.environ.get(
 
 IS_DEV_ENV = os.environ.get("ENV_TYPE", "dev") == "dev"
 
+# SECURITY WARNING: don't run with debug turned on in production!
+DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
+
+# The placeholders ship in this repository and the key signs every JWT, so only
+# a debug server in dev may run on one. ENV_TYPE alone cannot tell: self-hosted
+# servers run ENV_TYPE=dev, because prod means the hosted S3 and SES setup.
 if not SECRET_KEY or SECRET_KEY.startswith("django-insecure"):
-    if not IS_DEV_ENV:
+    if not (IS_DEV_ENV and DEBUG):
         raise ValueError(
-            "SECRET_KEY must be set to a secure value in non-dev environments"
+            "SECRET_KEY is empty or a django-insecure placeholder, which anyone "
+            "can use to sign a login token for this server. Set a unique key, "
+            'generated with `python -c "import secrets; '
+            'print(secrets.token_urlsafe(48))"`, or set DEBUG=True for local '
+            "development."
         )
 
 # This key also signs every JWT (see SIMPLE_JWT["SIGNING_KEY"] below). RFC 7518
@@ -46,9 +56,6 @@ if len(SECRET_KEY.encode()) < JWT_MIN_SIGNING_KEY_BYTES:
     if not IS_DEV_ENV:
         raise ValueError(message)
     warnings.warn(message, RuntimeWarning, stacklevel=2)
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
 
 # Security: Restrict allowed hosts - set ALLOWED_HOSTS env var in production
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")

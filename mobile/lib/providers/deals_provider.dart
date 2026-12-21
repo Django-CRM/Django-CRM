@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
@@ -361,8 +362,7 @@ class DealsNotifier extends AsyncNotifier<DealsListData> {
       final response = await _apiService.get(url);
 
       if (!response.success || response.data == null) {
-        // ignore: avoid_print
-        print(
+        debugPrint(
           '[deals_provider] getDealDetail($id) HTTP failed: '
           'status=${response.statusCode} message=${response.message}',
         );
@@ -373,8 +373,9 @@ class DealsNotifier extends AsyncNotifier<DealsListData> {
       final data = api.OpportunityDetailResponse.fromJson(response.data!);
       final dealObj = data.opportunityObj;
       if (dealObj == null) {
-        // ignore: avoid_print
-        print('[deals_provider] getDealDetail($id): missing opportunity_obj');
+        debugPrint(
+          '[deals_provider] getDealDetail($id): missing opportunity_obj',
+        );
         return null;
       }
 
@@ -404,8 +405,7 @@ class DealsNotifier extends AsyncNotifier<DealsListData> {
         canDelete: data.canDelete ?? false,
       );
     } catch (e, st) {
-      // ignore: avoid_print
-      print('[deals_provider] getDealDetail($id) threw: $e\n$st');
+      debugPrint('[deals_provider] getDealDetail($id) threw: $e\n$st');
       return null;
     }
   }
