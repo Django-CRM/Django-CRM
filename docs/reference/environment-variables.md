@@ -135,6 +135,11 @@ Pooling uses psycopg 3's `psycopg_pool` through Django's PostgreSQL backend. It 
 
 | Variable | Default | Required | Purpose |
 | --- | --- | --- | --- |
+| `PUBLIC_DJANGO_API_URL` | unset | Yes, for a working frontend | The Django API origin the frontend server calls, without a trailing `/api`, for example `http://backend:8000` in Docker or `http://localhost:8000` locally. Declared in `frontend/src/env.ts` and read when the server starts. |
+| `PUBLIC_SENTRY_DSN` | unset | No | Sentry DSN for frontend error reporting. Unset disables Sentry. Declared in `frontend/src/env.ts`. |
+| `GOOGLE_CLIENT_ID` | unset | Only for Google sign-in | Google OAuth client ID used by the frontend login page. Google sign-in stays disabled until this and the backend `GOOGLE_CLIENT_SECRET` are set. |
+| `GOOGLE_LOGIN_DOMAIN` | unset | Only for Google sign-in | The frontend origin used to build the Google sign-in redirect URI (`<GOOGLE_LOGIN_DOMAIN>/login`), for example `http://localhost:5181` locally. |
+| `NODE_ENV` | unset | No | Node environment name, for example `development` locally. Declared in `frontend/src/env.ts`. |
 | `BODY_SIZE_LIMIT` | `512K` (adapter-node 6); `6M` in the published image and `.env.docker` | Yes, `6M` or more, if you run the frontend outside the published image and want spreadsheet imports | The largest request body the frontend server accepts. A contact or lead import can be 5 MB, so the adapter's default refuses it with a `413` before the API sees it. Read by the Node process at startup, not by `crm/settings.py`. |
 
 ### CORS and CSRF
