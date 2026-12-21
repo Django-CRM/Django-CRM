@@ -74,6 +74,10 @@
   let touched = $state<Record<string, boolean>>({});
   let submitted = $state(false);
 
+  // Disables the submit button while the create action is in flight, so a
+  // double-click cannot fire two creates.
+  let busy = $state(false);
+
   const REQUIRED = ['name', 'account', 'amount', 'closed_on'];
 
   let errors = $derived.by(() => {
@@ -116,7 +120,13 @@
       await tick();
       const first: HTMLElement | null = document.querySelector('[aria-invalid="true"]');
       first?.focus();
+      return;
     }
+    busy = true;
+    return async ({ update }) => {
+      await update();
+      busy = false;
+    };
   };
 </script>
 
@@ -399,7 +409,7 @@
     />
 
     <div style="display:flex;gap:8px;align-items:center;margin-top:22px">
-      <button class="v2-btn v2-btn-primary" type="submit">Create deal</button>
+      <button class="v2-btn v2-btn-primary" type="submit" disabled={busy}>Create deal</button>
       <a class="v2-btn" href={resolve('pipeline')}>Cancel</a>
       <span class="v2-sub" style="margin-left:auto;font-size:12px">
         <span class="v2-num">{REQUIRED.filter((f) => !errors[f]).length}</span>

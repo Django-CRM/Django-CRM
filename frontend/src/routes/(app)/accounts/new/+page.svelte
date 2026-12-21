@@ -45,6 +45,10 @@
   let touched = $state<Record<string, boolean>>({});
   let submitted = $state(false);
 
+  // Disables the submit button while the create action is in flight, so a
+  // double-click cannot fire two creates.
+  let busy = $state(false);
+
   let errors = $derived.by(() => {
     const e: Record<string, string> = {};
     if (!form.name.trim()) e.name = 'Give the account the name you would search for.';
@@ -85,8 +89,10 @@
       first?.focus();
       return;
     }
+    busy = true;
     return async ({ update }) => {
       await update({ reset: false });
+      busy = false;
     };
   };
 </script>
@@ -260,7 +266,7 @@
     />
 
     <div class="actions">
-      <button class="v2-btn v2-btn-primary" type="submit">Create account</button>
+      <button class="v2-btn v2-btn-primary" type="submit" disabled={busy}>Create account</button>
       <a class="v2-btn" href={resolve('accounts')}>Cancel</a>
     </div>
   </form>
