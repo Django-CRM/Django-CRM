@@ -368,6 +368,7 @@
                   <input type="hidden" name="option_value" value={row.value} />
                   <input
                     id={i === 0 ? 'f-choices' : undefined}
+                    aria-label={i === 0 ? undefined : `Choice ${i + 1}`}
                     class="v2-input"
                     name="option_label"
                     bind:value={row.label}

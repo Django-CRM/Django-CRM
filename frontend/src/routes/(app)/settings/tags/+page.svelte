@@ -152,6 +152,7 @@
           <input
             class="v2-input"
             name="name"
+            aria-label="Tag name"
             placeholder="Tag name"
             required
             autofocus
