@@ -492,8 +492,7 @@
                 bind:value={note}
                 class="note-input"
                 placeholder={logLive ? 'Write a note…' : 'Log a call, a reply, what they said…'}
-                aria-label="Note"
-              ></textarea>
+                aria-label="Note"></textarea>
               <div class="note-actions">
                 <button class="v2-btn v2-btn-primary" type="submit" disabled={saving || !canSubmit}>
                   {saving

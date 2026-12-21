@@ -57,8 +57,7 @@
     {maxlength}
     class="cc-input"
     {placeholder}
-    aria-label="Comment"
-  ></textarea>
+    aria-label="Comment"></textarea>
   <div class="cc-actions">
     <button
       class="v2-btn v2-btn-primary"
