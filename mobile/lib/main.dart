@@ -17,6 +17,11 @@ import 'services/push_messaging.dart';
 import 'widgets/common/push_host.dart';
 
 void main() async {
+  // Request URLs and failed response bodies are logged with debugPrint, which
+  // a release build would otherwise write to the device log.
+  if (kReleaseMode) {
+    debugPrint = (String? message, {int? wrapWidth}) {};
+  }
   runZonedGuarded<Future<void>>(
     () async {
       WidgetsFlutterBinding.ensureInitialized();

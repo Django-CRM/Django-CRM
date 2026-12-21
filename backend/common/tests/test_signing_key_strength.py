@@ -26,7 +26,7 @@ KEY_AT_FLOOR = "k" * 32
 KEY_BELOW_FLOOR = "k" * 31
 
 
-def _import_settings(secret_key, env_type):
+def _import_settings(secret_key, env_type, debug=False):
     """Import ``crm.settings`` in a clean subprocess and report how it went.
 
     ``load_dotenv()`` does not override variables already in the environment, so
@@ -41,10 +41,11 @@ def _import_settings(secret_key, env_type):
     env = {
         key: value
         for key, value in os.environ.items()
-        if key not in ("SECRET_KEY", "ENV_TYPE", "FRONTEND_URL", "DOMAIN_NAME")
+        if key not in ("SECRET_KEY", "ENV_TYPE", "FRONTEND_URL", "DOMAIN_NAME", "DEBUG")
     }
     env["SECRET_KEY"] = secret_key
     env["ENV_TYPE"] = env_type
+    env["DEBUG"] = "True" if debug else "False"
     env["FRONTEND_URL"] = "https://app.example.com"
     env["DOMAIN_NAME"] = "https://api.example.com"
     return subprocess.run(
@@ -107,5 +108,59 @@ class TestTheKeyIsMeasuredInBytesNotCharacters:
         false rejection is reachable, which is the one this pins.
         """
         result = _import_settings("é" * 31, "production")
+
+        assert result.returncode == 0, result.stderr
+
+
+# Both placeholders ship in this repository (`.env.docker` and
+# `backend/.env.example`), so anyone can sign a JWT with them.
+DOCKER_PLACEHOLDER = "django-insecure-docker-dev-key-change-in-production"
+EXAMPLE_PLACEHOLDER = "django-insecure-dev-key-please-change-in-production"
+
+
+class TestAPlaceholderKeyRunsOnlyADebugDevServer:
+    """Self-hosted servers run ENV_TYPE=dev, so ENV_TYPE alone cannot gate this.
+
+    ENV_TYPE=prod is the hosted setup (S3, SES, the bottlecrm.io cookie domain),
+    and the production deployment docs steer self-hosters away from it. A
+    placeholder key on a server with DEBUG off is a public deployment signing
+    tokens with a public key.
+    """
+
+    def test_the_docker_placeholder_is_refused_when_debug_is_off(self):
+        result = _import_settings(DOCKER_PLACEHOLDER, "dev", debug=False)
+
+        assert result.returncode != 0
+        assert "SECRET_KEY" in result.stderr
+
+    def test_the_example_placeholder_is_refused_when_debug_is_off(self):
+        result = _import_settings(EXAMPLE_PLACEHOLDER, "dev", debug=False)
+
+        assert result.returncode != 0
+
+    def test_an_empty_key_is_refused_when_debug_is_off(self):
+        result = _import_settings("", "dev", debug=False)
+
+        assert result.returncode != 0
+
+    def test_the_refusal_says_how_to_fix_it(self):
+        result = _import_settings(DOCKER_PLACEHOLDER, "dev", debug=False)
+
+        assert "secrets.token_urlsafe" in result.stderr
+        assert "DEBUG=True" in result.stderr
+
+    def test_a_placeholder_still_runs_a_debug_dev_server(self):
+        """The other direction: every local checkout and the Docker quick start."""
+        result = _import_settings(DOCKER_PLACEHOLDER, "dev", debug=True)
+
+        assert result.returncode == 0, result.stderr
+
+    def test_a_placeholder_is_refused_in_production_even_with_debug_on(self):
+        result = _import_settings(DOCKER_PLACEHOLDER, "production", debug=True)
+
+        assert result.returncode != 0
+
+    def test_a_unique_key_runs_with_debug_off_in_dev(self):
+        result = _import_settings("k" * 48, "dev", debug=False)
 
         assert result.returncode == 0, result.stderr
