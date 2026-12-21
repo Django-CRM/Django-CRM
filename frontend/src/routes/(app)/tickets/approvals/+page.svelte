@@ -139,6 +139,7 @@
                       <!-- svelte-ignore a11y_autofocus -->
                       <input
                         name="reason"
+                        aria-label="Rejection reason"
                         placeholder="Reason (required)"
                         required
                         autofocus

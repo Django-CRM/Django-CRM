@@ -1587,7 +1587,12 @@
                   >
                   <!-- Answering and moving the ticket is one decision, so it is
                        one submit. Empty means "leave the status alone". -->
-                  <select name="status" class="v2-input" style="width:auto;font-size:12px">
+                  <select
+                    name="status"
+                    class="v2-input"
+                    style="width:auto;font-size:12px"
+                    aria-label="Status on send"
+                  >
                     <option value="">Unchanged</option>
                     <option value="Assigned">Assigned</option>
                     <option value="Pending">Pending</option>
