@@ -439,6 +439,7 @@
                 bind:value={note}
                 class="note-input"
                 placeholder={logLive ? 'Write a note…' : 'Log a call, a reply, what they said…'}
+                aria-label="Note"
               ></textarea>
               <div class="note-actions">
                 <button

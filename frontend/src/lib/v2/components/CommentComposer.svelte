@@ -50,7 +50,14 @@
     };
   }}
 >
-  <textarea name="comment" rows="2" bind:value={text} {maxlength} class="cc-input" {placeholder}
+  <textarea
+    name="comment"
+    rows="2"
+    bind:value={text}
+    {maxlength}
+    class="cc-input"
+    {placeholder}
+    aria-label="Comment"
   ></textarea>
   <div class="cc-actions">
     <button
