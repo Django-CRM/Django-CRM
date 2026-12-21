@@ -387,7 +387,7 @@
             <textarea
               class="v2-input v2-lane-add-input"
               name="description"
-              placeholder="Description (optional)"
+              aria-label="Description" placeholder="Description (optional)"
               rows="2"
               disabled={addCardBusy}></textarea>
             <select class="v2-input v2-lane-add-input" name="priority" aria-label="Priority" disabled={addCardBusy}>
@@ -446,7 +446,7 @@
               };
             }}
           >
-            <input type="hidden" name="board" aria-label="Board" value={data.board.id} />
+            <input type="hidden" name="board" value={data.board.id} />
             <!-- Append, don't prepend: a column defaulting to order 0 would land
                  in front of "To Do". Send one past the current highest. -->
             <input
