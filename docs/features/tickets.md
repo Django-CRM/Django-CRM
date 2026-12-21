@@ -80,8 +80,8 @@ All routes are under `/api/cases/`.
 | `GET` / `POST /api/cases/` | List or create tickets. |
 | `GET` / `PUT` / `DELETE /api/cases/<id>/` | One ticket. |
 | `POST /api/cases/<id>/comment/` | Reply on a ticket. |
-| `GET /api/cases/<id>/time-entries/` | Time logged on the ticket (see [Timesheet](timesheet.md)). |
-| `GET /api/cases/<id>/solution-suggestions/` | Published knowledge base articles for the ticket (see [Knowledge base](knowledge-base.md)). |
+| `GET /api/cases/<id>/time-entries/` | Time logged on the ticket. |
+| `GET /api/cases/<id>/solution-suggestions/` | Published knowledge base articles for the ticket. |
 | `GET /api/cases/<id>/approvals/` | Approval requests on the ticket. |
 | `GET /api/cases/kanban/` | The board view. |
 | `GET /api/cases/export/` | Export the list. |
