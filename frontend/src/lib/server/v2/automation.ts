@@ -187,7 +187,8 @@ const ACTION_KEYS: Record<string, string[]> = {
   assign: ['mode', 'people'],
   create_task: ['title', 'due_in_days', 'priority', 'assign_to', 'person'],
   notify: ['to', 'people', 'message'],
-  webhook: ['endpoint']
+  webhook: ['endpoint'],
+  change_tags: ['add', 'remove']
 };
 
 /** A rule rebuilt key by key from parsed JSON; the server validates the values. */

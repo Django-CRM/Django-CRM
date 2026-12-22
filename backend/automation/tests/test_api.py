@@ -939,6 +939,7 @@ def test_the_catalogue_offers_only_json_endpoints_and_active_people(
         "create_task",
         "notify",
         "webhook",
+        "change_tags",
     ]
     assert body["limits"] == {"conditions": 20, "actions": 10}
     assert body["operators"]["boolean"] == ["true", "false"]

@@ -6,6 +6,7 @@ from webhooks.events import account_data
 
 class AccountAdapter(Adapter):
     route = "/accounts/{id}"
+    has_tags = True
     FIELDS = (
         FieldSpec("name", "Name", "text"),
         FieldSpec("email", "Email", "text"),

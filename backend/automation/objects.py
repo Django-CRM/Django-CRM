@@ -105,6 +105,9 @@ class Adapter:
     parent_key: str | None = None
     route: str | None = None
     FIELDS: tuple[FieldSpec, ...] = ()
+    # Triggers beyond created and updated, by event key, as "Ticket <label>".
+    EVENTS: dict[str, str] = {}
+    has_tags = False
 
     def __init__(self, entry):
         self.entry = entry
@@ -204,8 +207,10 @@ class Adapter:
     def update(self, request, record, data) -> dict | None:
         raise NotImplementedError
 
-    def write(self, record, changes: dict, actor) -> dict | None:
-        """Apply catalogue `changes` to `record` as `actor`, through `update`.
+    def write(
+        self, record, changes: dict, actor, *, add_tags=(), remove_tags=()
+    ) -> dict | None:
+        """Apply catalogue `changes` and tags to `record` as `actor`, through `update`.
 
         `None` once saved, else the error dict a 400 would carry. The update
         services trust their caller's lookup, so the actor's org, standing and
@@ -244,7 +249,14 @@ class Adapter:
                 )
                 if locked is None:
                     return cannot_edit
-                return self.update(SimpleNamespace(profile=actor), locked, data)
+                errors = self.update(SimpleNamespace(profile=actor), locked, data)
+                if errors:
+                    return errors
+                if remove_tags:
+                    locked.tags.remove(*remove_tags)
+                if add_tags:
+                    locked.tags.add(*add_tags)
+                return None
         except ValidationError as exc:
             detail = exc.detail
             return dict(detail) if isinstance(detail, dict) else {"detail": detail}

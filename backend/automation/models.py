@@ -18,7 +18,7 @@ RUN_STATUSES = ((DONE, "Done"), (FAILED, "Failed"), (SKIPPED, "Skipped"))
 class AutomationRule(BaseOrgModel):
     name = models.CharField(max_length=120)
     object_key = models.CharField(max_length=64)
-    # {"event": "created" | "updated", "field": str | None, "to": value | None}
+    # {"event": see `automation.capture`, "field": str | None, "to": value | None}
     trigger = models.JSONField(default=dict)
     match = models.CharField(max_length=3, choices=MATCH_MODES, default=ALL)
     conditions = models.JSONField(default=list)

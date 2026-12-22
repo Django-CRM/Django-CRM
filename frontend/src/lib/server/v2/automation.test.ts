@@ -212,7 +212,8 @@ describe('ruleBody', () => {
             person: 'p',
             x: 1
           },
-          { type: 'webhook', endpoint: 'e', x: 1 }
+          { type: 'webhook', endpoint: 'e', x: 1 },
+          { type: 'change_tags', add: ['a'], remove: ['b'], x: 1 }
         ]
       },
       { create: false }
@@ -228,7 +229,8 @@ describe('ruleBody', () => {
         assign_to: 'me',
         person: 'p'
       },
-      { type: 'webhook', endpoint: 'e' }
+      { type: 'webhook', endpoint: 'e' },
+      { type: 'change_tags', add: ['a'], remove: ['b'] }
     ]);
   });
 

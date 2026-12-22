@@ -223,6 +223,81 @@ void main() {
     });
   });
 
+  group('reply triggers and tags', () {
+    final withTags = AutomationCatalogue.fromJson({
+      'objects': [
+        {
+          'key': 'ticket',
+          'label': 'Ticket',
+          'events': [
+            {'key': 'customer_replied', 'label': 'gets a customer reply'},
+          ],
+          'has_tags': true,
+        },
+        {'key': 'obj:property', 'label': 'Property', 'has_tags': false},
+      ],
+      'actions': ['notify', 'change_tags'],
+      'tags': [
+        {'id': 't1', 'name': 'VIP'},
+      ],
+    });
+    final ticket = obj(withTags, 'ticket');
+    final custom = obj(withTags, 'obj:property');
+
+    test('offers the events an object adds, and keeps one it lost', () {
+      expect(eventOptions(ticket).map((e) => e.value), [
+        'created',
+        'updated',
+        'customer_replied',
+      ]);
+      // An older server sends no events.
+      expect(eventOptions(deal).map((e) => e.value), ['created', 'updated']);
+      expect(eventOptions(deal, 'customer_replied').last.gone, isTrue);
+    });
+
+    test('says a reply trigger in words', () {
+      String s(String object) => triggerSentence(
+        AutomationRule(
+          id: '',
+          objectKey: object,
+          trigger: TriggerDraft(event: 'customer_replied'),
+        ),
+        withTags,
+      );
+      expect(s('ticket'), 'Gets a customer reply');
+      expect(s('obj:property'), 'A trigger that is no longer available');
+    });
+
+    test(
+      'offers tags only on an object that has them, in an org with some',
+      () {
+        expect(actionTypes(withTags, ticket), ['notify', 'change_tags']);
+        expect(actionTypes(withTags, custom), ['notify']);
+        expect(
+          actionTypes(
+            const AutomationCatalogue(actions: ['change_tags']),
+            ticket,
+          ),
+          isEmpty,
+        );
+      },
+    );
+
+    test('says and sends a tag action', () {
+      String s(List<String> add, List<String> remove) => actionSentence(
+        ActionDraft(
+          type: 'change_tags',
+          values: {'add': add, 'remove': remove},
+        ),
+        ticket,
+        withTags,
+      );
+      expect(s(['t1'], []), 'Tags: add VIP');
+      expect(s(['t1'], ['t9']), 'Tags: add VIP, remove an archived tag');
+      expect(s([], []), 'Add or remove tags');
+    });
+  });
+
   group('actions', () {
     test('leaves out assign without settable assignees, and webhook on a '
         'custom object or with no endpoints', () {
@@ -729,6 +804,18 @@ void main() {
       expect(body('notify', stale).keys, ['type', 'to', 'people', 'message']);
       expect(body('webhook', stale).keys, ['type', 'endpoint']);
       expect(body('webhook', {'junk': 1}), {'type': 'webhook'});
+      expect(
+        body('change_tags', {
+          'add': ['t1'],
+          'remove': <String>[],
+          'junk': 1,
+        }),
+        {
+          'type': 'change_tags',
+          'add': ['t1'],
+          'remove': <String>[],
+        },
+      );
     });
 
     test('sends a null value for an operator that takes none', () {

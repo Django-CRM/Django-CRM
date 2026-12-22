@@ -1,4 +1,5 @@
 from automation.adapters import same_org
+from automation.capture import AGENT_REPLIED, CUSTOMER_REPLIED
 from automation.objects import Adapter, FieldSpec, model_choices
 from cases.models import Case
 from cases.updates import update_case
@@ -8,6 +9,11 @@ from webhooks.events import ticket_data
 class TicketAdapter(Adapter):
     parent_key = "account"
     route = "/tickets/{id}"
+    has_tags = True
+    EVENTS = {
+        CUSTOMER_REPLIED: "gets a customer reply",
+        AGENT_REPLIED: "gets an agent reply",
+    }
     FIELDS = (
         FieldSpec("name", "Subject", "text"),
         # Duplicate is set only by a merge, which moves the ticket's thread.

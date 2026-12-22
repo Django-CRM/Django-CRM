@@ -49,7 +49,7 @@ class _TriggerSheetState extends State<_TriggerSheet> {
   void initState() {
     super.initState();
     final d = widget.draft.copy();
-    _event = d.event == 'created' ? 'created' : 'updated';
+    _event = d.event.isEmpty ? 'created' : d.event;
     _field = d.field ?? '';
     _to = d.to;
     _onlyWhen = d.to != null && d.to != '';
@@ -73,6 +73,7 @@ class _TriggerSheetState extends State<_TriggerSheet> {
         RuleOption(value: f.key, label: f.label),
     ], _field);
     final field = fieldOf(widget.object, _field);
+    final events = eventOptions(widget.object, widget.draft.event);
     final hint = _onlyWhen ? changeHint(field, _to) : null;
     return RuleSheetFrame(
       title: 'When',
@@ -84,15 +85,30 @@ class _TriggerSheetState extends State<_TriggerSheet> {
           style: AppTypography.label.copyWith(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 8),
-        SegmentedButton<String>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: 'created', label: Text('is created')),
-            ButtonSegment(value: 'updated', label: Text('is updated')),
-          ],
-          selected: {_event},
-          onSelectionChanged: (s) => setState(() => _event = s.first),
-        ),
+        if (events.length == 2)
+          SegmentedButton<String>(
+            showSelectedIcon: false,
+            segments: [
+              for (final o in events)
+                ButtonSegment(value: o.value, label: Text(o.label)),
+            ],
+            selected: {_event},
+            onSelectionChanged: (s) => setState(() => _event = s.first),
+          )
+        else
+          DropdownButtonFormField<String>(
+            initialValue: _event,
+            isExpanded: true,
+            decoration: const InputDecoration(border: OutlineInputBorder()),
+            items: [
+              for (final o in events)
+                DropdownMenuItem(
+                  value: o.value,
+                  child: Text(o.label, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: (v) => setState(() => _event = v ?? _event),
+          ),
         if (_event == 'updated') ...[
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(

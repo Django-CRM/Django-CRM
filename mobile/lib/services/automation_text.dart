@@ -81,6 +81,15 @@ List<RuleField> triggerFields(AutomationObject? object) => [
     if (f.type != 'people') f,
 ];
 
+/// The trigger events of an object, plus the stored one it no longer has.
+List<RuleOption> eventOptions(AutomationObject? object, [String stored = '']) =>
+    withStored([
+      const RuleOption(value: 'created', label: 'is created'),
+      const RuleOption(value: 'updated', label: 'is updated'),
+      for (final e in object?.events ?? const <RuleEvent>[])
+        RuleOption(value: e.key, label: e.label),
+    ], stored);
+
 List<String> operatorsFor(
   AutomationCatalogue catalogue,
   RuleField? field,
@@ -171,6 +180,11 @@ ActionDraft blankAction(String type) {
       );
     case 'webhook':
       return ActionDraft(type: type, values: {'endpoint': ''});
+    case 'change_tags':
+      return ActionDraft(
+        type: type,
+        values: {'add': <String>[], 'remove': <String>[]},
+      );
   }
   return ActionDraft(type: type);
 }
@@ -184,9 +198,13 @@ List<String> actionTypes(
       assignees != null && assignees.type == 'people' && assignees.settable;
   final canHook =
       !(object?.key ?? '').startsWith('obj:') && catalogue.endpoints.isNotEmpty;
+  final canTag = (object?.hasTags ?? false) && catalogue.tags.isNotEmpty;
   return [
     for (final a in catalogue.actions)
-      if ((a != 'assign' || canAssign) && (a != 'webhook' || canHook)) a,
+      if ((a != 'assign' || canAssign) &&
+          (a != 'webhook' || canHook) &&
+          (a != 'change_tags' || canTag))
+        a,
   ];
 }
 
@@ -327,6 +345,15 @@ String _valueText(AutomationCatalogue c, RuleField? field, dynamic v) {
 String triggerSentence(AutomationRule rule, AutomationCatalogue catalogue) {
   final trigger = rule.trigger;
   if (trigger.event == 'created') return 'Created';
+  if (trigger.event != 'updated') {
+    final events = objectOf(catalogue, rule.objectKey)?.events;
+    for (final e in events ?? const <RuleEvent>[]) {
+      if (e.key == trigger.event) {
+        return e.label[0].toUpperCase() + e.label.substring(1);
+      }
+    }
+    return 'A trigger that is no longer available';
+  }
   final key = trigger.field;
   if (key == null || key.isEmpty) return 'Updated';
   final field = fieldOf(objectOf(catalogue, rule.objectKey), key);
@@ -378,6 +405,14 @@ String _names(AutomationCatalogue c, dynamic ids) => [
     for (final id in ids) _personName(c, id),
 ].join(', ');
 
+String _tagNames(AutomationCatalogue c, dynamic ids) {
+  final names = {for (final t in c.tags) t.id: t.name};
+  return [
+    if (ids is List)
+      for (final id in ids) names[id] ?? 'an archived tag',
+  ].join(', ');
+}
+
 String actionSentence(
   ActionDraft action,
   AutomationObject? object,
@@ -428,6 +463,17 @@ String actionSentence(
         }
       }
       return 'Send to an endpoint that is no longer available';
+    case 'change_tags':
+      final parts = [
+        if (_tagNames(catalogue, v['add']) case final add when add.isNotEmpty)
+          'add $add',
+        if (_tagNames(catalogue, v['remove']) case final gone
+            when gone.isNotEmpty)
+          'remove $gone',
+      ];
+      if (parts.isEmpty) return 'Add or remove tags';
+      final text = parts.join(', ');
+      return 'Tags: $text';
   }
   return 'An action that is no longer available';
 }
@@ -498,6 +544,7 @@ const _actionKeys = {
   'create_task': ['title', 'due_in_days', 'priority', 'assign_to', 'person'],
   'notify': ['to', 'people', 'message'],
   'webhook': ['endpoint'],
+  'change_tags': ['add', 'remove'],
 };
 
 Map<String, dynamic> ruleBody(

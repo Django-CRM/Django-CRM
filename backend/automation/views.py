@@ -49,6 +49,7 @@ from automation.serializers import (
 )
 from automation.validation import active_people, offered_actions, validate_rule
 from common.lookups import get_scoped_or_404
+from common.models import Tags
 from common.modules import module_label
 from common.pagination import CappedLimitOffsetPagination
 from common.permissions import HasOrgContext, IsOrgAdmin
@@ -195,6 +196,8 @@ def _object(org, entry, adapter, reachable):
             for spec in link_specs(org, entry.key)
             if spec.object_key in reachable
         ],
+        "events": [{"key": k, "label": v} for k, v in adapter.EVENTS.items()],
+        "has_tags": adapter.has_tags,
     }
 
 
@@ -272,6 +275,13 @@ class AutomationCatalogueLinkSerializer(serializers.Serializer):
     object_key = serializers.CharField()
 
 
+class AutomationCatalogueEventSerializer(serializers.Serializer):
+    """Schema only: a trigger besides created and updated; reads "Ticket <label>"."""
+
+    key = serializers.CharField()
+    label = serializers.CharField()
+
+
 class AutomationCatalogueObjectSerializer(serializers.Serializer):
     """Schema only: one object as ``_object`` builds it."""
 
@@ -281,6 +291,8 @@ class AutomationCatalogueObjectSerializer(serializers.Serializer):
     fields = AutomationCatalogueFieldSerializer(many=True)
     parent = AutomationCatalogueParentSerializer(allow_null=True)
     links = AutomationCatalogueLinkSerializer(many=True)
+    events = AutomationCatalogueEventSerializer(many=True)
+    has_tags = serializers.BooleanField()
 
 
 class AutomationCataloguePersonSerializer(serializers.Serializer):
@@ -292,6 +304,11 @@ class AutomationCatalogueEndpointSerializer(serializers.Serializer):
     id = serializers.CharField()
     # The URL's host when the endpoint has no description; null if it has none.
     description = serializers.CharField(allow_null=True)
+
+
+class AutomationCatalogueTagSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    name = serializers.CharField()
 
 
 class AutomationCatalogueLimitsSerializer(serializers.Serializer):
@@ -317,6 +334,7 @@ class CatalogueView(AutomationView):
                     "actions": serializers.ListField(child=serializers.CharField()),
                     "people": AutomationCataloguePersonSerializer(many=True),
                     "endpoints": AutomationCatalogueEndpointSerializer(many=True),
+                    "tags": AutomationCatalogueTagSerializer(many=True),
                     "limits": AutomationCatalogueLimitsSerializer(),
                 },
             )
@@ -352,6 +370,12 @@ class CatalogueView(AutomationView):
                         "description": e.description or urlsplit(e.url).hostname,
                     }
                     for e in endpoints
+                ],
+                "tags": [
+                    {"id": str(pk), "name": name}
+                    for pk, name in Tags.objects.filter(org=org, is_active=True)
+                    .order_by("name")
+                    .values_list("pk", "name")
                 ],
                 "limits": {"conditions": MAX_CONDITIONS, "actions": MAX_ACTIONS},
             }

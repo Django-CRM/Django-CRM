@@ -18,6 +18,7 @@ def source_choices(org):
 
 class LeadAdapter(Adapter):
     route = "/leads/{id}"
+    has_tags = True
     FIELDS = (
         FieldSpec("title", "Title", "text"),
         FieldSpec("first_name", "First name", "text"),

@@ -12,6 +12,7 @@ const _typeLabels = {
   'create_task': 'Create a task',
   'notify': 'Notify',
   'webhook': 'Send to an endpoint',
+  'change_tags': 'Add or remove tags',
 };
 
 const _nameHint = "{name} becomes the record's name.";
@@ -128,6 +129,8 @@ class _ActionSheetState extends State<_ActionSheet> {
             message.length <= 500;
       case 'webhook':
         return !_empty(_v['endpoint']);
+      case 'change_tags':
+        return _count(_v['add']) + _count(_v['remove']) > 0;
     }
     return false;
   }
@@ -436,6 +439,33 @@ class _ActionSheetState extends State<_ActionSheet> {
     ];
   }
 
+  Widget _tagsField(String key, String label) => RuleValueField(
+    key: ValueKey('tags-$key'),
+    field: RuleField(
+      key: key,
+      label: label,
+      type: 'choice',
+      choices: [
+        for (final t in widget.catalogue.tags)
+          RuleChoice(value: t.id, label: t.name),
+      ],
+    ),
+    kind: ValueKind.choices.name,
+    value: _v[key],
+    lostLabel: (_) => 'An archived tag',
+    onChanged: (v) => setState(() => _v[key] = v),
+    people: const [],
+  );
+
+  List<Widget> _tagsBody() => [
+    _caption('Add'),
+    _tagsField('add', 'Tags to add'),
+    const SizedBox(height: 12),
+    _caption('Remove'),
+    _tagsField('remove', 'Tags to remove'),
+    _note('Its other tags stay as they are.'),
+  ];
+
   List<Widget> _webhookBody() => [
     _select(
       'Endpoint',
@@ -476,6 +506,7 @@ class _ActionSheetState extends State<_ActionSheet> {
       'create_task' => _taskBody(),
       'notify' => _notifyBody(),
       'webhook' => _webhookBody(),
+      'change_tags' => _tagsBody(),
       _ => <Widget>[_note('This action is no longer available.')],
     };
     return RuleSheetFrame(

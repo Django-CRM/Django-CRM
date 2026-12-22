@@ -26,6 +26,7 @@ class RuleValueField extends StatelessWidget {
     required this.onChanged,
     required this.people,
     this.settableOnly = false,
+    this.lostLabel,
   });
 
   final RuleField field;
@@ -37,10 +38,17 @@ class RuleValueField extends StatelessWidget {
   /// Offer only the options a rule may set.
   final bool settableOnly;
 
-  List<RuleOption> get _choices => withStored([
-    for (final c in field.choices)
-      if (!settableOnly || c.settable) RuleOption.fromChoice(c),
-  ], value);
+  /// How a stored choice the options no longer carry reads.
+  final String Function(String value)? lostLabel;
+
+  List<RuleOption> get _choices => withStored(
+    [
+      for (final c in field.choices)
+        if (!settableOnly || c.settable) RuleOption.fromChoice(c),
+    ],
+    value,
+    label: lostLabel,
+  );
 
   List<RuleOption> get _people => withStored(
     [

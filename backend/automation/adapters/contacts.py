@@ -6,6 +6,7 @@ from webhooks.events import contact_data
 
 class ContactAdapter(Adapter):
     route = "/contacts/{id}"
+    has_tags = True
     FIELDS = (
         FieldSpec("first_name", "First name", "text"),
         FieldSpec("last_name", "Last name", "text"),

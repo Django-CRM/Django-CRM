@@ -154,9 +154,12 @@ class _AutomationRuleScreenState extends ConsumerState<AutomationRuleScreen> {
     final offered = {for (final r in recipientsFor(next)) r.value};
     final offeredTypes = actionTypes(c, next);
     final hasParent = taskParentLabel(next) != null;
+    final keepsEvent = eventOptions(
+      next,
+    ).any((e) => e.value == d.trigger.event);
     setState(() {
       d.objectKey = key;
-      d.trigger = TriggerDraft(event: d.trigger.event);
+      d.trigger = TriggerDraft(event: keepsEvent ? d.trigger.event : 'created');
       d.conditions = [];
       d.actions = [
         for (final a in d.actions)
@@ -612,6 +615,12 @@ class _AutomationRuleScreenState extends ConsumerState<AutomationRuleScreen> {
     final String text;
     if (t.event == 'created') {
       text = '${object.label} created';
+    } else if (t.event != 'updated') {
+      final label = eventOptions(
+        object,
+        t.event,
+      ).firstWhere((e) => e.value == t.event).label;
+      text = '${object.label} $label';
     } else if (field == null || field.isEmpty) {
       text = '${object.label} updated';
     } else {

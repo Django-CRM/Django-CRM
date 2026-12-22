@@ -27,7 +27,7 @@ from automation.tasks import mark_email_failed, send_member_email
 from automation.validation import LINKED, UNKNOWN_FIELD, active_people
 from common import notifications
 from common.links import frontend_url
-from common.models import Org, Profile
+from common.models import Org, Profile, Tags
 from common.modules import module_is_available, module_off_message
 from common.org_time import org_timezone
 from common.permissions import is_org_admin
@@ -46,6 +46,7 @@ NO_PAYLOAD = "Webhooks for this kind of record come in a later version"
 REFUSED = "The change was refused"
 NOBODY_FOR_TASK = "Nobody to give the task to"
 NOBODY_TO_NOTIFY = "Nobody to notify"
+TAGS_ALREADY = "Its tags are already like this"
 BY_ROTATION = " by rotation"
 SUBJECT_LENGTH = 100
 TITLE_LENGTH = Task._meta.get_field("title").max_length
@@ -511,10 +512,93 @@ def _plan_webhook(ctx, index, action):
     return Planned(f"Would send {ctx.adapter.name(ctx.record)} to {where}", apply)
 
 
+# Add and remove tags
+
+
+def _tag_words(verbs, add, remove):
+    """`add` and `remove` as "add the tag A and remove the tags B and C"."""
+    parts = [
+        f"{verb} the {'tag' if len(tags) == 1 else 'tags'} "
+        f"{_listed(tag.name for tag in tags)}"
+        for verb, tags in zip(verbs, (add, remove), strict=True)
+        if tags
+    ]
+    return " and ".join(parts)
+
+
+def _plan_change_tags(ctx, index, action):
+    def chosen():
+        ids = {key: action.get(key) or [] for key in ("add", "remove")}
+        found = {
+            str(tag.pk): tag
+            for tag in Tags.objects.filter(
+                org=ctx.org, is_active=True, pk__in=[*ids["add"], *ids["remove"]]
+            )
+        }
+        if any(pk not in found for pk in (*ids["add"], *ids["remove"])):
+            raise StepFailed("A tag of this action is archived or gone")
+        return [[found[pk] for pk in ids[key]] for key in ("add", "remove")]
+
+    def due(record):
+        """The chosen tags this record still lacks, and those it still has."""
+        add, remove = chosen()
+        has = set(record.tags.values_list("pk", flat=True))
+        return [t for t in add if t.pk not in has], [t for t in remove if t.pk in has]
+
+    earlier = ctx.rule.actions[:index]
+    if any(isinstance(a, dict) and a.get("type") == "change_tags" for a in earlier):
+        # That step may change what is left to do here: apply decides.
+        add, remove = chosen()
+    else:
+        add, remove = due(ctx.record)
+    if not add and not remove:
+        raise StepSkipped(TAGS_ALREADY)
+
+    def apply():
+        record = _fresh(ctx)
+        add, remove = due(record)
+        if not add and not remove:
+            raise StepSkipped(TAGS_ALREADY)
+        errors = ctx.adapter.write(
+            record, {}, ctx.owner, add_tags=add, remove_tags=remove
+        )
+        if errors:
+            raise StepFailed(_first_message(errors) or REFUSED)
+        words = _tag_words(("added", "removed"), add, remove)
+        return f"{words[0].upper()}{words[1:]} on {ctx.adapter.name(record)}"
+
+    words = _tag_words(("add", "remove"), add, remove)
+    return Planned(f"Would {words} on {ctx.adapter.name(ctx.record)}", apply)
+
+
 _PLANNERS = {
     "set_field": _plan_set_field,
     "assign": _plan_assign,
     "create_task": _plan_create_task,
     "notify": _plan_notify,
     "webhook": _plan_webhook,
+    "change_tags": _plan_change_tags,
 }
+
+
+def replace_tag(org, old, new) -> None:
+    """Point the org's rules at tag `new` wherever they add or remove `old`.
+
+    A rule that would then both add and remove `new` only adds it.
+    """
+    old, new = str(old.pk), str(new.pk)
+    for rule in AutomationRule.objects.select_for_update().filter(org=org):
+        changed = False
+        for action in rule.actions or []:
+            if not isinstance(action, dict) or action.get("type") != "change_tags":
+                continue
+            add, remove = action.get("add") or [], action.get("remove") or []
+            if old not in add and old not in remove:
+                continue
+            add = list(dict.fromkeys(new if pk == old else pk for pk in add))
+            remove = dict.fromkeys(new if pk == old else pk for pk in remove)
+            action["add"] = add
+            action["remove"] = [pk for pk in remove if pk not in add]
+            changed = True
+        if changed:
+            rule.save(update_fields=["actions", "updated_at"])

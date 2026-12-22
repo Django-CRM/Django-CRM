@@ -116,6 +116,13 @@ community edition ships no link hook.
 | Updated | `{"event": "updated", "field": null, "to": null}` | Any catalogue field of the record changed. |
 | A field changes | `{"event": "updated", "field": "status", "to": null}` | That field changed, to anything. |
 | A field changes to a value | `{"event": "updated", "field": "stage_kind", "to": "won"}` | That field moved into the value. |
+| Customer reply (tickets) | `{"event": "customer_replied", "field": null, "to": null}` | The customer answered in the portal or by email. |
+| Agent reply (tickets) | `{"event": "agent_replied", "field": null, "to": null}` | A member posted a public comment on the ticket. |
+
+A reply is one on a ticket that already exists: the message that opens a ticket is "created". An
+internal note is not a reply, and making a note public later does not turn it into one. A reply
+that reopens a closed ticket is checked against the reopened ticket. The catalogue lists the extra
+triggers of an object under its `events`.
 
 "Changes to" fires only on the move into the value: the old value differed and the new one matches.
 Later edits to a won deal do not run "outcome changes to won" again. With the chain rules in
@@ -218,6 +225,20 @@ copied. A target with no parent (a deal with no account) is a skipped step, not 
 in turn, skipping anyone no longer active. Either way the record's current assignees are
 **replaced**. The rotation's place is kept per action, so two rotating actions do not share a turn.
 Newly assigned people get the module's usual assignment email.
+
+### Add or remove tags
+
+```json
+{"type": "change_tags", "add": ["<tag id>"], "remove": ["<tag id>"]}
+```
+
+Both lists are required, at least one names a tag, and each takes up to 20. The record's other tags
+stay as they are. It works on leads, contacts, accounts, deals, tickets and tasks, with the tags
+the catalogue lists under `tags`. When nothing would change, the step is skipped. Changing tags does
+not set off other rules.
+
+Merging a tag into another moves the rules that use it to the tag that is kept. Archiving a tag a
+rule uses makes the rule **Needs attention** until another tag is chosen or the tag is restored.
 
 ### Create a task
 
@@ -422,7 +443,7 @@ All under `/api/automation/`, admin only, from a signed-in session:
 
 | Method and path | Does |
 | --- | --- |
-| `GET catalogue/` | objects with their fields, parents and links; operators; action types; the org's active members; its Signed JSON webhooks; the condition and action limits |
+| `GET catalogue/` | objects with their fields, parents, links and extra triggers; operators; action types; the org's active members; its Signed JSON webhooks; its active tags; the condition and action limits |
 | `GET rules/` | the org's rules, each with `status`, `status_text`, `runs_7d` and `failures_7d` |
 | `POST rules/` | create, at the end of the list |
 | `GET rules/<id>/` | one rule |

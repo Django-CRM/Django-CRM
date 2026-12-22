@@ -9,6 +9,7 @@ import {
   objectOf,
   fieldOf,
   triggerFields,
+  eventOptions,
   operatorsFor,
   operatorLabel,
   valueKind,
@@ -78,6 +79,8 @@ const deal = {
   links: [
     { id: 'in:property.deal', label: 'Properties linked through Deals', object_key: 'obj:property' }
   ],
+  events: [] as { key: string; label: string }[],
+  has_tags: false,
   fields: [
     f('name', 'Name', 'text'),
     f('amount', 'Amount', 'number'),
@@ -103,6 +106,8 @@ const lead = {
   label_plural: 'Leads',
   parent: null,
   links: [],
+  events: [] as { key: string; label: string }[],
+  has_tags: false,
   fields: [
     f('title', 'Title', 'text'),
     f('stage', 'Stage', 'choice', {
@@ -118,6 +123,8 @@ const custom = {
   label_plural: 'Properties',
   parent: null,
   links: [],
+  events: [] as { key: string; label: string }[],
+  has_tags: false,
   fields: [f('name', 'Name', 'text')]
 };
 const catalogue = {
@@ -135,6 +142,7 @@ const catalogue = {
   actions: ['set_field', 'assign', 'create_task', 'notify', 'webhook'],
   people: [{ id: 'p1', name: 'Asha' }],
   endpoints: [{ id: 'e1', description: 'hooks.example.com' }],
+  tags: [] as { id: string; name: string }[],
   limits: { conditions: 20, actions: 10 }
 };
 const ID = '123e4567-e89b-12d3-a456-426614174000';
@@ -244,6 +252,79 @@ describe('blanks', () => {
 
   it('gives each call its own arrays', () => {
     expect(blankAction('notify').to).not.toBe(blankAction('notify').to);
+  });
+});
+
+const ticket = {
+  key: 'ticket',
+  label: 'Ticket',
+  label_plural: 'Tickets',
+  parent: null,
+  links: [],
+  events: [{ key: 'customer_replied', label: 'gets a customer reply' }],
+  has_tags: true,
+  fields: [f('name', 'Subject', 'text')]
+};
+const withTags = {
+  ...catalogue,
+  objects: [...catalogue.objects, ticket],
+  actions: [...catalogue.actions, 'change_tags'],
+  tags: [{ id: 't1', name: 'VIP' }]
+};
+
+describe('reply triggers and tags', () => {
+  const reply = { object_key: 'ticket', trigger: { event: 'customer_replied' } };
+
+  it('offers the events an object adds, and keeps a stored one it lost', () => {
+    expect(eventOptions(ticket).map((o) => o.value)).toEqual([
+      'created',
+      'updated',
+      'customer_replied'
+    ]);
+    expect(eventOptions(deal).map((o) => o.value)).toEqual(['created', 'updated']);
+    expect(eventOptions(deal, 'customer_replied')[2]).toMatchObject({
+      label: 'customer_replied (no longer available)',
+      gone: true
+    });
+  });
+
+  it('still offers created and updated when the API sends no events', () => {
+    const { events: _events, ...older } = ticket;
+    expect(eventOptions(older as unknown as typeof ticket)).toHaveLength(2);
+  });
+
+  it('says a reply trigger in words', () => {
+    expect(triggerSentence(reply, withTags)).toBe('Gets a customer reply');
+    expect(triggerSentence({ ...reply, object_key: 'deal' }, withTags)).toBe(
+      'A trigger that is no longer available'
+    );
+  });
+
+  it('offers tags only on an object that has them, in an org with some', () => {
+    expect(actionTypes(withTags, ticket)).toContain('change_tags');
+    expect(actionTypes(withTags, custom)).not.toContain('change_tags');
+    expect(actionTypes({ ...withTags, tags: [] }, ticket)).not.toContain('change_tags');
+  });
+
+  it('reads a stored tag action back whole', () => {
+    const action = { type: 'change_tags', add: ['t1'], remove: ['t2'] };
+    const stored = { ...reply, name: 'R', actions: [action] };
+    expect(editorState(stored, 'ticket').actions).toEqual([action]);
+    expect(blankAction('change_tags')).toEqual({ type: 'change_tags', add: [], remove: [] });
+  });
+
+  it('falls back to created on an object without the reply trigger', () => {
+    const draft = {
+      ...reply,
+      name: 'R',
+      match: 'all',
+      conditions: [],
+      actions: [{ type: 'change_tags', add: ['t1'], remove: [] }]
+    };
+    expect(switchObject(draft, withTags, 'ticket').trigger).toEqual({ event: 'customer_replied' });
+    const moved = switchObject(draft, withTags, 'obj:property');
+    expect(moved.trigger).toEqual({ event: 'created' });
+    expect(moved.actions).toEqual([]);
   });
 });
 
