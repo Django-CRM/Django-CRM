@@ -63,6 +63,7 @@ nav:
       - Documents: features/documents.md
       - Projects: features/projects.md
       - Proposals: features/proposals.md
+      - Tickets: features/tickets.md
       - Invoices: features/invoices.md
       - Timesheet: features/timesheet.md
   - Self-hosting:
