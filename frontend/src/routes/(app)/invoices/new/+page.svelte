@@ -248,9 +248,9 @@
               <select bind:value={contactId} disabled={!accountId}>
                 <option value="">{accountId ? 'Choose a contact' : 'Pick an account first'}</option>
                 {#each contactOptions as c (c.id)}
-                  <option value={c.id}
-                    >{c.name}{c.account_name ? ` · ${c.account_name}` : ''}</option
-                  >
+                  <option value={c.id}>
+                    {c.name}{c.account_name ? ` · ${c.account_name}` : ''}
+                  </option>
                 {/each}
               </select>
             </label>
@@ -369,8 +369,14 @@
         </div>
 
         <div class="v2-card" style="padding:16px 18px;margin-top:14px">
-          <div class="v2-label" style="margin-bottom:8px">Notes to the customer</div>
-          <textarea rows="3" bind:value={notes} placeholder="Appears on the invoice"></textarea>
+          <label for="invoice-notes" class="v2-label" style="display:block;margin-bottom:8px">
+            Notes to the customer
+          </label>
+          <textarea
+            id="invoice-notes"
+            rows="3"
+            bind:value={notes}
+            placeholder="Appears on the invoice"></textarea>
         </div>
         {#if data.customFields?.length}
           <div class="v2-card" style="padding:16px 18px;margin-top:14px">

@@ -38,8 +38,6 @@ omit =
     opportunity/workflow.py
     # Swagger param definitions (no logic)
     */swagger_params.py
-    # Status constants
-    common/status.py
 
 [report]
 exclude_lines =

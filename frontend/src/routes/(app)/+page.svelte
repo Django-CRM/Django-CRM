@@ -100,9 +100,9 @@
           <div class="v2-sub" style="margin:3px 0 14px">
             Upload a spreadsheet and your workspace fills up in a minute.
           </div>
-          <a class="v2-btn v2-btn-primary" href={resolve('welcome')} style="min-height:44px"
-            >Import a spreadsheet</a
-          >
+          <a class="v2-btn v2-btn-primary" href={resolve('welcome')} style="min-height:44px">
+            Import a spreadsheet
+          </a>
         </div>
       </div>
     {/if}
@@ -133,8 +133,10 @@
             <a
               class="v2-btn"
               class:v2-btn-primary={!layout.importCard}
-              href={resolve(asInternalPath('/leads?unanswered=true'))}>Answer</a
+              href={resolve(asInternalPath('/leads?unanswered=true'))}
             >
+              Answer
+            </a>
           </div>
         </div>
       </div>
@@ -157,8 +159,10 @@
             <a
               class="v2-btn"
               class:v2-btn-primary={i === 0 && !layout.importCard && !waiting}
-              href={resolve(asInternalPath(item.href))}>{item.action}</a
+              href={resolve(asInternalPath(item.href))}
             >
+              {item.action}
+            </a>
           </div>
         </div>
       </div>
@@ -172,8 +176,11 @@
         {layout.hidden === 1 ? 'more is' : 'more are'} waiting:
         {#each summary.sources as source, i (source.href)}<a
             href={resolve(asInternalPath(source.href))}
-            style="color:inherit">{source.count} {source.label}</a
-          >{i < summary.sources.length - 1 ? ', ' : '.'}{/each}
+            style="color:inherit"
+          >
+            {source.count}
+            {source.label}
+          </a>{i < summary.sources.length - 1 ? ', ' : '.'}{/each}
       </p>
     {:else if layout.tail === 'clear' && !waiting}
       <div class="v2-card" style="margin-bottom:8px">
@@ -227,9 +234,9 @@
           style="display:flex;gap:13px;align-items:baseline;padding:9px 3px;border-bottom:1px solid var(--v2-line-soft)"
         >
           <!-- The day is a short word, not a label, sentence case, same as the mocks. -->
-          <span class="v2-muted" style="font-size:11.5px;font-weight:650;width:26px;flex:none"
-            >{row.day}</span
-          >
+          <span class="v2-muted" style="font-size:11.5px;font-weight:650;width:26px;flex:none">
+            {row.day}
+          </span>
           <span style="flex:1;font-size:13.5px">{row.title}</span>
           <span class="v2-sub" style="font-size:11.5px">{row.meta}</span>
         </div>

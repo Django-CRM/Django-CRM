@@ -51,9 +51,9 @@
         <select id="category" class="v2-input" name="category" required>
           <option value="">Choose a category</option>
           {#each data.categories as category (category.value)}
-            <option value={category.value} selected={form?.category === category.value}
-              >{category.label}</option
-            >
+            <option value={category.value} selected={form?.category === category.value}>
+              {category.label}
+            </option>
           {/each}
         </select>
       </div>
@@ -75,15 +75,15 @@
       <div class="v2-field">
         <label for="attachment">Attachment (optional)</label>
         <input id="attachment" class="v2-input" type="file" name="attachment" />
-        <span class="v2-sub" style="font-size:11.5px"
-          >Up to 25 MB. Remove secrets and personal data before uploading.</span
-        >
+        <span class="v2-sub" style="font-size:11.5px">
+          Up to 25 MB. Remove secrets and personal data before uploading.
+        </span>
       </div>
 
       <div class="actions">
-        <button class="v2-btn v2-btn-primary" type="submit" disabled={submitting}
-          >{submitting ? 'Opening…' : 'Open ticket'}</button
-        >
+        <button class="v2-btn v2-btn-primary" type="submit" disabled={submitting}>
+          {submitting ? 'Opening…' : 'Open ticket'}
+        </button>
         <a class="v2-btn" href={resolve('help')}>Cancel</a>
       </div>
     </form>

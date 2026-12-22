@@ -237,8 +237,9 @@
             <a
               class="v2-btn v2-btn-sm wh-tap"
               href={resolve(`settings/webhooks/${e.id}?offset=${data.offset + data.pageSize}`)}
-              >Older</a
             >
+              Older
+            </a>
           {/if}
         </div>
       {/if}

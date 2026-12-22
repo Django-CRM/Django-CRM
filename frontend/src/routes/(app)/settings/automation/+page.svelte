@@ -50,9 +50,9 @@
   {/snippet}
   {#snippet actions()}
     {#if !data.forbidden}
-      <a class="v2-btn v2-btn-primary" href={resolve(asInternalPath('/settings/automation/new'))}
-        ><Plus />New rule</a
-      >
+      <a class="v2-btn v2-btn-primary" href={resolve(asInternalPath('/settings/automation/new'))}>
+        <Plus />New rule
+      </a>
     {/if}
   {/snippet}
 </PageHeader>

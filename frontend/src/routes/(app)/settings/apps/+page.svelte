@@ -154,9 +154,9 @@
                     <div class="mod-title">
                       <b>{app.name}</b>
                       {#if app.status === 'installed'}
-                        <Pill tone="moss"
-                          >Installed{app.installedVersion ? ` v${app.installedVersion}` : ''}</Pill
-                        >
+                        <Pill tone="moss">
+                          Installed{app.installedVersion ? ` v${app.installedVersion}` : ''}
+                        </Pill>
                       {:else if app.status === 'removed'}
                         <Pill tone="slate">Removed</Pill>
                       {/if}
@@ -184,18 +184,24 @@
                         {#if app.updateAvailable}
                           <a
                             class="v2-btn v2-btn-sm app-tap"
-                            href={resolve(asInternalPath(ask(app.id, 'upgrade')))}>Update</a
+                            href={resolve(asInternalPath(ask(app.id, 'upgrade')))}
                           >
+                            Update
+                          </a>
                         {/if}
                         <a
                           class="v2-btn v2-btn-sm app-tap"
-                          href={resolve(asInternalPath(ask(app.id, 'remove')))}>Remove</a
+                          href={resolve(asInternalPath(ask(app.id, 'remove')))}
                         >
+                          Remove
+                        </a>
                       {:else}
                         <a
                           class="v2-btn v2-btn-sm app-tap"
-                          href={resolve(asInternalPath(ask(app.id, 'install')))}>Install</a
+                          href={resolve(asInternalPath(ask(app.id, 'install')))}
                         >
+                          Install
+                        </a>
                       {/if}
                     </div>
                   {/if}
@@ -275,9 +281,12 @@
                             {VERB[open.action]}
                           </button>
                         {/if}
-                        <a class="v2-btn v2-btn-sm" href={resolve(asInternalPath('/settings/apps'))}
-                          >Cancel</a
+                        <a
+                          class="v2-btn v2-btn-sm"
+                          href={resolve(asInternalPath('/settings/apps'))}
                         >
+                          Cancel
+                        </a>
                       </div>
                     </form>
                   </div>
@@ -334,8 +343,10 @@
                       {#if app.upload_id}
                         <a
                           class="v2-btn v2-btn-sm app-tap"
-                          href={resolve(asInternalPath(uploadPage(app.upload_id)))}>Install again</a
+                          href={resolve(asInternalPath(uploadPage(app.upload_id)))}
                         >
+                          Install again
+                        </a>
                       {/if}
                     {:else}
                       <a
@@ -346,8 +357,10 @@
                               ? uploadPage(app.newer_upload.id)
                               : '/settings/apps#upload-own'
                           )
-                        )}>Update</a
+                        )}
                       >
+                        Update
+                      </a>
                       {#if app.connection}
                         <ConfirmAction
                           action="?/replaceKey"
@@ -433,12 +446,12 @@
           </ul>
           {#if formsLink || mailboxLink}
             <p>
-              {#if formsLink}<a href={resolve(asInternalPath('/settings/web-forms'))}
-                  >Open web forms</a
-                >{/if}
-              {#if mailboxLink}<a href={resolve(asInternalPath('/settings/inbound-email'))}
-                  >Open inbound email</a
-                >{/if}
+              {#if formsLink}<a href={resolve(asInternalPath('/settings/web-forms'))}>
+                  Open web forms
+                </a>{/if}
+              {#if mailboxLink}<a href={resolve(asInternalPath('/settings/inbound-email'))}>
+                  Open inbound email
+                </a>{/if}
             </p>
           {/if}
         </div>
@@ -458,9 +471,9 @@
                 <div class="mod-body">
                   <div class="mod-title">
                     <b>{row.label}</b>
-                    <Pill tone={row.available ? 'moss' : 'slate'}
-                      >{row.available ? 'On' : 'Off'}</Pill
-                    >
+                    <Pill tone={row.available ? 'moss' : 'slate'}>
+                      {row.available ? 'On' : 'Off'}
+                    </Pill>
                   </div>
                   <span class="v2-sub" style="font-size:11.5px">{row.covers}</span>
                   {#if blocked && row.needs}

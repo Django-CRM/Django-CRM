@@ -13,6 +13,7 @@
    */
   import { tick, untrack } from 'svelte';
   import { enhance } from '$app/forms';
+  import { beginSubmit } from '#lib/v2/submission.js';
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import DuplicateNotice from '#lib/v2/components/DuplicateNotice.svelte';
@@ -41,6 +42,8 @@
   let touched = $state<Record<string, boolean>>({});
   let submitted = $state(false);
 
+  const submission = $state({ busy: false });
+
   let errors = $derived.by(() => {
     const e: Record<string, string> = {};
     if (!form.first_name.trim()) e.first_name = 'A person needs a first name.';
@@ -68,7 +71,9 @@
       await tick();
       const first: HTMLElement | null = document.querySelector('[aria-invalid="true"]');
       first?.focus();
+      return;
     }
+    return beginSubmit(submission, cancel);
   };
 
   let chosenAccount = $derived(data.accounts.find((a) => a.id === form.account) ?? null);
@@ -257,7 +262,9 @@
     />
 
     <div class="actions">
-      <button class="v2-btn v2-btn-primary" type="submit">Create contact</button>
+      <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}>
+        Create contact
+      </button>
       <a class="v2-btn" href={resolve('contacts')}>Cancel</a>
     </div>
   </form>

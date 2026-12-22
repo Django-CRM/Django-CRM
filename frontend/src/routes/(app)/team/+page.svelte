@@ -198,9 +198,9 @@
                     <Avatar name={m.name} size={27} />
                     <span style="min-width:0">
                       <span class="v2-table-primary">
-                        {m.name}{#if m.is_you}<span class="v2-sub" style="font-weight:400"
-                            >, you</span
-                          >{/if}
+                        {m.name}{#if m.is_you}<span class="v2-sub" style="font-weight:400">
+                            , you
+                          </span>{/if}
                       </span>
                       <span class="v2-table-secondary" style="display:block">{m.email}</span>
                     </span>

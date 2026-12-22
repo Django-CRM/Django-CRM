@@ -189,8 +189,10 @@
                   {#if ROW_HREF[report.group_by] && row.key}
                     <a
                       href={resolve(asInternalPath(`/${ROW_HREF[report.group_by]}/${row.key}`))}
-                      class="v2-table-primary">{row.name}</a
+                      class="v2-table-primary"
                     >
+                      {row.name}
+                    </a>
                   {:else}
                     {row.name}
                   {/if}

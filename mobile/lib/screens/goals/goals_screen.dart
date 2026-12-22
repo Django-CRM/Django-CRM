@@ -703,7 +703,7 @@ class _NoMatchState extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(32, 48, 32, 32),
       child: Column(
         children: [
-          Icon(LucideIcons.target, size: 36, color: Colors.grey.shade400),
+          Icon(LucideIcons.target, size: 36, color: AppColors.textTertiary),
           const SizedBox(height: 12),
           const Text(
             'No goals match this filter',
@@ -714,7 +714,7 @@ class _NoMatchState extends StatelessWidget {
             'Nothing here matches the search and period you picked. Clearing '
             'the filter shows everything you can see.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 16),
           OutlinedButton(onPressed: onClear, child: const Text('Clear filter')),

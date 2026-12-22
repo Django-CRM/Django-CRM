@@ -11,13 +11,15 @@
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import { enhance } from '$app/forms';
+  import { beginSubmit } from '#lib/v2/submission.js';
   import { untrack } from 'svelte';
   import { ChevronRight } from '@lucide/svelte';
   import { isOn } from '#lib/v2/modules.js';
   import type { TaskValues } from '#lib/server/v2/tasks.js';
-  import type { PageProps } from './$types';
+  import type { PageProps, SubmitFunction } from './$types';
 
   let { data, form }: PageProps = $props();
+  const submission = $state({ busy: false });
 
   const KINDS = [
     { key: '', label: 'Nothing' },
@@ -32,6 +34,8 @@
   let values: Partial<TaskValues> = $derived(form?.values ?? data.prefill ?? {});
   let kind = $state(untrack(() => form?.values?.parent_kind ?? data.prefill?.parent_kind ?? ''));
   let options = $derived(kind ? (data.parents[kind] ?? []) : []);
+
+  const check: SubmitFunction = ({ cancel }) => beginSubmit(submission, cancel);
 </script>
 
 <PageHeader title="New task" record center width="62ch">
@@ -46,7 +50,7 @@
   <form
     method="POST"
     action="?/create"
-    use:enhance
+    use:enhance={check}
     class="v2-pad"
     style="padding-top:18px;padding-bottom:36px;max-width:62ch;margin-left:auto;margin-right:auto"
   >
@@ -112,9 +116,9 @@
           {/each}
         </select>
         {#if options.length === 0}
-          <span class="v2-sub" style="font-size:11.5px"
-            >Nothing to pick. Either there are none, or that list did not load.</span
-          >
+          <span class="v2-sub" style="font-size:11.5px">
+            Nothing to pick. Either there are none, or that list did not load.
+          </span>
         {/if}
       </label>
     {/if}
@@ -155,7 +159,9 @@
     />
 
     <div style="display:flex;gap:9px;margin-top:6px">
-      <button class="v2-btn v2-btn-primary" type="submit">Create task</button>
+      <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}>
+        Create task
+      </button>
       <a class="v2-btn" href={resolve('tasks')}>Cancel</a>
     </div>
   </form>

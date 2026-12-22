@@ -445,7 +445,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                             : '$_weightedCount adjusted',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.grey.shade600,
+                          color: AppColors.textSecondary,
                         ),
                       ),
                       Icon(
@@ -453,7 +453,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                             ? LucideIcons.chevronUp
                             : LucideIcons.chevronDown,
                         size: 18,
-                        color: Colors.grey.shade600,
+                        color: AppColors.textSecondary,
                       ),
                     ],
                   ),
@@ -471,7 +471,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                             dealTypeLabel(type),
                             style: TextStyle(
                               fontSize: 13,
-                              color: Colors.grey.shade700,
+                              color: AppColors.gray600,
                             ),
                           ),
                         ),
@@ -502,7 +502,10 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                   'A multiplier on each closed-won deal of that type. Leave a '
                   'box empty to count that type in full. At 0.5 a 20,000 '
                   'renewal counts as 10,000; at 0 it does not count at all.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ],
               const SizedBox(height: 16),

@@ -69,9 +69,9 @@
 
 <PageHeader title={def.label_plural}>
   {#snippet crumb()}
-    <a class="o-back" href={resolve(asInternalPath('/settings/objects'))}
-      ><ChevronLeft size={13} />Custom objects</a
-    >
+    <a class="o-back" href={resolve(asInternalPath('/settings/objects'))}>
+      <ChevronLeft size={13} />Custom objects
+    </a>
   {/snippet}
   {#snippet sub()}
     <code class="o-key">{def.key}</code>
@@ -368,6 +368,7 @@
                   <input type="hidden" name="option_value" value={row.value} />
                   <input
                     id={i === 0 ? 'f-choices' : undefined}
+                    aria-label={i === 0 ? undefined : `Choice ${i + 1}`}
                     class="v2-input"
                     name="option_label"
                     bind:value={row.label}

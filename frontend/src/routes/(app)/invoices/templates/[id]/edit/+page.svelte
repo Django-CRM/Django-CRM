@@ -65,9 +65,9 @@
           </div>
         </div>
       </div>
-      <a class="v2-btn" href={resolve('invoices/templates')} style="margin-top:16px"
-        >Back to templates</a
-      >
+      <a class="v2-btn" href={resolve('invoices/templates')} style="margin-top:16px">
+        Back to templates
+      </a>
     </div>
   {:else}
     <form
@@ -112,9 +112,9 @@
 
       <label class="v2-field">
         <span class="v2-label">
-          Logo <span class="opt"
-            >{data.template?.has_logo ? '(replaces the current one)' : '(optional)'}</span
-          >
+          Logo <span class="opt">
+            {data.template?.has_logo ? '(replaces the current one)' : '(optional)'}
+          </span>
         </span>
         <input class="v2-input" type="file" name="logo" accept="image/*" />
       </label>
