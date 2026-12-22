@@ -87,9 +87,9 @@
   {/snippet}
   {#snippet actions()}
     {#if data.can_edit && !addingPipeline}
-      <button class="v2-btn v2-btn-primary" onclick={() => (addingPipeline = true)}
-        ><Plus />New pipeline</button
-      >
+      <button class="v2-btn v2-btn-primary" onclick={() => (addingPipeline = true)}>
+        <Plus />New pipeline
+      </button>
     {/if}
   {/snippet}
 </PageHeader>
@@ -169,8 +169,9 @@
                 value={pipeline.name}
               />
               <button class="v2-btn v2-btn-primary" type="submit">Save</button>
-              <button class="v2-btn" type="button" onclick={() => (renaming = false)}>Cancel</button
-              >
+              <button class="v2-btn" type="button" onclick={() => (renaming = false)}>
+                Cancel
+              </button>
             </form>
           {:else}
             <div style="flex:1;min-width:0">
@@ -179,9 +180,9 @@
                 <span class="v2-num">{count(pipeline.stages.length)}</span> stages ·
                 <span class="v2-num">{count(pipeline.leadCount)}</span>
                 {pipeline.leadCount === 1 ? 'lead' : 'leads'} in them ·
-                <a href={resolve(`leads/board?pipeline=${pipeline.id}`)} style="color:inherit"
-                  >Open the board</a
-                >
+                <a href={resolve(`leads/board?pipeline=${pipeline.id}`)} style="color:inherit">
+                  Open the board
+                </a>
               </div>
             </div>
             {#if data.can_edit}
@@ -242,21 +243,22 @@
                     <option
                       {value}
                       selected={current === 'new' ? value === 'open' : current.stageType === value}
-                      >{label}</option
                     >
+                      {label}
+                    </option>
                   {/each}
                 </select>
               </div>
               <div class="v2-field">
                 <label for="s-status">Sets lead status to</label>
                 <select id="s-status" class="v2-input" name="maps_to_status">
-                  <option value="" selected={current === 'new' || !current.mapsToStatus}
-                    >Leave it as it is</option
-                  >
+                  <option value="" selected={current === 'new' || !current.mapsToStatus}>
+                    Leave it as it is
+                  </option>
                   {#each stageOptions as s (s)}
-                    <option value={s} selected={current !== 'new' && current.mapsToStatus === s}
-                      >{statusLabel(s)}</option
-                    >
+                    <option value={s} selected={current !== 'new' && current.mapsToStatus === s}>
+                      {statusLabel(s)}
+                    </option>
                   {/each}
                 </select>
                 <p class="v2-hint">Applied when a lead is moved into this stage.</p>
@@ -287,9 +289,9 @@
         <div class="lp-stages-head">
           <div class="v2-label">Stages, in board order</div>
           {#if data.can_edit && !editing}
-            <button class="v2-btn v2-btn-sm" type="button" onclick={() => (editing = 'new')}
-              ><Plus size={13} />Add stage</button
-            >
+            <button class="v2-btn v2-btn-sm" type="button" onclick={() => (editing = 'new')}>
+              <Plus size={13} />Add stage
+            </button>
           {/if}
         </div>
         <div class="v2-table-wrap">
@@ -308,16 +310,17 @@
               {#each pipeline.stages as s, i (s.id)}
                 <tr>
                   <td class="v2-table-primary" data-m="title">{s.name}</td>
-                  <td data-m="tag"
-                    ><Pill tone={TYPE_TONE[s.stageType] ?? 'slate'}
-                      >{TYPE_LABEL[s.stageType] ?? s.stageType}</Pill
-                    ></td
-                  >
+                  <td data-m="tag">
+                    <Pill tone={TYPE_TONE[s.stageType] ?? 'slate'}>
+                      {TYPE_LABEL[s.stageType] ?? s.stageType}
+                    </Pill>
+                  </td>
                   <td data-m="meta">{s.mapsToStatus ? statusLabel(s.mapsToStatus) : '—'}</td>
                   <td class="v2-num" style="text-align:right" data-m="meta">{s.winProbability}%</td>
-                  <td class="v2-num" style="text-align:right" data-m="meta"
-                    >{count(s.leadCount)} {s.leadCount === 1 ? 'lead' : 'leads'}</td
-                  >
+                  <td class="v2-num" style="text-align:right" data-m="meta">
+                    {count(s.leadCount)}
+                    {s.leadCount === 1 ? 'lead' : 'leads'}
+                  </td>
                   {#if data.can_edit}
                     <td class="lp-actions-cell">
                       <div class="lp-actions">
@@ -340,9 +343,13 @@
                             </button>
                           </form>
                         {/each}
-                        <button class="v2-btn v2-btn-sm" type="button" onclick={() => (editing = s)}
-                          >Edit</button
+                        <button
+                          class="v2-btn v2-btn-sm"
+                          type="button"
+                          onclick={() => (editing = s)}
                         >
+                          Edit
+                        </button>
                         <ConfirmAction
                           action="?/deleteStage"
                           label="Delete"

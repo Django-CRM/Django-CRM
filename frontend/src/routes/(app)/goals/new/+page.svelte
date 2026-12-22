@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import { untrack, tick } from 'svelte';
   import { enhance } from '$app/forms';
+  import { beginSubmit } from '#lib/v2/submission.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
   import DealTypeWeights from '#lib/v2/components/DealTypeWeights.svelte';
@@ -12,6 +13,7 @@
   import type { PageProps, SubmitFunction } from './$types';
 
   let { data, form: result }: PageProps = $props();
+  const submission = $state({ busy: false });
 
   /**
    * A goal is a target and a period, aimed at someone. This asks for exactly
@@ -80,7 +82,9 @@
       await tick();
       const first: HTMLElement | null = document.querySelector('[aria-invalid="true"]');
       first?.focus();
+      return;
     }
+    return beginSubmit(submission, cancel);
   };
 </script>
 
@@ -265,7 +269,9 @@
       </div>
 
       <div style="display:flex;gap:8px;align-items:center;margin-top:22px">
-        <button class="v2-btn v2-btn-primary" type="submit">Create goal</button>
+        <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}>
+          Create goal
+        </button>
         <a class="v2-btn" href={resolve('goals')}>Cancel</a>
         <span class="v2-sub" style="margin-left:auto;font-size:12px">
           <span class="v2-num">{REQUIRED.filter((f) => !errors[f]).length}</span>

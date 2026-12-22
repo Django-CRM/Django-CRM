@@ -85,9 +85,9 @@
         <span>{f.label}</span>
       </label>
     {:else}
-      <label for="cf-{f.key}"
-        >{f.label}{#if f.is_required}<span class="ri-req">required</span>{/if}</label
-      >
+      <label for="cf-{f.key}">
+        {f.label}{#if f.is_required}<span class="ri-req">required</span>{/if}
+      </label>
       {#if f.field_type === 'textarea'}
         <textarea
           id="cf-{f.key}"

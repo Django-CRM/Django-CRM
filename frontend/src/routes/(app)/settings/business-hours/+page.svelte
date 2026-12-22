@@ -147,6 +147,7 @@
                       class="v2-input"
                       type="time"
                       name="{row.key}_open"
+                      aria-label="{row.day} opens"
                       bind:value={row.open}
                       disabled={row.closed}
                       style="width:auto"
@@ -156,6 +157,7 @@
                       class="v2-input"
                       type="time"
                       name="{row.key}_close"
+                      aria-label="{row.day} closes"
                       bind:value={row.close}
                       disabled={row.closed}
                       style="width:auto"

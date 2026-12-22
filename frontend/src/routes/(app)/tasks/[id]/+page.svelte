@@ -230,11 +230,12 @@
                  a Task has no history table to draw one from. -->
             <div class="seg" role="tablist" aria-label="Filter activity">
               <button class:on={filter === 'all'} onclick={() => (filter = 'all')}>All</button>
-              <button class:on={filter === 'comments'} onclick={() => (filter = 'comments')}
-                >Comments</button
-              >
-              <button class:on={filter === 'files'} onclick={() => (filter = 'files')}>Files</button
-              >
+              <button class:on={filter === 'comments'} onclick={() => (filter = 'comments')}>
+                Comments
+              </button>
+              <button class:on={filter === 'files'} onclick={() => (filter = 'files')}>
+                Files
+              </button>
             </div>
           {/if}
         </div>

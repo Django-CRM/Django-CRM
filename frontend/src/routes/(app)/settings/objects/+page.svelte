@@ -194,9 +194,9 @@
                 <td data-m="tag">
                   {#if !o.is_active}<Pill tone="slate">Archived</Pill>{/if}
                 </td>
-                <td data-m="meta"
-                  >{o.record_access === 'everyone' ? 'Everyone' : 'People involved'}</td
-                >
+                <td data-m="meta">
+                  {o.record_access === 'everyone' ? 'Everyone' : 'People involved'}
+                </td>
                 <td data-m="meta"><code class="o-key">{o.key}</code></td>
               </tr>
             {/each}

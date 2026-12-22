@@ -1,0 +1,80 @@
+# Invoices
+
+Invoices track what customers owe, from draft bills and estimates through sending, partial or full
+payments, overdue reminders, and PDF/CSV export. You can create invoices directly, convert an
+accepted estimate, or generate one from a won opportunity or unbilled project time entries.
+
+Invoices are a module, **Invoices**, on for every org by default; an admin can switch it off in
+[Modules](../getting-started/modules.md). The backend lives in `backend/invoices/` and the web UI
+under `frontend/src/routes/(app)/invoices/` (including `estimates/`, `recurring/`, `products/`,
+`templates/`, `reports/`, `new/`, and `[id]/`).
+
+## What an invoice holds
+
+| Field / Area | Notes |
+| --- | --- |
+| `account` / `contact` | The billed client account and optional contact |
+| `opportunity` / `project` | Optional links when created from a won deal or project time entries |
+| `status` | `Draft`, `Sent`, `Viewed`, `Paid`, `Partially_Paid`, `Overdue`, `Pending`, `Cancelled` |
+| `payment_terms` | `DUE_ON_RECEIPT`, `NET_15`, `NET_30`, `NET_45`, `NET_60`, `CUSTOM` |
+| `line_items` | Quantity, unit price, optional line discount (`PERCENTAGE` or `FIXED`), and net amount |
+| Document totals | Subtotal (sum of line net amounts), document discount, `tax_rate` (0–100%), and `shipping_amount` (>= 0) |
+| `payments` | Recorded payments (`CASH`, `CHECK`, `CREDIT_CARD`, `BANK_TRANSFER`, `PAYPAL`, `STRIPE`, `OTHER`) |
+| `assigned_to` | Org members assigned to the invoice |
+| `comments` / `attachments` | Internal notes and file attachments on the invoice |
+
+## Lifecycle and statuses
+
+- **Draft / Pending:** New invoices start before billing; `Draft` and `Pending` are excluded from
+  unpaid receivables.
+- **Sent / Viewed:** Sending an invoice delivers it to the customer and makes its public link
+  available.
+- **Partially Paid / Paid:** Recording payments updates the paid balance; `mark-paid` settles the
+  invoice as `Paid`.
+- **Overdue:** `mark_overdue_invoices` advances past-due unpaid invoices (`Sent`, `Viewed`,
+  `Partially_Paid`) to `Overdue`. Receivables totals and aging reports share `UNPAID_STATUSES`
+  (`Sent`, `Viewed`, `Partially_Paid`, `Overdue`).
+- **Cancelled:** Cancels an invoice without deleting its history.
+
+Common actions on an invoice include **Send** (`POST /api/invoices/<id>/send/`), **Mark Paid**
+(`POST /api/invoices/<id>/mark-paid/`), **Duplicate** (`POST /api/invoices/<id>/duplicate/`),
+**Cancel** (`POST /api/invoices/<id>/cancel/`), **PDF** (`GET /api/invoices/<id>/pdf/`), and
+**CSV Export** (`GET /api/invoices/export/`).
+
+## Related areas
+
+- **Estimates** (`/invoices/estimates/`): Draft and send quotes, export PDFs, and convert an
+  estimate into an invoice (`/api/invoices/estimates/<id>/convert/`).
+- **Recurring invoices** (`/invoices/recurring/`): Schedule `WEEKLY`, `BIWEEKLY`, `MONTHLY`,
+  `QUARTERLY`, `SEMI_ANNUALLY`, `YEARLY`, or `CUSTOM` billing and pause or resume it via
+  `/api/invoices/recurring/<id>/toggle/`.
+- **Products** (`/invoices/products/`): Reusable catalog items for line items.
+- **Templates** (`/invoices/templates/`): Reusable invoice layouts and editor settings.
+- **Reports & Statements** (`/invoices/reports/`): Dashboard summary, revenue report, accounts
+  receivable aging report, and per-account statements (including PDF).
+
+## Who sees what
+
+Object-level access in `backend/invoices/permissions.py` applies to invoices, estimates, and
+recurring invoices:
+
+- **Org admins** see and act on every record in their organization.
+- **Other org members** see and act only on records they created (`created_by`) or are assigned to
+  (`assigned_to`).
+- Records a caller may not open, and records from another organization, answer `404` (`Invoice not found` /
+  `Estimate not found` / `Recurring invoice not found`), matching missing IDs.
+- **Reports and account statements** (`/api/invoices/reports/*`, `/api/invoices/statements/*`) are
+  admin-only.
+
+## When Invoices is switched off
+
+When an admin switches **Invoices** off in [Modules](../getting-started/modules.md):
+
+- **Nothing is deleted.** Existing invoices, estimates, recurring schedules, products, and
+  templates stay in the database and return in the same state if switched back on.
+- **Hidden across the app:** Invoices leave the navigation menus, search, and Today, and invoice
+  API routes respond as if they do not exist.
+- **Customer-facing links and reminders stop:** Public invoice links stop opening, the customer
+  portal hides invoices, and scheduled reminders/emails stop.
+- **Account deletion guard remains:** Accounts with existing invoices, estimates, or recurring
+  invoices still cannot be deleted while the module is off.

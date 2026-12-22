@@ -13,8 +13,10 @@
 <!-- Hugged on purpose: the parent is white-space: pre-wrap, so any gap is shown. -->
 {#each tokens as token, i (i)}{#if token.type === 'mention'}<span
       class="mention-chip"
-      title={token.person.name}>{token.value}</span
-    >{:else}{token.value}{/if}{/each}
+      title={token.person.name}
+    >
+      {token.value}
+    </span>{:else}{token.value}{/if}{/each}
 
 <style>
   .mention-chip {

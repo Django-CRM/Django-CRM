@@ -8,5 +8,7 @@
   class="v2-avatar"
   style="width:{size}px;height:{size}px;font-size:{(size * 0.38).toFixed(1)}px"
   title={name}
-  aria-hidden="true">{initials(name)}</span
+  aria-hidden="true"
 >
+  {initials(name)}
+</span>

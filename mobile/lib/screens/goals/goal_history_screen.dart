@@ -61,7 +61,10 @@ class GoalHistoryScreen extends ConsumerWidget {
                     'recomputed from the closed-won deals of each period, so it '
                     'matches what the goals screen showed while the period was '
                     'running.',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ),
               ],
@@ -94,7 +97,7 @@ class _PeriodCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
@@ -122,7 +125,7 @@ class _PeriodCard extends StatelessWidget {
                       '$goalWord met',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey.shade600,
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ],
@@ -155,7 +158,7 @@ class _PeriodCard extends StatelessWidget {
               // carries the overshoot.
               value: (period.percent / 100).clamp(0.0, 1.0),
               minHeight: 6,
-              backgroundColor: Colors.grey.shade200,
+              backgroundColor: AppColors.gray200,
               valueColor: AlwaysStoppedAnimation(_colour),
             ),
           ),
@@ -164,11 +167,11 @@ class _PeriodCard extends StatelessWidget {
             '${formatGoalValue(period.achieved, goalType: period.goalType, symbol: goalSymbol(period.currency, symbol))}'
             ' of '
             '${formatGoalValue(period.target, goalType: period.goalType, symbol: goalSymbol(period.currency, symbol))}',
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
           if (period.goals.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Divider(height: 1, color: Colors.grey.shade200),
+            Divider(height: 1, color: AppColors.divider),
             for (final goal in period.goals)
               _GoalOutcome(goal: goal, symbol: symbol),
           ],
@@ -214,7 +217,10 @@ class _GoalOutcome extends StatelessWidget {
                   '${formatGoalValue(goal.targetValue, goalType: goal.goalType, symbol: goalSymbol(goal.currency, symbol))}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ],
             ),
@@ -225,7 +231,7 @@ class _GoalOutcome extends StatelessWidget {
             decoration: BoxDecoration(
               color: met
                   ? AppColors.success600.withValues(alpha: 0.12)
-                  : Colors.grey.shade100,
+                  : AppColors.gray100,
               borderRadius: BorderRadius.circular(4),
             ),
             child: Text(
@@ -233,7 +239,7 @@ class _GoalOutcome extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: met ? AppColors.success600 : Colors.grey.shade700,
+                color: met ? AppColors.success600 : AppColors.gray600,
               ),
             ),
           ),
@@ -254,7 +260,7 @@ class _HistoryEmpty extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.history, size: 40, color: Colors.grey.shade400),
+            Icon(LucideIcons.history, size: 40, color: AppColors.textTertiary),
             const SizedBox(height: 12),
             const Text(
               'No finished periods yet',
@@ -268,7 +274,7 @@ class _HistoryEmpty extends StatelessWidget {
               'Once a goal\'s period ends it moves here with what it attained. '
               'Goals still running are on the goals screen.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
           ],
         ),
@@ -293,7 +299,7 @@ class _HistoryError extends StatelessWidget {
             Icon(
               LucideIcons.triangleAlert,
               size: 36,
-              color: Colors.grey.shade400,
+              color: AppColors.textTertiary,
             ),
             const SizedBox(height: 12),
             const Text('Could not load goal history'),

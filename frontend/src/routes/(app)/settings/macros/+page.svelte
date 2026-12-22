@@ -195,9 +195,9 @@
             <select id="m-status" class="v2-input" name="set_status">
               <option value="">No change</option>
               {#each data.statuses as s (s)}
-                <option value={s} selected={current !== 'new' && current.set_status === s}
-                  >{s}</option
-                >
+                <option value={s} selected={current !== 'new' && current.set_status === s}>
+                  {s}
+                </option>
               {/each}
             </select>
           </div>
@@ -207,9 +207,9 @@
             <select id="m-priority" class="v2-input" name="set_priority">
               <option value="">No change</option>
               {#each CASE_PRIORITIES as p (p)}
-                <option value={p} selected={current !== 'new' && current.set_priority === p}
-                  >{p}</option
-                >
+                <option value={p} selected={current !== 'new' && current.set_priority === p}>
+                  {p}
+                </option>
               {/each}
             </select>
           </div>
@@ -227,8 +227,9 @@
                 <option
                   value={p.id}
                   selected={current !== 'new' && current.set_assignees.includes(p.id)}
-                  >{p.name}</option
                 >
+                  {p.name}
+                </option>
               {/each}
             </select>
             <p class="v2-hint">Replaces whoever the ticket is assigned to.</p>
@@ -238,9 +239,12 @@
             <label for="m-tags">Add tags</label>
             <select id="m-tags" class="v2-input m-multi" name="add_tags" multiple size="4">
               {#each current === 'new' ? data.tags : current.tag_options as t (t.id)}
-                <option value={t.id} selected={current !== 'new' && current.add_tags.includes(t.id)}
-                  >{t.name}</option
+                <option
+                  value={t.id}
+                  selected={current !== 'new' && current.add_tags.includes(t.id)}
                 >
+                  {t.name}
+                </option>
               {/each}
             </select>
             <p class="v2-hint">Added to the ticket's own tags.</p>

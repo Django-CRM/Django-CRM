@@ -168,7 +168,8 @@
            load, which SvelteKit routes client-side, no goto() needed. -->
       <form method="GET" class="v2-board-form">
         <select
-          name="board" aria-label="Board"
+          name="board"
+          aria-label="Board"
           class="v2-btn v2-board-select"
           value={data.board?.id}
           onchange={(e) => e.currentTarget.form?.requestSubmit()}
@@ -224,7 +225,8 @@
         <input
           class="v2-input"
           name="name"
-          aria-label="Board name" placeholder="Board name"
+          aria-label="Board name"
+          placeholder="Board name"
           maxlength="255"
           required
           autofocus
@@ -313,9 +315,9 @@
               {/if}
 
               <div style="margin-top:9px;display:flex;gap:5px;flex-wrap:wrap">
-                <Pill tone={BOARD_PRIORITY_TONE[t.priority]}
-                  >{BOARD_PRIORITY_LABEL[t.priority]}</Pill
-                >
+                <Pill tone={BOARD_PRIORITY_TONE[t.priority]}>
+                  {BOARD_PRIORITY_LABEL[t.priority]}
+                </Pill>
                 {#if overdue}
                   <Pill tone="rust">{daysSince(t.due_date)}d late</Pill>
                 {/if}
@@ -379,7 +381,8 @@
             <input
               class="v2-input v2-lane-add-input"
               name="title"
-              aria-label="Card title" placeholder="Card title"
+              aria-label="Card title"
+              placeholder="Card title"
               required
               autofocus
               disabled={addCardBusy}
@@ -387,10 +390,16 @@
             <textarea
               class="v2-input v2-lane-add-input"
               name="description"
-              aria-label="Description" placeholder="Description (optional)"
+              aria-label="Description"
+              placeholder="Description (optional)"
               rows="2"
               disabled={addCardBusy}></textarea>
-            <select class="v2-input v2-lane-add-input" name="priority" aria-label="Priority" disabled={addCardBusy}>
+            <select
+              class="v2-input v2-lane-add-input"
+              name="priority"
+              aria-label="Priority"
+              disabled={addCardBusy}
+            >
               {#each Object.entries(BOARD_PRIORITY_LABEL) as [value, label] (value)}
                 <option {value} selected={value === 'medium'}>{label}</option>
               {/each}
@@ -459,7 +468,8 @@
               <input
                 class="v2-input v2-lane-add-input"
                 name="name"
-                aria-label="Column name" placeholder="Column name"
+                aria-label="Column name"
+                placeholder="Column name"
                 required
                 autofocus
                 disabled={addColumnBusy}
