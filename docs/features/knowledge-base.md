@@ -1,7 +1,7 @@
 # Knowledge base
 
 The knowledge base holds reusable answers and guides (stored as `Solution` records) that agents
-can link to support tickets, insert into ticket replies, and publish to customers through the
+can link to support tickets and publish to customers through the
 signed-in customer portal and an optional public help center.
 
 Knowledge base is a module, **Knowledge base** (`key="knowledge_base"`), on for every org by
@@ -117,7 +117,8 @@ Each consumer builds its own queryset so visibility boundaries stay explicit:
 - **Agent ticket suggester (`GET /api/cases/<id>/solution-suggestions/?q=&limit=`)**:
   `SolutionSuggestionsView` (`backend/cases/kb_views.py`) checks ticket read access via
   `get_case_or_404`, caps `limit` between 1 and 20 (default 5), and returns full article `body`
-  alongside `snippet` so the comment composer can paste answers directly. Notice the visibility
+  alongside `snippet` for API clients that want to insert it (the web app shows only the title and
+  snippet). Notice the visibility
   difference from customer endpoints: this view filters `is_published=True` without checking
   `status="approved"`. When `q` is blank, `_seed_terms` pulls up to 6 words (4+ characters) from
   the ticket name and description, falling back to the most recently updated published articles if
@@ -178,19 +179,20 @@ display name in the header (the logo is omitted because signed storage URLs expi
   visitors share the frontend server's bucket unless `RELAY_SECRET` is configured on both the API
   and web app so the visitor's real IP is relayed signed.
 - **`HELP_CENTER_THROTTLE_GLOBAL`** (default `10000/hour`): per help center slug across all
-  visitors, acting as a backstop so traffic to one org cannot throttle another.
+  visitors, so one busy help center does not use up the limit of another.
 
 See [Environment variables](../reference/environment-variables.md) for the full throttle settings.
 
 ## Web routes
 
-- `/solutions`: article list with status filter, visibility filter (`published` / `internal`),
-  tag filter, search, and inline publish action for admins
+- `/solutions`: article list with status and tag filters, a **Published** preset, and an inline
+  publish action for admins
   (`frontend/src/routes/(app)/solutions/+page.server.ts`).
 - `/solutions/new`: create an article.
 - `/solutions/<id>`: view an article, move review status, publish/unpublish, delete, and see
   linked tickets the viewer may open (`frontend/src/routes/(app)/solutions/[id]/+page.server.ts`).
-- `/solutions/<id>/edit`: edit title, description, status, tags, and publication state.
+- `/solutions/<id>/edit`: edit title, description, status, and tags. Publishing is on the article
+  page and the list.
 - `/settings/help-center`: view or (for admins) toggle the public help center and choose its slug.
 - `/help-center/<slug>`, `/help-center/<slug>/articles/<id>`, and
   `/help-center/<slug>/sitemap.xml`: public, unauthenticated help center pages.
