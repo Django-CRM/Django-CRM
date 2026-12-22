@@ -75,9 +75,11 @@ since a won deal's `closed_on` does not move into or out of a finished window.
 
 ## Leaderboard
 
-The leaderboard ranks the org's current `MONTHLY` goals that are active and assigned to a person,
-highest attainment first. It ranks on attainment against each person's own target rather than on
-raw revenue, so a small territory can come first. Figures are uncapped, so 104% is visible.
+The leaderboard ranks the org's current goals that are active and assigned to a person, highest
+attainment first. It shows `MONTHLY` goals by default; the API's `period_type` parameter picks
+another period. It ranks on attainment against each person's own target rather than on
+raw revenue, so a small territory can come first. Its
+percentages stop at 100%; the history view shows the uncapped figure, such as 104%.
 
 Ranks are assigned after narrowing, as below: a member sees their standing among the goals they may
 read, not a position in a table they cannot see.
@@ -110,7 +112,8 @@ and a goal that jumps straight to 100% marks all three as announced rather than 
 emails. Switching Goals off stops these emails; switching it back on marks the milestones already
 reached as announced, without sending anything, so only progress made from then on sends an email.
 
-The check runs at 09:15 in the org's own timezone, so a quarter ends when it ends where the org is.
+The check runs once a day at 09:15 server time (UTC by default). Each org's current date is worked
+out in its own timezone, so a quarter ends when it ends where the org is.
 
 ## When Goals is off
 
