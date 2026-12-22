@@ -53,11 +53,16 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     super.dispose();
   }
 
-  Future<void> _fetchTask() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+  /// Loads the task. A quiet load (pull-to-refresh) keeps the current content
+  /// on screen, and keeps it when the reload fails, rather than blanking the
+  /// page for a spinner.
+  Future<void> _fetchTask({bool quiet = false}) async {
+    if (!quiet) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    }
 
     final detail = await ref
         .read(tasksProvider.notifier)
@@ -66,8 +71,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     if (mounted) {
       setState(() {
         _isLoading = false;
-        _detail = detail;
-        if (detail == null) {
+        if (detail != null) {
+          _detail = detail;
+          _error = null;
+        } else if (!quiet) {
           _error = 'Failed to load task';
         }
       });
@@ -129,11 +136,15 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       body: Column(
         children: [
           Expanded(
-            child: CustomScrollView(
-              slivers: [
-                _buildSliverAppBar(),
-                SliverToBoxAdapter(child: _buildContent()),
-              ],
+            child: RefreshIndicator(
+              onRefresh: () => _fetchTask(quiet: true),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  _buildSliverAppBar(),
+                  SliverToBoxAdapter(child: _buildContent()),
+                ],
+              ),
             ),
           ),
           _buildBottomActions(),
