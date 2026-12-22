@@ -361,11 +361,11 @@ class _TicketsListScreenState extends ConsumerState<TicketsListScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(LucideIcons.alertCircle, size: 48, color: Colors.grey[400]),
+            Icon(LucideIcons.alertCircle, size: 48, color: AppColors.gray400),
             const SizedBox(height: 16),
             Text(
               'Failed to load tickets',
-              style: AppTypography.label.copyWith(color: Colors.grey[600]),
+              style: AppTypography.label.copyWith(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 8),
             Text(

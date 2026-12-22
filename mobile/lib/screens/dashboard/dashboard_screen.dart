@@ -97,11 +97,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(LucideIcons.alertCircle, size: 48, color: Colors.grey[400]),
+              Icon(LucideIcons.alertCircle, size: 48, color: AppColors.gray400),
               const SizedBox(height: 16),
               Text(
                 'Failed to load dashboard',
-                style: AppTypography.label.copyWith(color: Colors.grey[600]),
+                style: AppTypography.label.copyWith(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 8),
               TextButton(
@@ -760,7 +760,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           Icon(
                             LucideIcons.checkCircle,
                             size: 24,
-                            color: Colors.grey[300],
+                            color: AppColors.gray300,
                           ),
                           const SizedBox(height: 6),
                           Text(
@@ -1224,7 +1224,7 @@ class _DashboardGoalRow extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          border: Border.all(color: Colors.grey.shade200),
+          border: Border.all(color: AppColors.border),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Column(
@@ -1260,14 +1260,14 @@ class _DashboardGoalRow extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: (goal.progressPercent / 100).clamp(0.0, 1.0),
                 minHeight: 6,
-                backgroundColor: Colors.grey.shade200,
+                backgroundColor: AppColors.gray200,
                 valueColor: AlwaysStoppedAnimation(_colour),
               ),
             ),
             const SizedBox(height: 6),
             Text(
               '${_value(goal.progressValue)} of ${_value(goal.targetValue)}',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
           ],
         ),
