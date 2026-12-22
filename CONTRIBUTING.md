@@ -4,6 +4,7 @@ Thank you for helping improve BottleCRM. Contributions of all sizes are welcome,
 
 ## Before You Start
 
+- Read the [code of conduct](CODE_OF_CONDUCT.md). It applies everywhere the project works.
 - Search the [existing issues](https://github.com/django-crm/Django-CRM/issues) before opening a new one.
 - Found a vulnerability? Report it privately as [SECURITY.md](SECURITY.md) describes, not in an issue.
 - For a substantial feature or architectural change, open an issue first so the approach can be discussed before implementation begins.
