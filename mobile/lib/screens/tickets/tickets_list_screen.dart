@@ -915,6 +915,7 @@ class _TicketsListScreenState extends ConsumerState<TicketsListScreen> {
                     color: AppColors.textTertiary,
                     size: 16,
                   ),
+                  tooltip: 'Clear search',
                   onPressed: () {
                     _searchController.clear();
                     _applyFilters(_filters.copyWith(search: ''));
