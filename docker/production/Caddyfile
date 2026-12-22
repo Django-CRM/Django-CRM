@@ -1,0 +1,10 @@
+# Caddy gets and renews the certificates for both names by itself.
+{$APP_DOMAIN} {
+	encode
+	reverse_proxy frontend:3000
+}
+
+{$API_DOMAIN} {
+	encode
+	reverse_proxy backend:8000
+}

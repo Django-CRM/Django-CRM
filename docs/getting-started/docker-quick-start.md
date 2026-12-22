@@ -2,7 +2,8 @@
 
 The fastest way to run BottleCRM locally is Docker Compose. It brings up PostgreSQL, Redis, the
 Django API, two Celery processes and the SvelteKit frontend from one file, using the checked-in
-`.env.docker` for configuration.
+`.env.docker` for configuration. It is a development setup. For a server that people will use, see
+[Production with Docker](../self-hosting/docker-production.md).
 
 ## Prerequisites
 

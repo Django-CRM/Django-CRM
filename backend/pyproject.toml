@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-crm"
-version = "1.44.3"
+version = "1.45.0"
 # The one-line summary PyPI shows under the project title and in search results,
 # so it carries the terms people actually search for ("open source CRM",
 # "self-hosted CRM", "Django CRM") and names the modules rather than the
@@ -83,6 +83,9 @@ dependencies = [
     "django-crum>=0.7.9",
     "disposable-email-domains>=0.0.304",
     "redis>=8.2.1",
+    # kombu imports it for the Redis broker but declares it only in an extra
+    # that pins one exact version.
+    "packaging>=26.3",
     "requests>=2.34.2",
     "faker>=40.83.0",
     "python-dateutil>=2.9.0.post0",
