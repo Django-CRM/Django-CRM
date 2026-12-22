@@ -53,25 +53,38 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     super.dispose();
   }
 
-  Future<void> _fetchTask() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+  /// Loads the task. A quiet reload (pull to refresh) keeps the current
+  /// content on screen and leaves it as it is if the request fails.
+  Future<void> _fetchTask({bool quiet = false}) async {
+    if (!quiet) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    }
 
     final detail = await ref
         .read(tasksProvider.notifier)
         .getTaskDetail(widget.taskId);
 
-    if (mounted) {
-      setState(() {
-        _isLoading = false;
-        _detail = detail;
-        if (detail == null) {
-          _error = 'Failed to load task';
-        }
-      });
+    if (!mounted) return;
+    if (quiet && detail == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Failed to refresh task'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.danger600,
+        ),
+      );
+      return;
     }
+    setState(() {
+      _isLoading = false;
+      _detail = detail;
+      if (detail == null) {
+        _error = 'Failed to load task';
+      }
+    });
   }
 
   @override
@@ -129,11 +142,15 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       body: Column(
         children: [
           Expanded(
-            child: CustomScrollView(
-              slivers: [
-                _buildSliverAppBar(),
-                SliverToBoxAdapter(child: _buildContent()),
-              ],
+            child: RefreshIndicator(
+              onRefresh: () => _fetchTask(quiet: true),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  _buildSliverAppBar(),
+                  SliverToBoxAdapter(child: _buildContent()),
+                ],
+              ),
             ),
           ),
           _buildBottomActions(),
@@ -164,6 +181,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       ),
       actions: [
         IconButton(
+          tooltip: 'Edit task',
           icon: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
@@ -184,6 +202,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           },
         ),
         IconButton(
+          tooltip: 'More options',
           icon: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
@@ -741,6 +760,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                 ),
               ),
               IconButton(
+                tooltip: 'Delete comment',
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -858,6 +878,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               ),
             ),
             IconButton(
+              tooltip: 'Delete attachment',
               visualDensity: VisualDensity.compact,
               icon: Icon(
                 LucideIcons.trash2,

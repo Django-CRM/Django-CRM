@@ -160,6 +160,7 @@ class _AccountsListScreenState extends ConsumerState<AccountsListScreen>
               ? null
               : IconButton(
                   icon: const Icon(LucideIcons.x, size: 16),
+                  tooltip: 'Clear search',
                   onPressed: () {
                     _searchController.clear();
                     ref.read(accountsProvider.notifier).search('');

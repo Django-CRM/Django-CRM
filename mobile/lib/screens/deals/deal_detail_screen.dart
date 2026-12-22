@@ -203,10 +203,12 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
             ),
             actions: [
               IconButton(
+                tooltip: 'Edit deal',
                 icon: _headerIconBackground(LucideIcons.pencil),
                 onPressed: _navigateToEdit,
               ),
               IconButton(
+                tooltip: 'More options',
                 icon: _headerIconBackground(LucideIcons.moreVertical),
                 onPressed: _showMoreOptions,
               ),
@@ -967,6 +969,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                     shape: BoxShape.circle,
                   ),
                   child: IconButton(
+                    tooltip: 'Send note',
                     icon: _isAddingNote
                         ? const SizedBox(
                             width: 20,

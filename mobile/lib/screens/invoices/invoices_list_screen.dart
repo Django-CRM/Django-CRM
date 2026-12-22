@@ -175,6 +175,7 @@ class _InvoicesListScreenState extends ConsumerState<InvoicesListScreen> {
               ? null
               : IconButton(
                   icon: const Icon(LucideIcons.x, size: 16),
+                  tooltip: 'Clear search',
                   onPressed: () {
                     _searchController.clear();
                     ref.read(invoicesProvider.notifier).search('');

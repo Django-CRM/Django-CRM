@@ -838,6 +838,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen>
             shape: BoxShape.circle,
           ),
           child: IconButton(
+            tooltip: 'Send comment',
             icon: _isAddingComment
                 ? const SizedBox(
                     width: 20,

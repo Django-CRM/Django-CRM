@@ -433,6 +433,7 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
             _showSearch ? LucideIcons.x : LucideIcons.search,
             size: 22,
           ),
+          tooltip: _showSearch ? 'Close search' : 'Search deals',
           onPressed: () {
             setState(() {
               _showSearch = !_showSearch;
@@ -450,6 +451,7 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
                 : LucideIcons.layoutGrid,
             size: 22,
           ),
+          tooltip: _viewMode == ViewMode.kanban ? 'List view' : 'Board view',
           onPressed: _toggleViewMode,
         ),
         SavedViewsButton(
@@ -466,6 +468,7 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
         ),
         IconButton(
           icon: const Icon(LucideIcons.plus, size: 22),
+          tooltip: 'New deal',
           onPressed: () async {
             final result = await context.push('/deals/create');
             if (result == true) {
@@ -492,6 +495,7 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
       scrolledUnderElevation: 1,
       leading: IconButton(
         icon: const Icon(LucideIcons.x),
+        tooltip: 'Clear selection',
         onPressed: clearBulk,
       ),
       title: Text('${bulkSelected.length} selected'),
@@ -555,6 +559,7 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
                     color: AppColors.textTertiary,
                     size: 16,
                   ),
+                  tooltip: 'Clear search',
                   onPressed: () {
                     _searchController.clear();
                     _onSearchChanged('');

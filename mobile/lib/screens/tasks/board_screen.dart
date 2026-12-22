@@ -55,6 +55,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
         actions: [
           IconButton(
             icon: const Icon(LucideIcons.refreshCw, size: 20),
+            tooltip: 'Refresh',
             onPressed: _busy
                 ? null
                 : () => ref.read(boardProvider.notifier).refresh(),
