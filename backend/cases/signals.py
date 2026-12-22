@@ -625,10 +625,14 @@ def _evaluate_reopen(case, comment):
     # `case_pre_save_stamp_resolved_at` does on a normal save has to be
     # written out by hand here. A reopened ticket is not a resolved one.
     case.resolved_at = None
+    # Same for the SLA pause `case_pre_save_sla_pause` starts on Pending.
+    if case.status == PENDING_STATUS:
+        case.sla_paused_at = timezone.now()
     Case.objects.filter(pk=case.pk).update(
         status=case.status,
         closed_on=None,
         resolved_at=None,
+        sla_paused_at=case.sla_paused_at,
         updated_at=timezone.now(),
     )
     _create_activity(
@@ -688,10 +692,14 @@ def maybe_reopen_for_inbound_email(case, email_message):
     # `case_pre_save_stamp_resolved_at` does on a normal save has to be
     # written out by hand here. A reopened ticket is not a resolved one.
     case.resolved_at = None
+    # Same for the SLA pause `case_pre_save_sla_pause` starts on Pending.
+    if case.status == PENDING_STATUS:
+        case.sla_paused_at = timezone.now()
     Case.objects.filter(pk=case.pk).update(
         status=case.status,
         closed_on=None,
         resolved_at=None,
+        sla_paused_at=case.sla_paused_at,
         updated_at=timezone.now(),
     )
     _create_activity(
