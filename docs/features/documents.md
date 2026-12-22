@@ -92,8 +92,7 @@ Opening a document's title in the list downloads the file through
 `GET /api/documents/<id>/download/`, which applies `may_read_document` before streaming the
 bytes. The web app proxies it at `/api/documents/<id>/download`
 (`frontend/src/routes/api/documents/[id]/download/+server.ts`), and the phone app calls the API
-directly. Neither app links to the stored file address: it has no per-file authorization, so a
-link built from it would be open to other tenants and broken for the person entitled to it. The
+directly. Neither app links to the stored file address, so every download goes through that check. The
 downloaded file is named after the document's title (or `document`), not the stored upload path.
 
 ## Deleting
