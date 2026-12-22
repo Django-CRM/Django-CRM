@@ -11,7 +11,8 @@ service bind-mounts the repository (`./backend:/app`) and its entrypoint
 (`docker/backend/entrypoint.sh`) ends by running `python manage.py runserver 0.0.0.0:8000`, the
 Django development server, not Gunicorn. `.env.docker` also ships `DEBUG=True`. Running it as-is
 gets every service talking to each other correctly; it does not by itself satisfy the
-requirements in [Production deployment](production-deploy.md).
+requirements in [Production deployment](production-deploy.md). To run BottleCRM for real, use
+[Production with Docker](docker-production.md) instead.
 
 ## The services
 

@@ -1,8 +1,8 @@
 # Production deployment
 
-Neither `docker-compose.yml` nor the repo-root `Dockerfile` builds a production-hardened
-deployment out of the box. See the warning in [Docker](docker.md). This page covers what
-changes: the process that serves requests, how static files are handled, what sits in front of
+The quickest production install is [Production with Docker](docker-production.md), which already
+does everything described here. This page is for running BottleCRM another way: directly on a host,
+or on your own container platform. It covers the process that serves requests, how static files are handled, what sits in front of
 Django, and which environment variables the codebase itself treats as security-relevant. It
 assumes you already have a working install per [Manual setup](../getting-started/manual-setup.md)
 or [Docker](docker.md) and a PostgreSQL role configured per
@@ -10,15 +10,13 @@ or [Docker](docker.md) and a PostgreSQL role configured per
 
 ## Before you start
 
-There is no bundled production `docker-compose` file, systemd unit, or process manager
-configuration in this repository, the `Dockerfile` builds an image (`backend/Dockerfile` puts
-`uv`-managed dependencies and the venv's `bin/` on `PATH`, so `gunicorn`, `celery`, and `python`
-all resolve inside it), but what command that image *runs* is up to you: `docker-compose.yml`'s
-`backend` service overrides it with `/entrypoint.sh`, which calls `manage.py runserver`, the
-Django development server. For a production container or host process you supply your own start
-command (see [Application server](#application-server) below) instead of that entrypoint script.
+On your own container platform, use the published images,
+`ghcr.io/django-crm/bottlecrm-backend` and `ghcr.io/django-crm/bottlecrm-frontend`. The backend
+image applies migrations and starts Gunicorn on port 8000 as a non-root user, with static files
+already collected. Run the same image with `celery -A crm worker` and `celery -A crm beat` for the
+background processes, one `beat` only.
 
-Whatever you run it as, apply migrations and collect static files before serving traffic:
+On a host, apply migrations and collect static files before serving traffic:
 
 ```bash
 cd backend

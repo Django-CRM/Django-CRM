@@ -1,6 +1,6 @@
 # Releasing
 
-A release publishes two artifacts from one commit: the `django-crm` wheel to PyPI, and the `bottlecrm-frontend` image to GHCR. They carry the same version because "self-hosting 1.4.2" has to name one commit rather than an API version and whatever the UI happened to be.
+A release publishes three artifacts from one commit: the `django-crm` wheel to PyPI, and the `bottlecrm-backend` and `bottlecrm-frontend` images to GHCR. They carry the same version because "self-hosting 1.4.2" has to name one commit rather than an API version and whatever the UI happened to be.
 
 ## The whole process
 
@@ -20,7 +20,7 @@ On merge to `master`, `.github/workflows/tag-release.yml` reads the version back
 
 ## What this version does and does not cover
 
-`backend/pyproject.toml` versions **the server and the web UI**: the PyPI wheel and the GHCR frontend image are built from one tag so that "self-hosting 1.4.0" names a single commit.
+`backend/pyproject.toml` versions **the server and the web UI**: the PyPI wheel and the GHCR images are built from one tag so that "self-hosting 1.4.0" names a single commit.
 
 Two versions in this repo are deliberately not part of it:
 
@@ -36,17 +36,17 @@ Two versions in this repo are deliberately not part of it:
 | `test` | The commit being shipped passes the suite, and no model change is missing a migration. |
 | `build` | The tag matches the packaged version. The wheel and sdist build, the README renders on PyPI, and the wheel starts Django and resolves its templates **from a clean environment outside the source tree**. |
 | `publish` | Uploads to PyPI over OIDC. Tag refs only. |
-| `frontend-image` | Builds and pushes the GHCR image. Tag refs only, and gated on `publish`. |
+| `frontend-image`, `backend-image` | Build and push the GHCR images. Tag refs only, and gated on `publish`. |
 
 Two of those gates exist because of specific incidents and are worth understanding before you change them.
 
 **The wheel is started from `$RUNNER_TEMP`, not from the checkout.** Inside the source tree every app imports from the working directory, which is how two `INSTALLED_APPS` once shipped missing from the wheel with a fully green suite. Running from a neutral directory is what makes the smoke test able to fail.
 
-**`frontend-image` needs `publish`, not just `build`.** The two artifacts are one release. `v1.3.0` built fine, failed the PyPI OIDC exchange, and still pushed `ghcr.io/django-crm/bottlecrm-frontend:1.3.0` **and `:latest`** with nothing on PyPI to match. `latest` is the damaging half, because it moves.
+**The image jobs need `publish`, not just `build`.** The three artifacts are one release. `v1.3.0` built fine, failed the PyPI OIDC exchange, and still pushed `ghcr.io/django-crm/bottlecrm-frontend:1.3.0` **and `:latest`** with nothing on PyPI to match. `latest` is the damaging half, because it moves.
 
 ## Rehearsing without publishing
 
-Run **Publish to PyPI** from the Actions tab against a branch. `publish` and `frontend-image` are both gated on a tag ref, so both skip, and everything before them runs for real: the build, the README render check, and the clean-environment install.
+Run **Publish to PyPI** from the Actions tab against a branch. `publish` and the two image jobs are gated on a tag ref, so they skip, and everything before them runs for real: the build, the README render check, and the clean-environment install.
 
 The version-guard step says in its own output that it skipped the tag comparison, because there is no tag to compare against. That is deliberate. A skipped guard and a passing one look identical in the Actions UI, and the point of a rehearsal is knowing which checks it actually ran.
 

@@ -13,6 +13,9 @@ on:
       - 'frontend/**'
       - 'docs/**'
       - 'mkdocs.yml'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'docker/**'
       - '.readthedocs.yaml'
       - '.coveragerc'
       - '.github/workflows/tests.yml'
@@ -23,6 +26,9 @@ on:
       - 'frontend/**'
       - 'docs/**'
       - 'mkdocs.yml'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'docker/**'
       - '.readthedocs.yaml'
       - '.coveragerc'
       - '.github/workflows/tests.yml'
@@ -289,6 +295,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/neutral"
           cd "$RUNNER_TEMP/neutral"
           "$RUNNER_TEMP/pkgenv/bin/django-admin" check
+          # What a Celery worker loads first, and `check` never does.
+          "$RUNNER_TEMP/pkgenv/bin/python" -c "import kombu.transport.redis"
 
       # `check` does not open a template, so it is blind to the second half of
       # the same defect: these render the magic-link login emails, and they only
@@ -301,6 +309,32 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/neutral"
           "$RUNNER_TEMP/pkgenv/bin/python" -c "import django; django.setup(); from django.template.loader import get_template; [get_template(n) for n in ('magic_link_email.html', 'magic_link_code_email.html', 'root_email_template_new.html', 'healthz.html', 'assigned_to/leads_assigned.html', 'opportunity/goal_milestone.html', 'csat/survey_email.html')]; print('templates resolve from the installed package')"
+
+  # The published images and docker/production, started the way the self-hosting
+  # guide says. `--wait` fails unless every health check passes, which covers
+  # migrations under the non-superuser role and a worker that reaches Redis.
+  production-stack:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the images
+        run: |
+          docker build -t ghcr.io/django-crm/bottlecrm-backend:ci . &
+          docker build --target runtime -t ghcr.io/django-crm/bottlecrm-frontend:ci frontend/
+          wait $!
+
+      - name: Start the stack
+        working-directory: docker/production
+        env:
+          BOTTLECRM_VERSION: ci
+        run: |
+          ./create-env.sh app.localhost api.localhost
+          docker compose up -d --wait --wait-timeout 420 || { docker compose logs --tail 60; exit 1; }
+          docker compose exec -T backend python manage.py manage_rls --verify-user
+          curl -fsSk --resolve app.localhost:443:127.0.0.1 https://app.localhost/login -o /dev/null
+          curl -fsSk --resolve api.localhost:443:127.0.0.1 https://api.localhost/healthz/ -o /dev/null
 
   frontend-checks:
     runs-on: ubuntu-latest

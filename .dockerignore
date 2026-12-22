@@ -5,14 +5,14 @@
 .idea
 
 # Python
-__pycache__
-*.pyc
-*.pyo
+**/__pycache__
+**/*.pyc
+**/*.pyo
 venv/
 env/
-.venv/
+**/.venv/
 *.egg-info
-.pytest_cache/
+**/.pytest_cache/
 .coverage
 htmlcov/
 
@@ -33,6 +33,13 @@ docker-compose.yml
 .env.*
 backend/.env
 backend/.env.*
+
+# Local state, never part of an image
+backend/media/
+backend/staticfiles/
+backend/**/*.log
+backend/**/*.sqlite3
+docker/production/.env
 
 # Misc
 *.md

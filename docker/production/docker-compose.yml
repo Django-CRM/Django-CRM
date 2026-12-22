@@ -1,0 +1,141 @@
+# BottleCRM for production, from published images. Guide:
+# docs/self-hosting/docker-production.md. For development, use the
+# docker-compose.yml in the repository root instead.
+name: bottlecrm
+
+x-backend: &backend
+  image: ghcr.io/django-crm/bottlecrm-backend:${BOTTLECRM_VERSION:-latest}
+  restart: unless-stopped
+  # Every setting in docs/reference/environment-variables.md can go in .env.
+  env_file: .env
+  environment:
+    DEBUG: "False"
+    ALLOWED_HOSTS: ${API_DOMAIN:?run create-env.sh first},backend,localhost
+    DOMAIN_NAME: https://${API_DOMAIN}
+    FRONTEND_URL: https://${APP_DOMAIN:?run create-env.sh first}
+    CORS_ALLOWED_ORIGINS: https://${APP_DOMAIN}
+    CSRF_TRUSTED_ORIGINS: https://${API_DOMAIN}
+    # Only Caddy and the web app can reach the API, and Caddy replaces these
+    # headers rather than passing on what a visitor sent.
+    TRUST_PROXY_SSL_HEADER: "True"
+    NUM_PROXIES: "1"
+    DBHOST: db
+    DBPORT: "5432"
+    DBNAME: crm_db
+    DBUSER: crm_user
+    # The app never needs the superuser, which bypasses row-level security.
+    POSTGRES_PASSWORD: ""
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CELERY_RESULT_BACKEND: redis://redis:6379/0
+    CACHE_URL: redis://redis:6379/1
+  volumes:
+    - media:/app/media
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+
+  frontend:
+    image: ghcr.io/django-crm/bottlecrm-frontend:${BOTTLECRM_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      PUBLIC_DJANGO_API_URL: http://backend:8000
+      RELAY_SECRET: ${RELAY_SECRET:?run create-env.sh first}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      ADDRESS_HEADER: X-Forwarded-For
+      XFF_DEPTH: "1"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz/', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      # The first start applies every migration.
+      start_period: 180s
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery-worker:
+    <<: *backend
+    command: celery -A crm worker --loglevel=info --concurrency=${CELERY_CONCURRENCY:-2}
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A crm inspect ping -d celery@$$HOSTNAME"]
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 60s
+      start_interval: 5s
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # Exactly one of these, or every scheduled job runs more than once.
+  celery-beat:
+    <<: *backend
+    command: celery -A crm beat --loglevel=info --schedule=/tmp/celerybeat-schedule
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: crm_db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run create-env.sh first}
+      DBPASSWORD: ${DBPASSWORD:?run create-env.sh first}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    healthcheck:
+      # Over TCP: the first-boot setup server listens on the socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d crm_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  postgres_data:
+  redis_data:
+  media:
+  caddy_data:

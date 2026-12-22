@@ -1,7 +1,9 @@
 # Backups and upgrades
 
 This page covers what actually needs backing up in a self-hosted BottleCRM instance, and what
-"upgrading" means for the Docker Compose setup versus a manual install.
+"upgrading" means for the development Docker Compose setup versus a manual install. For
+`docker/production`, use the commands in
+[Production with Docker](docker-production.md#upgrade).
 
 ## What to back up
 

@@ -210,6 +210,7 @@ jobs:
           uv pip install --python pkgenv/bin/python dist/*.whl
           mkdir -p neutral && cd neutral
           "$RUNNER_TEMP/pkgenv/bin/django-admin" check
+          "$RUNNER_TEMP/pkgenv/bin/python" -c "import kombu.transport.redis"
           "$RUNNER_TEMP/pkgenv/bin/python" -c "import django; django.setup(); from django.template.loader import get_template; [get_template(n) for n in ('magic_link_email.html', 'magic_link_code_email.html', 'root_email_template_new.html', 'healthz.html', 'assigned_to/leads_assigned.html', 'opportunity/goal_milestone.html', 'csat/survey_email.html')]; print('templates resolve from the installed package')"
 
       - name: Upload the distributions
@@ -313,6 +314,39 @@ jobs:
             -t "${image}:${version}" \
             -t "${image}:latest" \
             frontend/
+
+          docker push "${image}:${version}"
+          docker push "${image}:latest"
+
+  # The API as a container, for docker/production. Same gating and same recipe
+  # as frontend-image above, for the same reasons.
+  backend-image:
+    needs: [build, publish]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and push
+        env:
+          REGISTRY: ghcr.io
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          owner="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          image="${REGISTRY}/${owner}/bottlecrm-backend"
+
+          echo "${GHCR_TOKEN}" | docker login "${REGISTRY}" -u "${GITHUB_ACTOR}" --password-stdin
+
+          docker build --target runtime \
+            -t "${image}:${version}" \
+            -t "${image}:latest" \
+            .
 
           docker push "${image}:${version}"
           docker push "${image}:latest"

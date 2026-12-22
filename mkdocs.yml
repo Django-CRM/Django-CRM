@@ -70,7 +70,8 @@ nav:
       - Timesheet: features/timesheet.md
   - Self-hosting:
       - Requirements: self-hosting/requirements.md
-      - Docker: self-hosting/docker.md
+      - Production with Docker: self-hosting/docker-production.md
+      - Docker (development): self-hosting/docker.md
       - Production deployment: self-hosting/production-deploy.md
       - PostgreSQL and RLS: self-hosting/postgresql-and-rls.md
       - Environment variables: self-hosting/environment-variables.md

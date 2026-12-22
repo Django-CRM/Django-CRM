@@ -760,7 +760,7 @@ wheels = [
 
 [[package]]
 name = "django-crm"
-version = "1.44.3"
+version = "1.45.0"
 source = { editable = "." }
 dependencies = [
     { name = "cairocffi" },
@@ -781,6 +781,7 @@ dependencies = [
     { name = "google-re2" },
     { name = "gunicorn" },
     { name = "openpyxl" },
+    { name = "packaging" },
     { name = "phonenumbers" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "python-dateutil" },
@@ -826,6 +827,7 @@ requires-dist = [
     { name = "google-re2", specifier = ">=1.1.20261208" },
     { name = "gunicorn", specifier = ">=27.0.1" },
     { name = "openpyxl", specifier = ">=3.1.5" },
+    { name = "packaging", specifier = ">=26.3" },
     { name = "phonenumbers", specifier = ">=9.0.46" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "python-dateutil", specifier = ">=2.9.0.post0" },
