@@ -196,6 +196,9 @@ class _TasksListScreenState extends ConsumerState<TasksListScreen> {
                   : LucideIcons.calendar,
               size: 22,
             ),
+            tooltip: _viewMode == TaskViewMode.calendar
+                ? 'List view'
+                : 'Calendar view',
             onPressed: _toggleViewMode,
           ),
           // The board is a different record type, not another view of these
@@ -207,6 +210,7 @@ class _TasksListScreenState extends ConsumerState<TasksListScreen> {
           ),
           IconButton(
             icon: const Icon(LucideIcons.plus, size: 22),
+            tooltip: 'New task',
             onPressed: () => _navigateToCreateTask(),
           ),
         ],
@@ -297,6 +301,7 @@ class _TasksListScreenState extends ConsumerState<TasksListScreen> {
                     color: AppColors.textTertiary,
                     size: 16,
                   ),
+                  tooltip: 'Clear search',
                   onPressed: _clearSearch,
                 )
               : null,
@@ -1141,6 +1146,7 @@ class _TaskFilterSheet extends StatelessWidget {
                   const Spacer(),
                   IconButton(
                     icon: const Icon(LucideIcons.x, size: 20),
+                    tooltip: 'Close',
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
