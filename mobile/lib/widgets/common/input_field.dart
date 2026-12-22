@@ -105,6 +105,7 @@ class _FloatingLabelInputState extends State<FloatingLabelInput> {
                   size: 20,
                   color: AppColors.gray400,
                 ),
+                tooltip: _obscureText ? 'Show password' : 'Hide password',
                 onPressed: () => setState(() => _obscureText = !_obscureText),
               )
             : widget.suffix,
@@ -196,6 +197,7 @@ class _SearchInputState extends State<SearchInput> {
                     size: 18,
                     color: AppColors.gray400,
                   ),
+                  tooltip: 'Clear search',
                   onPressed: _clear,
                 )
               : null,
