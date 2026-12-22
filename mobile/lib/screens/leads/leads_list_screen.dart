@@ -206,6 +206,7 @@ class _LeadsListScreenState extends ConsumerState<LeadsListScreen>
           ),
           IconButton(
             icon: const Icon(LucideIcons.plus),
+            tooltip: 'New lead',
             onPressed: () => context.push(AppRoutes.leadCreate),
           ),
         ],
@@ -340,6 +341,7 @@ class _LeadsListScreenState extends ConsumerState<LeadsListScreen>
                     color: AppColors.textTertiary,
                     size: 16,
                   ),
+                  tooltip: 'Clear search',
                   onPressed: () {
                     _searchController.clear();
                     _searchDebounce?.cancel();
