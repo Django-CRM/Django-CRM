@@ -2053,33 +2053,12 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
         selectedIds: _tagIds,
         getItemId: (tag) => tag.id,
         getItemLabel: (tag) => tag.name,
-        getItemColor: (tag) => _tagColor(tag.color),
+        getItemColor: (tag) => tagColor(tag.color),
         onSelectionChanged: (ids) {
           setState(() => _tagIds = ids);
         },
       ),
     );
-  }
-
-  Color _tagColor(String colorName) {
-    switch (colorName.toLowerCase()) {
-      case 'red':
-        return AppColors.danger500;
-      case 'orange':
-        return AppColors.warning500;
-      case 'yellow':
-        return Colors.amber;
-      case 'green':
-        return AppColors.success500;
-      case 'blue':
-        return AppColors.primary500;
-      case 'purple':
-        return AppColors.purple500;
-      case 'pink':
-        return Colors.pink;
-      default:
-        return AppColors.gray500;
-    }
   }
 
   Future<void> _pickDate({
