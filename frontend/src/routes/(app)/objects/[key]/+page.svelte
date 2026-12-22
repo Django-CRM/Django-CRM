@@ -48,8 +48,9 @@
 
 <PageHeader title={def.label_plural}>
   {#snippet sub()}
-    {#if def.description}{def.description}{:else}<span class="v2-num">{count(data.page.count)}</span
-      >
+    {#if def.description}{def.description}{:else}<span class="v2-num">
+        {count(data.page.count)}
+      </span>
       {data.page.count === 1 ? def.label.toLowerCase() : def.label_plural.toLowerCase()}{/if}
   {/snippet}
   {#snippet actions()}
@@ -68,9 +69,9 @@
       <Download />Export
     </a>
     {#if canCreate}
-      <a class="v2-btn v2-btn-primary" href={resolve(asInternalPath(`/objects/${def.key}/new`))}
-        ><Plus />New {def.label}</a
-      >
+      <a class="v2-btn v2-btn-primary" href={resolve(asInternalPath(`/objects/${def.key}/new`))}>
+        <Plus />New {def.label}
+      </a>
     {/if}
   {/snippet}
 </PageHeader>
@@ -121,9 +122,12 @@
       {#snippet icon()}<Boxes size={21} />{/snippet}
       {#snippet actions()}
         {#if canCreate && !filtered}
-          <a class="v2-btn v2-btn-primary" href={resolve(asInternalPath(`/objects/${def.key}/new`))}
-            >New {def.label}</a
+          <a
+            class="v2-btn v2-btn-primary"
+            href={resolve(asInternalPath(`/objects/${def.key}/new`))}
           >
+            New {def.label}
+          </a>
         {/if}
       {/snippet}
     </EmptyState>
@@ -153,9 +157,9 @@
                 <td data-m="meta" data-l={data.columns[i].label}>{cell}</td>
               {/each}
               <td class="v2-muted" data-m="hide">{r.assignees.join(', ')}</td>
-              <td class="v2-muted" data-m="meta" data-l={r.tags.length ? 'Tags' : undefined}
-                >{r.tags.join(', ')}</td
-              >
+              <td class="v2-muted" data-m="meta" data-l={r.tags.length ? 'Tags' : undefined}>
+                {r.tags.join(', ')}
+              </td>
             </tr>
           {/each}
         </tbody>
@@ -168,9 +172,9 @@
     {#if data.pageNumber > 1 || hasNext}
       <nav class="v2-pad ol-pager" aria-label="Pages">
         {#if data.pageNumber > 1}
-          <a class="v2-btn" href={resolve(asInternalPath(pageQuery(data.pageNumber - 1)))}
-            >Previous</a
-          >
+          <a class="v2-btn" href={resolve(asInternalPath(pageQuery(data.pageNumber - 1)))}>
+            Previous
+          </a>
         {/if}
         {#if hasNext}
           <a class="v2-btn" href={resolve(asInternalPath(pageQuery(data.pageNumber + 1)))}>Next</a>

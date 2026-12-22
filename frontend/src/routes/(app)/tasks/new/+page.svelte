@@ -116,9 +116,9 @@
           {/each}
         </select>
         {#if options.length === 0}
-          <span class="v2-sub" style="font-size:11.5px"
-            >Nothing to pick. Either there are none, or that list did not load.</span
-          >
+          <span class="v2-sub" style="font-size:11.5px">
+            Nothing to pick. Either there are none, or that list did not load.
+          </span>
         {/if}
       </label>
     {/if}
@@ -159,9 +159,9 @@
     />
 
     <div style="display:flex;gap:9px;margin-top:6px">
-      <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}
-        >Create task</button
-      >
+      <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}>
+        Create task
+      </button>
       <a class="v2-btn" href={resolve('tasks')}>Cancel</a>
     </div>
   </form>

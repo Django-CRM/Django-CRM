@@ -170,9 +170,9 @@
     <span class="v2-chip">
       <b>{chip.label}</b>
       {chip.value}
-      <a href={resolve(asInternalPath(chip.href))} aria-label="Remove the {chip.label} filter"
-        ><X size={12} /></a
-      >
+      <a href={resolve(asInternalPath(chip.href))} aria-label="Remove the {chip.label} filter">
+        <X size={12} />
+      </a>
     </span>
   {/each}
 
@@ -239,12 +239,12 @@
             {:else if field.type === 'boolean'}
               <select class="v2-input" name={field.key}>
                 <option value="">Any</option>
-                <option value="true" selected={url.searchParams.get(field.key) === 'true'}
-                  >Yes</option
-                >
-                <option value="false" selected={url.searchParams.get(field.key) === 'false'}
-                  >No</option
-                >
+                <option value="true" selected={url.searchParams.get(field.key) === 'true'}>
+                  Yes
+                </option>
+                <option value="false" selected={url.searchParams.get(field.key) === 'false'}>
+                  No
+                </option>
               </select>
             {:else if field.type === 'text'}
               <input
@@ -261,9 +261,9 @@
               {#each url.searchParams.getAll(field.key) as value (value)}
                 <input type="hidden" name={field.key} {value} />
               {/each}
-              <span class="v2-sub"
-                >{url.searchParams.getAll(field.key).length} selected. Remove the chip to choose again.</span
-              >
+              <span class="v2-sub">
+                {url.searchParams.getAll(field.key).length} selected. Remove the chip to choose again.
+              </span>
             {:else}
               <select class="v2-input" name={field.key}>
                 <option value="">Any</option>

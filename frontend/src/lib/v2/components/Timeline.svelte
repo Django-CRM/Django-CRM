@@ -75,8 +75,10 @@
               onclick={() => {
                 editing = null;
                 dismissed = noteFailure;
-              }}>Cancel</button
+              }}
             >
+              Cancel
+            </button>
           </div>
         </form>
       {:else}
@@ -93,8 +95,10 @@
             <button
               class="v2-btn v2-btn-quiet"
               type="button"
-              onclick={() => (editing = e.note?.id ?? null)}>Edit</button
+              onclick={() => (editing = e.note?.id ?? null)}
             >
+              Edit
+            </button>
           {/if}
           {#if e.note.canDelete}
             <ConfirmAction

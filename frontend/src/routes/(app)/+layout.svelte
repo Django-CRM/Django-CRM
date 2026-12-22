@@ -138,9 +138,9 @@
   <!-- Both live inside .v2-root so they inherit the scoped tokens; both are
        position:fixed, so the shell's overflow:hidden does not clip them. -->
   {#if fab}
-    <a class="v2-fab" href={resolve(asInternalPath(fab.href))} aria-label={fab.label}
-      ><Plus size={21} /></a
-    >
+    <a class="v2-fab" href={resolve(asInternalPath(fab.href))} aria-label={fab.label}>
+      <Plus size={21} />
+    </a>
   {/if}
 
   <!-- Mobile navigation drawer. Only openable from the mobile top bar, so it

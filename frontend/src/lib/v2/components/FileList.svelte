@@ -32,8 +32,10 @@
               href={resolve(asInternalPath(f.href))}
               target="_blank"
               rel="noreferrer noopener"
-              data-sveltekit-reload>{f.name}</a
+              data-sveltekit-reload
             >
+              {f.name}
+            </a>
           {:else}
             <span class="fl-name">{f.name}</span>
           {/if}

@@ -159,17 +159,19 @@
                 <a
                   href={resolve(`tasks/${t.id}`)}
                   class="v2-table-primary"
-                  style={t.is_done ? 'text-decoration:line-through' : ''}>{t.title}</a
+                  style={t.is_done ? 'text-decoration:line-through' : ''}
                 >
+                  {t.title}
+                </a>
                 {#if t.description}
                   <span class="v2-table-secondary v2-task-note">{t.description}</span>
                 {/if}
               </td>
               <td>
                 {#if t.related}
-                  <a href={resolve(asInternalPath(t.related.href))} style="color:inherit"
-                    >{t.related.name}</a
-                  >
+                  <a href={resolve(asInternalPath(t.related.href))} style="color:inherit">
+                    {t.related.name}
+                  </a>
                   <span class="v2-table-secondary v2-task-kind">{t.related.kind}</span>
                 {:else}
                   <span class="v2-muted">—</span>

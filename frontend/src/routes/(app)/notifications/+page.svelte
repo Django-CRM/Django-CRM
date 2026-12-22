@@ -244,8 +244,12 @@
                   {@const [before, after] = copy}
                   {before}{#if n.resolved_link}<a
                       href={resolve(asInternalPath(n.resolved_link))}
-                      onclick={() => markRead(n)}>{entityLabel(n)}</a
-                    >{:else}<span class="entity">{entityLabel(n)}</span>{/if}{leadSource(n)}{after}
+                      onclick={() => markRead(n)}
+                    >
+                      {entityLabel(n)}
+                    </a>{:else}<span class="entity">{entityLabel(n)}</span>{/if}{leadSource(
+                    n
+                  )}{after}
                 {:else}
                   {#if isSupportNotification(n)}
                     <b class="system">BottleCRM Support</b>
@@ -260,8 +264,10 @@
                       <a
                         class="auto-text"
                         href={resolve(asInternalPath(n.resolved_link))}
-                        onclick={() => markRead(n)}>{auto?.text ?? AUTOMATION_FALLBACK}</a
+                        onclick={() => markRead(n)}
                       >
+                        {auto?.text ?? AUTOMATION_FALLBACK}
+                      </a>
                     {:else}
                       <span class="auto-text">{auto?.text ?? AUTOMATION_FALLBACK}</span>
                     {/if}
@@ -272,9 +278,12 @@
                     <!-- the sentence above carries the link -->
                   {:else if n.entity_name}
                     {#if n.resolved_link}
-                      <a href={resolve(asInternalPath(n.resolved_link))} onclick={() => markRead(n)}
-                        >{n.entity_name}</a
+                      <a
+                        href={resolve(asInternalPath(n.resolved_link))}
+                        onclick={() => markRead(n)}
                       >
+                        {n.entity_name}
+                      </a>
                     {:else}
                       <span class="entity">{n.entity_name}</span>
                     {/if}

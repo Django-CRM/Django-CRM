@@ -53,9 +53,9 @@
           : 'Custom objects could not be loaded. Try again.'}
       </p>
       <p class="o-plan-actions">
-        <a class="v2-btn" href={resolve(asInternalPath(`/objects/${def.key}`))}
-          >Back to {def.label_plural}</a
-        >
+        <a class="v2-btn" href={resolve(asInternalPath(`/objects/${def.key}`))}>
+          Back to {def.label_plural}
+        </a>
         {#if data.customObjects && plansHref}
           <a class="v2-btn" href={resolve(asInternalPath(plansHref))}>See plans</a>
         {/if}

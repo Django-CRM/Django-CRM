@@ -433,14 +433,14 @@
       <a class="v2-btn" href={resolve(`tickets/${ticket.id}/edit`)}><Pencil size={12} />Edit</a>
     {/if}
     {#if data.canMerge && !data.merge.open}
-      <a class="v2-btn" href={resolve(`tickets/${ticket.id}?merge=1`)}
-        ><GitMerge size={12} />Merge into…</a
-      >
+      <a class="v2-btn" href={resolve(`tickets/${ticket.id}?merge=1`)}>
+        <GitMerge size={12} />Merge into…
+      </a>
     {/if}
     {#if canReply && !inTree && !data.link.open}
-      <a class="v2-btn" href={resolve(`tickets/${ticket.id}?link=1`)}
-        ><GitBranch size={12} />Link parent…</a
-      >
+      <a class="v2-btn" href={resolve(`tickets/${ticket.id}?link=1`)}>
+        <GitBranch size={12} />Link parent…
+      </a>
     {/if}
     <!-- Status changes and the close-with-children cascade take the ticket's
          write rule on the server (`comment_permission`); a reader who may not
@@ -698,8 +698,9 @@
                     {#if src.restricted}
                       <span class="merge-option-name">{src.name}</span>
                     {:else}
-                      <a class="merge-option-name" href={resolve(`tickets/${src.id}`)}>{src.name}</a
-                      >
+                      <a class="merge-option-name" href={resolve(`tickets/${src.id}`)}>
+                        {src.name}
+                      </a>
                     {/if}
                     {#if src.merged_at}
                       <div class="v2-sub" style="font-size:11.5px">
@@ -770,9 +771,9 @@
                   {#if ticket.parent.restricted}
                     <span class="tree-name tree-restricted">{ticket.parent.name}</span>
                   {:else}
-                    <a class="tree-name" href={resolve(`tickets/${ticket.parent.id}`)}
-                      >{ticket.parent.name}</a
-                    >
+                    <a class="tree-name" href={resolve(`tickets/${ticket.parent.id}`)}>
+                      {ticket.parent.name}
+                    </a>
                   {/if}
                 </div>
                 {#if ticket.parent.status}
@@ -819,9 +820,9 @@
                 {#each data.tree.rows as row (row.id)}
                   <li class="tree-row" class:tree-focus={row.focus} style="--depth:{row.depth}">
                     {#if row.restricted || row.focus}
-                      <span class="tree-name" class:tree-restricted={row.restricted}
-                        >{row.name}</span
-                      >
+                      <span class="tree-name" class:tree-restricted={row.restricted}>
+                        {row.name}
+                      </span>
                     {:else}
                       <a class="tree-name" href={resolve(`tickets/${row.id}`)}>{row.name}</a>
                     {/if}
@@ -1232,8 +1233,9 @@
                             <span
                               class="v2-sub"
                               title="Stopped automatically after running overnight"
-                              >auto-stopped</span
                             >
+                              auto-stopped
+                            </span>
                           {/if}
                         </td>
                         <td data-m="meta">
@@ -1350,9 +1352,9 @@
                     {#if canReply}
                       <form method="POST" action="?/unlinkArticle" use:enhance>
                         <input type="hidden" name="article_id" value={a.id} />
-                        <button class="v2-btn v2-btn-sm" aria-label={`Unlink ${a.title}`}
-                          >Unlink</button
-                        >
+                        <button class="v2-btn v2-btn-sm" aria-label={`Unlink ${a.title}`}>
+                          Unlink
+                        </button>
                       </form>
                     {/if}
                   </li>
@@ -1390,8 +1392,9 @@
                       </a>
                       <form method="POST" action="?/linkArticle" use:enhance>
                         <input type="hidden" name="article_id" value={c.id} />
-                        <button class="v2-btn v2-btn-sm" aria-label={`Link ${c.title}`}>Link</button
-                        >
+                        <button class="v2-btn v2-btn-sm" aria-label={`Link ${c.title}`}>
+                          Link
+                        </button>
                       </form>
                     </li>
                   {/each}
@@ -1474,9 +1477,9 @@
             <!-- Its own form, outside the reply: picking a saved reply must not
                  post the reply, its attachment or its status. -->
             <form method="POST" action="?/renderMacro" use:enhance={insertMacro} class="macro-pick">
-              <label for="macro-id" class="v2-sub macro-label"
-                ><MessageSquareQuote size={13} />Saved reply</label
-              >
+              <label for="macro-id" class="v2-sub macro-label">
+                <MessageSquareQuote size={13} />Saved reply
+              </label>
               <select
                 id="macro-id"
                 name="macro_id"
@@ -1578,13 +1581,13 @@
                 {#if kept.includes('status')}
                   <!-- The macro's status chip sets it; two status controls
                        on one send would contradict each other. -->
-                  <span class="v2-sub" style="margin-left:auto;font-size:11.5px"
-                    >Status set by the macro</span
-                  >
+                  <span class="v2-sub" style="margin-left:auto;font-size:11.5px">
+                    Status set by the macro
+                  </span>
                 {:else}
-                  <span class="v2-sub" style="margin-left:auto;font-size:11.5px"
-                    >Status on send</span
-                  >
+                  <span class="v2-sub" style="margin-left:auto;font-size:11.5px">
+                    Status on send
+                  </span>
                   <!-- Answering and moving the ticket is one decision, so it is
                        one submit. Empty means "leave the status alone". -->
                   <select

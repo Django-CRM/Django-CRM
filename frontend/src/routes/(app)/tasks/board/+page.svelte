@@ -313,9 +313,9 @@
               {/if}
 
               <div style="margin-top:9px;display:flex;gap:5px;flex-wrap:wrap">
-                <Pill tone={BOARD_PRIORITY_TONE[t.priority]}
-                  >{BOARD_PRIORITY_LABEL[t.priority]}</Pill
-                >
+                <Pill tone={BOARD_PRIORITY_TONE[t.priority]}>
+                  {BOARD_PRIORITY_LABEL[t.priority]}
+                </Pill>
                 {#if overdue}
                   <Pill tone="rust">{daysSince(t.due_date)}d late</Pill>
                 {/if}

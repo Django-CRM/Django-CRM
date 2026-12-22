@@ -194,8 +194,9 @@
                     </a>
                   </td>
                   <td data-m="tag"><Pill tone={s.tone}>{s.label}</Pill></td>
-                  <td class="v2-r v2-num" data-m="meta" data-l="events">{count(e.events.length)}</td
-                  >
+                  <td class="v2-r v2-num" data-m="meta" data-l="events">
+                    {count(e.events.length)}
+                  </td>
                   <td data-m="hide" class="v2-muted">{shortDate(e.created_at)}</td>
                 </tr>
               {/each}

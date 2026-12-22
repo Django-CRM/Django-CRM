@@ -271,9 +271,9 @@
       </div>
 
       <Dialog.Footer>
-        <Button class="max-md:h-11" type="button" variant="outline" onclick={() => (open = false)}
-          >Cancel</Button
-        >
+        <Button class="max-md:h-11" type="button" variant="outline" onclick={() => (open = false)}>
+          Cancel
+        </Button>
         <Button class="max-md:h-11" type="button" disabled={!file || busy} onclick={submitPreview}>
           {#if busy}<Loader2 class="mr-1 h-3.5 w-3.5 animate-spin" />{/if}
           Preview
@@ -425,9 +425,9 @@
       </div>
 
       <Dialog.Footer>
-        <Button class="max-md:h-11" type="button" variant="outline" onclick={() => reset()}
-          >Back</Button
-        >
+        <Button class="max-md:h-11" type="button" variant="outline" onclick={() => reset()}>
+          Back
+        </Button>
         <Button
           class="max-md:h-11"
           type="button"

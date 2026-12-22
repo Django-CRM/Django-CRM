@@ -120,15 +120,18 @@
               class="v2-btn v2-btn-sm rn-tap"
               href={resolve(
                 asInternalPath(`${runsPath}?offset=${Math.max(0, data.offset - data.pageSize)}`)
-              )}>Newer</a
+              )}
             >
+              Newer
+            </a>
           {/if}
           {#if hasOlder}
             <a
               class="v2-btn v2-btn-sm rn-tap"
               href={resolve(asInternalPath(`${runsPath}?offset=${data.offset + data.pageSize}`))}
-              >Older</a
             >
+              Older
+            </a>
           {/if}
         </div>
       {/if}

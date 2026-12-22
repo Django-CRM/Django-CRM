@@ -90,16 +90,17 @@
   {#if data.pages > 1}
     <nav class="pager" aria-label="Pages">
       {#if data.page > 1}
-        <a href="{resolve(`help-center/${data.slug}`)}{pageQuery(data.page - 1)}" rel="prev"
-          >Previous</a
-        >
+        <a href="{resolve(`help-center/${data.slug}`)}{pageQuery(data.page - 1)}" rel="prev">
+          Previous
+        </a>
       {:else}
         <span></span>
       {/if}
       <span class="where">Page {data.page} of {data.pages}</span>
       {#if data.page < data.pages}
-        <a href="{resolve(`help-center/${data.slug}`)}{pageQuery(data.page + 1)}" rel="next">Next</a
-        >
+        <a href="{resolve(`help-center/${data.slug}`)}{pageQuery(data.page + 1)}" rel="next">
+          Next
+        </a>
       {:else}
         <span></span>
       {/if}

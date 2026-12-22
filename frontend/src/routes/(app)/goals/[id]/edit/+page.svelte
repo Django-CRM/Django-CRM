@@ -275,8 +275,10 @@
           class="v2-btn"
           type="button"
           style="color:var(--v2-rust)"
-          onclick={() => (confirmingDelete = true)}>Delete this goal</button
+          onclick={() => (confirmingDelete = true)}
         >
+          Delete this goal
+        </button>
         <p class="v2-sub" style="font-size:12px;margin-top:8px">
           A finished goal is usually better paused than deleted. Paused keeps its history. Delete
           only when it was created by mistake.
@@ -285,12 +287,12 @@
         <form method="POST" action="?/delete" use:enhance>
           <div style="display:flex;gap:8px;align-items:center">
             <span class="v2-sub" style="font-size:13px">Delete “{data.goal.name}” for good?</span>
-            <button class="v2-btn v2-btn-primary" type="submit" style="background:var(--v2-rust)"
-              >Yes, delete</button
-            >
-            <button class="v2-btn" type="button" onclick={() => (confirmingDelete = false)}
-              >Keep it</button
-            >
+            <button class="v2-btn v2-btn-primary" type="submit" style="background:var(--v2-rust)">
+              Yes, delete
+            </button>
+            <button class="v2-btn" type="button" onclick={() => (confirmingDelete = false)}>
+              Keep it
+            </button>
           </div>
         </form>
       {/if}

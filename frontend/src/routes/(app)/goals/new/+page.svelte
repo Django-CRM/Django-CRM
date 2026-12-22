@@ -269,9 +269,9 @@
       </div>
 
       <div style="display:flex;gap:8px;align-items:center;margin-top:22px">
-        <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}
-          >Create goal</button
-        >
+        <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}>
+          Create goal
+        </button>
         <a class="v2-btn" href={resolve('goals')}>Cancel</a>
         <span class="v2-sub" style="margin-left:auto;font-size:12px">
           <span class="v2-num">{REQUIRED.filter((f) => !errors[f]).length}</span>

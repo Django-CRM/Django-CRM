@@ -168,15 +168,15 @@
                   <td data-m="title">
                     <a class="v2-row-link" href={resolve(`help/${ticket.id}`)}>
                       <span class="v2-table-primary">{ticket.subject}</span>
-                      <span class="v2-sub" style="display:block;font-size:11px;margin-top:2px"
-                        >{ticket.reference}</span
-                      >
+                      <span class="v2-sub" style="display:block;font-size:11px;margin-top:2px">
+                        {ticket.reference}
+                      </span>
                     </a>
                   </td>
                   <td class="v2-muted">{ticket.categoryLabel}</td>
-                  <td data-m="tag"
-                    ><Pill tone={STATUS_TONE[ticket.status]}>{ticket.statusLabel}</Pill></td
-                  >
+                  <td data-m="tag">
+                    <Pill tone={STATUS_TONE[ticket.status]}>{ticket.statusLabel}</Pill>
+                  </td>
                   <td class="v2-num v2-muted" data-m="hide">{ticket.messageCount}</td>
                   <td class="v2-r v2-muted" data-m="meta">{relativeTime(ticket.lastActivityAt)}</td>
                 </tr>

@@ -167,9 +167,9 @@
                    one the browser submits nothing for it and saving an
                    unrelated field would drop the approver silently. -->
               {#each missingApprovers as a (a.id)}
-                <option value={a.id} selected
-                  >{data.options_failed ? a.email : inactiveOptionLabel(a.email)}</option
-                >
+                <option value={a.id} selected>
+                  {data.options_failed ? a.email : inactiveOptionLabel(a.email)}
+                </option>
               {/each}
               {#each data.people as p (p.id)}
                 <option

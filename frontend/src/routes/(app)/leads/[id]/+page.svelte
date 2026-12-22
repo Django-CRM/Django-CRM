@@ -234,8 +234,10 @@
         href={whatsapp}
         target="_blank"
         rel="external noreferrer noopener"
-        onclick={() => startLog('whatsapp')}><MessageCircle />WhatsApp</a
+        onclick={() => startLog('whatsapp')}
       >
+        <MessageCircle />WhatsApp
+      </a>
     {/if}
     <a class="v2-btn" href={resolve(`leads/${lead.id}/edit`)}><Pencil />Edit</a>
     {#if data.canDelete}
@@ -375,18 +377,20 @@
               {#if kinds.includes('interaction')}
                 <button
                   aria-pressed={filter === 'interaction'}
-                  onclick={() => (filter = 'interaction')}>Conversations</button
+                  onclick={() => (filter = 'interaction')}
                 >
+                  Conversations
+                </button>
               {/if}
               {#if kinds.includes('note')}
-                <button aria-pressed={filter === 'note'} onclick={() => (filter = 'note')}
-                  >Notes</button
-                >
+                <button aria-pressed={filter === 'note'} onclick={() => (filter = 'note')}>
+                  Notes
+                </button>
               {/if}
               {#if kinds.includes('file')}
-                <button aria-pressed={filter === 'file'} onclick={() => (filter = 'file')}
-                  >Files</button
-                >
+                <button aria-pressed={filter === 'file'} onclick={() => (filter = 'file')}>
+                  Files
+                </button>
               {/if}
             </div>
           {/if}
@@ -395,12 +399,12 @@
         <div class="composer" bind:this={composerEl}>
           {#if logLive}
             <div class="seg composer-switch" role="group" aria-label="Add to the timeline">
-              <button aria-pressed={composer === 'note'} onclick={() => (composer = 'note')}
-                >Note</button
-              >
-              <button aria-pressed={composer === 'log'} onclick={() => (composer = 'log')}
-                >Log activity</button
-              >
+              <button aria-pressed={composer === 'note'} onclick={() => (composer = 'note')}>
+                Note
+              </button>
+              <button aria-pressed={composer === 'log'} onclick={() => (composer = 'log')}>
+                Log activity
+              </button>
             </div>
           {/if}
           {#if composer === 'log' && logLive}
@@ -565,8 +569,10 @@
             href={webHref(lead.website)}
             target="_blank"
             rel="external noreferrer noopener"
-            style="color:inherit">{lead.website}</a
-          >{:else}{lead.website || '—'}{/if}
+            style="color:inherit"
+          >
+            {lead.website}
+          </a>{:else}{lead.website || '—'}{/if}
       </dd>
     </dl>
 
@@ -581,8 +587,10 @@
             href={resolve(
               asInternalPath(`/leads/board?pipeline=${encodeURIComponent(data.stage.pipeline.id)}`)
             )}
-            style="color:inherit">{data.stage.name}</a
+            style="color:inherit"
           >
+            {data.stage.name}
+          </a>
           <span class="v2-sub">in {data.stage.pipeline.name}</span>
         {:else}—{/if}
       </dd>
