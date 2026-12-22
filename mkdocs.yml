@@ -62,6 +62,7 @@ nav:
       - Private apps: features/private-apps.md
       - Projects: features/projects.md
       - Proposals: features/proposals.md
+      - Invoices: features/invoices.md
   - Self-hosting:
       - Requirements: self-hosting/requirements.md
       - Docker: self-hosting/docker.md
