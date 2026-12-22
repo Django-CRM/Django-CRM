@@ -7051,6 +7051,11 @@ export interface components {
             id: string;
             description: string | null;
         };
+        /** @description Schema only: a trigger besides created and updated; reads "Ticket <label>". */
+        AutomationCatalogueEvent: {
+            key: string;
+            label: string;
+        };
         /** @description Schema only: one field as ``_field`` builds it. */
         AutomationCatalogueField: {
             key: string;
@@ -7076,6 +7081,8 @@ export interface components {
             fields: components["schemas"]["AutomationCatalogueField"][];
             parent: components["schemas"]["AutomationCatalogueParent"] | null;
             links: components["schemas"]["AutomationCatalogueLink"][];
+            events: components["schemas"]["AutomationCatalogueEvent"][];
+            has_tags: boolean;
         };
         AutomationCatalogueParent: {
             key: string;
@@ -7094,7 +7101,12 @@ export interface components {
             actions: string[];
             people: components["schemas"]["AutomationCataloguePerson"][];
             endpoints: components["schemas"]["AutomationCatalogueEndpoint"][];
+            tags: components["schemas"]["AutomationCatalogueTag"][];
             limits: components["schemas"]["AutomationCatalogueLimits"];
+        };
+        AutomationCatalogueTag: {
+            id: string;
+            name: string;
         };
         AutomationRuleListResponse: {
             summary: string | null;

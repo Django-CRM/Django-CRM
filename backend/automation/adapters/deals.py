@@ -16,6 +16,7 @@ NOT_A_STAGE = "That is not a stage of this deal's pipeline."
 class DealAdapter(Adapter):
     parent_key = "account"
     route = "/pipeline/{id}"
+    has_tags = True
     FIELDS = (
         FieldSpec("name", "Deal name", "text"),
         # By stage id: every pipeline is seeded with the same codes.

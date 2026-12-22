@@ -15,6 +15,7 @@ PARENTS = (
 
 class TaskAdapter(Adapter):
     route = "/tasks/{id}"
+    has_tags = True
     FIELDS = (
         FieldSpec("title", "Title", "text"),
         FieldSpec("status", "Status", "choice", model_choices(Task, "status")),

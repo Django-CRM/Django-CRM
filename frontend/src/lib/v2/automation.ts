@@ -14,7 +14,7 @@ export type Catalogue = Schemas['AutomationCatalogueResponse'];
 export type CatalogueObject = Schemas['AutomationCatalogueObject'];
 export type Field = Schemas['AutomationCatalogueField'];
 /** An object `set_field` can write to, which may be one the catalogue no longer lists. */
-type TargetObject = Omit<CatalogueObject, 'label_plural'>;
+type TargetObject = Omit<CatalogueObject, 'label_plural' | 'events' | 'has_tags'>;
 export type Option = {
   value: string;
   label: string;
@@ -52,6 +52,8 @@ export type RuleAction = {
   to?: string[];
   message?: string;
   endpoint?: string;
+  add?: string[];
+  remove?: string[];
 };
 
 export type RuleDraft = {
@@ -106,6 +108,18 @@ export function fieldOf(
 
 export function triggerFields(object: { fields: Field[] } | null | undefined) {
   return (object?.fields ?? []).filter((f) => f.type !== 'people');
+}
+
+/** The trigger events of an object, plus the stored one it no longer has. */
+export function eventOptions(object: CatalogueObject | null | undefined, stored = ''): Option[] {
+  return withStored(
+    [
+      { value: 'created', label: 'is created' },
+      { value: 'updated', label: 'is updated' },
+      ...(object?.events ?? []).map((e) => ({ value: e.key, label: e.label }))
+    ],
+    stored
+  );
 }
 
 export function operatorsFor(
@@ -182,6 +196,8 @@ export function blankAction(type: string): RuleAction {
       return { type, mode: 'replace', people: [] };
     case 'webhook':
       return { type, endpoint: '' };
+    case 'change_tags':
+      return { type, add: [], remove: [] };
     default:
       return { type };
   }
@@ -195,8 +211,12 @@ export function actionTypes(
   const canAssign = assignees?.type === 'people' && assignees.settable;
   const canHook =
     !String(object?.key ?? '').startsWith('obj:') && (catalogue?.endpoints ?? []).length > 0;
+  const canTag = Boolean(object?.has_tags) && (catalogue?.tags ?? []).length > 0;
   return (catalogue?.actions ?? []).filter(
-    (a) => (a !== 'assign' || canAssign) && (a !== 'webhook' || canHook)
+    (a) =>
+      (a !== 'assign' || canAssign) &&
+      (a !== 'webhook' || canHook) &&
+      (a !== 'change_tags' || canTag)
   );
 }
 
@@ -290,7 +310,8 @@ const ACTION_LABELS: Record<string, string> = {
   assign: 'Assign',
   create_task: 'Create a task',
   notify: 'Notify',
-  webhook: 'Send to an endpoint'
+  webhook: 'Send to an endpoint',
+  change_tags: 'Add or remove tags'
 };
 
 export function actionLabel(type: string) {
@@ -432,6 +453,13 @@ export function triggerSentence(
 ) {
   const trigger = asObject(rule?.trigger) ?? {};
   if (trigger.event === 'created') return 'Created';
+  if (trigger.event !== 'updated') {
+    const events = objectOf(catalogue, rule?.object_key ?? '')?.events ?? [];
+    const label = events.find((e) => e.key === trigger.event)?.label;
+    return label
+      ? label.charAt(0).toUpperCase() + label.slice(1)
+      : 'A trigger that is no longer available';
+  }
   if (!trigger.field) return 'Updated';
   const field =
     typeof trigger.field === 'string'
@@ -519,7 +547,8 @@ const ACTION_KEYS: Record<string, string[]> = {
   assign: ['mode', 'people'],
   create_task: ['title', 'due_in_days', 'priority', 'assign_to', 'person'],
   notify: ['to', 'people', 'message'],
-  webhook: ['endpoint']
+  webhook: ['endpoint'],
+  change_tags: ['add', 'remove']
 };
 
 function asObject(value: unknown): Record<string, unknown> | null {
@@ -581,6 +610,8 @@ function readAction(raw: unknown): RuleAction {
         break;
       case 'people':
       case 'to':
+      case 'add':
+      case 'remove':
         if (isTextList(v)) out[key] = v;
         break;
       case 'due_in_days':
@@ -684,10 +715,12 @@ export function switchObject(
   const offered = new Set(recipientsFor(next).map((r) => r.value));
   const offeredTypes = actionTypes(catalogue, next);
   const parent = offersParent(next);
+  const offeredEvents = new Set(eventOptions(next).map((o) => o.value));
+  const event = copy.trigger?.event ?? 'created';
   return {
     ...copy,
     object_key: key,
-    trigger: { event: copy.trigger?.event ?? 'created' },
+    trigger: { event: offeredEvents.has(event) ? event : 'created' },
     conditions: [],
     actions: (copy.actions ?? [])
       .filter((a) => offeredTypes.includes(a.type))

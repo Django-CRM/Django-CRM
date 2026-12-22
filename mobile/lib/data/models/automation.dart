@@ -129,6 +129,34 @@ class RuleLinkSpec {
   }
 }
 
+/// A trigger besides created and updated, read as "Ticket [label]".
+class RuleEvent {
+  final String key;
+  final String label;
+
+  const RuleEvent({required this.key, this.label = ''});
+
+  /// Reads an `AutomationCatalogueEvent`.
+  factory RuleEvent.fromJson(Map<String, dynamic> json) {
+    final w = api.AutomationCatalogueEvent.fromJson(json);
+    final key = w.key ?? '';
+    return RuleEvent(key: key, label: _label(w.label, key));
+  }
+}
+
+class RuleTag {
+  final String id;
+  final String name;
+
+  const RuleTag({required this.id, this.name = ''});
+
+  /// Reads an `AutomationCatalogueTag`.
+  factory RuleTag.fromJson(Map<String, dynamic> json) {
+    final w = api.AutomationCatalogueTag.fromJson(json);
+    return RuleTag(id: w.id ?? '', name: w.name ?? '');
+  }
+}
+
 class RuleParent {
   final String key;
   final String label;
@@ -149,6 +177,8 @@ class AutomationObject {
   final List<RuleField> fields;
   final RuleParent? parent;
   final List<RuleLinkSpec> links;
+  final List<RuleEvent> events;
+  final bool hasTags;
 
   const AutomationObject({
     required this.key,
@@ -157,6 +187,8 @@ class AutomationObject {
     this.fields = const [],
     this.parent,
     this.links = const [],
+    this.events = const [],
+    this.hasTags = false,
   });
 
   /// Reads an `AutomationCatalogueObject`.
@@ -178,6 +210,11 @@ class AutomationObject {
         for (final l in w.links ?? const <api.AutomationCatalogueLink>[])
           RuleLinkSpec.fromJson(l.json),
       ],
+      events: [
+        for (final e in w.events ?? const <api.AutomationCatalogueEvent>[])
+          RuleEvent.fromJson(e.json),
+      ],
+      hasTags: w.hasTags ?? false,
     );
   }
 }
@@ -190,6 +227,7 @@ class AutomationCatalogue {
   final List<String> actions;
   final List<RulePerson> people;
   final List<RuleEndpoint> endpoints;
+  final List<RuleTag> tags;
   final int maxConditions;
   final int maxActions;
 
@@ -200,6 +238,7 @@ class AutomationCatalogue {
     this.actions = const [],
     this.people = const [],
     this.endpoints = const [],
+    this.tags = const [],
     this.maxConditions = 20,
     this.maxActions = 10,
   });
@@ -223,6 +262,10 @@ class AutomationCatalogue {
         for (final e
             in w.endpoints ?? const <api.AutomationCatalogueEndpoint>[])
           RuleEndpoint.fromJson(e.json),
+      ],
+      tags: [
+        for (final t in w.tags ?? const <api.AutomationCatalogueTag>[])
+          RuleTag.fromJson(t.json),
       ],
       maxConditions: w.limits?.conditions ?? 20,
       maxActions: w.limits?.actions ?? 10,

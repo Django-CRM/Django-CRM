@@ -85,6 +85,17 @@ const _task = AutomationObject(
   ],
 );
 
+const _ticket = AutomationObject(
+  key: 'ticket',
+  label: 'Ticket',
+  labelPlural: 'Tickets',
+  events: [
+    RuleEvent(key: 'customer_replied', label: 'gets a customer reply'),
+    RuleEvent(key: 'agent_replied', label: 'gets an agent reply'),
+  ],
+  hasTags: true,
+);
+
 const _custom = AutomationObject(
   key: 'obj:thing',
   label: 'Thing',
@@ -274,6 +285,48 @@ Future<void> _save(WidgetTester tester) => _tap(tester, find.text('Save'));
 List get _actions => _api.bodies.last['actions'] as List;
 
 void main() {
+  testWidgets('a ticket rule on a customer reply that adds and removes tags', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      rule: _rule(objectKey: 'ticket', actions: [_notify()]),
+      catalogue: const AutomationCatalogue(
+        objects: [_ticket],
+        actions: ['notify', 'change_tags'],
+        tags: [
+          RuleTag(id: 't-vip', name: 'VIP'),
+          RuleTag(id: 't-old', name: 'Old'),
+        ],
+      ),
+    );
+    await _tap(tester, find.text('Ticket created'));
+    await _tap(tester, find.text('is created'));
+    await tester.tap(find.text('gets a customer reply').last);
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Done'));
+    expect(find.text('Ticket gets a customer reply'), findsOneWidget);
+
+    await _addAction(tester, 'Add or remove tags');
+    expect(_button(tester, 'Done').onPressed, isNull);
+    await _tap(tester, find.text('Choose').first);
+    await _tap(tester, find.text('VIP'));
+    await _tap(tester, find.text('Done').last);
+    await _tap(tester, find.text('Choose'));
+    await _tap(tester, find.text('Old'));
+    await _tap(tester, find.text('Done').last);
+    await _tap(tester, find.text('Done'));
+    expect(find.text('2. Tags: add VIP, remove Old'), findsOneWidget);
+
+    await _tap(tester, find.text('Save'));
+    expect(_api.bodies.single['trigger'], {'event': 'customer_replied'});
+    expect((_api.bodies.single['actions'] as List).last, {
+      'type': 'change_tags',
+      'add': ['t-vip'],
+      'remove': ['t-old'],
+    });
+  });
+
   testWidgets('offers only the action types the object takes', (tester) async {
     await _open(tester, rule: _rule(actions: [_notify()]));
     await _tap(tester, find.text('Add action'));

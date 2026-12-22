@@ -167,7 +167,11 @@ class _RuleCard extends StatelessWidget {
     final object = c == null ? null : objectOf(c, row.objectKey);
     final trigger = c != null
         ? triggerSentence(row, c)
-        : (row.trigger.event == 'created' ? 'Created' : 'Updated');
+        : switch (row.trigger.event) {
+            'created' => 'Created',
+            'customer_replied' || 'agent_replied' => 'Replied to',
+            _ => 'Updated',
+          };
     final note = row.status == 'paused' ? null : statusText(row);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),

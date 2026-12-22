@@ -176,6 +176,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'name',
       'object_key',
       'position',
+      'stop_processing',
       'trigger',
     },
   },
@@ -190,6 +191,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'name',
       'object_key',
       'position',
+      'stop_processing',
       'trigger',
     },
     'DELETE': <String>{},
@@ -4707,6 +4709,22 @@ class AutomationCatalogueEndpoint {
   final String? description;
 }
 
+class AutomationCatalogueEvent {
+  const AutomationCatalogueEvent(this.json, {this.key, this.label});
+
+  factory AutomationCatalogueEvent.fromJson(Map<String, dynamic> json) =>
+      AutomationCatalogueEvent(
+        json,
+        key: _string(json['key']),
+        label: _string(json['label']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? key;
+  final String? label;
+}
+
 class AutomationCatalogueField {
   const AutomationCatalogueField(
     this.json, {
@@ -4787,6 +4805,8 @@ class AutomationCatalogueObject {
     this.fields,
     this.parent,
     this.links,
+    this.events,
+    this.hasTags,
   });
 
   factory AutomationCatalogueObject.fromJson(Map<String, dynamic> json) =>
@@ -4804,6 +4824,11 @@ class AutomationCatalogueObject {
           json['links'],
           (v) => _object(v, AutomationCatalogueLink.fromJson),
         ),
+        events: _list(
+          json['events'],
+          (v) => _object(v, AutomationCatalogueEvent.fromJson),
+        ),
+        hasTags: _bool(json['has_tags']),
       );
 
   /// The object as received, for handing it to its own model.
@@ -4814,6 +4839,8 @@ class AutomationCatalogueObject {
   final List<AutomationCatalogueField>? fields;
   final AutomationCatalogueParent? parent;
   final List<AutomationCatalogueLink>? links;
+  final List<AutomationCatalogueEvent>? events;
+  final bool? hasTags;
 }
 
 class AutomationCatalogueParent {
@@ -4857,6 +4884,7 @@ class AutomationCatalogueResponse {
     this.actions,
     this.people,
     this.endpoints,
+    this.tags,
     this.limits,
   });
 
@@ -4878,6 +4906,10 @@ class AutomationCatalogueResponse {
           json['endpoints'],
           (v) => _object(v, AutomationCatalogueEndpoint.fromJson),
         ),
+        tags: _list(
+          json['tags'],
+          (v) => _object(v, AutomationCatalogueTag.fromJson),
+        ),
         limits: _object(json['limits'], AutomationCatalogueLimits.fromJson),
       );
 
@@ -4889,7 +4921,24 @@ class AutomationCatalogueResponse {
   final List<String>? actions;
   final List<AutomationCataloguePerson>? people;
   final List<AutomationCatalogueEndpoint>? endpoints;
+  final List<AutomationCatalogueTag>? tags;
   final AutomationCatalogueLimits? limits;
+}
+
+class AutomationCatalogueTag {
+  const AutomationCatalogueTag(this.json, {this.id, this.name});
+
+  factory AutomationCatalogueTag.fromJson(Map<String, dynamic> json) =>
+      AutomationCatalogueTag(
+        json,
+        id: _string(json['id']),
+        name: _string(json['name']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? name;
 }
 
 class AutomationRuleListResponse {
@@ -17711,6 +17760,7 @@ class Rule {
     this.actions,
     this.isActive,
     this.position,
+    this.stopProcessing,
     this.owner,
     this.switchedOnAt,
     this.pausedReason,
@@ -17729,6 +17779,7 @@ class Rule {
     actions: _any(json['actions']),
     isActive: _bool(json['is_active']),
     position: _int(json['position']),
+    stopProcessing: _bool(json['stop_processing']),
     owner: _object(json['owner'], RuleOwner.fromJson),
     switchedOnAt: _string(json['switched_on_at']),
     pausedReason: _string(json['paused_reason']),
@@ -17747,6 +17798,7 @@ class Rule {
   final Object? actions;
   final bool? isActive;
   final int? position;
+  final bool? stopProcessing;
   final RuleOwner? owner;
   final String? switchedOnAt;
   final String? pausedReason;
@@ -17778,6 +17830,7 @@ class RuleRow {
     this.actions,
     this.isActive,
     this.position,
+    this.stopProcessing,
     this.owner,
     this.switchedOnAt,
     this.pausedReason,
@@ -17800,6 +17853,7 @@ class RuleRow {
     actions: _any(json['actions']),
     isActive: _bool(json['is_active']),
     position: _int(json['position']),
+    stopProcessing: _bool(json['stop_processing']),
     owner: _object(json['owner'], RuleOwner.fromJson),
     switchedOnAt: _string(json['switched_on_at']),
     pausedReason: _string(json['paused_reason']),
@@ -17822,6 +17876,7 @@ class RuleRow {
   final Object? actions;
   final bool? isActive;
   final int? position;
+  final bool? stopProcessing;
   final RuleOwner? owner;
   final String? switchedOnAt;
   final String? pausedReason;

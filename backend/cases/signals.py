@@ -30,6 +30,7 @@ from django.db.models.signals import (
 from django.dispatch import receiver
 from django.utils import timezone
 
+from automation.capture import AGENT_REPLIED, CUSTOMER_REPLIED, note_event
 from cases.approvals import closing_date
 from cases.inbound.generated import lookup_token
 from cases.models import Case, InboundMailbox, ReopenPolicy, Solution, TimeEntry
@@ -834,6 +835,13 @@ def comment_post_save_emit_activity(sender, instance, created, **kwargs):
                 lambda: notify_portal_contacts.delay(*args, **kwargs),
                 "portal reply notification",
                 kwargs["comment_id"],
+            )
+            from_agent = instance.commented_by_id is not None
+            note_event(
+                case.org_id,
+                "ticket",
+                case.pk,
+                AGENT_REPLIED if from_agent else CUSTOMER_REPLIED,
             )
         return
 

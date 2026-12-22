@@ -20,6 +20,7 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils.text import get_valid_filename
 
+from automation.capture import CUSTOMER_REPLIED, note_event
 from cases.models import Case, EmailMessage, InboundMailbox
 from common.models import Attachments
 from common.utils import ATTACHMENT_MAX_BYTES, fit_attachment_file_name
@@ -246,6 +247,9 @@ def _accept(parsed: ParsedEmail, mailbox: InboundMailbox) -> IngestResult:
 
             maybe_reopen_for_inbound_email(existing_case, row)
             emit_email_received_activity(existing_case, row)
+            note_event(
+                existing_case.org_id, "ticket", existing_case.pk, CUSTOMER_REPLIED
+            )
             return IngestResult(
                 email_message=row,
                 case=existing_case,

@@ -102,7 +102,13 @@ def test_the_catalogue_offers_create_task_only_while_tasks_is_on(admin_client, o
 
     assert "create_task" in actions()
     set_modules_off(org_a, "tasks")
-    assert sorted(actions()) == ["assign", "notify", "set_field", "webhook"]
+    assert sorted(actions()) == [
+        "assign",
+        "change_tags",
+        "notify",
+        "set_field",
+        "webhook",
+    ]
 
 
 def test_a_new_create_task_step_is_refused_while_tasks_is_off(admin_client, org_a):

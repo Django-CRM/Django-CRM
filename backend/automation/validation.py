@@ -18,7 +18,7 @@ from automation.limits import MAX_ACTIONS, MAX_CONDITIONS
 from automation.links import link_specs
 from automation.models import ALL, ANY
 from automation.objects import adapter_for, switched_off_module
-from common.models import Profile
+from common.models import Profile, Tags
 from common.modules import module_is_available, module_off_message
 from tasks.models import Task
 from webhooks.models import JSON, WebhookEndpoint
@@ -32,6 +32,7 @@ MAX_TITLE = 200
 MAX_MESSAGE = 500
 MAX_DUE_IN_DAYS = 365
 ROTATE_MIN, ROTATE_MAX = 2, 20
+MAX_TAGS = 20
 
 TRIGGER_KEYS = {"event", "field", "to"}
 CONDITION_KEYS = {"field", "op", "value"}
@@ -41,12 +42,14 @@ ACTION_KEYS = {
     "create_task": {"type", "title", "due_in_days", "priority", "assign_to", "person"},
     "notify": {"type", "to", "people", "message"},
     "webhook": {"type", "endpoint"},
+    "change_tags": {"type", "add", "remove"},
 }
 
 UNKNOWN_FIELD = "This field is not available."
 NOT_A_MEMBER = "This person is not an active member of this org."
 NOT_ALL_MEMBERS = "Each person must be an active member of this org."
 ENTER_A_VALUE = "Enter a value."
+NOT_ACTIVE_TAGS = "Each tag must be an active tag of this org."
 
 _ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -255,14 +258,21 @@ class _Check:
             return None
         self.unknown_keys("trigger", trigger, TRIGGER_KEYS)
         event, field, to = trigger.get("event"), trigger.get("field"), trigger.get("to")
-        if event not in (CREATED, UPDATED):
-            self.add("trigger.event", "Choose created or updated.")
+        events = (CREATED, UPDATED, *self.adapter.EVENTS)
+        if event not in events:
+            message = (
+                "Choose what sets the rule off."
+                if self.adapter.EVENTS
+                else "Choose created or updated."
+            )
+            self.add("trigger.event", message)
             return None
-        if event == CREATED:
+        if event != UPDATED:
+            name = "created" if event == CREATED else "reply"
             if field is not None:
-                self.add("trigger.field", "A created trigger takes no field.")
+                self.add("trigger.field", f"A {name} trigger takes no field.")
             if to is not None:
-                self.add("trigger.to", "A created trigger takes no value.")
+                self.add("trigger.to", f"A {name} trigger takes no value.")
             return event
         if field is None:
             if to is not None:
@@ -343,6 +353,7 @@ class _Check:
             "create_task": self.create_task,
             "notify": self.notify,
             "webhook": self.webhook,
+            "change_tags": self.change_tags,
         }
         for index, action in enumerate(actions):
             path = f"actions[{index}]"
@@ -464,3 +475,33 @@ class _Check:
         )
         if pk is None or not endpoints.filter(pk=pk).exists():
             self.add(f"{path}.endpoint", "Choose an active JSON endpoint of this org.")
+
+    def change_tags(self, path, action):
+        if not self.adapter.has_tags:
+            self.add(f"{path}.type", "This object has no tags.")
+            return
+        ids = {}
+        for key in ("add", "remove"):
+            value = action.get(key)
+            if not isinstance(value, list):
+                self.add(f"{path}.{key}", "Tags must be a list.")
+                return
+            ids[key] = [_uuid(item) for item in value]
+            error = self.tags_error(ids[key])
+            if error:
+                self.add(f"{path}.{key}", error)
+                return
+        if not ids["add"] and not ids["remove"]:
+            self.add(f"{path}.add", "Choose at least one tag.")
+        elif set(ids["add"]) & set(ids["remove"]):
+            self.add(f"{path}.remove", "A tag cannot be both added and removed.")
+
+    def tags_error(self, ids):
+        if len(ids) > MAX_TAGS:
+            return f"Choose at most {MAX_TAGS} tags."
+        if None in ids:
+            return NOT_ACTIVE_TAGS
+        if len(set(ids)) != len(ids):
+            return "Choose each tag once."
+        found = Tags.objects.filter(org=self.org, is_active=True, pk__in=ids).count()
+        return None if found == len(ids) else NOT_ACTIVE_TAGS

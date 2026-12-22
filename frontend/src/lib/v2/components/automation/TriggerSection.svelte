@@ -3,6 +3,7 @@
   import {
     OBJECT_LABELS,
     objectOf,
+    eventOptions,
     fieldOf,
     triggerFields,
     withStored,
@@ -15,7 +16,7 @@
   import RuleValueInput from './RuleValueInput.svelte';
 
   /**
-   * WHEN: the object (chosen on a new rule, fixed after), created or updated,
+   * WHEN: the object (chosen on a new rule, fixed after), what happens to it,
    * and on an update the field and, if asked, the value it moves into.
    */
   let {
@@ -98,8 +99,9 @@
     aria-invalid={error ? 'true' : undefined}
     aria-describedby={error ? 'trigger-error' : undefined}
   >
-    <option value="created">is created</option>
-    <option value="updated">is updated</option>
+    {#each eventOptions(object, draft.trigger.event) as o (o.value)}
+      <option value={o.value}>{o.label}</option>
+    {/each}
   </select>
 </div>
 

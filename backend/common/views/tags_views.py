@@ -9,6 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from automation.actions import replace_tag
 from cases.models import Solution
 from common import swagger_params
 from common.lookups import get_scoped_or_404
@@ -631,6 +632,7 @@ class TagsMergeView(APIView):
                     obj.tags.add(target)
                     obj.tags.remove(source)
                     moved += 1
+            replace_tag(org, source, target)
 
             # Archived, not deleted. Nothing hard-deletes a tag anywhere in
             # this file, and a merge is the case where that matters most: if
