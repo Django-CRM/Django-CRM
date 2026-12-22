@@ -165,6 +165,19 @@ describe('one rule', () => {
   });
 });
 
+describe('stop processing, on both pages', () => {
+  it.each([true, false])('sends %s as the editor posts it', async (stop) => {
+    apiRequest.mockResolvedValue({ id: ID });
+    const fields = { rule: JSON.stringify({ ...DRAFT, stop_processing: stop }) };
+    await run(newRule.actions.save(event(fields)));
+    await oneRule.actions.save(event(fields, ID));
+    expect(apiRequest.mock.calls.map(([, options]) => options.body.stop_processing)).toEqual([
+      stop,
+      stop
+    ]);
+  });
+});
+
 describe('save refusals, on both pages', () => {
   const pages = [
     ['new', () => newRule.actions.save, undefined],

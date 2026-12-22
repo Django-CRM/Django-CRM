@@ -186,6 +186,11 @@
             bind:actions={draft.actions}
             errors={{ list: errors.rows.actions ?? null, rows: errors.actions }}
           />
+          <label class="au-stop">
+            <input type="checkbox" bind:checked={draft.stop_processing} />
+            <span>Stop processing later rules</span>
+          </label>
+          <p class="v2-hint">Rules after this one in the list skip any change it matches.</p>
         </section>
       </fieldset>
 
@@ -260,6 +265,17 @@
   .au-sec h2 {
     margin: 0;
   }
+  .au-stop {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    font-size: 13.5px;
+  }
+  .au-stop input {
+    width: 18px;
+    height: 18px;
+  }
   .au-strip {
     margin-bottom: 14px;
   }
@@ -306,6 +322,9 @@
     gap: 8px;
   }
   @media (max-width: 768px) {
+    .au-stop {
+      min-height: 44px;
+    }
     .au-buttons .v2-btn {
       flex: 1 1 100%;
       justify-content: center;

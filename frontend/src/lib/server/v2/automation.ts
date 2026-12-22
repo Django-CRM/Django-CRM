@@ -198,7 +198,8 @@ export function ruleBody(raw: unknown, { create }: { create: boolean }) {
     'match',
     'trigger',
     'conditions',
-    'actions'
+    'actions',
+    'stop_processing'
   ]);
   const source = record(raw);
   if (create && Object.hasOwn(source, 'object_key')) body.object_key = source.object_key;

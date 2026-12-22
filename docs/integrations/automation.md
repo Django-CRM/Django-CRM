@@ -321,7 +321,9 @@ open this deal"); when nobody is left the step is skipped, not failed. Admins ca
 
 - **Order.** For each change, every matching switched-on rule of the org on that object runs, in
   list order. A matching rule with `stop_processing` ends the list for that change, whether its run
-  is done, failed or over the hourly limit. Changes its own writes make still set off rules.
+  is done, failed or over the hourly limit. Changes its own writes make still set off rules. A rule
+  acts on a record once per chain, so a stop rule that has already acted does not end the list when
+  a later rule changes that record again.
 - **One rule, one transaction.** If any of a rule's steps fails, that rule's writes roll back, the
   run is recorded as failed with the step's reason, and the next rule still runs. Emails and
   webhooks are sent only once the rule's transaction commits. A broken rule never blocks or undoes

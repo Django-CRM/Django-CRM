@@ -63,6 +63,7 @@ export type RuleDraft = {
   trigger: RuleTrigger;
   conditions: RuleCondition[];
   actions: RuleAction[];
+  stop_processing: boolean;
 };
 
 /**
@@ -76,6 +77,7 @@ type RuleLike = {
   trigger?: unknown;
   conditions?: unknown;
   actions?: unknown;
+  stop_processing?: unknown;
 };
 
 /** What the editor reads off its page's `form`. */
@@ -646,7 +648,8 @@ function normalise(rule: RuleLike | null | undefined, objectKey: string): RuleDr
     match: textOr(rule?.match, 'all'),
     trigger: readTrigger(rule?.trigger),
     conditions: Array.isArray(rule?.conditions) ? rule.conditions.map(readCondition) : [],
-    actions: Array.isArray(rule?.actions) ? rule.actions.map(readAction) : []
+    actions: Array.isArray(rule?.actions) ? rule.actions.map(readAction) : [],
+    stop_processing: rule?.stop_processing === true
   };
   return JSON.parse(JSON.stringify(draft)) as RuleDraft;
 }

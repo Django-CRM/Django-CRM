@@ -318,6 +318,7 @@ describe('reply triggers and tags', () => {
       ...reply,
       name: 'R',
       match: 'all',
+      stop_processing: false,
       conditions: [],
       actions: [{ type: 'change_tags', add: ['t1'], remove: [] }]
     };
@@ -532,14 +533,15 @@ describe('the draft', () => {
       match: 'all',
       trigger: { event: 'created' },
       conditions: [],
-      actions: []
+      actions: [],
+      stop_processing: false
     });
   });
 
   it('copies only the rule keys, deeply', () => {
     const d = editorState(saved, 'deal');
     expect(Object.keys(d).sort()).toEqual(
-      ['actions', 'conditions', 'match', 'name', 'object_key', 'trigger'].sort()
+      ['actions', 'conditions', 'match', 'name', 'object_key', 'stop_processing', 'trigger'].sort()
     );
     (d.actions[0].to as string[]).push('x');
     expect(saved.actions[0].to).toEqual(['admins']);
@@ -559,6 +561,7 @@ describe('the draft', () => {
     expect(isDirty(reordered, d)).toBe(false);
     expect(isDirty({ ...d, name: 'Other' }, d)).toBe(true);
     expect(isDirty({ ...d, conditions: [] }, d)).toBe(true);
+    expect(isDirty({ ...d, stop_processing: true }, d)).toBe(true);
     const changed = editorState(saved, 'deal');
     changed.actions[0].message = 'Bye';
     expect(isDirty(changed, d)).toBe(true);
@@ -680,6 +683,7 @@ describe('switchObject', () => {
     name: 'Won',
     object_key: 'deal',
     match: 'any',
+    stop_processing: true,
     trigger: { event: 'updated', field: 'stage_kind', to: 'won' },
     conditions: [{ field: 'amount', op: 'gt', value: 0 }],
     actions: [
@@ -699,6 +703,7 @@ describe('switchObject', () => {
       name: 'Won',
       object_key: 'lead',
       match: 'any',
+      stop_processing: true,
       trigger: { event: 'updated' },
       conditions: [],
       actions: [
