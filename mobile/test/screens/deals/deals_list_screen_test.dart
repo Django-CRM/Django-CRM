@@ -361,6 +361,48 @@ void main() {
       expect(find.text('2 selected'), findsNothing);
     });
 
+    testWidgets('the list can select every match, the board cannot', (
+      tester,
+    ) async {
+      final client = _RecordingClient();
+      ApiService().setClientForTesting(client);
+      addTearDown(() => ApiService().setClientForTesting(http.Client()));
+      await tester.pumpWidget(
+        _testApp(
+          _FakeDealsNotifier(
+            DealsListData(
+              deals: [_deal(id: 'a', title: 'Deal A', stage: _prospecting)],
+              totalCount: 3,
+            ),
+          ),
+          board: _boardOf([
+            _deal(id: 'a', title: 'Deal A', stage: _prospecting),
+          ]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Deal A')),
+      );
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(find.text('1 selected'), findsOneWidget);
+      expect(find.textContaining('Select all'), findsNothing);
+      await tester.tap(find.byTooltip('Clear selection'));
+      await tester.pumpAndSettle();
+
+      await _switchToListView(tester);
+      await tester.longPress(find.text('Deal A'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Select all 3 deals'));
+      await tester.pumpAndSettle();
+      expect(find.text('3 selected'), findsOneWidget);
+      await tester.tap(find.byTooltip('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete 3 deals?'), findsOneWidget);
+    });
+
     testWidgets('unpicking the last deal leaves selection mode', (
       tester,
     ) async {
@@ -622,28 +664,36 @@ class _FakeAuthNotifier extends AuthNotifier {
   }
 }
 
-/// Answers every bulk update as done.
+/// Answers every bulk update as done, and "select all" with three deals.
 class _RecordingClient extends http.BaseClient {
   final List<(String url, Map<String, dynamic> body)> posts = [];
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (request.method == 'GET') {
+      return _answer(request, {
+        'count': 3,
+        'ids': ['a', 'b', 'c'],
+      });
+    }
     final body =
         jsonDecode(utf8.decode(await request.finalize().toBytes()))
             as Map<String, dynamic>;
     posts.add((request.url.toString(), body));
-    final reply = {
+    return _answer(request, {
       'error': false,
       'updated': (body['ids'] as List).length,
       'results': [
         for (final id in body['ids'] as List) {'id': id, 'status': 'updated'},
       ],
-    };
-    return http.StreamedResponse(
-      Stream.value(utf8.encode(jsonEncode(reply))),
-      200,
-      headers: {'content-type': 'application/json'},
-      request: request,
-    );
+    });
   }
+
+  http.StreamedResponse _answer(http.BaseRequest request, Object reply) =>
+      http.StreamedResponse(
+        Stream.value(utf8.encode(jsonEncode(reply))),
+        200,
+        headers: {'content-type': 'application/json'},
+        request: request,
+      );
 }

@@ -42,6 +42,13 @@ class _AccountsListScreenState extends ConsumerState<AccountsListScreen>
   Iterable<String> get bulkLoadedIds =>
       (ref.read(accountsProvider).value?.accounts ?? const []).map((r) => r.id);
   @override
+  int get bulkTotal => ref.read(accountsProvider).value?.totalCount ?? 0;
+  @override
+  Map<String, Object> bulkQuery() =>
+      ref.read(accountsProvider.notifier).filterQuery;
+  @override
+  Object get bulkFilters => bulkQuery().toString();
+  @override
   Future<void> bulkRefresh() => ref.read(accountsProvider.notifier).refresh();
   bool _showClosed = false;
 

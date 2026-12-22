@@ -25,7 +25,16 @@ class _Api extends http.BaseClient {
   Map<String, dynamic> reply = const {};
   int replyStatus = 200;
 
+  /// How many records each list says it has, and what "select all" answers.
+  int total = 2;
+  Map<String, dynamic> matching = const {};
+  final List<String> asked = [];
+
+  /// Answers a POST itself, given its body, instead of with [reply].
+  Map<String, dynamic>? Function(Map<String, dynamic> body)? onPost;
+
   Map<String, dynamic> _get(String path) {
+    if (path.endsWith('/bulk/ids/')) return matching;
     if (path.contains('/leads/sources')) return {'sources': []};
     if (path.contains('/leads/')) {
       final rows = [
@@ -39,7 +48,11 @@ class _Api extends http.BaseClient {
           },
       ];
       return {
-        'open_leads': {'open_leads': rows, 'leads_count': 2, 'offset': null},
+        'open_leads': {
+          'open_leads': rows,
+          'leads_count': total,
+          'offset': null,
+        },
         'results': rows,
         'count': 2,
       };
@@ -50,7 +63,7 @@ class _Api extends http.BaseClient {
           for (final id in ['1', '2'])
             {'id': id, 'first_name': 'Contact', 'last_name': id},
         ],
-        'contacts_count': 2,
+        'contacts_count': total,
         'offset': null,
       };
     }
@@ -60,7 +73,7 @@ class _Api extends http.BaseClient {
           'open_accounts': [
             for (final id in ['1', '2']) {'id': id, 'name': 'Account $id'},
           ],
-          'open_accounts_count': 2,
+          'open_accounts_count': total,
           'offset': null,
         },
       };
@@ -77,7 +90,7 @@ class _Api extends http.BaseClient {
               'created_at': _stamp,
             },
         ],
-        'tasks_count': 2,
+        'tasks_count': total,
         'offset': null,
       };
     }
@@ -89,10 +102,13 @@ class _Api extends http.BaseClient {
     final bytes = await request.finalize().toBytes();
     var status = 200;
     var body = _get(request.url.path);
+    if (request.url.path.endsWith('/bulk/ids/')) {
+      asked.add(request.url.toString());
+    }
     if (request.method == 'POST') {
       posts.add((request.url.toString(), jsonDecode(utf8.decode(bytes))));
-      body = reply;
-      status = replyStatus;
+      body = onPost?.call(posts.last.$2) ?? reply;
+      status = body.containsKey('errors') ? 400 : replyStatus;
     }
     return http.StreamedResponse(
       Stream.value(utf8.encode(jsonEncode(body))),
@@ -139,6 +155,13 @@ void main() {
   });
   tearDown(() => ApiService().setClientForTesting(http.Client()));
 
+  /// Not `pumpAndSettle`: a list with more to load ends in a spinner.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 15; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
   Future<void> open(WidgetTester tester, Widget screen) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
@@ -153,12 +176,12 @@ void main() {
         child: MaterialApp(theme: AppTheme.light, home: screen),
       ),
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
   }
 
   Future<void> choose(WidgetTester tester, String label) async {
     await tester.tap(find.text(label).last);
-    await tester.pumpAndSettle();
+    await settle(tester);
   }
 
   final lists = <String, (Widget, String)>{
@@ -175,11 +198,11 @@ void main() {
       await open(tester, screen);
       expect(find.byType(Checkbox), findsNothing);
       await tester.tap(find.byTooltip('Select ${noun}s'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text('Actions'), findsNothing);
       await tester.tap(find.byType(Checkbox).first);
       await tester.tap(find.byType(Checkbox).last);
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text('2 selected'), findsOneWidget);
 
       client.reply = {
@@ -219,9 +242,9 @@ void main() {
     ) async {
       await open(tester, screen);
       await tester.tap(find.byTooltip('Select ${noun}s'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.byType(Checkbox).first);
-      await tester.pumpAndSettle();
+      await settle(tester);
       await choose(tester, 'Actions');
       await choose(tester, 'Delete');
       expect(find.text('Delete 1 $noun?'), findsOneWidget);
@@ -243,12 +266,110 @@ void main() {
     });
   }
 
+  /// Every id in the body, updated.
+  Map<String, dynamic> allUpdated(Map<String, dynamic> body) => {
+    'error': false,
+    'results': [
+      for (final id in body['ids'] as List) {'id': id, 'status': 'updated'},
+    ],
+  };
+
+  Future<void> selectAll(
+    WidgetTester tester,
+    Widget screen,
+    String noun,
+  ) async {
+    await open(tester, screen);
+    await tester.tap(find.byTooltip('Select ${noun}s'));
+    await settle(tester);
+    expect(find.textContaining('Select all'), findsNothing);
+    await tester.tap(find.byType(Checkbox).first);
+    await settle(tester);
+    await tester.tap(find.textContaining('Select all'));
+    await settle(tester);
+  }
+
+  for (final MapEntry(key: noun, value: (screen, url)) in lists.entries) {
+    testWidgets('${noun}s: every match goes, 200 at a time', (tester) async {
+      final ids = [for (var i = 1; i <= 450; i++) '$i'];
+      client
+        ..total = 450
+        ..matching = {'count': 450, 'ids': ids}
+        ..onPost = allUpdated;
+      await selectAll(tester, screen, noun);
+      expect(client.asked.single, startsWith('${url}bulk/ids/'));
+      expect(find.text('450 selected'), findsOneWidget);
+      expect(find.textContaining('Select all'), findsNothing);
+
+      await choose(tester, 'Actions');
+      await choose(tester, 'Reassign');
+      await choose(tester, 'Uma');
+      final sent = [for (final (_, body) in client.posts) body['ids'] as List];
+      expect(sent.map((batch) => batch.length), [200, 200, 50]);
+      expect(sent.expand((batch) => batch), ids);
+      expect(find.text('450 updated'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a run that stops keeps what it did not reach', (tester) async {
+    client
+      ..total = 300
+      ..matching = {
+        'count': 300,
+        'ids': [for (var i = 1; i <= 300; i++) '$i'],
+      }
+      ..onPost = (body) => client.posts.length == 1
+          ? allUpdated(body)
+          : {'error': true, 'errors': 'Not now.'};
+    await selectAll(tester, const ContactsListScreen(), 'contact');
+    await choose(tester, 'Actions');
+    await choose(tester, 'Reassign');
+    await choose(tester, 'Uma');
+    expect(client.posts, hasLength(2));
+    expect(
+      find.text('200 updated. Stopped with 100 still selected: Not now.'),
+      findsOneWidget,
+    );
+    expect(find.text('100 selected'), findsOneWidget);
+  });
+
+  testWidgets('a new search leaves only what is on screen', (tester) async {
+    client
+      ..total = 30
+      ..matching = {
+        'count': 30,
+        'ids': [for (var i = 1; i <= 30; i++) '$i'],
+      };
+    await selectAll(tester, const ContactsListScreen(), 'contact');
+    expect(find.text('30 selected'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'ada');
+    await settle(tester);
+    expect(find.text('2 selected'), findsOneWidget);
+    await tester.tap(find.textContaining('Select all'));
+    await settle(tester);
+    expect(client.asked.last, endsWith('bulk/ids/?search=ada'));
+  });
+
+  testWidgets('more than one change can take is said', (tester) async {
+    client
+      ..total = 5000
+      ..matching = {
+        'count': 5000,
+        'ids': ['1', '2', '3'],
+      };
+    await selectAll(tester, const AccountsListScreen(), 'account');
+    expect(client.asked.single, endsWith('?is_active=true'));
+    expect(find.text('3 selected'), findsOneWidget);
+    expect(find.textContaining('newest 3 of 5,000'), findsOneWidget);
+  });
+
   testWidgets('a lead can be given any status but converted', (tester) async {
     await open(tester, const LeadsListScreen());
     await tester.tap(find.byTooltip('Select leads'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.byType(Checkbox).first);
-    await tester.pumpAndSettle();
+    await settle(tester);
     await choose(tester, 'Actions');
     await choose(tester, 'Set status');
     expect(find.text('Converted'), findsNothing);
@@ -259,9 +380,9 @@ void main() {
   testWidgets('contacts and accounts are offered no status', (tester) async {
     await open(tester, const ContactsListScreen());
     await tester.tap(find.byTooltip('Select contacts'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.byType(Checkbox).first);
-    await tester.pumpAndSettle();
+    await settle(tester);
     await choose(tester, 'Actions');
     expect(find.text('Set status'), findsNothing);
     await choose(tester, 'Add to a team');
@@ -271,9 +392,9 @@ void main() {
   testWidgets('a refused batch keeps the selection', (tester) async {
     await open(tester, const AccountsListScreen());
     await tester.tap(find.byTooltip('Select accounts'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.byType(Checkbox).first);
-    await tester.pumpAndSettle();
+    await settle(tester);
     client
       ..replyStatus = 400
       ..reply = {'error': true, 'errors': 'No such active member.'};

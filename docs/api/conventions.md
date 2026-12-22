@@ -275,6 +275,24 @@ A bulk delete is permanent. Automation rules and webhooks run for each record, a
 emailed about each one. A bulk change to leads creates no in-app or push alerts. Tickets have
 their own bulk endpoints with different rules: see [Tickets](../features/tickets.md).
 
+### Selecting everything a filter matches
+
+New in django-crm 1.49.0, on the same five. `GET /api/leads/bulk/ids/` takes the filters of
+`GET /api/leads/` and answers with the ids of every lead they match, not one page of them:
+
+```json
+{"count": 640, "ids": ["…", "…"]}
+```
+
+`ids` holds the newest 2,000 at most, and `count` is always the whole number. Send the ids back in
+calls of up to 200. As with the CSV export, `open=true` on leads leaves out the closed ones, and
+`is_active=true` or `false` on accounts picks one half of that list; without them both come back.
+
+The web and phone lists do this for you: select a row or a page, choose **Select all**, then an
+action. They send 200 at a time and show how far they have got, so keep the page or the app open
+until it finishes. If a call fails, the run stops there. What was done stays done, and the rest
+stays selected.
+
 ## Response shape
 
 There is no single response envelope used across the whole API. Three shapes recur, and which one

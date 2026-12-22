@@ -29,6 +29,10 @@ from common.permissions import HasOrgContext
 # length is the request's cost: uncapped, it could hold a worker for minutes.
 MAX_BULK_IDS = 200
 
+# How many ids `BulkMatchingIdsView` answers with, which a client then sends
+# back in batches of `MAX_BULK_IDS`.
+MAX_MATCHING_IDS = 2000
+
 
 def valid_ids(raw):
     """The well-formed UUIDs in a client-supplied `ids` list, each once.
@@ -79,6 +83,13 @@ class BulkDeleteResultSerializer(serializers.Serializer):
     error = serializers.BooleanField()
     deleted = serializers.IntegerField()
     results = BulkOutcomeSerializer(many=True)
+
+
+class BulkMatchingIdsSerializer(serializers.Serializer):
+    """Schema only: `count` is every match, even when `ids` stops short of it."""
+
+    count = serializers.IntegerField()
+    ids = serializers.ListField(child=serializers.UUIDField())
 
 
 class BulkIdsSerializer(serializers.Serializer):
@@ -176,6 +187,37 @@ def bulk_delete_schema(tag):
         request=BulkIdsSerializer,
         responses={200: BulkDeleteResultSerializer},
     )
+
+
+def bulk_matching_ids_schema(tag, parameters=()):
+    """`parameters` are the list's own, minus its paging."""
+    return extend_schema(
+        tags=[tag],
+        parameters=[p for p in parameters if p.name not in ("limit", "offset")],
+        responses={200: BulkMatchingIdsSerializer},
+    )
+
+
+class BulkMatchingIdsView(APIView):
+    """The ids a list's filters match, for selecting more than one page of it.
+
+    It only reads: each batch sent back is checked record by record, so an id
+    that stopped being the caller's to change is refused there.
+    """
+
+    permission_classes = (IsAuthenticated, HasOrgContext)
+
+    # The function the module's list builds its queryset with.
+    matching = None
+
+    def get(self, request):
+        listed = self.matching(request.profile, request.query_params)
+        # By pk in a plain query: a filter's joins can repeat a record.
+        records = listed.model.objects.filter(
+            org=request.profile.org, pk__in=listed.order_by().values("pk")
+        )
+        ids = records.order_by("-created_at", "-pk").values_list("pk", flat=True)
+        return Response({"count": records.count(), "ids": list(ids[:MAX_MATCHING_IDS])})
 
 
 class _BulkView(APIView):

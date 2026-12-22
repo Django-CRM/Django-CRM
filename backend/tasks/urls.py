@@ -7,7 +7,11 @@ from tasks.views.board_views import (
     BoardTaskDetailView,
     BoardTaskListCreateView,
 )
-from tasks.views.bulk_views import TaskBulkDeleteView, TaskBulkUpdateView
+from tasks.views.bulk_views import (
+    TaskBulkDeleteView,
+    TaskBulkMatchingIdsView,
+    TaskBulkUpdateView,
+)
 from tasks.views.kanban_views import (
     TaskKanbanView,
     TaskMoveView,
@@ -29,6 +33,7 @@ app_name = "api_tasks"
 urlpatterns = [
     # Task endpoints
     path("", TaskListView.as_view()),
+    path("bulk/ids/", TaskBulkMatchingIdsView.as_view(), name="tasks_bulk_ids"),
     path("bulk/update/", TaskBulkUpdateView.as_view(), name="tasks_bulk_update"),
     path("bulk/delete/", TaskBulkDeleteView.as_view(), name="tasks_bulk_delete"),
     # Kanban endpoints (must be before <uid:pk>/ to avoid conflicts)

@@ -1,6 +1,6 @@
 import { fail } from '@sveltejs/kit';
-import { listTasks, setTaskDone, FILTER_FIELDS } from '#lib/server/v2/tasks.js';
-import { readFilters, buildFilterQuery } from '#lib/server/v2/filter-params.js';
+import { listTasks, setTaskDone } from '#lib/server/v2/tasks.js';
+import { taskListQuery } from '#lib/server/v2/list-queries.js';
 import { getOrgPeopleAndTeams, resolveMe } from '#lib/server/v2/org-people.js';
 import { getTags } from '#lib/server/v2/tags.js';
 import { isOrgAdmin } from '#lib/admin.js';
@@ -21,10 +21,7 @@ export const load: PageServerLoad = async (event) => {
   const { url, locals } = event;
   const showAll = url.searchParams.get('all') === '1';
 
-  const filters = readFilters(url, 'tasks');
-  const params = buildFilterQuery(FILTER_FIELDS, filters);
-  const search = url.searchParams.get('q');
-  if (search) params.set('search', search);
+  const params = taskListQuery(url);
 
   const [{ results, totals, owners }, orgPeople, tagList] = await Promise.all([
     listTasks(event, params),
@@ -37,7 +34,7 @@ export const load: PageServerLoad = async (event) => {
   // other than the to-do list, so the open-only strip stands down for either.
   // Without this, `status=Completed` fetches the completed tasks and then
   // drops all of them, and the page reads as "you have none".
-  const explicitStatus = Boolean(filters.status);
+  const explicitStatus = params.has('status');
 
   return {
     // Filtered here rather than with `?status=` alone, because the totals the

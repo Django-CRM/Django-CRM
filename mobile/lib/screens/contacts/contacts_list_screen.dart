@@ -40,6 +40,13 @@ class _ContactsListScreenState extends ConsumerState<ContactsListScreen>
   Iterable<String> get bulkLoadedIds =>
       (ref.read(contactsProvider).value?.contacts ?? const []).map((r) => r.id);
   @override
+  int get bulkTotal => ref.read(contactsProvider).value?.totalCount ?? 0;
+  @override
+  Map<String, Object> bulkQuery() =>
+      ref.read(contactsProvider.notifier).filterQuery;
+  @override
+  Object get bulkFilters => bulkQuery().toString();
+  @override
   Future<void> bulkRefresh() => ref.read(contactsProvider.notifier).refresh();
 
   @override

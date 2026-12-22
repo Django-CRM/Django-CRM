@@ -1,6 +1,10 @@
 from django.urls import path
 
-from leads.views.bulk_views import LeadBulkDeleteView, LeadBulkUpdateView
+from leads.views.bulk_views import (
+    LeadBulkDeleteView,
+    LeadBulkMatchingIdsView,
+    LeadBulkUpdateView,
+)
 from leads.views.duplicate_views import (
     LeadDuplicateCheckView,
     LeadMergeView,
@@ -53,6 +57,7 @@ urlpatterns = [
     ),
     # Lead list and bulk operations
     path("", LeadListView.as_view()),
+    path("bulk/ids/", LeadBulkMatchingIdsView.as_view(), name="leads_bulk_ids"),
     path("bulk/update/", LeadBulkUpdateView.as_view(), name="leads_bulk_update"),
     path("bulk/delete/", LeadBulkDeleteView.as_view(), name="leads_bulk_delete"),
     path("export/", LeadExportView.as_view(), name="leads_export"),

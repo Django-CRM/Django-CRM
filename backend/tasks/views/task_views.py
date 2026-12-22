@@ -83,66 +83,63 @@ _PROFILE_EMAILS = inline_serializer(
 )
 
 
+def task_list_queryset(profile, params):
+    """The tasks ``GET /api/tasks/`` lists for this caller and query. "Select
+    all" starts here too, so it picks exactly the tasks the list pages through.
+    """
+    queryset = visible_tasks_qs(profile).order_by("-id")
+    if params.get("title"):
+        queryset = queryset.filter(title__icontains=params.get("title"))
+    # Repeatable: `?status=New&status=In Progress` is the only way to
+    # ask for "still open", which is what the dashboard's Overdue and
+    # Due Today counts mean. A single `?status=New` behaves exactly as
+    # it did, so no existing caller changes.
+    statuses = choice_list_param(
+        params, "status", [value for value, _label in Task.STATUS_CHOICES]
+    )
+    if statuses:
+        queryset = queryset.filter(status__in=statuses)
+    if params.get("priority"):
+        queryset = queryset.filter(priority=params.get("priority"))
+    assigned_to = uuid_list_param(params, "assigned_to")
+    if assigned_to:
+        queryset = queryset.filter(assigned_to__id__in=assigned_to).distinct()
+    tags = uuid_list_param(params, "tags")
+    if tags:
+        queryset = queryset.filter(tags__id__in=tags).distinct()
+    if params.get("search"):
+        queryset = queryset.filter(title__icontains=params.get("search"))
+    due_date_gte = date_param(params, "due_date__gte")
+    if due_date_gte:
+        queryset = queryset.filter(due_date__gte=due_date_gte)
+    due_date_lte = date_param(params, "due_date__lte")
+    if due_date_lte:
+        queryset = queryset.filter(due_date__lte=due_date_lte)
+    created_at_gte = date_param(params, "created_at__gte")
+    if created_at_gte:
+        queryset = queryset.filter(created_at__date__gte=created_at_gte)
+    created_at_lte = date_param(params, "created_at__lte")
+    if created_at_lte:
+        queryset = queryset.filter(created_at__date__lte=created_at_lte)
+    for related in ("account", "opportunity", "case", "lead", "project"):
+        related_id = uuid_param(params, related)
+        if related_id:
+            queryset = queryset.filter(**{f"{related}_id": related_id})
+    queryset = queryset.filter(custom_field_filter("Task", profile.org, params))
+    return queryset.distinct()
+
+
 class TaskListView(APIView, CappedLimitOffsetPagination):
     model = Task
     permission_classes = (IsAuthenticated, HasOrgContext)
 
     def get_context_data(self, **kwargs):
-        params = self.request.query_params
-        # `visible_tasks_qs` is the same rule the detail view enforces. It used
-        # to be spelled out here and spelled differently there, which is how a
-        # member came to have tasks in their list that answered 403, or, once
-        # the creator clause is live, tasks they created and could not open.
         queryset = (
-            visible_tasks_qs(self.request.profile)
+            task_list_queryset(self.request.profile, self.request.query_params)
             .select_related("account", "opportunity", "case", "lead", "project")
             .prefetch_related("assigned_to__user", "tags")
-            .order_by("-id")
         )
-
-        if params:
-            if params.get("title"):
-                queryset = queryset.filter(title__icontains=params.get("title"))
-            # Repeatable: `?status=New&status=In Progress` is the only way to
-            # ask for "still open", which is what the dashboard's Overdue and
-            # Due Today counts mean. A single `?status=New` behaves exactly as
-            # it did, so no existing caller changes.
-            statuses = choice_list_param(
-                params, "status", [value for value, _label in Task.STATUS_CHOICES]
-            )
-            if statuses:
-                queryset = queryset.filter(status__in=statuses)
-            if params.get("priority"):
-                queryset = queryset.filter(priority=params.get("priority"))
-            assigned_to = uuid_list_param(params, "assigned_to")
-            if assigned_to:
-                queryset = queryset.filter(assigned_to__id__in=assigned_to).distinct()
-            tags = uuid_list_param(params, "tags")
-            if tags:
-                queryset = queryset.filter(tags__id__in=tags).distinct()
-            if params.get("search"):
-                queryset = queryset.filter(title__icontains=params.get("search"))
-            due_date_gte = date_param(params, "due_date__gte")
-            if due_date_gte:
-                queryset = queryset.filter(due_date__gte=due_date_gte)
-            due_date_lte = date_param(params, "due_date__lte")
-            if due_date_lte:
-                queryset = queryset.filter(due_date__lte=due_date_lte)
-            created_at_gte = date_param(params, "created_at__gte")
-            if created_at_gte:
-                queryset = queryset.filter(created_at__date__gte=created_at_gte)
-            created_at_lte = date_param(params, "created_at__lte")
-            if created_at_lte:
-                queryset = queryset.filter(created_at__date__lte=created_at_lte)
-            for related in ("account", "opportunity", "case", "lead", "project"):
-                related_id = uuid_param(params, related)
-                if related_id:
-                    queryset = queryset.filter(**{f"{related}_id": related_id})
-            queryset = queryset.filter(
-                custom_field_filter("Task", self.request.profile.org, params)
-            )
         context = {}
-        queryset = queryset.distinct()
 
         # Totals over the whole filtered queryset, not the page, so a header
         # that says "6 overdue" is not really saying "6 on this screen".
@@ -219,7 +216,7 @@ class TaskListView(APIView, CappedLimitOffsetPagination):
         # same, plus anyone assigned to one of the contact's accounts. This
         # endpoint used to hand every member the whole org's accounts and
         # contacts in full.
-        if params.get("slim") != "true":
+        if self.request.query_params.get("slim") != "true":
             accounts = only_token_readable(
                 "accounts", visible_accounts_qs(self.request.profile)
             )

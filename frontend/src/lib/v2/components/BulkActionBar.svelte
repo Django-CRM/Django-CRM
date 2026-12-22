@@ -1,18 +1,17 @@
 <script lang="ts">
-  import { enhance } from '#lib/enhance.js';
+  import { applyAction, deserialize } from '$app/forms';
+  import { refreshAll } from '$app/navigation';
+  import { sendInBatches, type BulkAnswer } from '#lib/v2/bulk-batches.js';
   import type { BulkAction } from '#lib/v2/bulk.js';
+  import type { BulkSelection } from '#lib/v2/bulk-selection.svelte.js';
+  import { count } from '#lib/v2/format.js';
 
-  let {
-    ids,
-    actions,
-    onclear,
-    ondone
-  }: {
-    ids: string[];
-    actions: BulkAction[];
-    onclear: () => void;
-    ondone: () => void;
-  } = $props();
+  let { bulk, actions }: { bulk: BulkSelection; actions: BulkAction[] } = $props();
+
+  let ids = $derived(bulk.ids);
+  // The size of the run under way and how far it has got, or null.
+  let run = $state<{ total: number; done: number } | null>(null);
+  let picking = $state(false);
 
   // Which action was picked in the menu. '' means the menu is showing.
   let picked = $state('');
@@ -30,36 +29,83 @@
     armed = false;
   }
 
-  const submit =
-    () =>
-    async ({ update }: { update: (options: { reset: boolean }) => Promise<void> }) => {
-      await update({ reset: false });
-      back();
-      ondone();
-    };
+  async function selectMatching() {
+    picking = true;
+    await bulk.pickMatching();
+    picking = false;
+  }
+
+  async function submit(event: SubmitEvent) {
+    event.preventDefault();
+    if (run) return;
+    const form = event.currentTarget as HTMLFormElement;
+    const fields = new FormData(form);
+    const url = form.getAttribute('action') ?? '';
+    const chosen = [...ids];
+
+    async function send(batch: string[]): Promise<BulkAnswer> {
+      const body = new FormData();
+      for (const [name, value] of fields) body.append(name, value);
+      for (const id of batch) body.append('ids', id);
+      const response = await fetch(url, { method: 'POST', body });
+      const result = deserialize<BulkAnswer, BulkAnswer>(await response.text());
+      if (result.type === 'success' || result.type === 'failure') return result.data ?? {};
+      // Signed out, most likely: let SvelteKit go where it was told to.
+      if (result.type === 'redirect') await applyAction(result);
+      return {};
+    }
+
+    run = { total: chosen.length, done: 0 };
+    const outcome = await sendInBatches(chosen, send, (done) => {
+      run = { total: chosen.length, done };
+    });
+    await refreshAll();
+    run = null;
+    back();
+    bulk.done(outcome);
+  }
 </script>
 
-<div class="v2-bulkbar" role="region" aria-label="Bulk actions">
-  <span class="v2-num">{ids.length} selected</span>
-  <button type="button" class="v2-btn" onclick={onclear}>Clear</button>
+<!-- Batches not sent yet are lost with the page, so leaving it asks first. -->
+<svelte:window
+  onbeforeunload={(event) => {
+    if (run && run.total > run.done) event.preventDefault();
+  }}
+/>
 
-  {#if picked === 'delete'}
-    <form method="POST" action="?/bulkDelete" use:enhance={submit}>
-      {#each ids as id (id)}<input type="hidden" name="ids" value={id} />{/each}
+<div class="v2-bulkbar" role="region" aria-label="Bulk actions">
+  {#if run}
+    <span role="status">
+      {picked === 'delete' ? 'Deleting' : 'Updating'}:
+      <span class="v2-num">{count(run.done)} of {count(run.total)}</span> done. Keep this page open.
+    </span>
+  {:else}
+    <span class="v2-num">{count(ids.length)} selected</span>
+    {#if bulk.more}
+      <button type="button" class="v2-btn" disabled={picking} onclick={selectMatching}>
+        Select all {count(bulk.more)}
+      </button>
+    {/if}
+    <button type="button" class="v2-btn" onclick={bulk.clear}>Clear</button>
+  {/if}
+
+  {#if run}
+    <!-- Its progress line is all there is to show. -->
+  {:else if picked === 'delete'}
+    <form method="POST" action="?/bulkDelete" onsubmit={submit}>
       {#if !armed}
         <button type="button" class="v2-btn" onclick={() => (armed = true)}>
-          Delete {ids.length}
+          Delete {count(ids.length)}
         </button>
       {:else}
-        <span>Delete {ids.length} for good?</span>
+        <span>Delete {count(ids.length)} for good?</span>
         <button type="submit" class="v2-btn v2-btn-primary">Confirm</button>
         <button type="button" class="v2-btn" onclick={() => (armed = false)}>Cancel</button>
       {/if}
       <button type="button" class="v2-btn" onclick={back}>Back</button>
     </form>
   {:else if action}
-    <form method="POST" action="?/bulkUpdate" use:enhance={submit}>
-      {#each ids as id (id)}<input type="hidden" name="ids" value={id} />{/each}
+    <form method="POST" action="?/bulkUpdate" onsubmit={submit}>
       <input type="hidden" name="field" value={action.key} />
 
       {#if action.multiple}
