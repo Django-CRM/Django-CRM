@@ -204,8 +204,8 @@ macro apply, and `close-with-children`) applies two server rules:
    clears both `resolved_at` and `closed_on` when a ticket leaves `Closed` (open statuses never
    retain a `closed_on` date).
 2. **Pre-close approval gate**: `close_refusal` (`backend/cases/approvals.py`) blocks the move into
-   `Closed` with `400` if an active `pre_close` `ApprovalRule` matches the incoming priority,
-   case type, and teams and no `approved` `Approval` exists for that ticket and rule. (Create via
+   `Closed` with `400` if an active `pre_close` `ApprovalRule` matches the incoming priority
+   and case type and the ticket's current teams, and no `approved` `Approval` exists for that ticket and rule. (Create via
    `POST` skips this check because an approval requires an existing ticket.)
 
 **Auto-reopen**: when a customer replies to a `Closed`, non-merged ticket that has a `closed_on`
@@ -217,8 +217,8 @@ public comments with `commented_by=None`) or via threaded inbound email
 If the reply arrives within `reopen_window_days` calendar days of `closed_on` in the org's
 timezone, the ticket moves to `reopen_to_status`, `closed_on` and `resolved_at` clear, a
 `REOPENED` activity is recorded, and assignees are emailed if `notify_assigned` is on. A reply
-after the window leaves the ticket closed and marks the `COMMENT` activity with
-`out_of_reopen_window=True`.
+after the window leaves the ticket closed. A late portal reply also marks its `COMMENT` activity
+with `out_of_reopen_window=True`; a late email is recorded as `EMAIL_RECEIVED` without it.
 
 **CSAT surveys**: moving a ticket into `Closed` when `Org.csat_enabled` is true queues
 `send_csat_survey` (`backend/cases/tasks.py`) via `_maybe_schedule_csat` (`backend/cases/signals.py`)
@@ -379,8 +379,8 @@ redacts an unreadable parent the same way (`CaseSerializer.get_parent_summary`).
 
 `POST /api/cases/<id>/close-with-children/` (`CaseCloseWithChildrenView`) closes a parent and,
 when `cascade` is true (defaulting to `Org.auto_close_children_on_parent_close` if omitted; the
-web confirm panel always submits the checkbox explicitly), closes every open, active, non-merged
-descendant in one transaction, writing `PARENT_CLOSED_CASCADE` activities with the optional
+web confirm panel always submits the checkbox explicitly), closes every active, non-merged descendant
+that is not already `Closed` or `Duplicate` (a `Rejected` one is closed too) in one transaction, writing `PARENT_CLOSED_CASCADE` activities with the optional
 `resolution_comment`. The cascade is all-or-nothing: if the caller lacks write access on any open
 descendant, or any ticket in the cascade requires an ungranted approval, nothing is closed (`400`).
 
@@ -454,7 +454,7 @@ with an active profile in the org):
 | Ticket configuration (pipelines, stages, routing rules, escalation policies, approval rules, reopen policy, business hours, mailboxes, org macros) | Writes require a human org admin (`may_configure`, excluding app members); reads are open to org members except `ReopenPolicyView.get` (admin-only) and admin-only fields on `InboundMailbox` (`topic_arn`, `has_webhook_secret`). `RoutingRuleTestView.post` requires `is_org_admin` | `may_configure` (`backend/common/permissions.py`), respective views |
 
 A ticket the caller may not open, a ticket in another org, and a malformed UUID all return `404`
-(`get_case_or_404`), never `403`. `403` is returned only when the caller may open the ticket (or
+(`get_case_or_404`), never `403`. On ticket and approval routes, `403` means the caller may open the ticket (or
 approval) but is not allowed to perform the requested write, delete, merge, or decision. In bulk
 endpoints, unreadable ticket IDs are omitted from `results`, while readable tickets lacking
 permission appear with `status: "no_access"`. On a surviving merged ticket, any merged-from source
@@ -462,87 +462,9 @@ the viewer cannot open has its `name` redacted (`CaseDetailView.get`).
 
 ## When Tickets is switched off
 
-Switching **Tickets** off in **Settings > Apps** (`/settings/apps`, `change_modules` in
-`backend/common/module_settings.py`) deletes nothing. Every ticket, comment, rule, and survey stays
-in the database and returns unchanged when the module is switched back on.
-
-### What blocks switching off
-
-`_blockers` (`backend/common/module_settings.py`) refuses to switch Tickets off (`400`) while the
-org still has:
-
-- any published web form targeting tickets, or
-- any active `InboundMailbox` with `creates="tickets"`.
-
-Unpublish those forms and deactivate those mailboxes first so incoming submissions and emails are
-not silently lost.
-
-### In the web app
-
-Tickets leaves the sidebar, mobile navigation, search, Today, and organization settings
-(`isOn(modules, 'tickets')` in `frontend/src/lib/v2/modules.ts`). Opening any route under
-`/tickets` or any ticket-only settings page (`/settings/routing`, `/settings/escalation`,
-`/settings/business-hours`, `/settings/ticket-approvals`, `/settings/reopen`, `/settings/macros`)
-is caught by `moduleGuard` (`frontend/src/lib/server/v2/modules.ts`) and renders the "Tickets is
-switched off" screen (`frontend/src/routes/(app)/+error.svelte`), with a link to **Settings > Apps**
-for admins.
-
-`/settings/inbound-email` stays reachable while either Tickets or Leads is on (`mailboxesOn`), but
-creating a ticket mailbox or re-activating one is refused while Tickets is off
-(`InboundMailboxSerializer.validate` in `backend/cases/serializer.py`).
-
-### In the API
-
-Signed-in requests (session, personal access token, or organization API key) to any Tickets route
-are intercepted before the view runs (`route_refusal` in `backend/common/modules.py`, called from
-`backend/common/middleware/rls_context.py`) and answer `404`:
-
-```json
-{"detail": "Tickets is switched off for this organization.", "code": "module_off", "module": "tickets"}
-```
-
-Routes shared with other modules follow `NAMESPACE_MODULES` and `ROUTE_MODULES` in
-`backend/common/modules.py`:
-
-| Route | Needs |
-| --- | --- |
-| `/api/cases/...` (except solutions and mailboxes), `/api/business-hours/...`, `/api/macros/...` | Tickets |
-| `/api/cases/solutions/...` | Knowledge base (stays reachable with Tickets off; `linked_cases` is `[]` and `case_count` is `0` in `backend/cases/solution_serializers.py`) |
-| `/api/cases/<id>/solutions/...`, `/api/cases/<id>/solution-suggestions/` | Tickets and Knowledge base |
-| `/api/cases/<id>/time-entries/...`, `/api/cases/<id>/time-summary/` | Tickets and Timesheet |
-| `/api/cases/mailboxes/...`, `/api/cases/inbound/...` | Tickets or Leads |
-| `/api/time-entries/...` | Timesheet, and Tickets or Projects |
-| `/api/invoices/from-time-entries/` | Invoices, Timesheet, and Tickets (for account ticket time) or Projects |
-
-Public, portal, and inbound entry points check `module_is_available` in their own views and answer
-as they do for missing records without naming the module:
-
-- **Customer portal tickets** (`/api/portal/cases/...`, `PortalBaseView.closed`): `404`
-  `{"error": "Case not found"}`. Portal sign-in and published help articles keep working.
-- **CSAT survey links** (`/api/public/csat/<token>/`, `_load_survey` in
-  `backend/cases/csat_views.py`): `410` `{"error": "Survey link is no longer valid."}`.
-- **Inbound email webhooks** (`backend/cases/inbound_views.py`): `404`
-  `{"error": true, "errors": "Mailbox not found"}` on a ticket mailbox URL; the generated
-  catch-all acknowledges `200` and drops the ticket recipient's mail.
-- **Ticket web forms** (`backend/webforms/public_views.py`): `404` as for an unknown form;
-  creating, pointing, or publishing a form for tickets is refused with `400`.
-
-Across other surfaces, automation rules targeting tickets show as paused and do not run, saved
-views for `cases` disappear and answer `404`, ticket webhook events stop emitting and cannot be
-newly subscribed, and ticket interactions are excluded from lists and refused by ID
-([Modules (API)](../api/modules.md#records-that-mention-an-off-module)).
-
-### Background jobs, queued mail, and delete guards
-
-- **Escalations start fresh**: while Tickets is off, `scan_for_breached_cases` skips the org
-  (`_scan_org` in `backend/cases/tasks.py`). When Tickets is switched back on, `change_modules`
-  records the timestamp in `Org.modules_on_at["tickets"]` (`module_on_since`), and `_scan_org`
-  ignores any breach whose deadline fell before that timestamp so missed deadlines never trigger a
-  backlog of escalations.
-- **Queued customer emails are dropped**: if `send_csat_survey` or `notify_portal_contacts`
-  (`backend/cases/tasks.py`) runs after Tickets has been switched off, it skips sending.
-- **Deleting around hidden records (`409`)**: `delete_refusal` (`backend/common/module_deletes.py`)
-  blocks deletes that would cascade into or hide off-module rows. While Tickets is off, deleting an
-  `Account` that has tickets, or a `Profile` that has approvals, watched tickets, or saved replies,
-  returns `409` naming the count and asking an admin to switch Tickets on first. Conversely, while
-  Timesheet is off, deleting a ticket that has time entries returns `409`.
+Switching **Tickets** off in **Settings > Apps** (`/settings/apps`) leaves existing ticket records,
+comments, rules, and surveys untouched in the database, hides Tickets from the UI, and turns off
+ticket API routes and background jobs until the module is switched back on. You must unpublish any
+web form targeting tickets and deactivate any active ticket `InboundMailbox` before switching it
+off. See [Modules (API)](../api/modules.md) for the exact route matrix, `module_off` / public
+responses, escalation reset on re-enable, and cross-module delete guards.
