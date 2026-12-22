@@ -206,6 +206,7 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
             ),
             actions: [
               IconButton(
+                tooltip: 'Edit lead',
                 icon: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
@@ -228,6 +229,7 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
                 },
               ),
               IconButton(
+                tooltip: 'More options',
                 icon: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
@@ -1152,6 +1154,7 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
                     shape: BoxShape.circle,
                   ),
                   child: IconButton(
+                    tooltip: 'Send note',
                     icon: _isAddingNote
                         ? const SizedBox(
                             width: 20,

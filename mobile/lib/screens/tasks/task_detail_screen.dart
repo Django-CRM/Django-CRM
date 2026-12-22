@@ -181,6 +181,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       ),
       actions: [
         IconButton(
+          tooltip: 'Edit task',
           icon: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
@@ -201,6 +202,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           },
         ),
         IconButton(
+          tooltip: 'More options',
           icon: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
@@ -758,6 +760,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                 ),
               ),
               IconButton(
+                tooltip: 'Delete comment',
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -875,6 +878,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               ),
             ),
             IconButton(
+              tooltip: 'Delete attachment',
               visualDensity: VisualDensity.compact,
               icon: Icon(
                 LucideIcons.trash2,
