@@ -30,7 +30,7 @@ Postgres.
 from django.db.models import DateField, F, OuterRef, Subquery, UUIDField
 from rest_framework import serializers
 
-from common.modules import module_is_available
+from common.modules import may_show_module
 from opportunity.models import Opportunity
 from tasks.access import visible_tasks_qs
 from tasks.models import Task
@@ -71,7 +71,7 @@ def attach_next_activity(deals, profile):
     """
     deals = list(deals)
     rows = {}
-    if module_is_available(profile.org, "tasks"):
+    if may_show_module(profile.org, "tasks"):
         rows = {
             row["pk"]: row
             for row in annotate_next_activity(

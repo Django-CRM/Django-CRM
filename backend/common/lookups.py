@@ -26,6 +26,13 @@ is generic so the next detail view can use it without a fourteenth copy.
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import Http404
 
+from common.models import Profile
+
+
+def active_memberships(user):
+    """The orgs ``user`` may work in: active profiles, in orgs that are active."""
+    return Profile.objects.filter(user=user, is_active=True, org__is_active=True)
+
 
 def get_scoped_or_404(model, pk, org, **extra):
     """Return the ``model`` row with this pk inside ``org``, or raise ``Http404``.

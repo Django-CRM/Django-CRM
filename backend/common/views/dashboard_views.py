@@ -23,6 +23,7 @@ from common.modules import (
 )
 from common.object_registry import BUILT_IN, all_objects
 from common.permissions import HasOrgContext, can_mass_import, is_org_admin
+from common.token_access import only_token_readable
 from contacts.access import visible_contacts_qs
 from contacts.models import Contact
 from invoices.models import UNPAID_STATUSES, Invoice
@@ -264,11 +265,14 @@ class ApiHomeView(APIView):
         # rows the matching list shows. They differ on purpose: contacts add
         # account assignment.
         accounts = _readable(
-            Account.objects.filter(is_active=True, org=org),
+            only_token_readable(
+                "accounts", Account.objects.filter(is_active=True, org=org)
+            ),
             visible_accounts_qs(profile),
         )
         contacts = _readable(
-            Contact.objects.filter(org=org), visible_contacts_qs(profile)
+            only_token_readable("contacts", Contact.objects.filter(org=org)),
+            visible_contacts_qs(profile),
         )
         # Kept separate from `leads` because the conversion rate below needs
         # converted leads, which `leads` deliberately excludes.

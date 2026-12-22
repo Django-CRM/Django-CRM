@@ -20,7 +20,9 @@ THE GRAMMAR
     except a POST to one of the exact paths in ``READ_ONLY_POST_PATHS``, which
     is ``read``. The action is decided by method and path together, never by
     anything in the body. A path in ``CROSS_RESOURCE_PATHS`` acts on a second
-    resource's records and needs that resource's scope as well.
+    resource's records and needs that resource's scope as well. An endpoint that
+    only lists another module's records beside its own leaves them out instead,
+    see ``common.token_access``.
 
 ``write`` does NOT imply ``read``. A token that may create leads but not list
 them is a coherent thing to want, and a scope whose name understates what it
@@ -162,9 +164,25 @@ MACRO_APPLY_PATH = re.compile(_MACRO_BY_ID + "apply/")
 READ_ONLY_POST_PATTERNS = (MACRO_RENDER_PATH,)
 
 # Paths that also need a second resource's scope, on top of their own.
+# ``{action}`` is the action of the request itself.
 CROSS_RESOURCE_PATHS = (
     (MACRO_RENDER_PATH, "cases:read"),
     (MACRO_APPLY_PATH, "cases:write"),
+    (re.compile(r"/api/invoices/from-opportunity/[^/]+/"), "opportunities:read"),
+    # Marks the entries as billed, so it is a write to them.
+    (re.compile(r"/api/invoices/from-time-entries/"), "time-entries:write"),
+    (re.compile(r"/api/projects/from-deal/[^/]+/"), "opportunities:read"),
+    (
+        re.compile(r"/api/projects/[^/]+/(invoice-amount|retainer/bill)/"),
+        "invoices:write",
+    ),
+    (
+        re.compile(
+            r"/api/(cases|projects)/[^/]+/"
+            r"(time-entries|time-entries/start|time-summary|unbilled)/"
+        ),
+        "time-entries:{action}",
+    ),
 )
 
 # Read or write access to a credential, from a credential. See the module
@@ -288,9 +306,12 @@ def required_scopes(method, path):
     resource = resource_for_path(path)
     if resource is None:
         return None
-    needed = [f"{resource}:{action_for(method, path)}"]
+    action = action_for(method, path)
+    needed = [f"{resource}:{action}"]
     needed += [
-        scope for pattern, scope in CROSS_RESOURCE_PATHS if pattern.fullmatch(path)
+        scope.format(action=action)
+        for pattern, scope in CROSS_RESOURCE_PATHS
+        if pattern.fullmatch(path)
     ]
     return needed
 
@@ -335,6 +356,20 @@ def scopes_allow(scopes, method, path):
     return _first_missing(held, needed) is None
 
 
+def first_missing_scope(scopes, needed):
+    """The first scope in ``needed`` a credential holding ``scopes`` lacks, else
+    ``None``. An empty ``scopes`` lacks nothing."""
+    return _first_missing(_parsed(scopes), needed) if scopes else None
+
+
+def missing_scope_message(scope):
+    resource, action = scope.split(":")
+    return (
+        f"This token is not scoped for {action} access to {resource}. "
+        f"It needs the {scope} scope."
+    )
+
+
 def credential_path_denial(path):
     """Return a denial reason when ``path`` manages credentials, else ``None``."""
     prefixes = (*CREDENTIAL_PATHS, *_registered_credential_paths)
@@ -361,10 +396,5 @@ def check_request(scopes, method, path):
             return f"This token is not scoped for {action} access to this endpoint."
         # `scopes_allow` refused, so some needed scope is missing, or every
         # stored scope was unparseable and the first one needed is named.
-        scope = _first_missing(_parsed(scopes), needed)
-        resource, action = scope.split(":")
-        return (
-            f"This token is not scoped for {action} access to {resource}. "
-            f"It needs the {scope} scope."
-        )
+        return missing_scope_message(first_missing_scope(scopes, needed))
     return None

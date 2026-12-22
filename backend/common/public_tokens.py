@@ -5,7 +5,7 @@ whoever holds the URL reads, and for an estimate accepts or declines, without
 signing in. Anything that records a request's path (Django's `django.request`
 warnings such as ``Not Found: <path>`` and ``Too Many Requests: <path>``, and
 a Sentry event's request block, transaction, breadcrumbs and spans) would hand
-that credential on. Sentry's event scrubber matches keys, not values inside a
+that credential on. Sentry's own filtering matches names, not values inside a
 URL, so it cannot catch this.
 
 The app server's access log (uvicorn's ``uvicorn.access``, gunicorn's
@@ -68,7 +68,7 @@ def redact(value):
 
 
 def scrub_public_tokens(event, hint):
-    """Sentry ``before_send`` / ``before_send_transaction``: drop the tokens.
+    """Drop the tokens from a Sentry event.
 
     Walks the whole event rather than naming the fields a URL can appear in,
     because that list belongs to the SDK and grows between releases. A lead

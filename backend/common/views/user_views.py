@@ -14,7 +14,7 @@ from cases.serializer import CaseSerializer, parent_access_context
 from common import swagger_params
 from common.models import Comment, PersonalAccessToken, Profile, Teams, User
 from common.module_deletes import delete_refusal
-from common.modules import MODEL_MODULES, available_modules, only_available
+from common.modules import KEYS, MODEL_MODULES, may_show_module, only_available
 from common.pagination import CappedLimitOffsetPagination
 from common.permissions import HasOrgContext, is_org_admin, may_configure
 from common.serializer import (
@@ -28,6 +28,7 @@ from common.serializer import (
     UserUpdateStatusSwaggerSerializer,
 )
 from common.tasks import send_email_user_delete
+from common.token_access import only_token_readable, token_may_read
 from common.utils import COUNTRIES, ROLES
 from contacts.models import Contact
 from contacts.serializer import ContactSerializer
@@ -52,16 +53,25 @@ def _valid_token_counts_by_profile(org):
     return {str(r["profile_id"]): r["n"] for r in rows}
 
 
-def _comments_on_off_modules(org):
-    """Matches a comment on a record of a module that is off for ``org``."""
-    available = available_modules(org)
+def _comments_not_shown(org):
+    """Matches a comment on a record of a module that is off for ``org``, or
+    that the request's API token may not read."""
+    shown = {key for key in KEYS if may_show_module(org, key)}
+    hidden = [label for label, key in MODEL_MODULES.items() if key not in shown]
+    hidden += [
+        label
+        for label, resource in (
+            ("accounts.Account", "accounts"),
+            ("contacts.Contact", "contacts"),
+        )
+        if not token_may_read(resource)
+    ]
     matches = Q(pk__in=[])
-    for label, key in MODEL_MODULES.items():
-        if key not in available:
-            app_label, model = label.split(".")
-            matches |= Q(
-                content_type__app_label=app_label, content_type__model=model.lower()
-            )
+    for label in hidden:
+        app_label, model = label.split(".")
+        matches |= Q(
+            content_type__app_label=app_label, content_type__model=model.lower()
+        )
     return matches
 
 
@@ -397,8 +407,9 @@ class UserDetailView(APIView):
         context["opportunity_list"] = OpportunitySerializer(
             opportunity_list, many=True
         ).data
-        contacts = Contact.objects.filter(
-            assigned_to=profile_obj, org=request.profile.org
+        contacts = only_token_readable(
+            "contacts",
+            Contact.objects.filter(assigned_to=profile_obj, org=request.profile.org),
         )
         context["contacts"] = ContactSerializer(contacts, many=True).data
         cases = only_available(
@@ -409,7 +420,7 @@ class UserDetailView(APIView):
         ).data
         context["assigned_data"] = assigned_data
         comments = Comment.objects.filter(commented_by=profile_obj, org=org).exclude(
-            _comments_on_off_modules(org)
+            _comments_not_shown(org)
         )
         context["comments"] = CommentSerializer(comments, many=True).data
         context["countries"] = COUNTRIES

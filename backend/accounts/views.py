@@ -66,6 +66,7 @@ from common.serializer import (
     ProfileSerializer,
     TeamsSerializer,
 )
+from common.token_access import only_token_readable
 from common.utils import (
     CASE_TYPE,
     COUNTRIES,
@@ -80,7 +81,6 @@ from common.utils import (
 )
 from common.validators import date_param, payload_id_list, uuid_list_param
 from contacts.access import replace_visible_contacts, visible_contacts_qs
-from contacts.models import Contact
 from contacts.serializer import ContactSerializer
 from invoices.models import UNPAID_STATUSES, Invoice
 from invoices.permissions import visible_invoices_qs
@@ -394,7 +394,9 @@ class AccountsListView(APIView, CappedLimitOffsetPagination):
         #
         # Contacts use their own read rule, which is what the save path
         # accepts: it adds superusers and account assignment.
-        contacts = visible_contacts_qs(self.request.profile).values("id", "first_name")
+        contacts = only_token_readable(
+            "contacts", visible_contacts_qs(self.request.profile)
+        ).values("id", "first_name")
         context["contacts"] = contacts
         context["closed_accounts"] = {
             "offset": offset,
@@ -845,8 +847,11 @@ class AccountDetailView(APIView):
                 "attachments": AttachmentsSerializer(attachments, many=True).data,
                 "comments": CommentSerializer(comments, many=True).data,
                 "contacts": ContactSerializer(
-                    self.account.contacts.filter(
-                        id__in=visible_contacts_qs(profile).values("id")
+                    only_token_readable(
+                        "contacts",
+                        self.account.contacts.filter(
+                            id__in=visible_contacts_qs(profile).values("id")
+                        ),
                     ),
                     many=True,
                 ).data,
@@ -1266,7 +1271,9 @@ class AccountCreateMailView(APIView):
         # A recipient must be a contact of THIS account, by either link
         # (`Contact.account` or `Account.contacts`). Checking the org alone let
         # anyone who may open one account mail any person in the org under its
-        # name. Ids are compared as UUIDs so two spellings of one id are one.
+        # name. The sender must also be able to open the contact, and one they
+        # cannot open reads as one that is not linked. Ids are compared as UUIDs
+        # so two spellings of one id are one.
         recipients = {
             uuid.UUID(str(r))
             for r in payload_id_list(params.get("recipients"), "recipients")
@@ -1274,7 +1281,8 @@ class AccountCreateMailView(APIView):
         valid = set()
         if recipients:
             valid = set(
-                Contact.objects.filter(id__in=recipients, org=request.profile.org)
+                visible_contacts_qs(request.profile)
+                .filter(id__in=recipients)
                 .filter(Q(account=account) | Q(account_contacts=account))
                 .values_list("id", flat=True)
             )

@@ -15,6 +15,7 @@ from common.serializer import (
     TeamsSerializer,
     UserSerializer,
 )
+from common.token_access import token_may_read
 from common.utils import validate_upload_size
 from contacts.access import visible_contacts_qs
 from contacts.models import Contact
@@ -51,7 +52,10 @@ class OpportunityMinimalSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         if not module_is_available(org_of(instance), "deals"):
             return None
-        return super().to_representation(instance)
+        data = super().to_representation(instance)
+        if not token_may_read("opportunities"):
+            data["amount"] = None
+        return data
 
     class Meta:
         model = Opportunity

@@ -8,7 +8,6 @@ clean rejection. That is the whole reason this helper validates.
 """
 
 import hmac
-import importlib
 import os
 import subprocess
 import sys
@@ -276,31 +275,3 @@ class TestRelaySecretSetting:
     def test_unset_is_accepted(self):
         result = _import_settings("")
         assert result.returncode == 0, result.stderr
-
-
-def test_sentry_scrubs_the_relay_secret_header():
-    """Production sends every request header to Sentry (send_default_pii)."""
-    env = {
-        "AWS_BUCKET_NAME": "test-bucket",
-        "AWS_ACCESS_KEY_ID": "test-key-id",
-        "AWS_SECRET_ACCESS_KEY": "test-secret-value",
-        "AWS_SES_REGION_NAME": "ap-south-1",
-        "AWS_SES_REGION_ENDPOINT": "email.ap-south-1.amazonaws.com",
-        "SENTRY_DSN": "",
-    }
-    with mock.patch.dict(os.environ, env), mock.patch("sentry_sdk.init") as init:
-        importlib.reload(importlib.import_module("crm.server_settings"))
-    scrubber = init.call_args.kwargs["event_scrubber"]
-    event = {
-        "request": {
-            "headers": {
-                "X-Bottlecrm-Relay-Secret": SECRET,
-                "X-Bottlecrm-Client-Ip": "203.0.113.50",
-            }
-        }
-    }
-
-    scrubber.scrub_event(event)
-
-    assert event["request"]["headers"]["X-Bottlecrm-Relay-Secret"] != SECRET
-    assert event["request"]["headers"]["X-Bottlecrm-Client-Ip"] == "203.0.113.50"

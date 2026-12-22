@@ -28,7 +28,7 @@ middleware that resolves it re-checks it against an active `Profile` row on ever
 
 ```python
 profile = Profile.objects.select_related("org").get(
-    user_id=user_id, org_id=org_id, is_active=True
+    user_id=user_id, org_id=org_id, is_active=True, org__is_active=True
 )
 ```
 

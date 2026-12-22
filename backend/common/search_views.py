@@ -25,9 +25,10 @@ from rest_framework.views import APIView
 from accounts.access import visible_accounts_qs
 from cases.access import visible_cases_qs
 from cases.models import Solution
-from common.modules import module_is_available
+from common.modules import MODULE_RESOURCES, may_show_module
 from common.object_registry import all_objects
 from common.permissions import HasOrgContext
+from common.token_access import token_may_read
 from contacts.access import visible_contacts_qs
 from invoices.permissions import visible_invoices_qs
 from leads.access import visible_leads_qs
@@ -199,6 +200,19 @@ def search_articles(profile, q, limit):
 NON_OBJECT_SEARCH_SOURCES = (("Knowledge base", "knowledge_base", search_articles),)
 
 
+# The objects that belong to no module, and the resource that serves each.
+_CORE_RESOURCES = {"account": "accounts", "contact": "contacts"}
+
+
+def _entry_resource(entry):
+    """An installed app's objects have no resource known here, so only a token
+    that reads everything finds them."""
+    module = getattr(entry, "module", None)
+    if module is not None:
+        return MODULE_RESOURCES[module]
+    return _CORE_RESOURCES.get(entry.key, "*")
+
+
 class GlobalSearchView(APIView):
     """``GET /api/search/?q=<query>``. A handful of matches per record type."""
 
@@ -237,10 +251,12 @@ class GlobalSearchView(APIView):
         org = profile.org
         results = []
         for entry in all_objects(org):
+            if not token_may_read(_entry_resource(entry)):
+                continue
             for hit in entry.search_hits(profile, q, PER_TYPE) or ():
                 results.append({**hit, "group": entry.label_plural})
         for group, module, search in NON_OBJECT_SEARCH_SOURCES:
-            if module_is_available(org, module):
+            if may_show_module(org, module):
                 for hit in search(profile, q, PER_TYPE):
                     results.append({**hit, "group": group})
 

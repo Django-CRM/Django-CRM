@@ -33,7 +33,12 @@ from cases.workflow import (
     merged_status_refusal,
 )
 from common.models import Profile, Teams
-from common.modules import module_is_available, module_off_message, org_of
+from common.modules import (
+    may_show_module,
+    module_is_available,
+    module_off_message,
+    org_of,
+)
 from common.permissions import is_org_admin
 from common.serializer import (
     OrganizationSerializer,
@@ -196,7 +201,7 @@ class CaseRowsListSerializer(SharedCalendarListSerializer):
             timed = {}
             for case in cases:
                 if case.org_id not in timed:
-                    timed[case.org_id] = module_is_available(org_of(case), "timesheet")
+                    timed[case.org_id] = may_show_module(org_of(case), "timesheet")
             summaries = time_summaries([c for c in cases if timed[c.org_id]])
             for case in cases:
                 case._child_count = counts.get(case.pk, 0)
@@ -278,7 +283,7 @@ class CaseSerializer(serializers.ModelSerializer):
         # the same function for itself. Null while the timesheet is off.
         if hasattr(obj, "_time_summary"):
             return obj._time_summary
-        if not module_is_available(org_of(obj), "timesheet"):
+        if not may_show_module(org_of(obj), "timesheet"):
             return None
         return time_summaries([obj]).get(obj.pk) or _no_time()
 

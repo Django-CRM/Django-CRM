@@ -264,7 +264,10 @@ class GetProfileAndOrg:
             # Validate user membership in the org
             try:
                 profile = Profile.objects.select_related("org", "user").get(
-                    user_id=user_id, org_id=org_id, is_active=True
+                    user_id=user_id,
+                    org_id=org_id,
+                    is_active=True,
+                    org__is_active=True,
                 )
                 request.profile = profile
                 request.org = profile.org

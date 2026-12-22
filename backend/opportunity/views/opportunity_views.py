@@ -31,6 +31,7 @@ from common.serializer import (
     CustomFieldDefinitionSerializer,
     ProfileSerializer,
 )
+from common.token_access import only_token_readable
 from common.utils import (
     CURRENCY_CODES,
     SOURCES,
@@ -195,9 +196,13 @@ class OpportunityListView(APIView, CappedLimitOffsetPagination):
 
     def get_context_data(self, **kwargs):
         queryset = deal_list_queryset(self.request.profile, self.request.query_params)
-        accounts = Account.objects.filter(org=self.request.profile.org)
+        accounts = only_token_readable(
+            "accounts", Account.objects.filter(org=self.request.profile.org)
+        )
         # The contact read rule itself, which is what the save path accepts.
-        contacts = visible_contacts_qs(self.request.profile)
+        contacts = only_token_readable(
+            "contacts", visible_contacts_qs(self.request.profile)
+        )
         if not is_org_admin(self.request.profile):
             accounts = accounts.filter(
                 Q(created_by=self.request.profile.user)
@@ -650,8 +655,13 @@ class OpportunityDetailView(APIView):
                 # everyone on it. The nested `opportunity_obj.contacts` still
                 # names them all, as `ContactLinkSerializer` does everywhere.
                 "contacts": DealContactSerializer(
-                    self.opportunity.contacts.filter(
-                        id__in=visible_contacts_qs(self.request.profile).values("id")
+                    only_token_readable(
+                        "contacts",
+                        self.opportunity.contacts.filter(
+                            id__in=visible_contacts_qs(self.request.profile).values(
+                                "id"
+                            )
+                        ),
                     ),
                     many=True,
                 ).data,

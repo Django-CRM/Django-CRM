@@ -83,7 +83,8 @@ Tickets can be raised five ways:
    and `References` against `EmailMessage.message_id`, `Case.external_thread_id`, and
    `Case.alt_thread_ids` (inherited from merged duplicates), then falls back to `[Case #xxxxxxxx]`
    in the subject line only if the sender is already a contact on that ticket
-   (`_sender_is_on_case`). Unmatched mail opens a `New` ticket using the mailbox's
+   (`_sender_is_on_case`). A reply from someone who is not a contact on the ticket is added to its
+   thread, but the sender is not made a contact. Unmatched mail opens a `New` ticket using the mailbox's
    `default_priority`, `default_case_type`, and active `default_assignee` (a deactivated default
    assignee is ignored). See [Inbound email](../integrations/inbound-email.md).
 4. **Web forms**: a published web form targeting tickets opens a ticket and attaches the submitter

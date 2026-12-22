@@ -216,7 +216,6 @@ def _accept(parsed: ParsedEmail, mailbox: InboundMailbox) -> IngestResult:
             match.by_header or _sender_is_on_case(parsed, match.case)
         ):
             existing_case = match.case
-        contact = resolve_contact(parsed, mailbox.org)
 
         if existing_case is not None:
             row, created = _record_email_message(
@@ -225,11 +224,9 @@ def _accept(parsed: ParsedEmail, mailbox: InboundMailbox) -> IngestResult:
             if not created:
                 raise _AlreadyRecorded(row)
             _store_attachments(parsed, existing_case)
-            if (
-                contact is not None
-                and not existing_case.contacts.filter(pk=contact.pk).exists()
-            ):
-                existing_case.contacts.add(contact)
+            # The sender is not added to the ticket. Being its contact opens it
+            # in the customer portal and gets every later reply, and a copied
+            # Message-ID proves neither. Staff add a colleague by hand.
             from cases.signals import (
                 emit_email_received_activity,
                 maybe_reopen_for_inbound_email,
@@ -244,6 +241,7 @@ def _accept(parsed: ParsedEmail, mailbox: InboundMailbox) -> IngestResult:
                 dropped=False,
             )
 
+        contact = resolve_contact(parsed, mailbox.org)
         # New case path. The subject minus any [Case #...] tag becomes the
         # name: a tag here names a case this email was not threaded onto.
         subject = " ".join(_SUBJECT_TAG_RE.sub(" ", parsed.subject or "").split())

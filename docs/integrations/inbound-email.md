@@ -36,15 +36,17 @@ reaches a configured mailbox:
 3. **Contact resolution** (`cases/inbound/contacts.py`). The `From:` address is matched
    case-insensitively against existing contacts in the mailbox's org; if none matches, a new
    `Contact` is auto-created from the display name (or the email's local part, if there's no
-   display name) and linked to the case.
+   display name) and linked to the case. This happens only for a new case: a reply threaded onto an
+   existing case is recorded there, but its sender is not added to the case's contacts (from
+   django-crm 1.45.1). A contact can open the case in the customer portal and gets every later reply,
+   so if a customer's colleague should be included, add them as a contact on the ticket.
 4. **Case creation or update.** No match in step 2 creates a new `Case`. Subject becomes the name
    (truncated to 64 characters), body becomes the description, and **`status` is always `"New"`**
    (`pipeline.py`: `status="New"` is hardcoded. The mailbox has no `default_status` field, so
    don't go looking for one). `priority` and `case_type` do come from the mailbox's
    `default_priority`/`default_case_type`, and if the mailbox has a `default_assignee`, that
-   profile is added to the new case's `assigned_to`. A match reuses the existing case, attaches the
-   contact if not already linked (which, after the rule above, only a header match can do), and can reopen a closed case (subject to the org's reopen policy)
-   if the reply arrives inside the configured reopen window. The window counts calendar days since
+   profile is added to the new case's `assigned_to`. A match reuses the existing case and can reopen a closed one (subject to the
+   org's reopen policy) if the reply arrives inside the configured reopen window. The window counts calendar days since
    `closed_on` on the org's day (`Org.timezone`), which the webhook activates once it has found the
    mailbox's org; the request is anonymous, so otherwise it would be the server's UTC day.
 

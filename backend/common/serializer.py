@@ -11,6 +11,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from common.app_members import app_member_name, is_app_member_address
 from common.custom_fields import validate_definition_options
 from common.links import frontend_url
+from common.lookups import active_memberships
 from common.models import (
     Activity,
     Address,
@@ -1326,9 +1327,7 @@ class UserDetailSerializer(serializers.ModelSerializer):
     @extend_schema_field(UserOrganizationSerializer(many=True))
     def get_organizations(self, obj):
         """Get all organizations the user belongs to"""
-        profiles = Profile.objects.filter(user=obj, is_active=True).select_related(
-            "org", "user"
-        )
+        profiles = active_memberships(obj).select_related("org", "user")
         return [
             {
                 "id": str(profile.org.id),

@@ -334,7 +334,7 @@ tasks without signing in, so share it with nothing but the calendar app, and reg
 | `priority` | one of `Task.PRIORITY_CHOICES` | **required** | `Low`, `Medium`, `High`, a different vocabulary from `Case.priority` |
 | `due_date` | date | optional | |
 | `description` | text | optional | |
-| `account` | uuid | optional | Org-scoped; at most one of `account`/`opportunity`/`case`/`lead` may be set. See [above](#tasksave-calls-full_clean) |
+| `account` | uuid | optional | One the caller may open, or the one already on the task; any other id is a `400` that reads as an unknown id. The same goes for the other parents. At most one of `account`/`opportunity`/`case`/`lead` may be set. See [above](#tasksave-calls-full_clean) |
 | `opportunity` | uuid | optional | Same one-parent rule |
 | `case` | uuid | optional | Same one-parent rule |
 | `lead` | uuid | optional | Same one-parent rule |

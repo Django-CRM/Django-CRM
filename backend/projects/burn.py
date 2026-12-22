@@ -12,7 +12,7 @@ from cases.models import TimeEntry
 from cases.time_reports import _VALUE, hours, money
 from common import notifications
 from common.models import Profile
-from common.modules import module_is_available
+from common.modules import may_show_module, module_is_available
 from common.permissions import is_org_admin
 from invoices.models import Invoice
 from projects.models import Project
@@ -55,7 +55,7 @@ def burn_for(projects, viewer=None):
     show_invoiced = (
         viewer is not None
         and is_org_admin(viewer)
-        and module_is_available(viewer.org, "invoices")
+        and may_show_module(viewer.org, "invoices")
     )
     invoiced = {}
     if show_invoiced:
