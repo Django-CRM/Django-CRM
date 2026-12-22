@@ -1,7 +1,8 @@
 """Running automation rules on the changes `automation.capture` collects.
 
 `process` takes each change, re-reads its record, and runs every matching
-rule of the org on that object in list order. Each rule runs in its own
+rule of the org on that object in list order, up to and including the first
+matching rule set to stop processing. Each rule runs in its own
 transaction as its owner and is recorded as an `AutomationRun`. A rule's own
 writes are changes of the same chain, processed after it one level deeper,
 up to `MAX_DEPTH`; a rule acts on a record once per chain and never on its own
@@ -214,9 +215,12 @@ def _handle(org, chain, change, depth, cause, cause_rule):
         return
     for rule in _rules(org, change.object_key):
         try:
-            _consider(org, chain, rule, change, depth, cause, cause_rule)
+            matched = _consider(org, chain, rule, change, depth, cause, cause_rule)
         except Exception:
             logger.exception("Automation rule %s could not run", rule.pk)
+            continue
+        if matched and rule.stop_processing:
+            break
 
 
 def _confirmed(adapter, record, change):
@@ -261,6 +265,8 @@ def _may_act(rule):
 
 
 def _consider(org, chain, rule, change, depth, cause, cause_rule):
+    """Run `rule` on `change` if its trigger and conditions match, and answer
+    True when they do, whatever the run's outcome."""
     if rule.pk == cause_rule:
         return
     if not _may_act(rule) or not trigger_matches(rule.trigger, change):
@@ -282,14 +288,15 @@ def _consider(org, chain, rule, change, depth, cause, cause_rule):
     window = timezone.now().replace(minute=0, second=0, microsecond=0)
     if _runs_since(org, window) >= RUNS_PER_HOUR:
         _skip(org, chain, rule, adapter, record, depth, cause, window)
-        return
+        return True
     chain.seen.add((rule.pk, str(record.pk)))
     ran = _run(org, chain, rule, adapter, record, depth, cause)
     if ran is None or depth >= MAX_DEPTH:
-        return
+        return True
     run_id, produced = ran
     for later in produced.values():
         _handle(org, chain, later, depth + 1, run_id, rule.pk)
+    return True
 
 
 def _values(adapter, record, conditions):

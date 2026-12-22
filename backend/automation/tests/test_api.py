@@ -325,6 +325,34 @@ def test_create_and_list(admin_client, org_a, org_b, owner):
     }
 
 
+def test_stop_processing_is_off_by_default_and_can_be_switched(
+    admin_client, org_a, owner
+):
+    created = admin_client.post(RULES, _body(), format="json").json()
+    assert created["stop_processing"] is False
+    rule = _rule(org_a, owner=owner, is_active=True, position=1)
+    switched_on_at = rule.switched_on_at
+
+    response = admin_client.patch(
+        f"{RULES}{rule.id}/", {"stop_processing": True}, format="json"
+    )
+
+    assert response.status_code == 200, response.content
+    assert response.json()["stop_processing"] is True
+    rule.refresh_from_db()
+    assert (rule.stop_processing, rule.is_active) == (True, True)
+    assert (rule.owner, rule.switched_on_at) == (owner, switched_on_at)
+    assert admin_client.get(f"{RULES}{rule.id}/").json()["stop_processing"] is True
+
+    response = admin_client.patch(
+        f"{RULES}{rule.id}/", {"stop_processing": "sometimes"}, format="json"
+    )
+    assert response.status_code == 400
+    assert "stop_processing" in response.json()["errors"]
+    rule.refresh_from_db()
+    assert rule.stop_processing is True
+
+
 def test_the_list_counts_the_last_seven_days_of_runs(admin_client, org_a):
     busy = _rule(org_a, name="Busy")
     _rule(org_a, name="Idle", position=1)
