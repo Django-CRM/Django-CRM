@@ -30,7 +30,7 @@
   type Lane = PageData['lanes'][number];
   type CardEvent = CustomEvent<DndEvent<Lane['rows'][number]>>;
 
-  let { data, form }: PageProps = $props();
+  let { data }: PageProps = $props();
 
   const FLIP_MS = 160;
 
@@ -67,7 +67,10 @@
     return Object.entries(byCode).map(([id, name]) => ({ id, name }));
   });
 
-  const bulk = new BulkSelection(() => deals);
+  const bulk = new BulkSelection(
+    () => deals,
+    () => ({ url: `${resolve('api/bulk-ids/deals')}${page.url.search}`, total: totals.count })
+  );
   let bulkActions = $derived(
     dealBulkActions(
       { people: data.people, tags: data.tags, teams: data.teams },
@@ -246,12 +249,7 @@
   <p class="v2-sub v2-pad" role="status" style="font-size:12px;margin:8px 0 0">{bulk.banner}</p>
 {/if}
 {#if bulk.ids.length > 0}
-  <BulkActionBar
-    ids={bulk.ids}
-    actions={bulkActions}
-    onclear={bulk.clear}
-    ondone={() => bulk.done(form)}
-  />
+  <BulkActionBar {bulk} actions={bulkActions} />
 {/if}
 
 <FilterBar

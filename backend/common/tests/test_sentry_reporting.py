@@ -13,7 +13,7 @@ import sys
 import pytest
 
 CHILD = r"""
-import json, logging, os, sys
+import json, logging, os, sys, time
 from unittest import mock
 
 import django
@@ -111,6 +111,17 @@ serve(make.post(
 ))
 serve(make.get("/api/log/"))
 sentry_sdk.flush()
+
+
+def traced():
+    spans = [s for i in sent if i["type"] == "span" for s in i["body"]["items"]]
+    return sum(span["is_segment"] for span in spans)
+
+
+# The SDK's own thread may still be sending a request's spans after the flush.
+deadline = time.monotonic() + 20
+while traced() < 4 and time.monotonic() < deadline:
+    time.sleep(0.05)
 print("SENT" + json.dumps(sent))
 """
 

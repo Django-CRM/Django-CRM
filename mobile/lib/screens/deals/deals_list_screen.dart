@@ -352,6 +352,21 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
   String get bulkEndpoint => ApiConfig.opportunities;
   @override
   String get bulkNoun => 'deal';
+
+  /// None on the board, whose cards are not the list's rows.
+  @override
+  int get bulkTotal => _viewMode == ViewMode.kanban
+      ? 0
+      : ref.read(dealsProvider).value?.totalCount ?? 0;
+  @override
+  Future<Map<String, Object>> bulkQuery() =>
+      ref.read(dealsProvider.notifier).filterQuery();
+  @override
+  Object get bulkFilters {
+    final list = ref.read(dealsProvider.notifier);
+    return (list.pipelineId, list.filters);
+  }
+
   @override
   Future<void> bulkRefresh() => ref.read(dealsProvider.notifier).refresh();
 
@@ -399,6 +414,8 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
 
           // Quick-filter row ("Mine" + filter + sort)
           _buildQuickFilterRow(),
+
+          ?bulkSelectAll(),
 
           // Pipeline summary
           _buildPipelineSummary(),
@@ -496,25 +513,25 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
       leading: IconButton(
         icon: const Icon(LucideIcons.x),
         tooltip: 'Clear selection',
-        onPressed: clearBulk,
+        onPressed: bulkRunning ? null : clearBulk,
       ),
-      title: Text('${bulkSelected.length} selected'),
+      title: Text(bulkStatus),
       actions: [
         if (canMoveAll)
           IconButton(
             icon: const Icon(LucideIcons.arrowRightLeft, size: 20),
             tooltip: 'Change stage',
-            onPressed: moveBulk,
+            onPressed: bulkRunning ? null : moveBulk,
           ),
         IconButton(
           icon: Icon(LucideIcons.trash2, size: 20, color: AppColors.danger600),
           tooltip: 'Delete',
-          onPressed: deleteBulk,
+          onPressed: bulkRunning ? null : deleteBulk,
         ),
         IconButton(
           icon: const Icon(LucideIcons.ellipsisVertical, size: 20),
           tooltip: 'More actions',
-          onPressed: openBulkActions,
+          onPressed: bulkRunning ? null : openBulkActions,
         ),
       ],
     );

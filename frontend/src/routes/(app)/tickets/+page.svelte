@@ -17,7 +17,7 @@
   import { isOn, labelOf } from '#lib/v2/modules.js';
   import type { PageData, PageProps } from './$types';
 
-  let { data, form }: PageProps = $props();
+  let { data }: PageProps = $props();
 
   let tickets = $derived(data.tickets);
   let totals = $derived(data.totals);
@@ -123,12 +123,7 @@
   <p class="v2-sub v2-pad" role="status" style="font-size:12px;margin:8px 0 0">{bulk.banner}</p>
 {/if}
 {#if bulk.ids.length > 0}
-  <BulkActionBar
-    ids={bulk.ids}
-    actions={bulkActions}
-    onclear={bulk.clear}
-    ondone={() => bulk.done(form)}
-  />
+  <BulkActionBar {bulk} actions={bulkActions} />
 {/if}
 
 <FilterBar

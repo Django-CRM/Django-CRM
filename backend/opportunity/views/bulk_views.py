@@ -1,4 +1,4 @@
-"""Bulk edit and bulk delete for deals."""
+"""Bulk edit, bulk delete and "select all" for deals."""
 
 from django.utils import timezone
 from rest_framework import serializers
@@ -6,13 +6,17 @@ from rest_framework import serializers
 from common.bulk import (
     BulkDeleteView,
     BulkFieldsSerializer,
+    BulkMatchingIdsView,
     BulkUpdateView,
     bulk_delete_schema,
+    bulk_matching_ids_schema,
     bulk_update_schema,
 )
+from opportunity import swagger_params
 from opportunity.access import may_delete_deal, visible_deals_qs
 from opportunity.models import DealStage
 from opportunity.updates import update_deal
+from opportunity.views.opportunity_views import deal_list_queryset
 from opportunity.workflow import CLOSED_KINDS, OPEN
 
 
@@ -66,3 +70,13 @@ class OpportunityBulkDeleteView(BulkDeleteView):
     @bulk_delete_schema("Opportunities")
     def post(self, request):
         return super().post(request)
+
+
+class OpportunityBulkMatchingIdsView(BulkMatchingIdsView):
+    matching = staticmethod(deal_list_queryset)
+
+    @bulk_matching_ids_schema(
+        "Opportunities", swagger_params.opportunity_list_get_params
+    )
+    def get(self, request):
+        return super().get(request)

@@ -151,6 +151,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/bulk/ids/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The ids a list's filters match, for selecting more than one page of it.
+         *
+         *     It only reads: each batch sent back is checked record by record, so an id
+         *     that stopped being the caller's to change is refused there.
+         */
+        get: operations["accounts_bulk_ids_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/bulk/update/": {
         parameters: {
             query?: never;
@@ -2113,6 +2135,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/contacts/bulk/ids/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The ids a list's filters match, for selecting more than one page of it.
+         *
+         *     It only reads: each batch sent back is checked record by record, so an id
+         *     that stopped being the caller's to change is refused there.
+         */
+        get: operations["contacts_bulk_ids_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contacts/bulk/update/": {
         parameters: {
             query?: never;
@@ -3280,6 +3324,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/leads/bulk/ids/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The ids a list's filters match, for selecting more than one page of it.
+         *
+         *     It only reads: each batch sent back is checked record by record, so an id
+         *     that stopped being the caller's to change is refused there.
+         */
+        get: operations["leads_bulk_ids_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/leads/bulk/update/": {
         parameters: {
             query?: never;
@@ -4040,6 +4106,28 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["opportunities_bulk_delete_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/opportunities/bulk/ids/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The ids a list's filters match, for selecting more than one page of it.
+         *
+         *     It only reads: each batch sent back is checked record by record, so an id
+         *     that stopped being the caller's to change is refused there.
+         */
+        get: operations["opportunities_bulk_ids_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5491,6 +5579,28 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["tasks_bulk_delete_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/bulk/ids/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The ids a list's filters match, for selecting more than one page of it.
+         *
+         *     It only reads: each batch sent back is checked record by record, so an id
+         *     that stopped being the caller's to change is refused there.
+         */
+        get: operations["tasks_bulk_ids_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7710,6 +7820,11 @@ export interface components {
          * @enum {string}
          */
         BulkLeadFieldsStatusEnum: "assigned" | "in process" | "recycled" | "closed";
+        /** @description Schema only: `count` is every match, even when `ids` stops short of it. */
+        BulkMatchingIds: {
+            count: number;
+            ids: string[];
+        };
         /**
          * @description Schema only: one record's row in a bulk reply. `status` is `updated`,
          *     `deleted`, `no_access`, `invalid` or `blocked`; the last two carry a
@@ -17891,6 +18006,29 @@ export interface operations {
             };
         };
     };
+    accounts_bulk_ids_retrieve: {
+        parameters: {
+            query?: {
+                city?: string;
+                name?: string;
+                tags?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkMatchingIds"];
+                };
+            };
+        };
+    };
     accounts_bulk_update_create: {
         parameters: {
             query?: never;
@@ -21857,6 +21995,29 @@ export interface operations {
             };
         };
     };
+    contacts_bulk_ids_retrieve: {
+        parameters: {
+            query?: {
+                assigned_to?: string;
+                city?: string;
+                name?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkMatchingIds"];
+                };
+            };
+        };
+    };
     contacts_bulk_update_create: {
         parameters: {
             query?: never;
@@ -24039,6 +24200,31 @@ export interface operations {
             };
         };
     };
+    leads_bulk_ids_retrieve: {
+        parameters: {
+            query?: {
+                assigned_to?: string;
+                source?: string;
+                status?: "assigned" | "closed" | "converted" | "in process" | "recycled";
+                tags?: string;
+                title?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkMatchingIds"];
+                };
+            };
+        };
+    };
     leads_bulk_update_create: {
         parameters: {
             query?: never;
@@ -25519,6 +25705,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BulkDeleteResult"];
+                };
+            };
+        };
+    };
+    opportunities_bulk_ids_retrieve: {
+        parameters: {
+            query?: {
+                account?: string;
+                lead_source?: string;
+                name?: string;
+                pipeline?: string;
+                stage?: string;
+                tags?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkMatchingIds"];
                 };
             };
         };
@@ -28076,6 +28288,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BulkDeleteResult"];
+                };
+            };
+        };
+    };
+    tasks_bulk_ids_retrieve: {
+        parameters: {
+            query?: {
+                priority?: string;
+                status?: string;
+                title?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkMatchingIds"];
                 };
             };
         };

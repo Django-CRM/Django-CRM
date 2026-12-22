@@ -1,18 +1,22 @@
-"""Bulk edit and bulk delete for leads."""
+"""Bulk edit, bulk delete and "select all" for leads."""
 
 from rest_framework import serializers
 
 from common.bulk import (
     BulkDeleteView,
     BulkFieldsSerializer,
+    BulkMatchingIdsView,
     BulkUpdateView,
     bulk_delete_schema,
+    bulk_matching_ids_schema,
     bulk_update_schema,
 )
 from common.utils import LEAD_STATUS
+from leads import swagger_params
 from leads.access import may_delete_lead, visible_leads_qs
 from leads.alerts import quiet
 from leads.updates import update_lead
+from leads.views.lead_views import lead_list_queryset
 
 
 class BulkLeadFieldsSerializer(BulkFieldsSerializer):
@@ -43,3 +47,11 @@ class LeadBulkDeleteView(BulkDeleteView):
     @bulk_delete_schema("Leads")
     def post(self, request):
         return super().post(request)
+
+
+class LeadBulkMatchingIdsView(BulkMatchingIdsView):
+    matching = staticmethod(lead_list_queryset)
+
+    @bulk_matching_ids_schema("Leads", swagger_params.lead_list_get_params)
+    def get(self, request):
+        return super().get(request)

@@ -64,6 +64,13 @@ class _LeadsListScreenState extends ConsumerState<LeadsListScreen>
     ],
   );
   @override
+  int get bulkTotal => ref.read(leadsProvider).value?.totalCount ?? 0;
+  @override
+  Map<String, Object> bulkQuery() =>
+      ref.read(leadsProvider.notifier).filterQuery;
+  @override
+  Object get bulkFilters => bulkQuery().toString();
+  @override
   Future<void> bulkRefresh() => ref.read(leadsProvider.notifier).refresh();
   // The dashboard badge this list was opened from, while its filter is still
   // the one in force. Cleared the moment the user changes anything.

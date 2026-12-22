@@ -43,7 +43,13 @@
     return n > 0 ? n : 0;
   };
 
-  const bulk = new BulkSelection(() => tasks);
+  const bulk = new BulkSelection(
+    () => tasks,
+    () => ({
+      url: `${resolve('api/bulk-ids/tasks')}${page.url.search}`,
+      total: data.showAll ? totals.count : totals.open
+    })
+  );
   let bulkActions = $derived(
     taskBulkActions({ people: data.people, tags: data.tags, teams: data.teams })
   );
@@ -96,12 +102,7 @@
   <p class="v2-sub v2-pad" role="status" style="font-size:12px;margin:8px 0 0">{bulk.banner}</p>
 {/if}
 {#if bulk.ids.length > 0}
-  <BulkActionBar
-    ids={bulk.ids}
-    actions={bulkActions}
-    onclear={bulk.clear}
-    ondone={() => bulk.done(form)}
-  />
+  <BulkActionBar {bulk} actions={bulkActions} />
 {/if}
 
 <FilterBar page="tasks" url={page.url} people={data.people} meId={data.meId} meta="Newest first" />

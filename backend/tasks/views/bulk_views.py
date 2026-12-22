@@ -1,17 +1,21 @@
-"""Bulk edit and bulk delete for tasks."""
+"""Bulk edit, bulk delete and "select all" for tasks."""
 
 from rest_framework import serializers
 
 from common.bulk import (
     BulkDeleteView,
     BulkFieldsSerializer,
+    BulkMatchingIdsView,
     BulkUpdateView,
     bulk_delete_schema,
+    bulk_matching_ids_schema,
     bulk_update_schema,
 )
+from tasks import swagger_params
 from tasks.access import has_task_delete_access, visible_tasks_qs
 from tasks.models import Task
 from tasks.updates import update_task
+from tasks.views.task_views import task_list_queryset
 
 
 class BulkTaskFieldsSerializer(BulkFieldsSerializer):
@@ -35,3 +39,11 @@ class TaskBulkDeleteView(BulkDeleteView):
     @bulk_delete_schema("Tasks")
     def post(self, request):
         return super().post(request)
+
+
+class TaskBulkMatchingIdsView(BulkMatchingIdsView):
+    matching = staticmethod(task_list_queryset)
+
+    @bulk_matching_ids_schema("Tasks", swagger_params.task_list_get_params)
+    def get(self, request):
+        return super().get(request)

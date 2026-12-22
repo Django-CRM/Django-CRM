@@ -39,6 +39,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/accounts/bulk/delete/': {
     'POST': <String>{'ids'},
   },
+  '/api/accounts/bulk/ids/': {'GET': <String>{}},
   '/api/accounts/bulk/update/': {
     'POST': <String>{'fields', 'ids'},
   },
@@ -633,6 +634,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/contacts/bulk/delete/': {
     'POST': <String>{'ids'},
   },
+  '/api/contacts/bulk/ids/': {'GET': <String>{}},
   '/api/contacts/bulk/update/': {
     'POST': <String>{'fields', 'ids'},
   },
@@ -1191,6 +1193,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/leads/bulk/delete/': {
     'POST': <String>{'ids'},
   },
+  '/api/leads/bulk/ids/': {'GET': <String>{}},
   '/api/leads/bulk/update/': {
     'POST': <String>{'fields', 'ids'},
   },
@@ -1479,6 +1482,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/opportunities/bulk/delete/': {
     'POST': <String>{'ids'},
   },
+  '/api/opportunities/bulk/ids/': {'GET': <String>{}},
   '/api/opportunities/bulk/update/': {
     'POST': <String>{'fields', 'ids'},
   },
@@ -1842,6 +1846,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/tasks/bulk/delete/': {
     'POST': <String>{'ids'},
   },
+  '/api/tasks/bulk/ids/': {'GET': <String>{}},
   '/api/tasks/bulk/update/': {
     'POST': <String>{'fields', 'ids'},
   },
@@ -5410,6 +5415,22 @@ class BulkDeleteResult {
   final bool? error;
   final int? deleted;
   final List<BulkOutcome>? results;
+}
+
+class BulkMatchingIds {
+  const BulkMatchingIds(this.json, {this.count, this.ids});
+
+  factory BulkMatchingIds.fromJson(Map<String, dynamic> json) =>
+      BulkMatchingIds(
+        json,
+        count: _int(json['count']),
+        ids: _list(json['ids'], _string),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final int? count;
+  final List<String>? ids;
 }
 
 class BulkOutcome {

@@ -60,6 +60,13 @@ class _TasksListScreenState extends ConsumerState<TasksListScreen>
     ],
   );
   @override
+  int get bulkTotal => ref.read(tasksProvider).value?.totalCount ?? 0;
+  @override
+  Map<String, Object> bulkQuery() =>
+      ref.read(tasksProvider.notifier).filterQuery;
+  @override
+  Object get bulkFilters => bulkQuery().toString();
+  @override
   Future<void> bulkRefresh() => ref.read(tasksProvider.notifier).refresh();
   TaskFilters _filters = const TaskFilters();
   // The dashboard badge this list was opened from, while its filter is still

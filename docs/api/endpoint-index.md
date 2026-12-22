@@ -16,6 +16,7 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/accounts/` | GET, POST |
 | `/api/accounts/attachment/{id}/` | DELETE |
 | `/api/accounts/bulk/delete/` | POST |
+| `/api/accounts/bulk/ids/` | GET |
 | `/api/accounts/bulk/update/` | POST |
 | `/api/accounts/comment/{id}/` | DELETE, PATCH, PUT |
 | `/api/accounts/duplicates/` | POST |
@@ -124,6 +125,7 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/contacts/` | GET, POST |
 | `/api/contacts/attachment/{id}/` | DELETE |
 | `/api/contacts/bulk/delete/` | POST |
+| `/api/contacts/bulk/ids/` | GET |
 | `/api/contacts/bulk/update/` | POST |
 | `/api/contacts/comment/{id}/` | DELETE, PATCH, PUT |
 | `/api/contacts/duplicates/` | POST |
@@ -182,6 +184,7 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/leads/` | GET, POST |
 | `/api/leads/attachment/{id}/` | DELETE |
 | `/api/leads/bulk/delete/` | POST |
+| `/api/leads/bulk/ids/` | GET |
 | `/api/leads/bulk/update/` | POST |
 | `/api/leads/comment/{id}/` | DELETE, PATCH, PUT |
 | `/api/leads/create-from-site/` | POST (deprecated; use `/api/public/forms/{org_id}/{form_id}/submit/`) |
@@ -222,6 +225,7 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/opportunities/aging-config/` | GET, PUT |
 | `/api/opportunities/attachment/{id}/` | DELETE |
 | `/api/opportunities/bulk/delete/` | POST |
+| `/api/opportunities/bulk/ids/` | GET |
 | `/api/opportunities/bulk/update/` | POST |
 | `/api/opportunities/comment/{id}/` | DELETE, PATCH, PUT |
 | `/api/opportunities/export/` | GET |
@@ -296,6 +300,7 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/tasks/` | GET, POST |
 | `/api/tasks/attachment/{id}/` | DELETE |
 | `/api/tasks/bulk/delete/` | POST |
+| `/api/tasks/bulk/ids/` | GET |
 | `/api/tasks/bulk/update/` | POST |
 | `/api/tasks/comment/{id}/` | DELETE, PATCH, PUT |
 | `/api/tasks/kanban/` | GET |

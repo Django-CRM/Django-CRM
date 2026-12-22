@@ -14,7 +14,7 @@
   import { isOn } from '#lib/v2/modules.js';
   import type { PageProps } from './$types';
 
-  let { data, form }: PageProps = $props();
+  let { data }: PageProps = $props();
 
   let accounts = $derived(data.accounts);
   let totals = $derived(data.totals);
@@ -35,7 +35,10 @@
       activePresetKey('accounts', page.url, data.meId) !== 'all'
   );
 
-  const bulk = new BulkSelection(() => accounts);
+  const bulk = new BulkSelection(
+    () => accounts,
+    () => ({ url: `${resolve('api/bulk-ids/accounts')}${page.url.search}`, total: totals.count })
+  );
   let bulkActions = $derived(
     accountBulkActions({ people: data.people, tags: data.tags, teams: data.teams })
   );
@@ -79,12 +82,7 @@
   <p class="v2-sub v2-pad" role="status" style="font-size:12px;margin:8px 0 0">{bulk.banner}</p>
 {/if}
 {#if bulk.ids.length > 0}
-  <BulkActionBar
-    ids={bulk.ids}
-    actions={bulkActions}
-    onclear={bulk.clear}
-    ondone={() => bulk.done(form)}
-  />
+  <BulkActionBar {bulk} actions={bulkActions} />
 {/if}
 
 <FilterBar

@@ -2,10 +2,10 @@
  * The API query each list page sends, built from the page's own URL.
  *
  * One function per list, called by that page's `load` and by its CSV export
- * proxy (`routes/api/<module>/export/+server.ts`). Two callers, one function:
- * a filter added to the page reaches the downloaded file without anyone
- * remembering to add it twice, and a parameter the page would drop is dropped
- * from the file too. Only what the page itself forwards ever reaches Django.
+ * proxy (`routes/api/<module>/export/+server.ts`) and "select all"
+ * (`routes/api/bulk-ids`). One function for all of them: a filter added to the
+ * page reaches the downloaded file without anyone remembering to add it twice,
+ * and a parameter the page would drop is dropped from the file too. Only what the page itself forwards ever reaches Django.
  *
  * Server-only, like `filter-params.js` which it builds on.
  */
@@ -16,6 +16,7 @@ import { FILTER_FIELDS as ACCOUNT_FIELDS } from '#lib/server/v2/accounts.js';
 import { FILTER_FIELDS as DEAL_FIELDS, BOARD_FIELDS } from '#lib/server/v2/deals.js';
 import { FILTER_FIELDS as TICKET_FIELDS, OPEN_STATUSES } from '#lib/server/v2/tickets.js';
 import { FILTER_FIELDS as INVOICE_FIELDS } from '#lib/server/v2/invoices.js';
+import { FILTER_FIELDS as TASK_FIELDS } from '#lib/server/v2/tasks.js';
 
 /** @param keys plain params copied from the URL when present */
 function copyKeys(params: URLSearchParams, url: URL, keys: string[]) {
@@ -73,6 +74,14 @@ export function ticketListQuery(url: URL) {
   if (!params.has('status') && url.searchParams.get('all') !== '1') {
     for (const open of OPEN_STATUSES) params.append('status', open);
   }
+  return params;
+}
+
+/** The page counts open and done tasks apart, so its own query asks for both. */
+export function taskListQuery(url: URL) {
+  const params = buildFilterQuery(TASK_FIELDS, readFilters(url, 'tasks'));
+  const search = url.searchParams.get('q');
+  if (search) params.set('search', search);
   return params;
 }
 

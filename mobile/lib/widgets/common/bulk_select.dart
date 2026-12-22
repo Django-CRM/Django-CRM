@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/theme.dart';
@@ -15,13 +19,25 @@ typedef BulkChoice = ({String value, String label, bool asksDate});
 /// What a list can move besides owner, tags and team: a status or a stage.
 typedef BulkMove = ({String field, String label, List<BulkChoice> choices});
 
+/// The API's `MAX_BULK_IDS`. A bigger selection goes in several requests.
+const bulkBatchSize = 200;
+
+final _number = NumberFormat.decimalPattern('en_US');
+
 /// Selecting rows on the leads, contacts, accounts, deals and tasks lists and
-/// changing them in one request. Same actions, order and wording as the web's
+/// changing them together. Same actions, order and wording as the web's
 /// `recordActions` and `bulkSummaryText` in `frontend/src/lib/v2/bulk.ts`.
 /// Tickets have their own endpoints and actions, so their screen has its own.
 mixin BulkSelect<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   bool bulkSelecting = false;
   final Set<String> _picked = {};
+
+  /// The [bulkFilters] that [pickBulkMatching] last picked every match of.
+  Object? _matchedFilters;
+  bool _askingForAll = false;
+
+  /// How far a change to the selection has got, or null when none is running.
+  ({String verb, int done, int total})? _run;
 
   /// The module's list URL, trailing slash included.
   String get bulkEndpoint;
@@ -30,24 +46,103 @@ mixin BulkSelect<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   String get bulkNoun;
 
   /// The rows on screen. Only these are ever sent, so a row a filter has
-  /// taken away is never changed unseen.
+  /// taken away is never changed unseen. The exception is every match of the
+  /// list's filters, for as long as the list still has those filters.
   Iterable<String> get bulkLoadedIds;
+
+  /// How many records the list's filters match, on screen or not.
+  int get bulkTotal;
+
+  /// The list's filters as the API reads them.
+  FutureOr<Map<String, Object>> bulkQuery();
+
+  /// Equal to itself for as long as the list's filters stay the same.
+  Object get bulkFilters;
 
   BulkMove? get bulkMove => null;
 
   Future<void> bulkRefresh();
 
-  List<String> get bulkSelected =>
-      bulkLoadedIds.where(_picked.contains).toList();
+  bool get _matched =>
+      _matchedFilters != null && _matchedFilters == bulkFilters;
 
-  void toggleBulk(String id) => setState(() {
-    if (!_picked.remove(id)) _picked.add(id);
-  });
+  bool get bulkRunning => _run != null;
+
+  List<String> get bulkSelected => _matched
+      ? _picked.toList()
+      : bulkLoadedIds.where(_picked.contains).toList();
+
+  /// "3 selected", or how far the running change has got.
+  String get bulkStatus {
+    final run = _run;
+    if (run == null) return '${_number.format(bulkSelected.length)} selected';
+    final doing = run.verb == 'delete' ? 'Deleting' : 'Updating';
+    return '$doing: ${_number.format(run.done)} of ${_number.format(run.total)}';
+  }
+
+  void toggleBulk(String id) {
+    if (bulkRunning) return;
+    setState(() {
+      if (!_matched) _matchedFilters = null;
+      if (!_picked.remove(id)) _picked.add(id);
+    });
+  }
+
+  /// Pick every record the list's filters match.
+  Future<void> pickBulkMatching() async {
+    final filters = bulkFilters;
+    setState(() => _askingForAll = true);
+    final query = await bulkQuery();
+    final response = await ApiService().get(
+      Uri.parse(
+        '${bulkEndpoint}bulk/ids/',
+      ).replace(queryParameters: query.isEmpty ? null : query).toString(),
+    );
+    if (!mounted) return;
+    setState(() => _askingForAll = false);
+    // Another filter, or no selecting any more: the answer is about a list
+    // that is not on screen.
+    if (!bulkSelecting || filters != bulkFilters) return;
+    final matching = api.BulkMatchingIds.fromJson(response.data ?? const {});
+    final ids = matching.ids;
+    if (!response.success || ids == null) {
+      _say(response.message ?? 'Could not select them all. Try again.');
+      return;
+    }
+    setState(() {
+      _picked
+        ..clear()
+        ..addAll(ids);
+      _matchedFilters = filters;
+    });
+    final count = matching.count ?? ids.length;
+    if (count > ids.length) {
+      _say(
+        'Only the newest ${_number.format(ids.length)} of '
+        '${_number.format(count)} are selected, the most one change can take.',
+      );
+    }
+  }
 
   void clearBulk() => setState(() {
     bulkSelecting = false;
-    _picked.clear();
+    _unpick();
   });
+
+  void _unpick() {
+    _picked.clear();
+    _matchedFilters = null;
+  }
+
+  /// "Select all 240 leads", or null when that would add nothing.
+  Widget? bulkSelectAll() {
+    if (!bulkSelecting || bulkRunning || _matched) return null;
+    if (bulkSelected.isEmpty || bulkTotal <= bulkSelected.length) return null;
+    return TextButton(
+      onPressed: _askingForAll ? null : pickBulkMatching,
+      child: Text('Select all ${_number.format(bulkTotal)} ${bulkNoun}s'),
+    );
+  }
 
   Widget bulkSelectButton() => IconButton(
     tooltip: 'Select ${bulkNoun}s',
@@ -59,7 +154,7 @@ mixin BulkSelect<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   Widget bulkCancelButton() => IconButton(
     tooltip: 'Cancel selection',
     icon: const Icon(LucideIcons.x),
-    onPressed: clearBulk,
+    onPressed: bulkRunning ? null : clearBulk,
   );
 
   /// [child] as it is, or while selecting, one large target that picks it.
@@ -96,8 +191,7 @@ mixin BulkSelect<W extends ConsumerStatefulWidget> on ConsumerState<W> {
 
   /// The bottom bar, or null while nothing is picked.
   Widget? bulkBar() {
-    final count = bulkSelected.length;
-    if (!bulkSelecting || count == 0) return null;
+    if (!bulkSelecting || bulkSelected.isEmpty) return null;
     // Themed buttons carry an infinite minimum width, which a Row does not
     // bound. See AppLayout.buttonMinSizeInRow.
     return Container(
@@ -108,25 +202,29 @@ mixin BulkSelect<W extends ConsumerStatefulWidget> on ConsumerState<W> {
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: Text('$count selected', style: AppTypography.label),
-              ),
-              TextButton(
-                style: TextButton.styleFrom(
-                  minimumSize: AppLayout.buttonMinSizeInRow,
-                ),
-                onPressed: () => setState(_picked.clear),
-                child: const Text('Clear'),
-              ),
-              const SizedBox(width: 4),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  minimumSize: AppLayout.buttonMinSizeInRow,
-                ),
-                onPressed: openBulkActions,
-                child: const Text('Actions'),
+              ?bulkSelectAll(),
+              Row(
+                children: [
+                  Expanded(child: Text(bulkStatus, style: AppTypography.label)),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: AppLayout.buttonMinSizeInRow,
+                    ),
+                    onPressed: bulkRunning ? null : () => setState(_unpick),
+                    child: const Text('Clear'),
+                  ),
+                  const SizedBox(width: 4),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: AppLayout.buttonMinSizeInRow,
+                    ),
+                    onPressed: bulkRunning ? null : openBulkActions,
+                    child: const Text('Actions'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -295,7 +393,8 @@ mixin BulkSelect<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   Future<void> deleteBulk() async {
     final ids = bulkSelected;
     if (ids.isEmpty) return;
-    final what = '${ids.length} $bulkNoun${ids.length == 1 ? '' : 's'}';
+    final what =
+        '${_number.format(ids.length)} $bulkNoun${ids.length == 1 ? '' : 's'}';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -314,32 +413,67 @@ mixin BulkSelect<W extends ConsumerStatefulWidget> on ConsumerState<W> {
       ),
     );
     if (confirmed != true) return;
-    await _send('delete', {'ids': ids});
+    await _send('delete', ids);
   }
 
   Future<void> _update(Map<String, dynamic> fields) async {
     final ids = bulkSelected;
     if (ids.isEmpty) return;
-    await _send('update', {'ids': ids, 'fields': fields});
+    await _send('update', ids, {'fields': fields});
   }
 
-  Future<void> _send(String verb, Map<String, dynamic> body) async {
-    final response = await ApiService().post(
-      '${bulkEndpoint}bulk/$verb/',
-      body,
-    );
+  /// One batch after another, stopping at the first that fails: those before
+  /// it are saved. Leaving the screen does not stop it.
+  Future<void> _send(
+    String verb,
+    List<String> ids, [
+    Map<String, dynamic> body = const {},
+  ]) async {
+    void progress(int done) {
+      if (!mounted) return;
+      setState(() => _run = (verb: verb, done: done, total: ids.length));
+    }
+
+    final results = <api.BulkOutcome>[];
+    var done = 0;
+    String? failure;
+    progress(0);
+    while (done < ids.length && failure == null) {
+      final batch = ids.sublist(done, min(done + bulkBatchSize, ids.length));
+      final response = await ApiService().post('${bulkEndpoint}bulk/$verb/', {
+        'ids': batch,
+        ...body,
+      });
+      if (!response.success) {
+        failure = response.message ?? 'Could not $verb these ${bulkNoun}s.';
+        continue;
+      }
+      final data = response.data ?? const <String, dynamic>{};
+      results.addAll(
+        (verb == 'delete'
+                ? api.BulkDeleteResult.fromJson(data).results
+                : api.BulkUpdateResult.fromJson(data).results) ??
+            const [],
+      );
+      done += batch.length;
+      progress(done);
+    }
     if (!mounted) return;
-    if (!response.success) {
+    setState(() => _run = null);
+    if (done == 0) {
       // The selection stays, so the same rows can be tried again.
-      _say(response.message ?? 'Could not $verb these ${bulkNoun}s.');
+      _say(failure!);
       return;
     }
-    final data = response.data ?? const <String, dynamic>{};
-    final results = verb == 'delete'
-        ? api.BulkDeleteResult.fromJson(data).results
-        : api.BulkUpdateResult.fromJson(data).results;
-    _say(bulkSummary(results ?? const [], verb: verb));
-    clearBulk();
+    final summary = bulkSummary(results, verb: verb);
+    if (failure == null) {
+      _say(summary);
+      clearBulk();
+    } else {
+      final left = _number.format(ids.length - done);
+      _say('$summary. Stopped with $left still selected: $failure');
+      setState(() => _picked.removeAll(ids.take(done)));
+    }
     await bulkRefresh();
   }
 

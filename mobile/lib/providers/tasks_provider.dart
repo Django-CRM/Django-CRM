@@ -223,30 +223,31 @@ class TasksNotifier extends AsyncNotifier<TasksListData> {
     });
   }
 
+  /// The list's filters as the API reads them, without paging. "Select all"
+  /// asks with these too. A `List` value is a repeated parameter, which is how
+  /// the API takes more than one status.
+  Map<String, Object> get filterQuery {
+    final f = _filters;
+    return {
+      if (f.search != null && f.search!.isNotEmpty) 'search': f.search!,
+      if (f.statuses.isNotEmpty)
+        'status': f.statuses.map((s) => s.value).toList(),
+      if (f.priority != null) 'priority': f.priority!.label,
+      if (f.assignedToId != null && f.assignedToId!.isNotEmpty)
+        'assigned_to': f.assignedToId!,
+      if (f.dueDateGte != null && f.dueDateGte!.isNotEmpty)
+        'due_date__gte': f.dueDateGte!,
+      if (f.dueDateLte != null && f.dueDateLte!.isNotEmpty)
+        'due_date__lte': f.dueDateLte!,
+    };
+  }
+
   Future<TasksListData> _fetchPage({required int offset}) async {
-    // `dynamic` so a value can be a List: `Uri.replace` turns one into a
-    // repeated parameter, which is how the API takes more than one status.
     final queryParams = <String, dynamic>{
       'limit': _pageSize.toString(),
       'offset': offset.toString(),
+      ...filterQuery,
     };
-    final f = _filters;
-    if (f.search != null && f.search!.isNotEmpty) {
-      queryParams['search'] = f.search!;
-    }
-    if (f.statuses.isNotEmpty) {
-      queryParams['status'] = f.statuses.map((s) => s.value).toList();
-    }
-    if (f.priority != null) queryParams['priority'] = f.priority!.label;
-    if (f.assignedToId != null && f.assignedToId!.isNotEmpty) {
-      queryParams['assigned_to'] = f.assignedToId!;
-    }
-    if (f.dueDateGte != null && f.dueDateGte!.isNotEmpty) {
-      queryParams['due_date__gte'] = f.dueDateGte!;
-    }
-    if (f.dueDateLte != null && f.dueDateLte!.isNotEmpty) {
-      queryParams['due_date__lte'] = f.dueDateLte!;
-    }
 
     final url = Uri.parse(
       ApiConfig.tasks,
