@@ -206,6 +206,7 @@ class _TasksListScreenState extends ConsumerState<TasksListScreen> {
             onPressed: () => context.push(AppRoutes.taskBoard),
           ),
           IconButton(
+            tooltip: 'New task',
             icon: const Icon(LucideIcons.plus, size: 22),
             onPressed: () => _navigateToCreateTask(),
           ),
@@ -292,6 +293,7 @@ class _TasksListScreenState extends ConsumerState<TasksListScreen> {
           ),
           suffixIcon: hasQuery
               ? IconButton(
+                  tooltip: 'Clear search',
                   icon: Icon(
                     LucideIcons.x,
                     color: AppColors.textTertiary,
@@ -1140,6 +1142,7 @@ class _TaskFilterSheet extends StatelessWidget {
                   Text(title, style: AppTypography.h3),
                   const Spacer(),
                   IconButton(
+                    tooltip: 'Close',
                     icon: const Icon(LucideIcons.x, size: 20),
                     onPressed: () => Navigator.pop(context),
                   ),

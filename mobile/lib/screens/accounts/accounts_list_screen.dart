@@ -142,6 +142,7 @@ class _AccountsListScreenState extends ConsumerState<AccountsListScreen> {
           suffixIcon: _searchController.text.isEmpty
               ? null
               : IconButton(
+                  tooltip: 'Clear search',
                   icon: const Icon(LucideIcons.x, size: 16),
                   onPressed: () {
                     _searchController.clear();

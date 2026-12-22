@@ -910,6 +910,7 @@ class _TicketsListScreenState extends ConsumerState<TicketsListScreen> {
           ),
           suffixIcon: _filters.search.isNotEmpty
               ? IconButton(
+                  tooltip: 'Clear search',
                   icon: Icon(
                     LucideIcons.x,
                     color: AppColors.textTertiary,

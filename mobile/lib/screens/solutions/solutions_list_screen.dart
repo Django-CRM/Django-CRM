@@ -63,11 +63,13 @@ class _SolutionsListScreenState extends ConsumerState<SolutionsListScreen> {
         elevation: 0,
         scrolledUnderElevation: 1,
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(LucideIcons.chevronLeft),
           onPressed: () => context.pop(),
         ),
         actions: [
           IconButton(
+            tooltip: 'New solution',
             icon: const Icon(LucideIcons.plus),
             onPressed: () => context.push('/solutions/new'),
           ),

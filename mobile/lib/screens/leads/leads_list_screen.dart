@@ -205,6 +205,7 @@ class _LeadsListScreenState extends ConsumerState<LeadsListScreen>
             query: () async => ref.read(leadsProvider.notifier).filterQuery,
           ),
           IconButton(
+            tooltip: 'New lead',
             icon: const Icon(LucideIcons.plus),
             onPressed: () => context.push(AppRoutes.leadCreate),
           ),
@@ -335,6 +336,7 @@ class _LeadsListScreenState extends ConsumerState<LeadsListScreen>
           ),
           suffixIcon: hasQuery
               ? IconButton(
+                  tooltip: 'Clear search',
                   icon: Icon(
                     LucideIcons.x,
                     color: AppColors.textTertiary,

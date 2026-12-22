@@ -508,6 +508,7 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen> {
       scrolledUnderElevation: 1,
       actions: [
         IconButton(
+          tooltip: _showSearch ? 'Close search' : 'Search deals',
           icon: Icon(
             _showSearch ? LucideIcons.x : LucideIcons.search,
             size: 22,
@@ -523,6 +524,7 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen> {
           },
         ),
         IconButton(
+          tooltip: _viewMode == ViewMode.kanban ? 'Show list' : 'Show board',
           icon: Icon(
             _viewMode == ViewMode.kanban
                 ? LucideIcons.list
@@ -544,6 +546,7 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen> {
           query: () => ref.read(dealsProvider.notifier).filterQuery(),
         ),
         IconButton(
+          tooltip: 'New deal',
           icon: const Icon(LucideIcons.plus, size: 22),
           onPressed: () async {
             final result = await context.push('/deals/create');
@@ -624,6 +627,7 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen> {
           ),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
+                  tooltip: 'Clear search',
                   icon: Icon(
                     LucideIcons.x,
                     color: AppColors.textTertiary,

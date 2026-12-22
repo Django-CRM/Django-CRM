@@ -100,6 +100,7 @@ class _FloatingLabelInputState extends State<FloatingLabelInput> {
             : null,
         suffixIcon: widget.obscureText
             ? IconButton(
+                tooltip: _obscureText ? 'Show password' : 'Hide password',
                 icon: Icon(
                   _obscureText ? LucideIcons.eyeOff : LucideIcons.eye,
                   size: 20,
@@ -191,6 +192,7 @@ class _SearchInputState extends State<SearchInput> {
           ),
           suffixIcon: _hasText
               ? IconButton(
+                  tooltip: 'Clear',
                   icon: const Icon(
                     LucideIcons.x,
                     size: 18,
