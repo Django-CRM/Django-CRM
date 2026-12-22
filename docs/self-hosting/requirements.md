@@ -13,7 +13,7 @@ them.
 | Django | 6.1.2 or later | `backend/pyproject.toml` dependency `django>=6.1.2`. |
 | PostgreSQL | 16 | `docker-compose.yml`'s `db` service uses image `postgres:16-alpine`. This is also the only version this project's own CI ever runs against. See the note below. |
 | Redis | 7 | `docker-compose.yml`'s `redis` service uses image `redis:7-alpine`. |
-| Node.js | 24 | `.github/workflows/tests.yml`'s `frontend-checks` job sets up `node-version: '24'`. |
+| Node.js | 26 | `.github/workflows/tests.yml`'s `frontend-checks` job sets up `node-version: '26'`. |
 | pnpm | 10 | Same job pins the pnpm action to `version: 10`. |
 
 Backend dependencies (`djangorestframework`, `djangorestframework-simplejwt`, `celery`,

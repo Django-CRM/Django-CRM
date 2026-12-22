@@ -30,9 +30,9 @@
 # Cross-site POST form submissions are forbidden` while GETs still work, so the
 # app looks healthy while all its form actions reject.
 
-FROM node:24-slim AS base
+FROM node:26-slim AS base
 # Pinned so image builds are reproducible.
-RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
+RUN npm install -g pnpm@11.17.0
 WORKDIR /app
 
 # Manifests only, so this layer caches on the lockfile rather than on source.
@@ -69,7 +69,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 RUN pnpm install --prod --frozen-lockfile --ignore-scripts
 
 
-FROM node:24-slim AS runtime
+FROM node:26-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV BODY_SIZE_LIMIT=6M

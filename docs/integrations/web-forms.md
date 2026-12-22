@@ -18,7 +18,7 @@ trust properties, so keep them apart when reading:
 ## Building one
 
 `/settings/web-forms` in the web app, **Settings -> Web forms** in the phone app, or the API
-directly. Reading the list is open to every member of the org; creating, editing, publishing and
+directly. Reading the forms is open to every member of the org; reading submissions, creating, editing, publishing and
 deleting are refused to anyone who is not an admin (`is_org_admin`, `backend/webforms/views.py`).
 That split is deliberate: a published form is an endpoint anyone on the internet can post to, and
 every accepted post writes a lead into your org, so creating one is closer to minting a credential
@@ -209,7 +209,9 @@ route (see [Lead capture](../features/lead-capture.md#what-happens-to-an-arrivin
   mergeable set, so a returning visitor's second message is added to the lead's timeline as an
   `enquiry` [interaction](../api/interactions.md) rather than replacing the first.
 - **Every submission is stored**, accepted or rejected, which is what makes spam review and an
-  honest conversion rate possible. `GET /api/webforms/<id>/submissions/` lists them. The internal
+  honest conversion rate possible. `GET /api/webforms/<id>/submissions/` lists them, for admins only
+  from django-crm 1.45.2: they hold what visitors typed, on leads and tickets a member may not be
+  able to open. The analytics below, which are only counts, stay open to every member. The internal
   reject reason is never returned: naming the control that caught a bot is how the next bot gets
   past it.
 

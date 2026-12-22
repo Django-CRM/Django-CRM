@@ -30,7 +30,7 @@ from rest_framework.views import APIView
 from common.lookups import get_scoped_or_404
 from common.modules import module_is_available, module_off_message
 from common.pagination import CappedLimitOffsetPagination
-from common.permissions import HasOrgContext, may_configure
+from common.permissions import HasOrgContext, is_org_admin, may_configure
 from webforms.constants import REQUIRED_LEAD_FIELD, REQUIRED_TICKET_FIELD
 from webforms.models import WebForm, WebFormDailyStat, WebFormSubmission
 from webforms.serializers import (
@@ -296,6 +296,9 @@ class WebFormSubmissionListView(WebFormBaseView):
     )
     def get(self, request, pk):
         form = self.get_form(request, pk)
+        # What visitors typed, on leads and tickets a member may not open.
+        if not is_org_admin(request.profile):
+            return _admin_required()
         queryset = (
             WebFormSubmission.objects.filter(form=form, org=request.profile.org)
             .select_related("lead", "case")
