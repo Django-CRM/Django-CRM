@@ -9,7 +9,7 @@
    */
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { untrack } from 'svelte';
   import { ChevronRight } from '@lucide/svelte';
   import { isOn } from '#lib/v2/modules.js';

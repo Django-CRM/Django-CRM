@@ -19,7 +19,7 @@
    * is what rejects a late change. This page only reports the window, it does
    * not enforce it.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { untrack } from 'svelte';
   import PortalShell from '#lib/v2/components/PortalShell.svelte';
   import { longDate, relativeDays } from '#lib/v2/format.js';

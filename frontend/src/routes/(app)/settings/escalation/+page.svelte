@@ -29,7 +29,7 @@
    * strips the key from the request body before the serializer sees it, so an
    * edit that offered it would report success and change nothing.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SettingsCrumb from '#lib/v2/components/SettingsCrumb.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';

@@ -21,7 +21,7 @@
    * admin-gated server-side and enforces that regardless of what this page
    * draws; curl and the mobile client never pass through here.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import { ChevronRight, Lock, FileCode } from '@lucide/svelte';
   import type { PageProps } from './$types';

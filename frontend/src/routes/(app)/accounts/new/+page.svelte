@@ -14,7 +14,7 @@
    * from the JWT. The only place identity can safely come from.
    */
   import { tick, untrack } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { beginSubmit } from '#lib/v2/submission.js';
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import type { BulkAction } from '#lib/v2/bulk.js';
 
   let {
@@ -32,13 +32,8 @@
 
   const submit =
     () =>
-    async ({
-      update
-    }: {
-      update: (options: { reset: boolean; navigate: boolean }) => Promise<void>;
-    }) => {
-      // Following `?/bulkUpdate` to where it lands would drop the list's filters.
-      await update({ reset: false, navigate: false });
+    async ({ update }: { update: (options: { reset: boolean }) => Promise<void> }) => {
+      await update({ reset: false });
       back();
       ondone();
     };

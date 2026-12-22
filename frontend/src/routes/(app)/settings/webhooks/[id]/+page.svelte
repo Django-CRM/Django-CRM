@@ -17,7 +17,8 @@
   import NextAction from '#lib/v2/components/NextAction.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
   import { count, relativeTime } from '#lib/v2/format.js';
-  import { enhance, type SubmitFunction } from '$app/forms';
+  import type { SubmitFunction } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import WebhookFields from '../WebhookFields.svelte';
   import SecretOnce from '../SecretOnce.svelte';
   import type { PageProps } from './$types';

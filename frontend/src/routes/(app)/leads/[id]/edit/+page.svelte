@@ -49,7 +49,8 @@
    * enforcement. The serializer runs again on everything that arrives.
    */
   import { tick, untrack } from 'svelte';
-  import { enhance, type SubmitFunction } from '$app/forms';
+  import type { SubmitFunction } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';

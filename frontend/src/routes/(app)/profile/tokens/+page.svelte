@@ -27,7 +27,8 @@
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import { count, relativeDays, shortDate } from '#lib/v2/format.js';
   import { resolve } from '$app/paths';
-  import { enhance, type SubmitFunction } from '$app/forms';
+  import type { SubmitFunction } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { Plus, KeyRound, ShieldAlert, Copy, Check } from '@lucide/svelte';
   import { tokenStatus, staleness, scopeSummary, EXPIRY_CHOICES } from '#lib/v2/token-rules.js';
   import type { PageProps } from './$types';

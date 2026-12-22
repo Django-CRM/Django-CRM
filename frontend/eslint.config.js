@@ -38,6 +38,24 @@ export default [
     }
   },
   {
+    files: ['src/**/*.svelte', 'src/**/*.ts'],
+    ignores: ['src/lib/enhance.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '$app/forms',
+              importNames: ['enhance'],
+              message: "Use enhance from '#lib/enhance.js': this one drops the page's query string."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
     // Type-aware: an `any` a library hands back (`res.json()`, `JSON.parse`, an
     // untyped axios reply) cannot flow on into app code unnoticed. TypeScript
     // files only: the Svelte parser loses `{#if}` narrowing in templates and

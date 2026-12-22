@@ -4,7 +4,7 @@
    * webhook reads. Any member sees it; admins add, rename, retire and order.
    * There is no delete, so an old record always says where it came from.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { ArrowDown, ArrowUp, Plus } from '@lucide/svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SettingsCrumb from '#lib/v2/components/SettingsCrumb.svelte';

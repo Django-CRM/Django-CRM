@@ -49,7 +49,8 @@
   import NextAction from '#lib/v2/components/NextAction.svelte';
   import { count, relativeDays, shortDate } from '#lib/v2/format.js';
   import { ROLE_LABEL } from '#lib/v2/enums.js';
-  import { enhance, type SubmitFunction } from '$app/forms';
+  import type { SubmitFunction } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { Plus, ShieldAlert, Copy, Check } from '@lucide/svelte';
   import { tokenStatus, staleness, scopeSummary, EXPIRY_CHOICES } from '#lib/v2/token-rules.js';
   import type { PageProps } from './$types';

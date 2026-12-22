@@ -13,7 +13,7 @@
    * field with 23 records missing a value is a promise the data does not keep,
    * and reporting on that field will quietly exclude or mis-bucket those 23.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SettingsCrumb from '#lib/v2/components/SettingsCrumb.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';

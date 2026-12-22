@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { enhance, type SubmitFunction } from '$app/forms';
+  import type { SubmitFunction } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { tryBlocked, type EditorForm } from '#lib/v2/automation.js';
   import RecordPicker from '#lib/v2/components/RecordPicker.svelte';
   import type { components } from '#lib/api-schema.js';

@@ -7,7 +7,7 @@
    * carry only its last four characters.
    */
   import { resolve } from '$app/paths';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { asInternalPath } from '#lib/utils/paths.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SettingsCrumb from '#lib/v2/components/SettingsCrumb.svelte';

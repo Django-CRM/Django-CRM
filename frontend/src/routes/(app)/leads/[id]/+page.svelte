@@ -32,7 +32,7 @@
   import { LEAD_STATUS_TONE, LEAD_STATUS_LABEL, industryLabel } from '#lib/v2/enums.js';
   import { sourceLabel } from '#lib/v2/lead-sources.js';
   import { t } from '#lib/terminology.js';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import {
     ChevronRight,
     Mail,

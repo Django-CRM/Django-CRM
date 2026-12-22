@@ -17,7 +17,7 @@
    * A member sees the same page with no write controls (`can_edit`). The
    * backend refuses every write from them regardless.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { resolve } from '$app/paths';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SettingsCrumb from '#lib/v2/components/SettingsCrumb.svelte';

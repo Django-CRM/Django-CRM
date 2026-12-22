@@ -21,7 +21,7 @@
    * lines. Everything stays editable, and the API checks the account, contact
    * and deal against what this caller may open when it saves.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { untrack } from 'svelte';
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';

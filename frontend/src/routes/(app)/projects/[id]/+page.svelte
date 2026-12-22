@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { enhance, type SubmitFunction } from '$app/forms';
+  import type { SubmitFunction } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { invalidateAll } from '$app/navigation';
   import { onMount, untrack } from 'svelte';
   import { asInternalPath } from '#lib/utils/paths.js';

@@ -2,7 +2,7 @@
   import { resolve } from '$app/paths';
   import '../../../../app.css';
   import '#lib/v2/styles/v2.css';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { goto } from '$app/navigation';
   import imgLogo from '#lib/assets/images/logo.png';
   import { ArrowLeft, Check, AlertCircle } from '@lucide/svelte';

@@ -25,7 +25,7 @@
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import { relativeDays, longDate, shortDate, daysSince } from '#lib/v2/format.js';
   import { TASK_PRIORITY_TONE, TASK_STATUS_TONE } from '#lib/v2/enums.js';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import {
     ChevronRight,
     CircleCheck,

@@ -10,7 +10,7 @@
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import { money, count, shortDate, daysSince } from '#lib/v2/format.js';
   import { INVOICE_STATUS_TONE, invoiceStatusLabel } from '#lib/v2/enums.js';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { Download, Plus, Receipt } from '@lucide/svelte';
   import { isOn } from '#lib/v2/modules.js';
   import type { PageProps } from './$types';

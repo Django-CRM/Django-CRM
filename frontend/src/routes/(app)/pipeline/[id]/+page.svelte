@@ -1,6 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
   import Timeline from '#lib/v2/components/Timeline.svelte';

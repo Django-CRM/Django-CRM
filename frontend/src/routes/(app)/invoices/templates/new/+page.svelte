@@ -21,7 +21,7 @@
    * value, and `_validate_hex_color` in the serializer refuses anything else,
    * which is the check that counts.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import { ChevronRight, Lock } from '@lucide/svelte';
   import type { PageProps } from './$types';

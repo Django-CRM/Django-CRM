@@ -21,7 +21,7 @@
    * off, a provider the webhook does not implement, and an address not yet
    * connected (no SNS pin, or no stored webhook secret).
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SettingsCrumb from '#lib/v2/components/SettingsCrumb.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';

@@ -18,7 +18,7 @@
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
   import { relativeDays, shortDate } from '#lib/v2/format.js';
   import { resolve } from '$app/paths';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { CalendarDays, Copy, Check, ShieldAlert } from '@lucide/svelte';
   import type { PageProps } from './$types';
 

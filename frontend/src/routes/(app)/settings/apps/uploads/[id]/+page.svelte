@@ -5,7 +5,8 @@
    * Install or Update. Every label comes from the uploaded file and is shown
    * as text.
    */
-  import { enhance, type SubmitFunction } from '$app/forms';
+  import type { SubmitFunction } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { resolve } from '$app/paths';
   import NextAction from '#lib/v2/components/NextAction.svelte';
   import KeyReveal from '#lib/v2/components/KeyReveal.svelte';

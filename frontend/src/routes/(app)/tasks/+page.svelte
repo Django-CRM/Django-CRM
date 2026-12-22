@@ -24,7 +24,7 @@
   import { taskBulkActions } from '#lib/v2/bulk.js';
   import { BulkSelection } from '#lib/v2/bulk-selection.svelte.js';
   import { TASK_PRIORITY_TONE, TASK_STATUS_TONE } from '#lib/v2/enums.js';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { CircleCheck, Circle, Plus } from '@lucide/svelte';
   import type { PageProps } from './$types';
 
