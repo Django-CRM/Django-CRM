@@ -86,6 +86,7 @@ def _rule(
     trigger=NAME_CHANGES,
     conditions=(),
     position=0,
+    stop_processing=False,
 ):
     return AutomationRule.objects.create(
         org=org,
@@ -97,6 +98,7 @@ def _rule(
         owner=owner,
         is_active=True,
         position=position,
+        stop_processing=stop_processing,
         switched_on_at=timezone.now(),
     )
 
@@ -266,6 +268,93 @@ def test_rules_run_in_list_order_and_all_matching_rules_run(org_a, owner, commit
     assert (deal.probability, deal.amount) == (20, Decimal("500"))
     runs = _runs(org_a).order_by("created_at")
     assert [(run.rule, run.status) for run in runs] == [(first, DONE), (second, DONE)]
+
+
+def test_a_matching_rule_set_to_stop_ends_the_list_for_that_change(
+    org_a, owner, commit
+):
+    deal = _deal(org_a)
+    _rule(org_a, owner, [_set("amount", 500)], name="After", position=2)
+    stops = _rule(
+        org_a,
+        owner,
+        [_set("probability", 20)],
+        name="Stops",
+        position=1,
+        stop_processing=True,
+    )
+    before = _rule(org_a, owner, [_set("probability", 10)], name="Before")
+
+    with commit():
+        _rename(deal, "Acme 2027")
+
+    deal.refresh_from_db()
+    assert (deal.probability, deal.amount) == (20, None)
+    runs = _runs(org_a).order_by("created_at")
+    assert [run.rule for run in runs] == [before, stops]
+
+
+def test_a_rule_set_to_stop_whose_conditions_refuse_stops_nothing(org_a, owner, commit):
+    deal = _deal(org_a)
+    _rule(
+        org_a,
+        owner,
+        [_set("probability", 20)],
+        name="Stops",
+        conditions=[_is("name", "Something else")],
+        stop_processing=True,
+    )
+    after = _rule(org_a, owner, [_set("amount", 500)], name="After", position=1)
+
+    with commit():
+        _rename(deal, "Acme 2027")
+
+    assert [run.rule for run in _runs(org_a)] == [after]
+
+
+def test_a_failed_rule_set_to_stop_still_ends_the_list(org_a, owner, commit):
+    deal = _deal(org_a, probability=5, closed_on=date(2026, 10, 1))
+    breaks = _rule(
+        org_a,
+        owner,
+        [_set("probability", 10), _set("stage", _won(deal))],
+        name="Breaks",
+        stop_processing=True,
+    )
+    _rule(org_a, owner, [_set("amount", 500)], name="After", position=1)
+
+    with commit():
+        _rename(deal, "Acme 2027")
+
+    deal.refresh_from_db()
+    assert (deal.probability, deal.amount) == (5, None)
+    [run] = _runs(org_a)
+    assert (run.rule, run.status) == (breaks, FAILED)
+
+
+def test_a_rule_set_to_stop_still_sets_off_rules_with_its_own_writes(
+    org_a, owner, commit
+):
+    deal = _deal(org_a)
+    stops = _rule(
+        org_a, owner, [_set("amount", 500)], name="Stops", stop_processing=True
+    )
+    on_amount = _rule(
+        org_a,
+        owner,
+        [_set("probability", 40)],
+        name="On amount",
+        trigger={"event": "updated", "field": "amount", "to": None},
+        position=1,
+    )
+
+    with commit():
+        _rename(deal, "Acme 2027")
+
+    runs = list(_runs(org_a).order_by("depth"))
+    assert [(run.rule, run.depth) for run in runs] == [(stops, 1), (on_amount, 2)]
+    deal.refresh_from_db()
+    assert deal.probability == 40
 
 
 def test_a_failing_step_rolls_back_that_rule_only(org_a, owner, commit):

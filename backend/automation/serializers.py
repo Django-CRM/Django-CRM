@@ -58,6 +58,7 @@ class RuleSerializer(serializers.ModelSerializer):
             "actions",
             "is_active",
             "position",
+            "stop_processing",
             "owner",
             "switched_on_at",
             "paused_reason",

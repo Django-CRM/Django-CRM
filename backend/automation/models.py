@@ -25,6 +25,7 @@ class AutomationRule(BaseOrgModel):
     actions = models.JSONField(default=list)
     is_active = models.BooleanField(default=False)
     position = models.PositiveIntegerField(default=0)
+    stop_processing = models.BooleanField(default=False, db_default=False)
     owner = models.ForeignKey(
         "common.Profile",
         on_delete=models.SET_NULL,

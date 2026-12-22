@@ -14192,6 +14192,7 @@ export interface components {
             actions?: unknown;
             is_active?: boolean;
             position?: number;
+            stop_processing?: boolean;
         };
         /**
          * @description Write serializer for SalesGoal (create + partial update).
@@ -15775,6 +15776,7 @@ export interface components {
             actions: unknown;
             is_active: boolean;
             position: number;
+            stop_processing: boolean;
             readonly owner: components["schemas"]["RuleOwner"] | null;
             /** Format: date-time */
             readonly switched_on_at: string | null;
@@ -15807,6 +15809,7 @@ export interface components {
             actions?: unknown;
             is_active?: boolean;
             position?: number;
+            stop_processing?: boolean;
         };
         /** @description Response-only: one row of the rule list, a rule with its status. */
         RuleRow: {
@@ -15820,6 +15823,7 @@ export interface components {
             actions: unknown;
             is_active: boolean;
             position: number;
+            stop_processing: boolean;
             readonly owner: components["schemas"]["RuleOwner"] | null;
             /** Format: date-time */
             readonly switched_on_at: string | null;

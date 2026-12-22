@@ -31,6 +31,7 @@ actions).
 | `actions` | Up to 10 actions, run in order. See [Actions](#actions). |
 | `is_active` | Whether the rule is switched on. |
 | `position` | Its place in the list. Rules on the same change run in list order. |
+| `stop_processing` | When `true` and the rule matches a change, rules after it in the list skip that change. Defaults to `false`. |
 | `owner` | The admin who last switched it on. The rule acts as this person. Read only. |
 
 Rules are checked against what the org offers when they are saved and again before every run, so a
@@ -298,7 +299,8 @@ open this deal"); when nobody is left the step is skipped, not failed. Admins ca
 ## How a run happens
 
 - **Order.** For each change, every matching switched-on rule of the org on that object runs, in
-  list order. There is no "stop here".
+  list order. A matching rule with `stop_processing` ends the list for that change, whether its run
+  is done, failed or over the hourly limit. Changes its own writes make still set off rules.
 - **One rule, one transaction.** If any of a rule's steps fails, that rule's writes roll back, the
   run is recorded as failed with the step's reason, and the next rule still runs. Emails and
   webhooks are sent only once the rule's transaction commits. A broken rule never blocks or undoes
