@@ -356,7 +356,7 @@ class TestSubjectTagTrust:
         assert result.case == case
         assert case.contacts.count() == 1
 
-    def test_header_match_threads_and_adds_a_new_sender(self, org_a):
+    def test_header_match_threads_a_new_sender_without_adding_them(self, org_a):
         mailbox = _make_mailbox(org_a)
         case = self._ticket(org_a, "pat@customer.test")
         EmailMessage.objects.create(
@@ -376,7 +376,24 @@ class TestSubjectTagTrust:
         result = ingest(parse_raw_email(raw), mailbox)
         assert result.created_case is False
         assert result.case == case
-        assert case.contacts.filter(email="sam@customer.test").exists()
+        assert result.email_message.from_address == "sam@customer.test"
+        assert list(case.contacts.values_list("email", flat=True)) == [
+            "pat@customer.test"
+        ]
+
+    def test_header_match_keeps_a_contact_already_on_the_ticket(self, org_a):
+        mailbox = _make_mailbox(org_a)
+        first = _raw_email(
+            message_id="<pat-1@customer.test>", from_="pat@customer.test"
+        )
+        case = ingest(parse_raw_email(first), mailbox).case
+        reply = _raw_email(
+            message_id="<pat-4@customer.test>",
+            in_reply_to="<pat-1@customer.test>",
+            from_="pat@customer.test",
+        )
+        assert ingest(parse_raw_email(reply), mailbox).case == case
+        assert case.contacts.get().email == "pat@customer.test"
 
     def test_tag_of_a_merged_ticket_threads_its_contact_onto_the_primary(self, org_a):
         mailbox = _make_mailbox(org_a)

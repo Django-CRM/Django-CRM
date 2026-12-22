@@ -2,6 +2,8 @@ from django.db.models import Count, Q
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from accounts.access import visible_accounts_qs
+from cases.access import visible_cases_qs
 from common.modules import (
     available_modules,
     model_module,
@@ -16,6 +18,8 @@ from common.serializer import (
     UserSerializer,
 )
 from contacts.serializer import ContactLinkSerializer
+from leads.access import visible_leads_qs
+from opportunity.access import visible_deals_qs
 from projects.access import visible_projects_qs
 from tasks.access import has_task_access, visible_tasks_qs
 from tasks.models import (
@@ -376,7 +380,14 @@ class TaskSerializer(serializers.ModelSerializer):
         )
 
 
-PARENT_FIELDS = ("account", "opportunity", "case", "lead", "project")
+_VISIBLE_PARENTS = {
+    "account": visible_accounts_qs,
+    "opportunity": visible_deals_qs,
+    "case": visible_cases_qs,
+    "lead": visible_leads_qs,
+    "project": visible_projects_qs,
+}
+PARENT_FIELDS = tuple(_VISIBLE_PARENTS)
 
 
 class TaskCreateSerializer(serializers.ModelSerializer):
@@ -392,18 +403,17 @@ class TaskCreateSerializer(serializers.ModelSerializer):
         # one org was created with another org's account, and the list endpoint
         # then rendered that org's account *name* back to the requester. Org is
         # a server-derived fact; narrowing the queryset is what makes it one.
-        for name in PARENT_FIELDS:
-            self.fields[name].queryset = self.fields[name].queryset.filter(org=self.org)
-        self.profile = request_obj.profile
-
-    def validate_project(self, project):
-        """A project the caller may open; another reads as an unknown id. The
-        task's own project is kept whoever saves."""
-        if project is None or project.pk == getattr(self.instance, "project_id", None):
-            return project
-        if not visible_projects_qs(self.profile).filter(pk=project.pk).exists():
-            raise serializers.ValidationError("No such project.")
-        return project
+        #
+        # Within the org, only a parent the caller may open: the task shows its
+        # name back, and shows up on it. The parent already on the task stays
+        # valid, so an assignee who cannot open it can still save the task.
+        for name, visible in _VISIBLE_PARENTS.items():
+            field = self.fields[name]
+            field.queryset = field.queryset.filter(
+                Q(pk__in=visible(request_obj.profile).values("pk"))
+                | Q(pk=getattr(self.instance, f"{name}_id", None)),
+                org=self.org,
+            )
 
     def validate(self, attrs):
         """A task links to at most one parent entity.

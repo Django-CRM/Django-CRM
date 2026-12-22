@@ -11,6 +11,7 @@ from common.serializer import (
     TeamsSerializer,
     UserSerializer,
 )
+from common.token_access import only_token_readable
 from contacts.access import visible_contacts_qs
 from contacts.serializer import ContactSerializer
 from opportunity.access import visible_deals_qs
@@ -127,7 +128,7 @@ class AccountSerializer(serializers.ModelSerializer):
     def get_contacts(self, obj):
         """Contacts on this account that the viewer may open."""
         visible = visible_contacts_qs(self.context["profile"]).values("id")
-        contacts = obj.contacts.filter(id__in=visible)
+        contacts = only_token_readable("contacts", obj.contacts.filter(id__in=visible))
         return ContactSerializer(contacts, many=True, context=self.context).data
 
     @extend_schema_field(AccountCaseRefSerializer(many=True))

@@ -16,6 +16,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from common import serializer
+from common.lookups import active_memberships
 from common.models import Org, Profile, User
 from common.permissions import is_org_admin
 from common.request_meta import client_ip
@@ -396,9 +397,7 @@ class GoogleIdTokenView(APIView):
         # Get user's organizations. Active profiles only: `OrgSwitchView`
         # requires `is_active=True`, so listing a deactivated membership here
         # offered an org that answers 403 the moment it is chosen.
-        profiles = Profile.objects.filter(user=user, is_active=True).select_related(
-            "org", "user"
-        )
+        profiles = active_memberships(user).select_related("org", "user")
         organizations = [_org_payload(p.org, profile=p) for p in profiles]
 
         # Generate JWT token
@@ -505,9 +504,7 @@ class OrgAwareTokenRefreshView(APIView):
             profile = None
             if org_id:
                 try:
-                    profile = Profile.objects.get(
-                        user=user, org_id=org_id, is_active=True
-                    )
+                    profile = active_memberships(user).get(org_id=org_id)
                     org = profile.org
                 except Profile.DoesNotExist:
                     # Membership revoked - user must login again
@@ -737,9 +734,7 @@ class OrgSwitchView(APIView):
 
         # Validate user has access to the target org
         try:
-            profile = Profile.objects.get(
-                user=request.user, org_id=org_id, is_active=True
-            )
+            profile = active_memberships(request.user).get(org_id=org_id)
         except Profile.DoesNotExist:
             audit_log.permission_denied(
                 request.user, from_org, "ORG_SWITCH", f"org:{org_id}", request
@@ -944,7 +939,7 @@ class MagicLinkVerifyView(APIView):
         user.save(update_fields=["last_login"])
 
         # Get user's organizations
-        profiles = Profile.objects.filter(user=user, is_active=True)
+        profiles = active_memberships(user)
         default_org = None
         profile = None
 
@@ -1086,9 +1081,7 @@ class MagicLinkVerifyCodeView(APIView):
         user.save(update_fields=["last_login"])
 
         profiles = list(
-            Profile.objects.filter(user=user, is_active=True)
-            .select_related("org", "user")
-            .order_by("org__name")
+            active_memberships(user).select_related("org", "user").order_by("org__name")
         )
         # Same shape the Google flow returns, so a client can offer the same
         # picker whichever way the user signed in.

@@ -26,6 +26,7 @@ from common.models import (
     Tags,
     Teams,
 )
+from common.modules import module_is_available
 from common.pagination import CappedLimitOffsetPagination
 from common.permissions import HasOrgContext, is_org_admin
 from common.serializer import (
@@ -35,6 +36,7 @@ from common.serializer import (
     ProfileSerializer,
     TeamsSerializer,
 )
+from common.token_access import only_token_readable, require_token_scopes
 from common.utils import (
     COUNTRIES,
     INDCHOICES,
@@ -88,6 +90,10 @@ def _atomic_when_converting(method):
     def wrapper(self, request, *args, **kwargs):
         if not converts(request.data):
             return method(self, request, *args, **kwargs)
+        # `is_converted` and `status` are in the body, which path scopes ignore.
+        require_token_scopes("accounts:write", "contacts:write")
+        if module_is_available(request.profile.org, "deals"):
+            require_token_scopes("opportunities:write")
         with transaction.atomic():
             self._lock_for_conversion = True
             return method(self, request, *args, **kwargs)
@@ -308,7 +314,9 @@ class LeadListView(APIView, CappedLimitOffsetPagination):
         # first name of every contact in the org, including ones
         # `/api/contacts/` refuses them. It is also exactly what
         # `replace_visible_contacts` accepts on save.
-        contacts = visible_contacts_qs(self.request.profile).values("id", "first_name")
+        contacts = only_token_readable(
+            "contacts", visible_contacts_qs(self.request.profile)
+        ).values("id", "first_name")
 
         context["contacts"] = contacts
         context["status"] = LEAD_STATUS

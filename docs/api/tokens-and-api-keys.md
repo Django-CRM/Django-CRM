@@ -34,6 +34,29 @@ ticket's subject and its contact's name and email, so it counts as `read` and ne
 covers apply and `*:read` covers render, so the org API key can render but not apply. Both paths
 are matched in full, with the id as any single segment the router accepts.
 
+From django-crm 1.45.1 the same holds for every endpoint that acts on a second module's records:
+
+| Endpoint | Also needs |
+| --- | --- |
+| `POST /api/invoices/from-opportunity/{id}/` | `opportunities:read` |
+| `POST /api/invoices/from-time-entries/` | `time-entries:write` |
+| `GET /api/projects/from-deal/{id}/` | `opportunities:read` |
+| `POST /api/projects/{id}/invoice-amount/`, `POST /api/projects/{id}/retainer/bill/` | `invoices:write` |
+| `/api/cases/{id}/time-entries/` and `time-entries/start/`, `/api/cases/{id}/time-summary/` | `time-entries:read` or `time-entries:write`, by method |
+| `/api/projects/{id}/time-entries/` and `time-entries/start/`, `/api/projects/{id}/unbilled/` | `time-entries:read` or `time-entries:write`, by method |
+| Any write that converts a lead | `accounts:write`, `contacts:write` and, while Deals is on, `opportunities:write` |
+
+An endpoint that only shows another module's records beside its own does not refuse. It leaves out
+what the token may not read, the way it does for a module that is switched off: an account's deals,
+tickets, tasks, invoices and contacts, a contact's or member's related records, the dashboard and
+Today figures, search results and the account and contact lists that fill a form's pickers come back
+empty, zero or `null`. **An empty list on a narrow token therefore does not mean there are no records.**
+Add the module's `read` scope to see them. Records of an installed app appear in search only for a
+token holding `*:read`, or one with no scopes.
+
+A linked record is still named: a ticket shows its account's name and its contacts' names and email
+addresses, and an invoice shows its deal's name but not its amount.
+
 `write` does not imply `read`. A token that may create leads but not list them is a coherent thing
 to want, and a scope whose name understates what it grants stops being a boundary.
 

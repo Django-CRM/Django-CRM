@@ -66,12 +66,13 @@ claim: it re-validates it against an active `Profile` row on every single reques
 
 ```python
 profile = Profile.objects.select_related("org").get(
-    user_id=user_id, org_id=org_id, is_active=True
+    user_id=user_id, org_id=org_id, is_active=True, org__is_active=True
 )
 ```
 
 So a token minted while a user was a member of an org keeps working only as long as that
-membership stays active. If the membership is revoked after the token was issued, this lookup
+membership, and the org itself (`Org.is_active`), stay active. If the membership is revoked or the
+org is switched off after the token was issued, this lookup
 raises `Profile.DoesNotExist` and the middleware turns that into a 403 asking the user to log in
 again, rather than trusting a claim that's gone stale. `role` in the token is a display
 convenience, not the source of truth for authorization, every permission check in
@@ -95,7 +96,9 @@ with transaction.atomic():
 ```
 
 The presented refresh token is decoded and validated, its `org_id` claim (if any) is re-checked
-against an active `Profile` exactly as in [Claims](#claims) above. A revoked membership gets a 403
+against an active `Profile` in an active org exactly as in [Claims](#claims) above
+(`common.lookups.active_memberships`, which sign-in and org switching use too, so an org that is
+switched off is neither offered nor entered). A revoked membership gets a 403
 here too, not a fresh token, and then, in one atomic transaction, the presented token is
 blacklisted and a replacement is minted carrying the same org context. Both writes share a
 transaction specifically so a failure can never leave the caller tokenless while the old token
@@ -121,7 +124,7 @@ no org claim at all yet, the state a fresh Google OAuth login is in, since
 leave org selection to a separate step.
 
 The view re-validates membership the same way the refresh endpoint does;
-`Profile.objects.get(user=request.user, org_id=org_id, is_active=True)`, and 403s
+`active_memberships(request.user).get(org_id=org_id)`, and 403s
 (with an audit-logged `permission_denied` entry) if the caller has no active profile in the
 requested org. It then optionally retires the refresh token the client is switching away from:
 

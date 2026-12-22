@@ -61,12 +61,10 @@ _ALLOWED_MEDIA_SUBDIRS = ("org_logos/", "invoice_templates/logos/")
 def _allowed_media_file(parsed):
     """Map an allowed local MEDIA logo url onto its on-disk path, or return None.
 
-    Three walls: the url path must sit under MEDIA_URL; the remainder must be one
-    of the logo subtrees in ``_ALLOWED_MEDIA_SUBDIRS`` (so attachments/docs of
-    any org are unreachable); and the joined path, once canonicalised, must not
-    escape MEDIA_ROOT (blocks ``..``/symlink traversal). Anything else, app
-    source, ``crm/settings.py``, ``.env``, keys, other orgs' attachments, is
-    outside the allowlist and returns None.
+    The url path must sit under MEDIA_URL, and the file it names, once ``..``
+    and symlinks are resolved, must sit inside one of the logo subtrees in
+    ``_ALLOWED_MEDIA_SUBDIRS``. Checking the subtree on the unresolved path is
+    not enough: ``org_logos/../attachments/x`` starts with an allowed one.
     """
     media_root = getattr(settings, "MEDIA_ROOT", "")
     if not media_root or not os.path.isabs(str(media_root)):
@@ -85,11 +83,12 @@ def _allowed_media_file(parsed):
         return None
 
     rel = url_path[len(prefix) :].lstrip("/")
-    if not rel.startswith(_ALLOWED_MEDIA_SUBDIRS):
-        return None
-
     candidate = os.path.join(str(media_root), rel)
-    if _within(candidate, media_root) and os.path.isfile(candidate):
+    in_logos = any(
+        _within(candidate, os.path.join(str(media_root), subdir))
+        for subdir in _ALLOWED_MEDIA_SUBDIRS
+    )
+    if in_logos and os.path.isfile(candidate):
         return candidate
     return None
 

@@ -33,6 +33,7 @@ from common.serializer import (
     ProfileSerializer,
     TeamsSerializer,
 )
+from common.token_access import only_token_readable
 from common.utils import create_attachment, validate_attachment
 from common.validators import (
     choice_list_param,
@@ -219,8 +220,12 @@ class TaskListView(APIView, CappedLimitOffsetPagination):
         # endpoint used to hand every member the whole org's accounts and
         # contacts in full.
         if params.get("slim") != "true":
-            accounts = visible_accounts_qs(self.request.profile)
-            contacts = visible_contacts_qs(self.request.profile)
+            accounts = only_token_readable(
+                "accounts", visible_accounts_qs(self.request.profile)
+            )
+            contacts = only_token_readable(
+                "contacts", visible_contacts_qs(self.request.profile)
+            )
             context["accounts_list"] = AccountPickerSerializer(accounts, many=True).data
             context["contacts_list"] = ContactPickerSerializer(contacts, many=True).data
         return context

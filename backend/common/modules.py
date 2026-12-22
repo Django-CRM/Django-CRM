@@ -13,6 +13,8 @@ import crum
 from django.http import JsonResponse
 from rest_framework.response import Response
 
+from common.token_access import token_may_read
+
 
 @dataclass(frozen=True)
 class Module:
@@ -267,8 +269,31 @@ def module_on_since(org, key) -> datetime | None:
     return when if when.tzinfo else when.replace(tzinfo=UTC)
 
 
+# The API root segment, as token scopes name it, that serves each module.
+MODULE_RESOURCES = {
+    "deals": "opportunities",
+    "leads": "leads",
+    "goals": "opportunities",
+    "tasks": "tasks",
+    "tickets": "cases",
+    "knowledge_base": "cases",
+    "documents": "documents",
+    "projects": "projects",
+    "invoices": "invoices",
+    "timesheet": "time-entries",
+}
+
+
+def may_show_module(org, key) -> bool:
+    """Whether a response may include this module's records: the module is on,
+    and the request's API token, if it came with one, may read them."""
+    return module_is_available(org, key) and token_may_read(MODULE_RESOURCES[key])
+
+
 def only_available(org, key, queryset):
-    return queryset if module_is_available(org, key) else queryset.none()
+    """``queryset``, or nothing when `may_show_module` says no. For what a
+    response shows, never to decide a write."""
+    return queryset if may_show_module(org, key) else queryset.none()
 
 
 def org_of(record):

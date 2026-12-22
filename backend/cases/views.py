@@ -69,6 +69,7 @@ from common.serializer import (
     CommentSerializer,
     CustomFieldDefinitionSerializer,
 )
+from common.token_access import only_token_readable
 from common.utils import (
     CASE_TYPE,
     PRIORITY_CHOICE,
@@ -248,9 +249,13 @@ class CaseListView(APIView, CappedLimitOffsetPagination):
             .prefetch_related("assigned_to__user", "contacts", "teams", "tags")
         )
         # The account read rule itself, which is what the save path accepts.
-        accounts = visible_accounts_qs(self.request.profile).order_by("-id")
+        accounts = only_token_readable(
+            "accounts", visible_accounts_qs(self.request.profile)
+        ).order_by("-id")
         # The contact read rule itself, which is what the save path accepts.
-        contacts = visible_contacts_qs(self.request.profile).order_by("-id")
+        contacts = only_token_readable(
+            "contacts", visible_contacts_qs(self.request.profile)
+        ).order_by("-id")
         profiles = Profile.objects.filter(is_active=True, org=self.request.profile.org)
         if not is_org_admin(self.request.profile):
             profiles = profiles.filter(role="ADMIN")
