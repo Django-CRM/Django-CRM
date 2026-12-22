@@ -5,9 +5,12 @@
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import Avatar from '#lib/v2/components/Avatar.svelte';
+  import BulkActionBar from '#lib/v2/components/BulkActionBar.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import LeadImportDrawer from '#lib/components/leads/LeadImportDrawer.svelte';
   import { money, count, relativeDays, daysSince } from '#lib/v2/format.js';
+  import { leadBulkActions } from '#lib/v2/bulk.js';
+  import { BulkSelection } from '#lib/v2/bulk-selection.svelte.js';
   import { LEAD_STATUS_TONE } from '#lib/v2/enums.js';
   import { sourceFilterOptions, sourceLabel } from '#lib/v2/lead-sources.js';
   import { secondsSince, spanText } from '#lib/v2/interactions.js';
@@ -15,7 +18,7 @@
   import { t } from '#lib/terminology.js';
   import type { PageProps } from './$types';
 
-  let { data }: PageProps = $props();
+  let { data, form }: PageProps = $props();
 
   let leads = $derived(data.leads);
   let importOpen = $state(false);
@@ -46,6 +49,11 @@
 
   const waitFor = (lead: { is_unanswered: boolean; waiting_since: string | null }) =>
     lead.is_unanswered && lead.waiting_since ? spanText(secondsSince(lead.waiting_since)) : '';
+
+  const bulk = new BulkSelection(() => leads);
+  let bulkActions = $derived(
+    leadBulkActions({ people: data.people, tags: data.tags, teams: data.teams })
+  );
 </script>
 
 <PageHeader title={plural}>
@@ -76,6 +84,18 @@
     <a class="v2-btn v2-btn-primary" href={resolve('leads/new')}><Plus />New {singular}</a>
   {/snippet}
 </PageHeader>
+
+{#if bulk.banner}
+  <p class="v2-sub v2-pad" role="status" style="font-size:12px;margin:8px 0 0">{bulk.banner}</p>
+{/if}
+{#if bulk.ids.length > 0}
+  <BulkActionBar
+    ids={bulk.ids}
+    actions={bulkActions}
+    onclear={bulk.clear}
+    ondone={() => bulk.done(form)}
+  />
+{/if}
 
 <FilterBar
   page="leads"
@@ -125,6 +145,14 @@
       <table class="v2-table">
         <thead>
           <tr>
+            <th style="width:34px">
+              <input
+                type="checkbox"
+                aria-label="Select all loaded"
+                checked={bulk.all}
+                onchange={bulk.toggleAll}
+              />
+            </th>
             <th>Lead</th>
             <th>Company</th>
             <th>Status</th>
@@ -137,7 +165,17 @@
         <tbody>
           {#each leads as l (l.id)}
             <tr>
-              <td>
+              <td data-m="lead">
+                <label class="v2-pick">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${`${l.first_name} ${l.last_name}`}`}
+                    checked={bulk.has(l.id)}
+                    onchange={() => bulk.toggle(l.id)}
+                  />
+                </label>
+              </td>
+              <td data-m="title">
                 <a class="v2-row-link" href={resolve(`leads/${l.id}`)}>
                   <div class="v2-table-primary">{l.first_name} {l.last_name}</div>
                   <div class="v2-table-secondary">{l.job_title}</div>

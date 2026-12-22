@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { summarizeBulk } from '#lib/server/v2/tickets.js';
+import { summarizeBulk } from '#lib/server/v2/bulk.js';
 
 describe('summarizeBulk', () => {
   it('counts each outcome status', () => {
@@ -19,8 +19,6 @@ describe('summarizeBulk', () => {
   });
 
   it('handles an empty list', () => {
-    const s = summarizeBulk([]);
-    expect(s.updated).toBe(0);
-    expect(s.no_access).toBe(0);
+    expect(summarizeBulk([])).toEqual({});
   });
 });

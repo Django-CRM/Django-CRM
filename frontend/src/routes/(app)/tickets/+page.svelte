@@ -1,8 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { refreshAll } from '$app/navigation';
-  import { SvelteSet } from 'svelte/reactivity';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SectionTabs from '#lib/v2/components/SectionTabs.svelte';
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
@@ -10,6 +8,8 @@
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import BulkActionBar from '#lib/v2/components/BulkActionBar.svelte';
+  import { ticketBulkActions } from '#lib/v2/bulk.js';
+  import { BulkSelection } from '#lib/v2/bulk-selection.svelte.js';
   import { count, shortAge } from '#lib/v2/format.js';
   import { PRIORITY_TONE, CASE_STATUS_TONE } from '#lib/v2/enums.js';
   import TicketImportDrawer from '#lib/components/tickets/TicketImportDrawer.svelte';
@@ -22,35 +22,9 @@
   let tickets = $derived(data.tickets);
   let totals = $derived(data.totals);
 
-  // Bulk selection: loaded rows only, never the whole filtered set. SvelteSet
-  // is reactive on mutation, so add/delete/clear below re-render without
-  // reassigning the whole set.
-  let selected = new SvelteSet<string>();
-  let banner = $state('');
+  const bulk = new BulkSelection(() => tickets);
+  let bulkActions = $derived(ticketBulkActions({ people: data.people, tags: data.tags }));
   let importOpen = $state(false);
-
-  function toggle(id: string) {
-    if (selected.has(id)) selected.delete(id);
-    else selected.add(id);
-  }
-  function toggleAll() {
-    if (selected.size === tickets.length) {
-      selected.clear();
-    } else {
-      selected.clear();
-      for (const t of tickets) selected.add(t.id);
-    }
-  }
-  function summaryText(kind: 'update' | 'delete', s: Record<string, number>) {
-    const parts = [
-      `${kind === 'delete' ? s.deleted : s.updated} ${kind === 'delete' ? 'deleted' : 'updated'}`
-    ];
-    if (s.no_access) parts.push(`${s.no_access} skipped (no access)`);
-    if (s.approval_required) parts.push(`${s.approval_required} need approval`);
-    if (s.merged) parts.push(`${s.merged} merged (unmerge first)`);
-    if (s.invalid) parts.push(`${s.invalid} invalid`);
-    return parts.join(' · ');
-  }
 
   /**
    * How the first-reply clock stands.
@@ -145,24 +119,15 @@
      which one you are on. -->
 <SectionTabs set="tickets" />
 
-{#if banner}
-  <p class="v2-sub" style="font-size:12px;margin:8px 0 0">{banner}</p>
+{#if bulk.banner}
+  <p class="v2-sub v2-pad" role="status" style="font-size:12px;margin:8px 0 0">{bulk.banner}</p>
 {/if}
-{#if selected.size > 0}
+{#if bulk.ids.length > 0}
   <BulkActionBar
-    ids={[...selected]}
-    people={data.people}
-    tags={data.tags}
-    onclear={() => selected.clear()}
-    ondone={async () => {
-      // The form action returned; show its summary (or why the API refused
-      // the batch), refresh, clear selection.
-      const r = form;
-      if (r?.ok) banner = summaryText(r.kind, r.summary);
-      else if (r?.message) banner = r.message;
-      selected.clear();
-      await refreshAll();
-    }}
+    ids={bulk.ids}
+    actions={bulkActions}
+    onclear={bulk.clear}
+    ondone={() => bulk.done(form)}
   />
 {/if}
 
@@ -207,8 +172,8 @@
               <input
                 type="checkbox"
                 aria-label="Select all loaded"
-                checked={tickets.length > 0 && selected.size === tickets.length}
-                onchange={toggleAll}
+                checked={bulk.all}
+                onchange={bulk.toggleAll}
               />
             </th>
             <th>Subject</th>
@@ -226,12 +191,14 @@
             {@const p = responsePressure(t)}
             <tr>
               <td data-m="lead">
-                <input
-                  type="checkbox"
-                  aria-label="Select ticket"
-                  checked={selected.has(t.id)}
-                  onchange={() => toggle(t.id)}
-                />
+                <label class="v2-pick">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${t.name}`}
+                    checked={bulk.has(t.id)}
+                    onchange={() => bulk.toggle(t.id)}
+                  />
+                </label>
               </td>
               <td data-m="title">
                 <a class="v2-row-link" href={resolve(`tickets/${t.id}`)}>

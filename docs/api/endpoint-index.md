@@ -15,6 +15,8 @@ Interactive versions of the same schema are served by a running backend at
 | --- | --- |
 | `/api/accounts/` | GET, POST |
 | `/api/accounts/attachment/{id}/` | DELETE |
+| `/api/accounts/bulk/delete/` | POST |
+| `/api/accounts/bulk/update/` | POST |
 | `/api/accounts/comment/{id}/` | DELETE, PATCH, PUT |
 | `/api/accounts/duplicates/` | POST |
 | `/api/accounts/export/` | GET |
@@ -121,6 +123,8 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/cases/{id}/watchers/` | GET |
 | `/api/contacts/` | GET, POST |
 | `/api/contacts/attachment/{id}/` | DELETE |
+| `/api/contacts/bulk/delete/` | POST |
+| `/api/contacts/bulk/update/` | POST |
 | `/api/contacts/comment/{id}/` | DELETE, PATCH, PUT |
 | `/api/contacts/duplicates/` | POST |
 | `/api/contacts/export/` | GET |
@@ -177,6 +181,8 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/invoices/{invoice_id}/payments/{id}/` | DELETE |
 | `/api/leads/` | GET, POST |
 | `/api/leads/attachment/{id}/` | DELETE |
+| `/api/leads/bulk/delete/` | POST |
+| `/api/leads/bulk/update/` | POST |
 | `/api/leads/comment/{id}/` | DELETE, PATCH, PUT |
 | `/api/leads/create-from-site/` | POST (deprecated; use `/api/public/forms/{org_id}/{form_id}/submit/`) |
 | `/api/leads/duplicates/` | POST |
@@ -215,6 +221,8 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/opportunities/` | GET, POST |
 | `/api/opportunities/aging-config/` | GET, PUT |
 | `/api/opportunities/attachment/{id}/` | DELETE |
+| `/api/opportunities/bulk/delete/` | POST |
+| `/api/opportunities/bulk/update/` | POST |
 | `/api/opportunities/comment/{id}/` | DELETE, PATCH, PUT |
 | `/api/opportunities/export/` | GET |
 | `/api/opportunities/goals/` | GET, POST |
@@ -287,6 +295,8 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/tags/{id}/restore/` | POST |
 | `/api/tasks/` | GET, POST |
 | `/api/tasks/attachment/{id}/` | DELETE |
+| `/api/tasks/bulk/delete/` | POST |
+| `/api/tasks/bulk/update/` | POST |
 | `/api/tasks/comment/{id}/` | DELETE, PATCH, PUT |
 | `/api/tasks/kanban/` | GET |
 | `/api/tasks/pipelines/` | GET, POST |

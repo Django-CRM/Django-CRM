@@ -1,11 +1,14 @@
 from django.urls import path
 
 from accounts import duplicate_views, export_views, views
+from accounts.bulk_views import AccountBulkDeleteView, AccountBulkUpdateView
 
 app_name = "api_accounts"
 
 urlpatterns = [
     path("", views.AccountsListView.as_view()),
+    path("bulk/update/", AccountBulkUpdateView.as_view(), name="accounts_bulk_update"),
+    path("bulk/delete/", AccountBulkDeleteView.as_view(), name="accounts_bulk_delete"),
     path("export/", export_views.AccountExportView.as_view(), name="accounts_export"),
     path(
         "duplicates/",

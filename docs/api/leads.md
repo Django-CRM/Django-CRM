@@ -168,6 +168,9 @@ client offers the action only then.
 requires the lead's org to match the caller's, even though `get_object` already guarantees that by
 construction.
 
+To change or delete up to 200 at once, see
+[Bulk edit and delete](conventions.md#bulk-edit-and-delete).
+
 ## Comments and attachments
 
 Adding a comment or an attachment to a lead is not a separate endpoint: it's the same

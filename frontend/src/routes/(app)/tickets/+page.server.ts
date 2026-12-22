@@ -1,13 +1,9 @@
 import { fail } from '@sveltejs/kit';
-import {
-  listTickets,
-  bulkUpdateTickets,
-  bulkDeleteTickets,
-  summarizeBulk
-} from '#lib/server/v2/tickets.js';
+import { listTickets, bulkUpdateTickets, bulkDeleteTickets } from '#lib/server/v2/tickets.js';
 import { ticketListQuery } from '#lib/server/v2/list-queries.js';
 import { getOrgPeopleAndTeams, resolveMe } from '#lib/server/v2/org-people.js';
 import { getTags } from '#lib/server/v2/tags.js';
+import { summarizeBulk } from '#lib/server/v2/bulk.js';
 import { parseBulkForm } from '#lib/server/v2/bulk-form.js';
 import { readableError } from '#lib/server/v2/form-errors.js';
 import { forwardCsvImport } from '#lib/server/v2/csv-import.js';

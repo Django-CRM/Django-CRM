@@ -147,6 +147,9 @@ same way `POST` does. Success: `{"error": false, "message": "Task updated Succes
 assignee exception, same reasoning as [Cases](cases.md#retrieve-update-delete): being assigned a task
 is a reason to work it, not to erase it.
 
+To change or delete up to 200 at once, see
+[Bulk edit and delete](conventions.md#bulk-edit-and-delete).
+
 ## Comments and attachments
 
 The same shape as [Cases](cases.md#comments-and-attachments): `POST /api/tasks/{id}/`

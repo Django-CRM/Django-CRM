@@ -14,7 +14,6 @@ from django.db.models import (
     Subquery,
     Sum,
 )
-from django.db.models.deletion import ProtectedError
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -38,7 +37,7 @@ from accounts.serializer import (
     TagsSerializer,
 )
 from accounts.tasks import send_email, send_email_to_assigned_user
-from accounts.updates import update_account
+from accounts.updates import delete_account, update_account
 from cases.access import visible_cases_qs
 from cases.models import Case
 from cases.serializer import CaseSerializer, parent_access_context
@@ -54,7 +53,6 @@ from common.models import (
     Tags,
     Teams,
 )
-from common.module_deletes import delete_refusal
 from common.modules import module_is_available, only_available
 from common.money import currency_block, deal_currency
 from common.pagination import CappedLimitOffsetPagination
@@ -726,25 +724,9 @@ class AccountDetailView(APIView):
                 },
                 status=status.HTTP_403_FORBIDDEN,
             )
-        refusal = delete_refusal(self.object, "This account")
+        refusal = delete_account(self.object)
         if refusal:
             return Response(refusal, status=status.HTTP_409_CONFLICT)
-        try:
-            self.object.delete()
-        except ProtectedError:
-            # Project, Invoice, Estimate and RecurringInvoice point here with
-            # on_delete=PROTECT, so all four must be named. An account blocked
-            # only by a recurring invoice used to be told to go and look at two
-            # lists that were already empty.
-            return Response(
-                {
-                    "error": True,
-                    "errors": "This account can't be deleted while it still has "
-                    "projects, invoices, estimates or recurring invoices linked "
-                    "to it.",
-                },
-                status=status.HTTP_409_CONFLICT,
-            )
         return Response(
             {"error": False, "message": "Account Deleted Successfully."},
             status=status.HTTP_200_OK,

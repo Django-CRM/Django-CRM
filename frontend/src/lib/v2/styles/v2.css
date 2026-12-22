@@ -1734,6 +1734,19 @@ a.v2-setting:hover {
     margin: 0;
     padding-right: 0;
   }
+  /* A row's checkbox: a fingertip's worth of target, pulled back so the row
+     lays out as if it were the box alone. */
+  .v2-pick {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -13px -14px;
+  }
+  .v2-pick input {
+    width: 18px;
+    height: 18px;
+  }
   /* Only where the value cannot speak for itself. A date or a person's name
      needs no label; three money columns in a row are indistinguishable
      without one, since the header that told them apart is gone. */

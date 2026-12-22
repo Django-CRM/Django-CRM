@@ -18,8 +18,11 @@
   import StatCard from '#lib/v2/components/StatCard.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import Avatar from '#lib/v2/components/Avatar.svelte';
+  import BulkActionBar from '#lib/v2/components/BulkActionBar.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import { count, relativeDays, daysSince } from '#lib/v2/format.js';
+  import { taskBulkActions } from '#lib/v2/bulk.js';
+  import { BulkSelection } from '#lib/v2/bulk-selection.svelte.js';
   import { TASK_PRIORITY_TONE, TASK_STATUS_TONE } from '#lib/v2/enums.js';
   import { enhance } from '$app/forms';
   import { CircleCheck, Circle, Plus } from '@lucide/svelte';
@@ -39,6 +42,11 @@
     const n = daysSince(t.due_date) ?? 0;
     return n > 0 ? n : 0;
   };
+
+  const bulk = new BulkSelection(() => tasks);
+  let bulkActions = $derived(
+    taskBulkActions({ people: data.people, tags: data.tags, teams: data.teams })
+  );
 </script>
 
 <PageHeader title="Tasks">
@@ -84,6 +92,18 @@
   </div>
 </div>
 
+{#if bulk.banner}
+  <p class="v2-sub v2-pad" role="status" style="font-size:12px;margin:8px 0 0">{bulk.banner}</p>
+{/if}
+{#if bulk.ids.length > 0}
+  <BulkActionBar
+    ids={bulk.ids}
+    actions={bulkActions}
+    onclear={bulk.clear}
+    ondone={() => bulk.done(form)}
+  />
+{/if}
+
 <FilterBar page="tasks" url={page.url} people={data.people} meId={data.meId} meta="Newest first" />
 
 {#if form?.error}
@@ -118,6 +138,14 @@
             <th>Status</th>
             <th>Owner</th>
             <th class="v2-r">Due</th>
+            <th style="width:34px">
+              <input
+                type="checkbox"
+                aria-label="Select all loaded"
+                checked={bulk.all}
+                onchange={bulk.toggleAll}
+              />
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -205,6 +233,16 @@
                   {relativeDays(t.due_date)}
                 {/if}
               </td>
+              <td class="task-pick">
+                <label class="v2-pick">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${t.title}`}
+                    checked={bulk.has(t.id)}
+                    onchange={() => bulk.toggle(t.id)}
+                  />
+                </label>
+              </td>
             </tr>
           {/each}
         </tbody>
@@ -248,6 +286,13 @@
      and the target was the 17px icon itself. Grown to 40px and pulled back by
      the overhang, so the target changes but the layout does not. */
   @media (max-width: 768px) {
+    /* The left gutter is the tick's, so the picker takes the free corner. */
+    .v2-table td.task-pick {
+      position: absolute;
+      right: 14px;
+      bottom: 8px;
+      margin: 0;
+    }
     .v2-tick {
       min-width: 40px;
       min-height: 40px;

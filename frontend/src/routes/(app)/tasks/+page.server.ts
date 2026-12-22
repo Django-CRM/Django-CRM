@@ -2,9 +2,11 @@ import { fail } from '@sveltejs/kit';
 import { listTasks, setTaskDone, FILTER_FIELDS } from '#lib/server/v2/tasks.js';
 import { readFilters, buildFilterQuery } from '#lib/server/v2/filter-params.js';
 import { getOrgPeopleAndTeams, resolveMe } from '#lib/server/v2/org-people.js';
+import { getTags } from '#lib/server/v2/tags.js';
 import { isOrgAdmin } from '#lib/admin.js';
 import { apiStatus } from '#lib/api-errors.js';
 import { readableError } from '#lib/server/v2/form-errors.js';
+import { bulkActions } from '#lib/server/v2/bulk.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -24,9 +26,11 @@ export const load: PageServerLoad = async (event) => {
   const search = url.searchParams.get('q');
   if (search) params.set('search', search);
 
-  const [{ results, totals, owners }, orgPeople] = await Promise.all([
+  const [{ results, totals, owners }, orgPeople, tagList] = await Promise.all([
     listTasks(event, params),
-    getOrgPeopleAndTeams(event.cookies)
+    getOrgPeopleAndTeams(event.cookies),
+    // Only the bulk bar's tag pickers; losing them should not cost the list.
+    getTags(event).catch(() => ({ tags: [] }))
   ]);
 
   // `all=1` and an explicit `?status=` both mean the viewer asked for something
@@ -43,12 +47,15 @@ export const load: PageServerLoad = async (event) => {
     owners,
     showAll,
     people: orgPeople.people,
+    teams: orgPeople.teams,
+    tags: tagList.tags ?? [],
     meId: resolveMe(orgPeople.people, locals.user?.email),
     canDelete: isOrgAdmin(locals.profile)
   };
 };
 
-export const actions: Actions = {
+export const actions = {
+  ...bulkActions('/tasks'),
   /**
    * Tick a row off, or put it back.
    *
@@ -76,4 +83,4 @@ export const actions: Actions = {
     }
     return { done };
   }
-};
+} satisfies Actions;

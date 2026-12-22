@@ -364,6 +364,9 @@ class TaskGroup extends StatefulWidget {
   final Function(Task)? onComplete;
   final bool initiallyExpanded;
 
+  /// Wraps each row, for the list's selection mode.
+  final Widget Function(String id, Widget row)? wrapRow;
+
   const TaskGroup({
     super.key,
     required this.title,
@@ -374,6 +377,7 @@ class TaskGroup extends StatefulWidget {
     this.onDelete,
     this.onComplete,
     this.initiallyExpanded = true,
+    this.wrapRow,
   });
 
   @override
@@ -462,7 +466,7 @@ class _TaskGroupState extends State<TaskGroup> {
         AnimatedCrossFade(
           firstChild: Column(
             children: widget.tasks.map((task) {
-              return TaskRow(
+              final row = TaskRow(
                 task: task,
                 onToggle: () => widget.onToggle?.call(task),
                 onTap: () => widget.onTap?.call(task),
@@ -471,6 +475,7 @@ class _TaskGroupState extends State<TaskGroup> {
                     ? null
                     : () => (widget.onComplete ?? widget.onToggle)?.call(task),
               );
+              return widget.wrapRow?.call(task.id, row) ?? row;
             }).toList(),
           ),
           secondChild: const SizedBox.shrink(),

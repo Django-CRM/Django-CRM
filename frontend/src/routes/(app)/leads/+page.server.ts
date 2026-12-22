@@ -5,6 +5,7 @@ import { getTags } from '#lib/server/v2/tags.js';
 import { forwardCsvImport } from '#lib/server/v2/csv-import.js';
 import { loadSavedViews, savedViewActions } from '#lib/server/v2/saved-views.js';
 import { getLeadSources } from '#lib/server/v2/lead-sources.js';
+import { bulkActions } from '#lib/server/v2/bulk.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -40,6 +41,7 @@ export const load: PageServerLoad = async ({ cookies, url, locals }) => {
     totals,
     responseLive,
     people: orgPeople.people,
+    teams: orgPeople.teams,
     tags: tagList.tags ?? [],
     savedViews,
     sources,
@@ -50,6 +52,7 @@ export const load: PageServerLoad = async ({ cookies, url, locals }) => {
 /** The CSV import drawer's two steps, and the saved-views menu. */
 export const actions = {
   ...savedViewActions('leads'),
+  ...bulkActions('/leads'),
   importPreview: (event) => forwardCsvImport(event, '/leads/import/preview/', 'importPreview'),
   importCommit: (event) => forwardCsvImport(event, '/leads/import/commit/', 'importCommit')
 } satisfies Actions;

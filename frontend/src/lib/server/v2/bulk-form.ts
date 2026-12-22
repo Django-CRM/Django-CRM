@@ -1,4 +1,4 @@
-export const M2M_FIELDS = new Set(['assigned_to', 'tags']);
+export const M2M_FIELDS = new Set(['assigned_to', 'tags', 'add_tags', 'remove_tags', 'add_teams']);
 
 /**
  * Turn the bulk form into { ids, fields }. `field` names which field to set;

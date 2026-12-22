@@ -125,6 +125,9 @@ client offers the action only then.
 exception, only an admin or the contact's own creator may delete
 (`self.request.profile.user_id != self.object.created_by_id`, `:676-679`).
 
+To change or delete up to 200 at once, see
+[Bulk edit and delete](conventions.md#bulk-edit-and-delete).
+
 ## CSV import
 
 Two endpoints, both gated to org admins or members with `has_sales_access`

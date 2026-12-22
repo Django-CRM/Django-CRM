@@ -5,19 +5,27 @@
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
+  import BulkActionBar from '#lib/v2/components/BulkActionBar.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import { count, relativeDays } from '#lib/v2/format.js';
+  import { contactBulkActions } from '#lib/v2/bulk.js';
+  import { BulkSelection } from '#lib/v2/bulk-selection.svelte.js';
   import ContactImportDrawer from '#lib/components/contacts/ContactImportDrawer.svelte';
   import { Download, Users, PhoneOff, Plus, Upload } from '@lucide/svelte';
   import { isOn } from '#lib/v2/modules.js';
   import type { PageProps } from './$types';
 
-  let { data }: PageProps = $props();
+  let { data, form }: PageProps = $props();
 
   let contacts = $derived(data.contacts);
   let leadsOn = $derived(isOn(data.modules, 'leads'));
   let totals = $derived(data.totals);
   let importOpen = $state(false);
+
+  const bulk = new BulkSelection(() => contacts);
+  let bulkActions = $derived(
+    contactBulkActions({ people: data.people, tags: data.tags, teams: data.teams })
+  );
 </script>
 
 <PageHeader title="Contacts">
@@ -49,6 +57,18 @@
     <a class="v2-btn v2-btn-primary" href={resolve('contacts/new')}><Plus />New contact</a>
   {/snippet}
 </PageHeader>
+
+{#if bulk.banner}
+  <p class="v2-sub v2-pad" role="status" style="font-size:12px;margin:8px 0 0">{bulk.banner}</p>
+{/if}
+{#if bulk.ids.length > 0}
+  <BulkActionBar
+    ids={bulk.ids}
+    actions={bulkActions}
+    onclear={bulk.clear}
+    ondone={() => bulk.done(form)}
+  />
+{/if}
 
 <FilterBar
   page="contacts"
@@ -82,6 +102,14 @@
       <table class="v2-table">
         <thead>
           <tr>
+            <th style="width:34px">
+              <input
+                type="checkbox"
+                aria-label="Select all loaded"
+                checked={bulk.all}
+                onchange={bulk.toggleAll}
+              />
+            </th>
             <th>Name</th>
             <th>Account</th>
             <th>Reachable on</th>
@@ -93,7 +121,17 @@
         <tbody>
           {#each contacts as c (c.id)}
             <tr>
-              <td>
+              <td data-m="lead">
+                <label class="v2-pick">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${c.name}`}
+                    checked={bulk.has(c.id)}
+                    onchange={() => bulk.toggle(c.id)}
+                  />
+                </label>
+              </td>
+              <td data-m="title">
                 <a
                   class="v2-row-link"
                   href={resolve(`contacts/${c.id}`)}

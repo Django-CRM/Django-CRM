@@ -3,6 +3,7 @@ import { accountListQuery } from '#lib/server/v2/list-queries.js';
 import { getOrgPeopleAndTeams, resolveMe } from '#lib/server/v2/org-people.js';
 import { getTags } from '#lib/server/v2/tags.js';
 import { loadSavedViews, savedViewActions } from '#lib/server/v2/saved-views.js';
+import { bulkActions } from '#lib/server/v2/bulk.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -35,11 +36,15 @@ export const load: PageServerLoad = async ({ cookies, url, locals }) => {
     accounts: results,
     totals,
     people: orgPeople.people,
+    teams: orgPeople.teams,
     tags: tagList.tags ?? [],
     savedViews,
     meId: resolveMe(orgPeople.people, locals.user?.email)
   };
 };
 
-/** The saved-views menu's save, rename and delete. */
-export const actions = savedViewActions('accounts') satisfies Actions;
+/** The saved-views menu's save, rename and delete, and the bulk bar's two. */
+export const actions = {
+  ...savedViewActions('accounts'),
+  ...bulkActions('/accounts')
+} satisfies Actions;

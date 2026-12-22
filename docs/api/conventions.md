@@ -234,6 +234,47 @@ answers no results, and each type gives at most six matches:
   records, off modules included, onto `into`, walking each model once, and then archives the
   source tag.
 
+## Bulk edit and delete
+
+New in django-crm 1.47.0, for leads, contacts, accounts, opportunities and tasks. For leads:
+
+- `POST /api/leads/bulk/update/` with `{"ids": [...], "fields": {...}}`
+- `POST /api/leads/bulk/delete/` with `{"ids": [...]}`
+
+The other four have the same pair under their own path. At most 200 ids go in one call. `fields` takes at least one of:
+
+| Field | On | What it does |
+|---|---|---|
+| `assigned_to` | all five | Replaces the assignees |
+| `add_tags`, `remove_tags` | all five | Adds or removes these tags and leaves the others |
+| `add_teams` | all five | Adds these teams and leaves the others |
+| `status` | leads, tasks | Any status, except `converted` on a lead |
+| `stage` | opportunities | A stage code, looked up in each deal's own pipeline |
+| `closed_on` | opportunities | Only with `stage`. Without it, a deal moved to a closing stage keeps its own closing date, or takes today's |
+
+A field the endpoint does not know, or a person, tag or team that is not an active one of your
+organization, refuses the whole call with `400` and changes nothing. Otherwise each record is saved on
+its own, under the same rules as a single edit or delete, and the answer says what became of it:
+
+```json
+{
+  "error": false,
+  "updated": 1,
+  "results": [
+    {"id": "…", "status": "updated"},
+    {"id": "…", "status": "invalid", "detail": {"amount": ["…"]}}
+  ]
+}
+```
+
+`status` is `updated` or `deleted`, `no_access` (you can see it but may not change or delete it),
+`invalid` (`detail` has the reason) or `blocked` (a delete refused because other records depend on
+it). An id that does not exist, or that you cannot see, is left out of `results`.
+
+A bulk delete is permanent. Automation rules and webhooks run for each record, and a new assignee is
+emailed about each one. A bulk change to leads creates no in-app or push alerts. Tickets have
+their own bulk endpoints with different rules: see [Tickets](../features/tickets.md).
+
 ## Response shape
 
 There is no single response envelope used across the whole API. Three shapes recur, and which one
