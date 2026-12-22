@@ -1,3 +1,6 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_colors.dart';
 import '../api/schema.g.dart' as api;
 
 /// A tag, from `TagsSerializer`, carrying the usage block the settings list
@@ -86,6 +89,34 @@ class Tag {
       usageLabels: usageLabels,
     );
   }
+}
+
+/// The colour a tag colour name draws as, shared by every form that shows tags.
+///
+/// The backend allows eighteen names ([Tags.COLOR_CHOICES]). An unknown name falls
+/// back to gray rather than throwing, so a tag written by a newer server still renders.
+Color tagColor(String colorName) {
+  const colors = <String, Color>{
+    'gray': AppColors.gray400,
+    'red': AppColors.danger500,
+    'orange': AppColors.warning500,
+    'amber': Color(0xFFF59E0B),
+    'yellow': Color(0xFFEAB308),
+    'lime': Color(0xFF84CC16),
+    'green': AppColors.success500,
+    'emerald': Color(0xFF10B981),
+    'teal': AppColors.teal500,
+    'cyan': Color(0xFF06B6D4),
+    'sky': Color(0xFF0EA5E9),
+    'blue': AppColors.primary500,
+    'indigo': Color(0xFF6366F1),
+    'violet': AppColors.purple500,
+    'purple': Color(0xFFA855F7),
+    'fuchsia': Color(0xFFD946EF),
+    'pink': Color(0xFFEC4899),
+    'rose': Color(0xFFF43F5E),
+  };
+  return colors[colorName.toLowerCase()] ?? AppColors.gray400;
 }
 
 /// The record type behind a usage key, in the words the rest of the app uses

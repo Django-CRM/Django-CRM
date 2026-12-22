@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/models.dart';
+import '../../data/models/tag.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/duplicates_provider.dart';
 import '../../providers/lead_sources_provider.dart';
@@ -2062,24 +2063,7 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
   }
 
   Color _tagColor(String colorName) {
-    switch (colorName.toLowerCase()) {
-      case 'red':
-        return AppColors.danger500;
-      case 'orange':
-        return AppColors.warning500;
-      case 'yellow':
-        return Colors.amber;
-      case 'green':
-        return AppColors.success500;
-      case 'blue':
-        return AppColors.primary500;
-      case 'purple':
-        return AppColors.purple500;
-      case 'pink':
-        return Colors.pink;
-      default:
-        return AppColors.gray500;
-    }
+    return tagColor(colorName);
   }
 
   Future<void> _pickDate({
