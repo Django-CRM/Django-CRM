@@ -8,12 +8,15 @@ See docs/cases/tier1/reopen.md.
 from __future__ import annotations
 
 from datetime import timedelta
+from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
 
 from cases.models import Case, ReopenPolicy
+from cases.signals import maybe_reopen_for_inbound_email
 from common.models import Activity, Comment
 from conftest import rls_org
 
@@ -160,6 +163,39 @@ class TestReopenSignal:
         _post_external_comment(case_a)
         case_a.refresh_from_db()
         assert case_a.status == "Assigned"
+
+
+def _reopen_by_portal_reply(case):
+    _post_external_comment(case)
+
+
+def _reopen_by_email(case):
+    maybe_reopen_for_inbound_email(case, SimpleNamespace(pk=uuid4()))
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("reopen", [_reopen_by_portal_reply, _reopen_by_email])
+class TestReopenPausesSLA:
+    """A reopen skips the save signals, so it has to start the pause itself."""
+
+    def test_reopen_to_pending_pauses_the_sla_clock(self, case_a, reopen):
+        _close_case(case_a, days_ago=2)
+        reopen(case_a)
+
+        case_a.refresh_from_db()
+        assert case_a.status == "Pending"
+        assert case_a.sla_paused_at is not None
+
+    def test_reopen_to_another_status_leaves_the_clock_running(
+        self, case_a, org_a, reopen
+    ):
+        ReopenPolicy.objects.create(org=org_a, reopen_to_status="Assigned")
+        _close_case(case_a, days_ago=2)
+        reopen(case_a)
+
+        case_a.refresh_from_db()
+        assert case_a.status == "Assigned"
+        assert case_a.sla_paused_at is None
 
 
 @pytest.mark.django_db

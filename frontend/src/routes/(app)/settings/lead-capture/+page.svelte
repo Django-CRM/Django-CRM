@@ -74,8 +74,10 @@
         Next, check which fields of a post fill which lead fields:
         <a
           href={resolve(asInternalPath(`/settings/lead-capture/${form.created.id}`))}
-          style="color:inherit">set up {form.created.name}</a
-        >.
+          style="color:inherit"
+        >
+          set up {form.created.name}
+        </a>.
       </p>
     {/if}
 
@@ -188,8 +190,8 @@
                               · {sourceLabel(data.sources, i.default_source)}{/if}
                             {#if i.last_error}
                               <span style="color:var(--v2-clay);font-weight:600">
-                                · last post refused</span
-                              >
+                                · last post refused
+                              </span>
                             {/if}
                           </div>
                         </a>

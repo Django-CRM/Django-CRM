@@ -54,9 +54,9 @@
           </div>
         </div>
       </div>
-      <a class="v2-btn" href={resolve('invoices/products')} style="margin-top:16px"
-        >Back to products</a
-      >
+      <a class="v2-btn" href={resolve('invoices/products')} style="margin-top:16px">
+        Back to products
+      </a>
     </div>
   {:else}
     <form

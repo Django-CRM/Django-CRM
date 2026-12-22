@@ -60,9 +60,12 @@ nav:
       - Modules: getting-started/modules.md
       - Industry apps: features/industry-apps.md
       - Private apps: features/private-apps.md
+      - Documents: features/documents.md
       - Projects: features/projects.md
       - Proposals: features/proposals.md
       - Tickets: features/tickets.md
+      - Invoices: features/invoices.md
+      - Timesheet: features/timesheet.md
   - Self-hosting:
       - Requirements: self-hosting/requirements.md
       - Docker: self-hosting/docker.md

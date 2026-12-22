@@ -116,9 +116,9 @@
                   appears only where there is no link to show, and says so.
                 -->
                 {#if c.account}
-                  <a href={resolve(`accounts/${c.account.id}`)} style="color:inherit"
-                    >{c.account.name}</a
-                  >
+                  <a href={resolve(`accounts/${c.account.id}`)} style="color:inherit">
+                    {c.account.name}
+                  </a>
                   {#if c.other_accounts.length}
                     <span class="v2-sub" style="font-size:11px">+{c.other_accounts.length}</span>
                   {/if}

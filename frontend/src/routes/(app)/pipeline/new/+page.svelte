@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import { untrack, tick } from 'svelte';
   import { enhance } from '$app/forms';
+  import { beginSubmit } from '#lib/v2/submission.js';
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import { OPPORTUNITY_TYPE_LABEL } from '#lib/v2/enums.js';
@@ -74,9 +75,7 @@
   let touched = $state<Record<string, boolean>>({});
   let submitted = $state(false);
 
-  // Disables the submit button while the create action is in flight, so a
-  // double-click cannot fire two creates.
-  let busy = $state(false);
+  const submission = $state({ busy: false });
 
   const REQUIRED = ['name', 'account', 'amount', 'closed_on'];
 
@@ -122,11 +121,7 @@
       first?.focus();
       return;
     }
-    busy = true;
-    return async ({ update }) => {
-      await update();
-      busy = false;
-    };
+    return beginSubmit(submission, cancel);
   };
 </script>
 
@@ -409,7 +404,9 @@
     />
 
     <div style="display:flex;gap:8px;align-items:center;margin-top:22px">
-      <button class="v2-btn v2-btn-primary" type="submit" disabled={busy}>Create deal</button>
+      <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}>
+        Create deal
+      </button>
       <a class="v2-btn" href={resolve('pipeline')}>Cancel</a>
       <span class="v2-sub" style="margin-left:auto;font-size:12px">
         <span class="v2-num">{REQUIRED.filter((f) => !errors[f]).length}</span>

@@ -226,9 +226,9 @@
                            checking the arithmetic against the pipeline needs to
                            know that before they file a bug. -->
                       {#if weightedTypes(g)}
-                        · <span title="Some deal types count at an adjusted value"
-                          >weighted ({weightedTypes(g)})</span
-                        >
+                        · <span title="Some deal types count at an adjusted value">
+                          weighted ({weightedTypes(g)})
+                        </span>
                       {/if}
                     </div>
                   </div>
@@ -237,8 +237,10 @@
                     {#if data.can_edit}
                       <a
                         href={resolve(`goals/${g.id}/edit`)}
-                        style="font-size:11px;color:var(--v2-slate);text-decoration:none">Edit</a
+                        style="font-size:11px;color:var(--v2-slate);text-decoration:none"
                       >
+                        Edit
+                      </a>
                     {/if}
                   </div>
                 </div>
@@ -311,8 +313,10 @@
               >
                 <span
                   class="v2-num v2-muted"
-                  style="width:15px;text-align:right;font-size:12px;flex:none">{row.rank}</span
+                  style="width:15px;text-align:right;font-size:12px;flex:none"
                 >
+                  {row.rank}
+                </span>
                 <Avatar name={row.user} size={26} />
                 <div style="flex:1;min-width:0">
                   <div style="font-size:12.5px;font-weight:550">{row.user}</div>

@@ -152,6 +152,7 @@
           <input
             class="v2-input"
             name="name"
+            aria-label="Tag name"
             placeholder="Tag name"
             required
             autofocus
@@ -163,9 +164,9 @@
           </button>
         </form>
       {:else}
-        <button class="v2-btn v2-btn-primary" onclick={() => (adding = true)}
-          ><Plus />New tag</button
-        >
+        <button class="v2-btn v2-btn-primary" onclick={() => (adding = true)}>
+          <Plus />New tag
+        </button>
       {/if}
     {/if}
   {/snippet}
@@ -265,8 +266,10 @@
                   class="v2-num"
                   style="text-align:right"
                   data-m={t.usage?.[c.key] ? 'meta' : 'hide'}
-                  data-l={c.label}>{t.usage?.[c.key] || '—'}</td
+                  data-l={c.label}
                 >
+                  {t.usage?.[c.key] || '—'}
+                </td>
               {/each}
               <td class="v2-num" style="text-align:right;font-weight:600">{used(t) || '—'}</td>
               <td style="text-align:right">

@@ -160,18 +160,18 @@
             <tr>
               <td>
                 <a class="v2-row-link" href={resolve(`invoices/${inv.id}`)}>
-                  <span class="v2-table-primary v2-num" style="font-size:13px"
-                    >{inv.invoice_number}</span
-                  >
+                  <span class="v2-table-primary v2-num" style="font-size:13px">
+                    {inv.invoice_number}
+                  </span>
                 </a>
               </td>
               <td>{inv.account.name}</td>
               <td>
                 <Pill tone={INVOICE_STATUS_TONE[inv.status]}>{invoiceStatusLabel(inv.status)}</Pill>
               </td>
-              <td class="v2-r v2-num" style="font-weight:600"
-                >{money(inv.total_amount, inv.currency)}</td
-              >
+              <td class="v2-r v2-num" style="font-weight:600">
+                {money(inv.total_amount, inv.currency)}
+              </td>
               <td>{shortDate(inv.due_date)}</td>
               <td
                 class="v2-r v2-num"

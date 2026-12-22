@@ -151,18 +151,18 @@
                   {numbering}. Numbers already issued keep theirs.
                 </span>
               </div>
-              <span class="v2-num" style="font-size:13px"
-                >{exampleNumber(org, 'invoice', today)}</span
-              >
+              <span class="v2-num" style="font-size:13px">
+                {exampleNumber(org, 'invoice', today)}
+              </span>
             </div>
             <div class="v2-setting">
               <div class="v2-setting-body">
                 <b>New estimates</b>
                 <span class="v2-sub" style="font-size:11.5px">Same format, own prefix.</span>
               </div>
-              <span class="v2-num" style="font-size:13px"
-                >{exampleNumber(org, 'estimate', today)}</span
-              >
+              <span class="v2-num" style="font-size:13px">
+                {exampleNumber(org, 'estimate', today)}
+              </span>
             </div>
           </div>
         {/if}

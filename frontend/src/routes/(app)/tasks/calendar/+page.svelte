@@ -52,8 +52,10 @@
         <a
           class="v2-btn v2-btn-sm"
           href={resolve(`tasks/calendar?month=${data.thisMonth}`)}
-          data-sveltekit-reset="false">Today</a
+          data-sveltekit-reset="false"
         >
+          Today
+        </a>
       {/if}
       <a
         class="v2-btn v2-btn-icon"

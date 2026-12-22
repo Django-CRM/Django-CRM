@@ -247,8 +247,9 @@
         <PhoneOff />Do not call
       </button>
     {:else if contact.phone}
-      <a class="v2-btn" href="tel:{contact.phone}" onclick={() => startLog('call')}><Phone />Call</a
-      >
+      <a class="v2-btn" href="tel:{contact.phone}" onclick={() => startLog('call')}>
+        <Phone />Call
+      </a>
     {/if}
     {#if whatsapp}
       <a
@@ -256,11 +257,14 @@
         href={whatsapp}
         target="_blank"
         rel="external noreferrer noopener"
-        onclick={() => startLog('whatsapp')}><MessageCircle />WhatsApp</a
+        onclick={() => startLog('whatsapp')}
       >
+        <MessageCircle />WhatsApp
+      </a>
     {/if}
-    <a class="v2-btn v2-btn-primary" href={resolve(`contacts/${contact.id}/edit`)}><Pencil />Edit</a
-    >
+    <a class="v2-btn v2-btn-primary" href={resolve(`contacts/${contact.id}/edit`)}>
+      <Pencil />Edit
+    </a>
     {#if data.canDelete}
       <!-- Offered only when the API's delete rule admits this caller; the
            DELETE asks the same rule again. -->
@@ -326,9 +330,9 @@
                       : ''}
                   </div>
                 </div>
-                <span class="v2-num" style="font-weight:600;font-size:13px"
-                  >{money(d.amount, d.currency)}</span
-                >
+                <span class="v2-num" style="font-weight:600;font-size:13px">
+                  {money(d.amount, d.currency)}
+                </span>
               </a>
             {:else}
               <p class="v2-sub" style="padding:14px 15px;font-size:12.5px">
@@ -343,9 +347,9 @@
           <div class="v2-label" style="margin-bottom:10px">
             Tasks
             {#if overdueTasks.length}
-              <span style="margin-left:6px;color:var(--v2-rust);font-weight:600"
-                >· {overdueTasks.length} overdue</span
-              >
+              <span style="margin-left:6px;color:var(--v2-rust);font-weight:600">
+                · {overdueTasks.length} overdue
+              </span>
             {/if}
           </div>
           <div class="v2-card" style="overflow:hidden;margin-bottom:22px">
@@ -428,18 +432,20 @@
               {#if kinds.includes('interaction')}
                 <button
                   aria-pressed={filter === 'interaction'}
-                  onclick={() => (filter = 'interaction')}>Conversations</button
+                  onclick={() => (filter = 'interaction')}
                 >
+                  Conversations
+                </button>
               {/if}
               {#if kinds.includes('note')}
-                <button aria-pressed={filter === 'note'} onclick={() => (filter = 'note')}
-                  >Notes</button
-                >
+                <button aria-pressed={filter === 'note'} onclick={() => (filter = 'note')}>
+                  Notes
+                </button>
               {/if}
               {#if kinds.includes('file')}
-                <button aria-pressed={filter === 'file'} onclick={() => (filter = 'file')}
-                  >Files</button
-                >
+                <button aria-pressed={filter === 'file'} onclick={() => (filter = 'file')}>
+                  Files
+                </button>
               {/if}
             </div>
           {/if}
@@ -448,12 +454,12 @@
         <div class="composer" bind:this={composerEl}>
           {#if logLive}
             <div class="seg composer-switch" role="group" aria-label="Add to the timeline">
-              <button aria-pressed={composer === 'note'} onclick={() => (composer = 'note')}
-                >Note</button
-              >
-              <button aria-pressed={composer === 'log'} onclick={() => (composer = 'log')}
-                >Log activity</button
-              >
+              <button aria-pressed={composer === 'note'} onclick={() => (composer = 'note')}>
+                Note
+              </button>
+              <button aria-pressed={composer === 'log'} onclick={() => (composer = 'log')}>
+                Log activity
+              </button>
             </div>
           {/if}
           {#if composer === 'log' && logLive}
@@ -492,7 +498,7 @@
                 bind:value={note}
                 class="note-input"
                 placeholder={logLive ? 'Write a note…' : 'Log a call, a reply, what they said…'}
-              ></textarea>
+                aria-label="Note"></textarea>
               <div class="note-actions">
                 <button class="v2-btn v2-btn-primary" type="submit" disabled={saving || !canSubmit}>
                   {saving
@@ -613,9 +619,9 @@
       <dt>Account</dt>
       <dd>
         {#if contact.account}
-          <a href={resolve(`accounts/${contact.account.id}`)} style="color:inherit"
-            >{contact.account.name}</a
-          >
+          <a href={resolve(`accounts/${contact.account.id}`)} style="color:inherit">
+            {contact.account.name}
+          </a>
         {:else},
         {/if}
       </dd>
@@ -623,9 +629,9 @@
         <dt>Also at</dt>
         <dd>
           {#each contact.other_accounts as other, i (other.id)}
-            {i > 0 ? ', ' : ''}<a href={resolve(`accounts/${other.id}`)} style="color:inherit"
-              >{other.name}</a
-            >
+            {i > 0 ? ', ' : ''}<a href={resolve(`accounts/${other.id}`)} style="color:inherit">
+              {other.name}
+            </a>
           {/each}
         </dd>
       {/if}
@@ -638,22 +644,24 @@
       {/if}
       <dt>Email</dt>
       <dd style="font-size:12px;word-break:break-all">
-        {#if contact.email}<a href="mailto:{contact.email}" style="color:inherit">{contact.email}</a
-          >{:else},
+        {#if contact.email}<a href="mailto:{contact.email}" style="color:inherit">
+            {contact.email}
+          </a>{:else},
         {/if}
       </dd>
       <dt>Phone</dt>
       <dd class="v2-num" style="font-size:12px">
-        {#if contact.phone}<a href="tel:{contact.phone}" style="color:inherit">{contact.phone}</a
-          >{:else},
+        {#if contact.phone}<a href="tel:{contact.phone}" style="color:inherit">
+            {contact.phone}
+          </a>{:else},
         {/if}
       </dd>
       {#if contact.linkedin_url}
         <dt>LinkedIn</dt>
         <dd style="font-size:12px;word-break:break-all">
-          <a href={contact.linkedin_url} rel="external noreferrer noopener" target="_blank"
-            >Profile</a
-          >
+          <a href={contact.linkedin_url} rel="external noreferrer noopener" target="_blank">
+            Profile
+          </a>
         </dd>
       {/if}
       <dt>Owner</dt>

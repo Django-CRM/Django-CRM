@@ -58,9 +58,9 @@
           </div>
         </div>
       </div>
-      <a class="v2-btn" href={resolve('invoices/products')} style="margin-top:16px"
-        >Back to products</a
-      >
+      <a class="v2-btn" href={resolve('invoices/products')} style="margin-top:16px">
+        Back to products
+      </a>
     </div>
   {:else}
     <form
@@ -170,9 +170,9 @@
           >
             <span class="v2-sub" style="font-size:12px">Delete this product for good?</span>
             <button class="v2-btn danger-btn" type="submit"><Trash2 size={14} /> Delete</button>
-            <button class="v2-btn" type="button" onclick={() => (confirming = false)}
-              >Keep it</button
-            >
+            <button class="v2-btn" type="button" onclick={() => (confirming = false)}>
+              Keep it
+            </button>
           </form>
         {/if}
       </div>
