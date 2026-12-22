@@ -181,3 +181,30 @@ class AppColors {
     return avatarColors[index];
   }
 }
+
+/// The colors a tag can have, keyed by the names in the backend's
+/// `Tags.COLOR_CHOICES`.
+const _tagColors = {
+  'gray': AppColors.gray400,
+  'red': AppColors.danger500,
+  'orange': AppColors.warning500,
+  'amber': Color(0xFFF59E0B),
+  'yellow': Color(0xFFEAB308),
+  'lime': Color(0xFF84CC16),
+  'green': AppColors.success500,
+  'emerald': Color(0xFF10B981),
+  'teal': AppColors.teal500,
+  'cyan': Color(0xFF06B6D4),
+  'sky': Color(0xFF0EA5E9),
+  'blue': AppColors.primary500,
+  'indigo': Color(0xFF6366F1),
+  'violet': AppColors.purple500,
+  'purple': Color(0xFFA855F7),
+  'fuchsia': Color(0xFFD946EF),
+  'pink': Color(0xFFEC4899),
+  'rose': Color(0xFFF43F5E),
+};
+
+/// The color for a tag's color name, or gray for a name it does not know.
+Color tagColor(String name) =>
+    _tagColors[name.toLowerCase()] ?? AppColors.gray400;

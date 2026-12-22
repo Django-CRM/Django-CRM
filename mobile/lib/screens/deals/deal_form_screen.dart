@@ -2059,30 +2059,6 @@ class _MultiSelectPickerSheetState<T>
     });
   }
 
-  Color _getTagColor(String colorName) {
-    final colors = {
-      'gray': AppColors.gray400,
-      'red': AppColors.danger500,
-      'orange': AppColors.warning500,
-      'amber': const Color(0xFFF59E0B),
-      'yellow': const Color(0xFFEAB308),
-      'lime': const Color(0xFF84CC16),
-      'green': AppColors.success500,
-      'emerald': const Color(0xFF10B981),
-      'teal': AppColors.teal500,
-      'cyan': const Color(0xFF06B6D4),
-      'sky': const Color(0xFF0EA5E9),
-      'blue': AppColors.primary500,
-      'indigo': const Color(0xFF6366F1),
-      'violet': AppColors.purple500,
-      'purple': const Color(0xFFA855F7),
-      'fuchsia': const Color(0xFFD946EF),
-      'pink': const Color(0xFFEC4899),
-      'rose': const Color(0xFFF43F5E),
-    };
-    return colors[colorName] ?? AppColors.gray400;
-  }
-
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -2163,7 +2139,7 @@ class _MultiSelectPickerSheetState<T>
                     final id = widget.getId(item);
                     final isSelected = _selectedIds.contains(id);
                     final subtitle = widget.getSubtitle?.call(item);
-                    final tagColor = widget.tagColors?[id];
+                    final colorName = widget.tagColors?[id];
 
                     return InkWell(
                       onTap: () => _toggleSelection(id),
@@ -2198,12 +2174,12 @@ class _MultiSelectPickerSheetState<T>
                                   : null,
                             ),
                             const SizedBox(width: 12),
-                            if (tagColor != null) ...[
+                            if (colorName != null) ...[
                               Container(
                                 width: 12,
                                 height: 12,
                                 decoration: BoxDecoration(
-                                  color: _getTagColor(tagColor),
+                                  color: tagColor(colorName),
                                   shape: BoxShape.circle,
                                 ),
                               ),
