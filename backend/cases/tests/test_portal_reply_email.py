@@ -289,6 +289,23 @@ class TestReplyTo:
         _reply(case, admin_profile)
         assert mail.outbox[0].reply_to == ["help@acme.test"]
 
+    @pytest.mark.parametrize("provider", ["postmark", "mailgun"])
+    def test_a_postmark_or_mailgun_mailbox_with_its_secret(
+        self, case, admin_profile, provider
+    ):
+        box = _mailbox(
+            case.org,
+            "help@acme.test",
+            provider=provider,
+            topic_arn="",
+            webhook_secret="s3cret",
+        )
+        _mailbox(case.org, "sales@acme.test")
+        _inbound(case, "a@x", mailbox=box)
+        _reply(case, admin_profile)
+        assert mail.outbox[0].reply_to == ["help@acme.test"]
+        assert "You can reply to this email" in mail.outbox[0].body
+
     def test_two_mailboxes_and_no_inbound_history_means_none(self, case, admin_profile):
         _mailbox(case.org, "help@acme.test")
         _mailbox(case.org, "sales@acme.test")
@@ -302,9 +319,12 @@ class TestReplyTo:
         assert "Please do not reply to this email" in mail.outbox[0].body
 
     def test_mailbox_that_cannot_receive_is_not_offered(self, case, admin_profile):
-        """The webhook refuses mail for an unpinned or non-SES mailbox."""
-        _mailbox(case.org, "unpinned@acme.test", topic_arn="")
-        _mailbox(case.org, "imap@acme.test", provider="imap")
+        """Each is refused by the webhook: SES with no topic, Postmark and
+        Mailgun with no secret (a topic does not help them), and IMAP."""
+        _mailbox(case.org, "unpinned@acme.test", topic_arn="", webhook_secret="s")
+        _mailbox(case.org, "postmark@acme.test", provider="postmark")
+        _mailbox(case.org, "mailgun@acme.test", provider="mailgun")
+        _mailbox(case.org, "imap@acme.test", provider="imap", webhook_secret="s")
         _reply(case, admin_profile)
         assert mail.outbox[0].reply_to == []
 

@@ -835,6 +835,11 @@ class InboundMailbox(BaseModel):
         related_name="default_inbound_mailboxes",
     )
     is_active = models.BooleanField(default=True)
+    send_acknowledgment = models.BooleanField(
+        default=False,
+        help_text="Email the sender their ticket number when an email here opens "
+        "a ticket. Unused by a leads mailbox.",
+    )
 
     CREATES_TICKETS = "tickets"
     CREATES_LEADS = "leads"

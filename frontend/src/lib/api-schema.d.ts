@@ -10297,6 +10297,8 @@ export interface components {
             default_case_type: (components["schemas"]["DefaultCaseTypeEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
             readonly default_assignee: components["schemas"]["Profile"] | null;
             is_active: boolean;
+            /** @description Email the sender their ticket number when an email here opens a ticket. Unused by a leads mailbox. */
+            send_acknowledgment: boolean;
             creates: components["schemas"]["CreatesEnum"];
             lead_source: string;
             lead_source_detail: string;
@@ -10343,6 +10345,8 @@ export interface components {
             default_case_type: (components["schemas"]["DefaultCaseTypeEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
             readonly default_assignee: components["schemas"]["Profile"] | null;
             is_active: boolean;
+            /** @description Email the sender their ticket number when an email here opens a ticket. Unused by a leads mailbox. */
+            send_acknowledgment: boolean;
             creates: components["schemas"]["CreatesEnum"];
             lead_source: string;
             lead_source_detail: string;
@@ -10382,6 +10386,8 @@ export interface components {
             /** Format: uuid */
             default_assignee_id?: string | null;
             is_active?: boolean;
+            /** @description Email the sender their ticket number when an email here opens a ticket. Unused by a leads mailbox. */
+            send_acknowledgment?: boolean;
             creates?: components["schemas"]["CreatesEnum"];
             lead_source?: string;
             lead_source_detail?: string;
@@ -13283,6 +13289,8 @@ export interface components {
             /** Format: uuid */
             default_assignee_id?: string | null;
             is_active?: boolean;
+            /** @description Email the sender their ticket number when an email here opens a ticket. Unused by a leads mailbox. */
+            send_acknowledgment?: boolean;
             creates?: components["schemas"]["CreatesEnum"];
             lead_source?: string;
             lead_source_detail?: string;

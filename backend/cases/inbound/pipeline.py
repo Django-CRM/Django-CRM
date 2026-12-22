@@ -27,7 +27,7 @@ from common.utils import ATTACHMENT_MAX_BYTES, fit_attachment_file_name
 from .contacts import resolve_contact
 from .limits import daily_limit_reached, may_record_drop, sender_limit_reached
 from .parser import ParsedEmail
-from .spam import should_drop
+from .spam import may_acknowledge, should_drop
 from .threading import _SUBJECT_FALLBACK_RE as _SUBJECT_TAG_RE
 from .threading import find_existing_case
 
@@ -198,6 +198,18 @@ def ingest(parsed: ParsedEmail, mailbox: InboundMailbox) -> IngestResult:
         return _received_before(already.row)
 
 
+def _queue_acknowledgment(row: EmailMessage) -> None:
+    from cases.signals import _enqueue_on_commit
+    from cases.tasks import send_ticket_acknowledgment
+
+    row_id, org_id = str(row.id), str(row.org_id)
+    _enqueue_on_commit(
+        lambda: send_ticket_acknowledgment.delay(row_id, org_id),
+        "ticket acknowledgment",
+        row_id,
+    )
+
+
 def _accept(parsed: ParsedEmail, mailbox: InboundMailbox) -> IngestResult:
     with transaction.atomic():
         # Idempotency: if we've already processed this message (provider retry),
@@ -283,6 +295,8 @@ def _accept(parsed: ParsedEmail, mailbox: InboundMailbox) -> IngestResult:
         from cases.signals import emit_email_received_activity
 
         emit_email_received_activity(case, row)
+        if mailbox.send_acknowledgment and may_acknowledge(parsed):
+            _queue_acknowledgment(row)
 
         return IngestResult(
             email_message=row,

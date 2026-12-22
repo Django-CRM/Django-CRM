@@ -7,6 +7,8 @@ Mailgun's X-Mailgun-Sflag) arrive on `ParsedEmail.spam_verdict` instead.
 
 from __future__ import annotations
 
+import re
+
 from .parser import ParsedEmail
 
 # Set as a constant so the test suite can introspect the policy.
@@ -41,6 +43,31 @@ def should_drop(parsed: ParsedEmail) -> tuple[bool, str]:
         return True, "mailing_list"
 
     return False, ""
+
+
+# Mailboxes nobody reads, where an automatic reply only bounces.
+_UNREAD_SENDER_RE = re.compile(
+    r"^(no[-_.]?reply|do[-_.]?not[-_.]?reply|mailer-daemon|postmaster)\b", re.I
+)
+
+
+def may_acknowledge(parsed: ParsedEmail) -> bool:
+    """Whether an email that opened a ticket may get an automatic reply.
+
+    Stricter than `should_drop`: mail a program sent can still be worth a
+    ticket, but answering it risks a mail loop (RFC 3834).
+    """
+    headers = {k.lower(): v for k, v in parsed.raw_headers.items()}
+    if "list-id" in headers or "list-unsubscribe" in headers:
+        return False
+    # Microsoft's header. Its other values stop receipts, not replies.
+    suppressed = re.split(
+        r"[\s,;]+", headers.get("x-auto-response-suppress", "").strip().lower()
+    )
+    if {"all", "autoreply"} & set(suppressed):
+        return False
+    local_part = parsed.from_address.partition("@")[0].replace("_", "-")
+    return bool(local_part) and not _UNREAD_SENDER_RE.match(local_part)
 
 
 def lead_drop_reason(parsed: ParsedEmail, own_addresses) -> str:

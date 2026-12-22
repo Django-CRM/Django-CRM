@@ -93,6 +93,7 @@ class Mailbox {
     this.droppedLast30d = 0,
     this.dropsLast30d = const {},
     this.limitReached = false,
+    this.sendAcknowledgment,
   });
 
   final String id;
@@ -150,6 +151,10 @@ class Mailbox {
   /// mail is refused for now.
   final bool limitReached;
 
+  /// Whether a new ticket's sender is emailed its number. Null from an API
+  /// that has no such setting.
+  final bool? sendAcknowledgment;
+
   bool get createsLeads => creates == mailboxCreatesLeads;
 
   /// Reads an `InboundMailboxListRow`, the list's `InboundMailbox` plus its
@@ -195,6 +200,7 @@ class Mailbox {
         'other': ?drops?.other,
       },
       limitReached: w.limitReached ?? false,
+      sendAcknowledgment: w.sendAcknowledgment,
     );
   }
 
@@ -295,6 +301,7 @@ class Mailbox {
           ? 'then routed'
           : 'assigned to ${defaultAssignee!.displayName}',
     );
+    if (sendAcknowledgment ?? false) parts.add('automatic reply on');
     return parts.join(' · ');
   }
 }
@@ -412,6 +419,7 @@ Map<String, dynamic> mailboxPayload({
   String? defaultCaseType,
   String? defaultAssigneeId,
   bool? isActive,
+  bool? sendAcknowledgment,
   String? topicArn,
   String? webhookSecret,
   String? creates,
@@ -437,6 +445,9 @@ Map<String, dynamic> mailboxPayload({
         : defaultAssigneeId,
   };
   if (isActive != null) body['is_active'] = isActive;
+  if (sendAcknowledgment != null) {
+    body['send_acknowledgment'] = sendAcknowledgment;
+  }
   if (topicArn != null && address != null) body['topic_arn'] = topicArn.trim();
   if (webhookSecret != null &&
       webhookSecret.trim().isNotEmpty &&

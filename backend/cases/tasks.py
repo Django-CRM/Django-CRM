@@ -15,6 +15,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from cases.inbound.generated import catch_all_topic, generated_domain
+from cases.inbound.limits import acknowledgment_limit_reached
 from cases.inbound.threading import _SUBJECT_FALLBACK_RE as _SUBJECT_TAG_RE
 from cases.inbound.threading import short_case_id
 from cases.models import Case, CsatSurvey, EscalationPolicy, InboundMailbox, TimeEntry
@@ -443,20 +444,22 @@ def _reply_to_mailbox(case):
     """The inbound mailbox a customer's email reply should go to, or None.
 
     The one the case's latest inbound email came through; else the org's only
-    mailbox. Only a mailbox that can take mail counts: active, and an SES one
-    with its topic pinned (or a generated one while the server's catch-all
-    receives for its domain), since the webhook refuses everything else and a
-    reply sent there would be lost. A lead address never counts: a reply sent
-    there would become a lead. Always this case's org.
+    mailbox. Only a mailbox that can take mail counts: active, and SES with its
+    topic pinned (or generated, while the server's catch-all receives for its
+    domain), or Postmark or Mailgun with its secret stored. The webhook refuses
+    everything else, so a reply sent there would be lost. A lead address never
+    counts: a reply sent there would become a lead. Always this case's org.
     """
-    can_receive = ~Q(topic_arn="")
+    ses_ready = ~Q(topic_arn="")
     if generated_domain() and catch_all_topic():
-        can_receive |= Q(is_generated=True)
+        ses_ready |= Q(is_generated=True)
+    can_receive = (Q(provider="ses") & ses_ready) | (
+        Q(provider__in=("postmark", "mailgun")) & ~Q(webhook_secret="")
+    )
     receiving = InboundMailbox.objects.filter(
         can_receive,
         org_id=case.org_id,
         is_active=True,
-        provider="ses",
         creates=InboundMailbox.CREATES_TICKETS,
     )
     last_mailbox_id = (
@@ -533,6 +536,69 @@ def _claim_thread_root(case, msgid_domain):
         .values_list("external_thread_id", flat=True)
         .first()
     )
+
+
+def _from_address():
+    return parseaddr(settings.DEFAULT_FROM_EMAIL)[1]
+
+
+def _msgid_domain():
+    return _from_address().rpartition("@")[2] or str(DNS_NAME)
+
+
+def _send_case_email(
+    case,
+    mailbox,
+    to,
+    *,
+    subject,
+    html,
+    body_text,
+    in_reply_to,
+    references,
+    extra_headers=None,
+):
+    """Send one threaded email about `case` and record it as an outbound
+    `EmailMessage`. Returns 1, or 0 when the send failed: one bad address must
+    not stop the rest of the thread being told."""
+    message_id = make_msgid(domain=_msgid_domain())
+    headers = {**(extra_headers or {}), "Message-ID": message_id}
+    if in_reply_to:
+        headers["In-Reply-To"] = f"<{in_reply_to}>"
+    if references:
+        headers["References"] = " ".join(f"<{ref}>" for ref in references)
+    msg = EmailMessage(
+        subject,
+        html,
+        to=[to],
+        reply_to=[mailbox.address] if mailbox is not None else None,
+        headers=headers,
+    )
+    msg.content_subtype = "html"
+    try:
+        msg.send(fail_silently=False)
+    except Exception as exc:
+        # Only the exception type is logged: an SMTP or SES error message
+        # usually quotes the recipient's address.
+        logger.error("Email send failed on case=%s (%s)", case.id, type(exc).__name__)
+        return 0
+    ses_id = msg.extra_headers.get("message_id")
+    EmailMessageRecord.objects.create(
+        org_id=case.org_id,
+        case=case,
+        mailbox=mailbox,
+        direction="outbound",
+        message_id=(_ses_message_id(ses_id) if ses_id else message_id.strip("<>")),
+        in_reply_to=in_reply_to,
+        references=" ".join(references),
+        from_address=_from_address(),
+        to_addresses=to,
+        subject=subject[:512],
+        body_text=body_text,
+        body_html=html,
+        received_at=timezone.now(),
+    )
+    return 1
 
 
 def _author_name(comment, org_name):
@@ -633,11 +699,9 @@ def notify_portal_contacts(
     link = frontend_url(f"/portal/cases/{case.id}?org={case.org_id}")
     org_name = case.org.name or ""
     subject = _thread_subject(case)
-    from_address = parseaddr(settings.DEFAULT_FROM_EMAIL)[1]
-    msgid_domain = from_address.rpartition("@")[2] or str(DNS_NAME)
     in_reply_to, references = _thread_headers(case)
     if not case.external_thread_id:
-        references = _safe_ids([_claim_thread_root(case, msgid_domain), *references])
+        references = _safe_ids([_claim_thread_root(case, _msgid_domain()), *references])
     mailbox = _reply_to_mailbox(case)
     if comment is not None:
         author_name = _author_name(comment, org_name)
@@ -645,12 +709,6 @@ def notify_portal_contacts(
     else:
         author_name = ""
         body_text = f"Your request is now {case.status}."
-
-    headers = {}
-    if in_reply_to:
-        headers["In-Reply-To"] = f"<{in_reply_to}>"
-    if references:
-        headers["References"] = " ".join(f"<{ref}>" for ref in references)
 
     sent = 0
     for contact in recipients:
@@ -668,46 +726,83 @@ def notify_portal_contacts(
                 "org_name": org_name,
             },
         )
-        message_id = make_msgid(domain=msgid_domain)
-        msg = EmailMessage(
-            subject,
-            html,
-            to=[contact.email],
-            reply_to=[mailbox.address] if mailbox is not None else None,
-            headers={**headers, "Message-ID": message_id},
-        )
-        msg.content_subtype = "html"
-        try:
-            msg.send(fail_silently=False)
-        except Exception as exc:
-            # One bad address must not stop the rest of the thread being told.
-            # Only the exception type is logged: an SMTP or SES error message
-            # usually quotes the recipient's address.
-            logger.error(
-                "notify_portal_contacts: send failed for case=%s contact=%s (%s)",
-                case_id,
-                contact.id,
-                type(exc).__name__,
-            )
-            continue
-        sent += 1
-        ses_id = msg.extra_headers.get("message_id")
-        EmailMessageRecord.objects.create(
-            org_id=case.org_id,
-            case=case,
-            mailbox=mailbox,
-            direction="outbound",
-            message_id=(_ses_message_id(ses_id) if ses_id else message_id.strip("<>")),
-            in_reply_to=in_reply_to,
-            references=" ".join(references),
-            from_address=from_address,
-            to_addresses=contact.email,
-            subject=subject[:512],
+        sent += _send_case_email(
+            case,
+            mailbox,
+            contact.email,
+            subject=subject,
+            html=html,
             body_text=body_text,
-            body_html=html,
-            received_at=timezone.now(),
+            in_reply_to=in_reply_to,
+            references=references,
         )
     return sent
+
+
+@shared_task
+def send_ticket_acknowledgment(email_message_id, org_id):
+    """Tell whoever sent the email `email_message_id` which ticket it opened.
+
+    Queued by the inbound pipeline for a mailbox with `send_acknowledgment` on.
+    The wording is fixed and quotes nothing from the email, not even its
+    subject or the sender's name: a From address can be forged, and quoting
+    would let a stranger send their own text to anyone through the org.
+
+    Sends nothing when the setting, the mailbox or Tickets went off since, when
+    the ticket already had an email sent on it (which also covers a second run
+    of this task), to one of our own addresses, or past the sender's limit
+    (`acknowledgment_limit_reached`).
+    """
+    set_rls_context(org_id)
+    row = (
+        EmailMessageRecord.objects.filter(
+            id=email_message_id,
+            org_id=org_id,
+            direction="inbound",
+            case__isnull=False,
+            mailbox__is_active=True,
+            mailbox__send_acknowledgment=True,
+        )
+        .select_related("case__org", "mailbox")
+        .first()
+    )
+    if row is None or not module_is_available(row.case.org, "tickets"):
+        return 0
+    case, sender = row.case, row.from_address
+    if case.email_messages.filter(direction="outbound").exists():
+        return 0
+    if not case.contacts.filter(is_active=True, email__iexact=sender).exists():
+        return 0
+    if (
+        sender.lower() == _from_address().lower()
+        or InboundMailbox.objects.filter(org_id=org_id, address__iexact=sender).exists()
+    ):
+        return 0
+    if acknowledgment_limit_reached(row):
+        logger.info("Acknowledgment limit reached, skipping case=%s", case.id)
+        return 0
+
+    number = short_case_id(case)
+    in_reply_to, references = _thread_headers(case)
+    context = {
+        "number": number,
+        "org_name": case.org.name or "",
+        "link": frontend_url(f"/portal/cases/{case.id}?org={case.org_id}"),
+    }
+    return _send_case_email(
+        case,
+        row.mailbox,
+        sender,
+        subject=f"We received your request [Case #{number}]",
+        html=render_to_string("portal/case_acknowledgment_email.html", context),
+        body_text=f"We received your request. Your ticket number is {number}.",
+        in_reply_to=in_reply_to,
+        references=references,
+        extra_headers={
+            "Auto-Submitted": "auto-replied",
+            "X-Auto-Response-Suppress": "All",
+        },
+    )
 
 
 # ---------------------------------------------------------------------------

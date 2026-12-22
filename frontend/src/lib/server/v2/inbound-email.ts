@@ -88,6 +88,7 @@ export async function getMailboxes({ cookies }: { cookies: Cookies }) {
       // Whether a Postmark or Mailgun secret is stored, not the secret. Sent
       // to admins only; absent reads as false, which fails closed.
       has_webhook_secret: m.has_webhook_secret === true,
+      send_acknowledgment: m.send_acknowledgment === true,
       creates: m.creates === 'leads' ? 'leads' : 'tickets',
       lead_source: m.lead_source ?? '',
       lead_source_detail: m.lead_source_detail ?? '',
@@ -128,6 +129,7 @@ const UPDATE_FIELDS: (keyof Schemas['InboundMailboxRequest'])[] = [
   'default_case_type',
   'default_assignee_id',
   'is_active',
+  'send_acknowledgment',
   'topic_arn',
   'webhook_secret',
   'creates',

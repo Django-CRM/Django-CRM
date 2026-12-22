@@ -31,6 +31,7 @@ class InboundEmailScreen extends ConsumerWidget {
       context,
       existing: existing,
       leadsOffered: state?.leadsOffered ?? false,
+      acknowledgmentOffered: state?.acknowledgmentOffered ?? false,
       generatedDomain: state?.generatedDomain,
     );
     if (payload == null || !context.mounted) return;

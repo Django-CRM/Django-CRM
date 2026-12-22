@@ -212,6 +212,7 @@ class _LeadAddresses extends ConsumerWidget {
       context,
       existing: existing,
       leadsOffered: true,
+      acknowledgmentOffered: state.acknowledgmentOffered,
       generatedDomain: state.generatedDomain,
       startAsLeads: true,
     );

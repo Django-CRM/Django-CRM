@@ -405,6 +405,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'lead_source',
       'lead_source_detail',
       'provider',
+      'send_acknowledgment',
       'topic_arn',
       'webhook_secret',
     },
@@ -422,6 +423,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'lead_source',
       'lead_source_detail',
       'provider',
+      'send_acknowledgment',
       'topic_arn',
       'webhook_secret',
     },
@@ -9680,6 +9682,7 @@ class InboundMailbox {
     this.defaultCaseType,
     this.defaultAssignee,
     this.isActive,
+    this.sendAcknowledgment,
     this.creates,
     this.leadSource,
     this.leadSourceDetail,
@@ -9700,6 +9703,7 @@ class InboundMailbox {
     defaultCaseType: _string(json['default_case_type']),
     defaultAssignee: _object(json['default_assignee'], Profile.fromJson),
     isActive: _bool(json['is_active']),
+    sendAcknowledgment: _bool(json['send_acknowledgment']),
     creates: _string(json['creates']),
     leadSource: _string(json['lead_source']),
     leadSourceDetail: _string(json['lead_source_detail']),
@@ -9720,6 +9724,7 @@ class InboundMailbox {
   final String? defaultCaseType;
   final Profile? defaultAssignee;
   final bool? isActive;
+  final bool? sendAcknowledgment;
   final String? creates;
   final String? leadSource;
   final String? leadSourceDetail;
@@ -9799,6 +9804,7 @@ class InboundMailboxListRow {
     this.defaultCaseType,
     this.defaultAssignee,
     this.isActive,
+    this.sendAcknowledgment,
     this.creates,
     this.leadSource,
     this.leadSourceDetail,
@@ -9825,6 +9831,7 @@ class InboundMailboxListRow {
         defaultCaseType: _string(json['default_case_type']),
         defaultAssignee: _object(json['default_assignee'], Profile.fromJson),
         isActive: _bool(json['is_active']),
+        sendAcknowledgment: _bool(json['send_acknowledgment']),
         creates: _string(json['creates']),
         leadSource: _string(json['lead_source']),
         leadSourceDetail: _string(json['lead_source_detail']),
@@ -9853,6 +9860,7 @@ class InboundMailboxListRow {
   final String? defaultCaseType;
   final Profile? defaultAssignee;
   final bool? isActive;
+  final bool? sendAcknowledgment;
   final String? creates;
   final String? leadSource;
   final String? leadSourceDetail;
