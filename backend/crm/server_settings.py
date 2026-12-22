@@ -1,11 +1,11 @@
+import logging
 import os
 
 import sentry_sdk
 from sentry_sdk.integrations.django import DjangoIntegration
-from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
+from sentry_sdk.integrations.logging import LoggingIntegration
 
-from common.public_tokens import scrub_public_tokens
-from common.sentry_scrub import before_send
+from common.sentry_scrub import before_send, before_send_span
 
 DEBUG = False
 
@@ -141,26 +141,24 @@ CSRF_COOKIE_SECURE = True  # Only send CSRF cookie over HTTPS
 
 sentry_sdk.init(
     dsn=os.environ["SENTRY_DSN"],
-    integrations=[DjangoIntegration()],
+    integrations=[
+        DjangoIntegration(cache_spans=False),
+        # `logger.error` is reported as an event; the log itself is not sent.
+        LoggingIntegration(level=None, event_level=logging.ERROR),
+    ],
     traces_sample_rate=1.0,
-    # If you wish to associate users to errors (assuming you are using
-    # django.contrib.auth) you may enable sending PII data.
-    send_default_pii=True,
-    # With send_default_pii every request header is attached to an event, and
-    # the default denylist matches whole header names, so the relay secret
-    # (X-BottleCRM-Relay-Secret, see crm/settings.py) would reach Sentry on any
-    # error in a relayed request. Listed here so it is scrubbed.
-    event_scrubber=EventScrubber(
-        denylist=[*DEFAULT_DENYLIST, "x-bottlecrm-relay-secret"],
-        send_default_pii=True,
-    ),
-    # The calendar feed, survey, invoice and estimate links carry their
-    # credential in the URL path, which the denylist above cannot see (it
-    # matches keys, not values). Traces are sampled at 1.0, so every fetch
-    # would otherwise send its token. See `common.public_tokens`. `before_send`
-    # also drops an import upload's body and parser locals (`common.sentry_scrub`).
+    attach_stacktrace=False,
+    # Headers, cookies and query strings are filtered by name by default, which
+    # covers the relay secret header. Frame variables are not unless asked, and
+    # query parameters are customers' data.
+    data_collection={
+        "stack_frame_variables": {"mode": "denylist"},
+        "database_query_data": False,
+    },
+    # What names cannot catch: request bodies, tokens in a public link's path,
+    # an import's rows. See `common.sentry_scrub` and `common.public_tokens`.
     before_send=before_send,
-    before_send_transaction=scrub_public_tokens,
+    before_send_span=before_send_span,
 )
 
 RAVEN_CONFIG = {

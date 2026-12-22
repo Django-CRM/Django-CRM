@@ -76,9 +76,9 @@ dependencies = [
     # directly, so the swap is confined to this line.
     "psycopg[binary,pool]>=3.3.10",
     "whitenoise>=6.12.0",
-    # Held below 3: it removes `sentry_sdk.scrubber` and `before_send_transaction`,
-    # which crm/server_settings.py uses to keep secrets and link tokens out of Sentry.
-    "sentry-sdk>=2.78.0,<3",
+    # One major: what it strips before sending changes between them, and
+    # crm/server_settings.py fills in the rest (common/sentry_scrub.py).
+    "sentry-sdk>=3.1.0,<4",
     "django-storages>=1.14.6",
     "django-crum>=0.7.9",
     "disposable-email-domains>=0.0.304",

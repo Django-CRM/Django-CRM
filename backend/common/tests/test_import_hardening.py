@@ -8,10 +8,10 @@ import os
 from unittest import mock
 
 import pytest
+import sentry_sdk
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import OperationalError
-from sentry_sdk.consts import DEFAULT_OPTIONS
 from sentry_sdk.serializer import serialize
 from sentry_sdk.utils import event_from_exception
 
@@ -300,15 +300,15 @@ class TestSentryScrubPushSecrets:
 
     def test_other_stacks_keep_their_vars(self):
         event = _stack("celery.app.trace", "leads.tasks", "common.notifications")
+        for frame in _frames(event):
+            frame["vars"] = {"info": {"project_id": "bottlecrm-test"}}
         before = copy.deepcopy(event)
         assert before_send(event, {}) == before
 
     def test_a_push_failure_reaches_sentry_without_the_private_key(self, monkeypatch):
         """A real exception escaping `send_push` with the service account
         loaded, made into an event by the installed sentry_sdk with local
-        variables on, then scrubbed in the client's order
-        (`sentry_sdk.client._prepare_event`): production's scrubber,
-        serialization, production's `before_send`."""
+        variables on, then put through production's `before_send`."""
 
         class LostConnection:
             class objects:
@@ -321,12 +321,12 @@ class TestSentryScrubPushSecrets:
         with pytest.raises(OperationalError) as caught:
             push.send_push.run("p-1", "BottleCRM", "New lead: Maria", "/leads/1")
 
-        production = _production_sentry()
-        options = {**DEFAULT_OPTIONS, "send_default_pii": True}
-        assert options["include_local_variables"] is True
-        event, hint = event_from_exception(caught.value, client_options=options)
+        with sentry_sdk.isolation_scope() as scope:
+            scope.set_client(sentry_sdk.Client(default_integrations=False))
+            event, hint = event_from_exception(caught.value)
+        event = serialize(event)
         assert any(f.get("function") == "send_push" for f in _frames(event))
-        production["event_scrubber"].scrub_event(event)
-        event = production["before_send"](serialize(event), hint)
+        assert KEY_BODY[:20] in json.dumps(event)
+        event = _production_sentry()["before_send"](event, hint)
 
         assert KEY_BODY not in json.dumps(event)
