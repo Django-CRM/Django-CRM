@@ -56,7 +56,10 @@ an admin's), so someone taken off a ticket can still stop their own clock.
 
 ### Editing and deleting
 
-The owner of an entry, or an admin, may edit or delete it; anyone else gets `403`. An edit can
+The owner of an entry, or an admin, may edit or delete it; anyone else gets `403`. On a ticket,
+the web page can switch an entry between billable and not, and delete it. The web and phone apps
+have no form for changing an entry's times: that edit goes through the API,
+`PUT /api/time-entries/<id>/`. An edit can
 change the times, the description, `billable`, `hourly_rate` and `currency`, and on project time,
 the `task`. On project time the currency stays the project's, a member's new rate is ignored, and
 an entry on a `non_billable` project stays not billable (`TimeEntryDetailView.put`). An edit
@@ -156,8 +159,8 @@ The routes are `GET /api/time-entries/report/` and `GET /api/time-entries/report
 
 A scheduled job (`auto_stop_stale_timers` in `backend/cases/tasks.py`) runs every 30 minutes and
 stops any timer that has been running for more than 12 hours. The entry ends at the moment it is
-stopped and is marked `auto_stopped`, and its owner can edit the end time to when the work really
-ended. On project
+stopped and is marked `auto_stopped`, and its owner can set the end time to when the work really
+ended through the API (`PUT /api/time-entries/<id>/`). On project
 time, the budget check runs afterwards. Nothing runs without a Celery beat process
 ([Email and Celery](../self-hosting/email-and-celery.md#running-a-worker)).
 
