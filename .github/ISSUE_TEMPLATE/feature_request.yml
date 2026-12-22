@@ -1,0 +1,32 @@
+name: Feature request
+description: Suggest something new or a change to how it works
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the [planned work](https://github.com/django-crm/Django-CRM/issues?q=is%3Aissue+label%3Aroadmap) first. If your idea is there, add a comment to it.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The problem, and who has it. This helps more than a solution on its own.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you handle it today?
+      description: A workaround, or another product that does it well.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you like to work on it?
+      options:
+        - label: I can open a pull request for this

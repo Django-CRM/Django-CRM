@@ -1,0 +1,62 @@
+name: Bug report
+description: Something does not work the way it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a security problem? [Report it privately](https://github.com/django-crm/Django-CRM/security/advisories/new) instead.
+        Please leave out customer data, passwords and tokens.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a ticket
+        2. Click ...
+        3. See the error
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      multiple: true
+      options:
+        - Web app
+        - Phone app
+        - API or backend
+        - Installation or Docker
+        - Documentation
+    validations:
+      required: true
+  - type: dropdown
+    id: hosting
+    attributes:
+      label: Where do you use it?
+      options:
+        - app.bottlecrm.io
+        - Self-hosted with Docker
+        - Self-hosted without Docker
+        - Local development
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: If you host it yourself, the django-crm version or the commit you run.
+      placeholder: "1.44.3"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error messages
+      description: This is shown as code, so you do not need backticks.
+      render: text
