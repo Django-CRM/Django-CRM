@@ -60,6 +60,7 @@ nav:
       - Modules: getting-started/modules.md
       - Industry apps: features/industry-apps.md
       - Private apps: features/private-apps.md
+      - Goals: features/goals.md
       - Documents: features/documents.md
       - Projects: features/projects.md
       - Proposals: features/proposals.md
