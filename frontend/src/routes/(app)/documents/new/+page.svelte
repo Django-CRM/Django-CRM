@@ -206,9 +206,9 @@
     </fieldset>
 
     <div style="display:flex;gap:8px;align-items:center;margin-top:22px">
-      <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}
-        ><Upload size={15} /> Upload</button
-      >
+      <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}>
+        <Upload size={15} /> Upload
+      </button>
       <a class="v2-btn" href={resolve('documents')}>Cancel</a>
       <span class="v2-sub" style="margin-left:auto;font-size:12px">
         <span class="v2-num">{REQUIRED.filter((f) => !errors[f]).length}</span>

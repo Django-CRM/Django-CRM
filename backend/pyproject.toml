@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-crm"
-version = "1.44.2"
+version = "1.44.3"
 # The one-line summary PyPI shows under the project title and in search results,
 # so it carries the terms people actually search for ("open source CRM",
 # "self-hosted CRM", "Django CRM") and names the modules rather than the
@@ -61,51 +61,53 @@ classifiers = [
 ]
 
 dependencies = [
-    "django>=6.1.2",
-    "celery>=5.6.3",
+    "django>=6.1.4",
+    "celery>=5.7.0",
     "python-dotenv>=1.2.4",
     "django-cors-headers>=4.9.0",
     "djangorestframework>=3.18.3",
     "djangorestframework-simplejwt>=5.5.1",
     "drf-spectacular>=0.30.0",
-    "django-ses>=4.8.2",
+    "django-ses>=4.11.1",
     # psycopg 3, not psycopg2. The `pool` extra is required: Django refuses
     # pool options under psycopg2 (ImproperlyConfigured, "Database pooling
     # requires psycopg >= 3"), and DATABASES["default"]["OPTIONS"]["pool"] in
     # crm/settings.py depends on it. No application code imports the driver
     # directly, so the swap is confined to this line.
-    "psycopg[binary,pool]>=3.3.6",
+    "psycopg[binary,pool]>=3.3.10",
     "whitenoise>=6.12.0",
-    "sentry-sdk>=2.72.0",
+    # Held below 3: it removes `sentry_sdk.scrubber` and `before_send_transaction`,
+    # which crm/server_settings.py uses to keep secrets and link tokens out of Sentry.
+    "sentry-sdk>=2.78.0,<3",
     "django-storages>=1.14.6",
     "django-crum>=0.7.9",
-    "disposable-email-domains>=0.0.280",
-    "redis>=8.1.0",
+    "disposable-email-domains>=0.0.304",
+    "redis>=8.2.1",
     "requests>=2.34.2",
-    "faker>=40.43.0",
+    "faker>=40.83.0",
     "python-dateutil>=2.9.0.post0",
-    "google-auth>=2.62.0",
+    "google-auth>=2.63.7",
     # X.509 handling for inbound SNS webhook signature verification
     # (cases/inbound/sns.py). The API floor is 42, where the not_valid_*_utc
     # accessors landed; this pin sits higher only because floors here track the
     # versions in uv.lock.
-    "cryptography>=50.0.2",
+    "cryptography>=51.0.1",
     # Routing-rule `regex` conditions (cases/routing.py). RE2 matches in time
     # linear in the input, so an admin's pattern cannot backtrack for hours on
     # a ticket's tags or sender domain the way `re` can.
-    "google-re2>=1.1.20251105",
+    "google-re2>=1.1.20261208",
     # PDF generation (also needs system libs: cairo, pango, gdk-pixbuf, libffi, shared-mime-info)
     "weasyprint>=70.0",
     "cairocffi>=1.7.1",
     # Production WSGI server
-    "gunicorn>=26.2.0",
-    "uvicorn[standard]>=0.54.0",
+    "gunicorn>=27.0.1",
+    "uvicorn[standard]>=0.58.0",
     "openpyxl>=3.1.5",
     "defusedxml>=0.7.1",
     # The tz database's own alias list, read by common.org_time.canonical_timezone.
-    "tzdata>=2026.5",
+    "tzdata>=2026.6",
     # Parses phone numbers to E.164 for matching, in common.phones.
-    "phonenumbers>=9.0.41",
+    "phonenumbers>=9.0.46",
 ]
 
 [project.urls]
@@ -122,14 +124,14 @@ Changelog = "https://github.com/Django-CRM/Django-CRM/releases"
 
 [dependency-groups]
 dev = [
-    "pytest>=9.1.1",
+    "pytest>=9.2.0",
     "pytest-django>=4.14.0",
     "pytest-cov>=7.1.0",
-    "ruff>=0.17.0",
-    "pytest-xdist>=3.8.0",
+    "ruff>=0.17.8",
+    "pytest-xdist>=3.9.0",
 ]
 docs = [
-    "mkdocs-material>=9.7.7",
+    "mkdocs-material>=9.8.3",
 ]
 
 [tool.hatch.build.targets.wheel]

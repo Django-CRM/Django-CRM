@@ -309,9 +309,9 @@
                   <td data-m="tag"><Pill tone={r.tone}>{r.label}</Pill></td>
                   <td data-m="meta">
                     {#if d.lead}
-                      <a class="ic-lead" href={resolve(asInternalPath(`/leads/${d.lead}`))}
-                        >Open lead</a
-                      >
+                      <a class="ic-lead" href={resolve(asInternalPath(`/leads/${d.lead}`))}>
+                        Open lead
+                      </a>
                     {:else}
                       <span class="v2-muted">No lead</span>
                     {/if}

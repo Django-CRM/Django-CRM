@@ -233,9 +233,9 @@
               {@const setupUrl =
                 current === 'new' ? null : webhookSetupUrl(provider, current.id, data.api_base)}
               <div class="v2-field">
-                <label for="m-secret"
-                  >{provider === 'postmark' ? 'Basic-auth password' : 'Webhook signing key'}</label
-                >
+                <label for="m-secret">
+                  {provider === 'postmark' ? 'Basic-auth password' : 'Webhook signing key'}
+                </label>
                 <input
                   id="m-secret"
                   class="v2-input"

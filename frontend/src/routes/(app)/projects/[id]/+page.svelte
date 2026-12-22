@@ -148,9 +148,9 @@
       <a class="v2-btn" href={resolve(`projects/${project.id}/edit`)}>Edit</a>
     {/if}
     {#if data.offers.billTime}
-      <a class="v2-btn" href={resolve(asInternalPath(`/projects/${project.id}?bill=1`))}
-        >Bill time</a
-      >
+      <a class="v2-btn" href={resolve(asInternalPath(`/projects/${project.id}?bill=1`))}>
+        Bill time
+      </a>
     {/if}
     {#if data.canDelete}
       <ConfirmAction
@@ -325,9 +325,9 @@
             <div>
               <div class="meter-head">
                 <span class="v2-label">Hours budget</span>
-                <span class="v2-num" style="color:var(--v2-{hoursMeter.tone})"
-                  >{hoursMeter.percent}%</span
-                >
+                <span class="v2-num" style="color:var(--v2-{hoursMeter.tone})">
+                  {hoursMeter.percent}%
+                </span>
               </div>
               <div class="v2-bar" role="img" aria-label="{hoursMeter.percent}% of the hours budget">
                 <i style="width:{hoursMeter.width}%;background:var(--v2-{hoursMeter.tone})"></i>
@@ -342,9 +342,9 @@
             <div>
               <div class="meter-head">
                 <span class="v2-label">{isFixedFee ? 'Fee' : 'Budget amount'}</span>
-                <span class="v2-num" style="color:var(--v2-{amountMeter.tone})"
-                  >{amountMeter.percent}%</span
-                >
+                <span class="v2-num" style="color:var(--v2-{amountMeter.tone})">
+                  {amountMeter.percent}%
+                </span>
               </div>
               <div class="v2-bar" role="img" aria-label="{amountMeter.percent}% of the budget">
                 <i style="width:{amountMeter.width}%;background:var(--v2-{amountMeter.tone})"></i>
@@ -501,19 +501,24 @@
           <button
             type="button"
             aria-pressed={tasksView === 'list'}
-            onclick={() => (tasksView = 'list')}>List</button
+            onclick={() => (tasksView = 'list')}
           >
+            List
+          </button>
           <button
             type="button"
             aria-pressed={tasksView === 'board'}
-            onclick={() => (tasksView = 'board')}>By status</button
+            onclick={() => (tasksView = 'board')}
           >
+            By status
+          </button>
         </div>
         <a
           class="v2-btn v2-btn-primary"
           href={resolve(asInternalPath(`/tasks/new?project=${project.id}`))}
-          ><Plus size={13} />New task</a
         >
+          <Plus size={13} />New task
+        </a>
       </div>
       {#if data.tasks === null}
         <p class="v2-sub small">The tasks could not be loaded. Nothing else here is affected.</p>
@@ -591,9 +596,9 @@
             <div class="v2-sub small">
               <b class="v2-num">{hoursText(burn.logged_hours)}</b> logged by everyone ·
               {hoursText(burn.billable_hours)} billable ·
-              <a href={resolve(asInternalPath(`/timesheet/report?project=${project.id}`))}
-                >Who logged it</a
-              >
+              <a href={resolve(asInternalPath(`/timesheet/report?project=${project.id}`))}>
+                Who logged it
+              </a>
             </div>
           </div>
           {#if myTimer}
@@ -745,14 +750,17 @@
                       {:else if confirmDelete === e.id}
                         <form method="POST" action="?/deleteTime" use:enhance={timeSubmit}>
                           <input type="hidden" name="entry_id" value={e.id} />
-                          <button class="v2-btn v2-btn-sm danger" disabled={timeBusy}>Delete</button
-                          >
+                          <button class="v2-btn v2-btn-sm danger" disabled={timeBusy}>
+                            Delete
+                          </button>
                         </form>
                         <button
                           type="button"
                           class="v2-btn v2-btn-sm"
-                          onclick={() => (confirmDelete = '')}>Keep</button
+                          onclick={() => (confirmDelete = '')}
                         >
+                          Keep
+                        </button>
                       {:else}
                         {#if !billable}
                           <!-- A non-billable project's time stays non-billable. -->
@@ -831,9 +839,9 @@
                       </Pill>
                     </td>
                     <td data-m="meta">{inv.issue_date ? shortDate(inv.issue_date) : ''}</td>
-                    <td class="v2-r v2-num" data-m="meta"
-                      >{money(inv.total_amount, inv.currency)}</td
-                    >
+                    <td class="v2-r v2-num" data-m="meta">
+                      {money(inv.total_amount, inv.currency)}
+                    </td>
                   </tr>
                 {/each}
               </tbody>

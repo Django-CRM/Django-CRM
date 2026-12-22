@@ -165,9 +165,9 @@
     <a href={resolve(`leads/${lead.id}`)}>{displayName}</a>
   {/snippet}
   {#snippet sub()}
-    Currently <Pill tone={LEAD_STATUS_TONE[originalStatus]}
-      >{LEAD_STATUS_LABEL[originalStatus]}</Pill
-    >
+    Currently <Pill tone={LEAD_STATUS_TONE[originalStatus]}>
+      {LEAD_STATUS_LABEL[originalStatus]}
+    </Pill>
     · created {longDate(lead.created_at)}
   {/snippet}
 </PageHeader>

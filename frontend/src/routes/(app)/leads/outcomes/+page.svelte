@@ -42,8 +42,10 @@
       {#each data.periods as n (n)}
         <a
           href={resolve(asInternalPath(`/leads/outcomes?days=${n}`))}
-          aria-current={n === data.days ? 'page' : undefined}>{n} days</a
+          aria-current={n === data.days ? 'page' : undefined}
         >
+          {n} days
+        </a>
       {/each}
     </nav>
   {/snippet}

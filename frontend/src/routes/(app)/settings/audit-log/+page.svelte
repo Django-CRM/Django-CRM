@@ -179,8 +179,9 @@
                       <a
                         class="al-person"
                         href={resolve(`settings/audit-log?${pageQuery({ actor: e.actor.id })}`)}
-                        >{auditActor(e)}</a
                       >
+                        {auditActor(e)}
+                      </a>
                     {:else}
                       <span class="v2-muted">{auditActor(e)}</span>
                     {/if}
@@ -198,16 +199,20 @@
               class="v2-btn v2-btn-sm al-tap"
               href={resolve(
                 `settings/audit-log?${pageQuery({ offset: Math.max(0, data.offset - data.pageSize) })}`
-              )}>Newer</a
+              )}
             >
+              Newer
+            </a>
           {/if}
           {#if data.offset + data.pageSize < data.count}
             <a
               class="v2-btn v2-btn-sm al-tap"
               href={resolve(
                 `settings/audit-log?${pageQuery({ offset: data.offset + data.pageSize })}`
-              )}>Older</a
+              )}
             >
+              Older
+            </a>
           {/if}
         </div>
       {/if}

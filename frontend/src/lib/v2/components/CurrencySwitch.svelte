@@ -18,12 +18,14 @@
         type="button"
         class="v2-view"
         aria-pressed={code === current}
-        onclick={() => onpick(code)}>{code}</button
+        onclick={() => onpick(code)}
       >
+        {code}
+      </button>
     {/each}
-    <span class="v2-sub"
-      >Each currency on its own; there are no exchange rates to combine them.</span
-    >
+    <span class="v2-sub">
+      Each currency on its own; there are no exchange rates to combine them.
+    </span>
   </div>
 {/if}
 

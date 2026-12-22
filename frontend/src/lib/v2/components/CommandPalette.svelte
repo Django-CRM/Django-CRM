@@ -179,9 +179,9 @@
               onclick={() => choose(row)}
             >
               <Icon />
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
-                >{row.title}</span
-              >
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                {row.title}
+              </span>
               {#if row.meta}<span class="v2-palette-meta">{row.meta}</span>{/if}
             </button>
           {/each}

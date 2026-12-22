@@ -377,9 +377,9 @@
                       field.custom_field = null;
                     }}
                   >
-                    <option value={builtin.source}
-                      >{isTicket ? 'Ticket field' : 'Lead field'}</option
-                    >
+                    <option value={builtin.source}>
+                      {isTicket ? 'Ticket field' : 'Lead field'}
+                    </option>
                     <option value="custom" disabled={!data.customFields.length}>
                       Custom field{data.customFields.length ? '' : ' (none defined)'}
                     </option>
@@ -400,9 +400,9 @@
                       {/each}
                     </select>
                   {:else}
-                    <label class="wf-sr" for="tgt-{field.key}"
-                      >{isTicket ? 'Ticket field' : 'Lead field'}</label
-                    >
+                    <label class="wf-sr" for="tgt-{field.key}">
+                      {isTicket ? 'Ticket field' : 'Lead field'}
+                    </label>
                     <select
                       id="tgt-{field.key}"
                       class="v2-input wf-narrow"
@@ -648,9 +648,9 @@
                   </option>
                 {/each}
                 {#each data.profiles as p (p.id)}
-                  <option value={p.id} selected={wf.rotation_members?.includes(p.id)}
-                    >{p.name}</option
-                  >
+                  <option value={p.id} selected={wf.rotation_members?.includes(p.id)}>
+                    {p.name}
+                  </option>
                 {/each}
               </select>
               <p class="v2-hint">
@@ -979,9 +979,9 @@
                     <div class="v2-table-primary">{relativeTime(s.created_at)}</div>
                     <div class="v2-table-secondary">{shortDate(s.created_at)}</div>
                   </td>
-                  <td data-m="tag"
-                    ><Pill tone={statusTone(s.status)}>{statusLabel(s.status)}</Pill></td
-                  >
+                  <td data-m="tag">
+                    <Pill tone={statusTone(s.status)}>{statusLabel(s.status)}</Pill>
+                  </td>
                   <td data-m="meta">
                     {#if s.case}
                       <a href={resolve(`tickets/${s.case}`)}>{s.case_name}</a>

@@ -64,9 +64,9 @@
     <span class="v2-num">{perCurrency(totals.awaiting_reply)}</span> awaiting a reply
   {/snippet}
   {#snippet actions()}
-    <a class="v2-btn v2-btn-primary" href={resolve('invoices/estimates/new')}
-      ><Plus />New estimate</a
-    >
+    <a class="v2-btn v2-btn-primary" href={resolve('invoices/estimates/new')}>
+      <Plus />New estimate
+    </a>
   {/snippet}
 </PageHeader>
 
@@ -153,18 +153,18 @@
                 </span>
               </td>
               <td>
-                <a href={resolve(`accounts/${e.account.id}`)} style="color:inherit"
-                  >{e.account.name}</a
-                >
+                <a href={resolve(`accounts/${e.account.id}`)} style="color:inherit">
+                  {e.account.name}
+                </a>
                 {#if e.opportunity}
                   <span class="v2-table-secondary" style="display:block">{e.opportunity.name}</span>
                 {/if}
                 {#if e.project}
                   <span class="v2-table-secondary" style="display:block">
                     Project
-                    <a href={resolve(`projects/${e.project.id}`)} style="color:inherit"
-                      >{e.project.name}</a
-                    >
+                    <a href={resolve(`projects/${e.project.id}`)} style="color:inherit">
+                      {e.project.name}
+                    </a>
                   </span>
                 {/if}
               </td>
@@ -243,15 +243,17 @@
                     <a
                       href={resolve(`invoices/${e.deposit_invoice.id}`)}
                       class="v2-num"
-                      style="color:inherit">{e.deposit_invoice.invoice_number}</a
+                      style="color:inherit"
                     >
+                      {e.deposit_invoice.invoice_number}
+                    </a>
                     · {invoiceStatusLabel(e.deposit_invoice.status)}
                   </span>
                 {/if}
               </td>
-              <td class="v2-r v2-num" style="font-weight:600"
-                >{money(e.total_amount, e.currency)}</td
-              >
+              <td class="v2-r v2-num" style="font-weight:600">
+                {money(e.total_amount, e.currency)}
+              </td>
               <td class="v2-r" style={v?.urgent ? 'color:var(--v2-rust);font-weight:600' : ''}>
                 {#if v}
                   {v.text}

@@ -203,9 +203,9 @@
 
     <p class="v2-sub" style="font-size:12px;margin:6px 0 0">
       {#if data.server.account}
-        Linked to <a href={resolve(`accounts/${data.server.account.id}`)}
-          >{data.server.account.name}</a
-        >, which cannot be changed after the ticket is raised.
+        Linked to <a href={resolve(`accounts/${data.server.account.id}`)}>
+          {data.server.account.name}
+        </a>, which cannot be changed after the ticket is raised.
       {:else}
         Not linked to an account, and that cannot be changed after the ticket is raised.
       {/if}

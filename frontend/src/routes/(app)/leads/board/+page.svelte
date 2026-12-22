@@ -200,9 +200,9 @@
         <div class="v2-lane-head">
           <i class="lb-dot" style="background:{lane.color}" aria-hidden="true"></i>
           <span class="v2-label">{lane.name}</span>
-          <span class="v2-num"
-            >{count(laneCount(lane))}{lane.wipLimit ? ` / ${lane.wipLimit}` : ''}</span
-          >
+          <span class="v2-num">
+            {count(laneCount(lane))}{lane.wipLimit ? ` / ${lane.wipLimit}` : ''}
+          </span>
         </div>
         {#if lane.truncated}
           <p class="v2-sub" style="padding:0 2px 6px;font-size:11.5px">
@@ -234,8 +234,9 @@
               <a
                 href={resolve(`leads/${lead.id}`)}
                 style="font-weight:600;letter-spacing:-0.012em;line-height:1.3;color:inherit;text-decoration:none"
-                >{lead.name}</a
               >
+                {lead.name}
+              </a>
               {#if lead.company}<div class="v2-sub" style="margin-top:2px">{lead.company}</div>{/if}
               <div class="v2-deal-card-foot">
                 {#if lead.owner}<Avatar name={lead.owner} size={21} />{/if}

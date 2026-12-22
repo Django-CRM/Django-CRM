@@ -41,11 +41,9 @@
     <div class="summary v2-card">
       <span><b>Status</b>{ticket.statusLabel}</span>
       <span><b>Priority</b>{ticket.priorityLabel}</span>
-      <span
-        ><b>Assigned</b>{ticket.assigned
-          ? 'Support agent assigned'
-          : 'Waiting for assignment'}</span
-      >
+      <span>
+        <b>Assigned</b>{ticket.assigned ? 'Support agent assigned' : 'Waiting for assignment'}
+      </span>
     </div>
 
     <div class="v2-label" style="margin:22px 0 10px">Conversation</div>
@@ -102,9 +100,9 @@
         </div>
         <div class="compose-actions">
           <input class="v2-input" type="file" name="attachment" aria-label="Attach a file" />
-          <button class="v2-btn v2-btn-primary" type="submit" disabled={submitting}
-            ><Send />{submitting ? 'Sending…' : 'Send reply'}</button
-          >
+          <button class="v2-btn v2-btn-primary" type="submit" disabled={submitting}>
+            <Send />{submitting ? 'Sending…' : 'Send reply'}
+          </button>
         </div>
       </form>
     {/if}

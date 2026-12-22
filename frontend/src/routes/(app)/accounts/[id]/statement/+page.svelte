@@ -93,9 +93,9 @@
       </form>
       <div class="stmt-presets">
         {#if data.previous}
-          <a href={resolve(`accounts/${data.accountId}/statement${query(data.previous)}`)}
-            >Previous month</a
-          >
+          <a href={resolve(`accounts/${data.accountId}/statement${query(data.previous)}`)}>
+            Previous month
+          </a>
         {/if}
         <a href={resolve(`accounts/${data.accountId}/statement`)}>This month</a>
       </div>
@@ -149,9 +149,9 @@
                     <td data-m="hide"></td>
                     <td data-m="meta" class="v2-muted">Opening balance</td>
                     <td data-m="hide"></td>
-                    <td class="v2-r v2-num" data-m="tag"
-                      >{money(section.opening_balance, section.currency)}</td
-                    >
+                    <td class="v2-r v2-num" data-m="tag">
+                      {money(section.opening_balance, section.currency)}
+                    </td>
                   </tr>
                   {#each section.entries as entry, i (i)}
                     <tr>
@@ -159,8 +159,10 @@
                       <td data-m="meta">
                         <a
                           class="v2-num stmt-invoice"
-                          href={resolve(`invoices/${entry.invoice_id}`)}>{entry.invoice_number}</a
+                          href={resolve(`invoices/${entry.invoice_id}`)}
                         >
+                          {entry.invoice_number}
+                        </a>
                       </td>
                       <td data-m="meta">{entry.description}</td>
                       <td
@@ -170,9 +172,9 @@
                       >
                         {money(entry.amount, section.currency)}
                       </td>
-                      <td class="v2-r v2-num" data-m="meta" data-l="Balance"
-                        >{money(entry.balance, section.currency)}</td
-                      >
+                      <td class="v2-r v2-num" data-m="meta" data-l="Balance">
+                        {money(entry.balance, section.currency)}
+                      </td>
                     </tr>
                   {/each}
                 </tbody>

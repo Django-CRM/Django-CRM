@@ -52,8 +52,9 @@
     <h1>{data.article.title}</h1>
     {#if data.article.updated_at}
       <p class="when">
-        Updated <time datetime={data.article.updated_at}>{formatDate(data.article.updated_at)}</time
-        >
+        Updated <time datetime={data.article.updated_at}>
+          {formatDate(data.article.updated_at)}
+        </time>
       </p>
     {/if}
     <div class="body">{data.article.description}</div>
