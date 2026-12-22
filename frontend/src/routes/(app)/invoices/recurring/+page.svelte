@@ -56,9 +56,9 @@
     <span class="v2-num">{money(totals.monthly_run_rate, data.org.currency)}</span> a month
   {/snippet}
   {#snippet actions()}
-    <a class="v2-btn v2-btn-primary" href={resolve('invoices/recurring/new')}
-      ><Plus />New schedule</a
-    >
+    <a class="v2-btn v2-btn-primary" href={resolve('invoices/recurring/new')}>
+      <Plus />New schedule
+    </a>
   {/snippet}
 </PageHeader>
 
@@ -133,9 +133,9 @@
                 </span>
               </td>
               <td>
-                <a href={resolve(`accounts/${s.account.id}`)} style="color:inherit"
-                  >{s.account.name}</a
-                >
+                <a href={resolve(`accounts/${s.account.id}`)} style="color:inherit">
+                  {s.account.name}
+                </a>
                 <span class="v2-table-secondary" style="display:block">{s.contact}</span>
               </td>
               <td>{frequency(s)}</td>
@@ -156,9 +156,9 @@
                   </span>
                 {/if}
               </td>
-              <td class="v2-r v2-num" style="font-weight:600"
-                >{money(s.total_amount, s.currency)}</td
-              >
+              <td class="v2-r v2-num" style="font-weight:600">
+                {money(s.total_amount, s.currency)}
+              </td>
               <td class="v2-r">
                 <div class="rec-next">
                   <span

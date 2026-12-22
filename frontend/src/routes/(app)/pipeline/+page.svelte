@@ -298,8 +298,9 @@
               <a
                 href={resolve(`pipeline/${d.id}`)}
                 style="font-weight:600;letter-spacing:-0.012em;line-height:1.3;color:inherit;text-decoration:none"
-                >{d.name}</a
               >
+                {d.name}
+              </a>
               <div class="v2-sub" style="margin-top:2px">{d.account.name}</div>
               {#if step}
                 <div class="v2-next-step" class:late={step.late}>
@@ -316,9 +317,9 @@
               <div class="v2-deal-card-foot">
                 <Avatar name={d.assigned_to} size={21} />
                 <span class="v2-num" style="font-weight:600">{money(d.amount, d.currency)}</span>
-                <span class="v2-sub" style="margin-left:auto;font-size:11.5px"
-                  >{shortDate(d.closed_on)}</span
-                >
+                <span class="v2-sub" style="margin-left:auto;font-size:11.5px">
+                  {shortDate(d.closed_on)}
+                </span>
               </div>
             </div>
           {:else}

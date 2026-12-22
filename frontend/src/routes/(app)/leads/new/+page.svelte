@@ -337,9 +337,9 @@
     />
 
     <div class="actions">
-      <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}
-        >Create lead</button
-      >
+      <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}>
+        Create lead
+      </button>
       <a class="v2-btn" href={resolve('leads')}>Cancel</a>
     </div>
   </form>

@@ -219,9 +219,9 @@
               {#if d.aging_status === 'red' && !CLOSED_KINDS.includes(d.stage_kind ?? '')}
                 <Pill tone="rust">{d.days_in_current_stage}d</Pill>
               {/if}
-              <span class="v2-num" style="font-weight:600;font-size:13px"
-                >{money(d.amount, d.currency)}</span
-              >
+              <span class="v2-num" style="font-weight:600;font-size:13px">
+                {money(d.amount, d.currency)}
+              </span>
             </a>
           {:else}
             <p class="v2-sub" style="padding:14px 15px;font-size:12.5px">
@@ -269,9 +269,9 @@
           </div>
         {:else}
           <p class="v2-sub" style="padding:14px 15px;font-size:12.5px">
-            Nobody here yet. <a href={resolve(`contacts/new?account=${account.id}`)}
-              >Add the person</a
-            > you actually talk to.
+            Nobody here yet. <a href={resolve(`contacts/new?account=${account.id}`)}>
+              Add the person
+            </a> you actually talk to.
           </p>
         {/each}
       </section>

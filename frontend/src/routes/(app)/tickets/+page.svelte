@@ -192,8 +192,9 @@
           <a class="v2-btn" href={resolve('tickets?all=1')}>Show closed too</a>
         {/if}
         {#if isOn(data.modules, 'knowledge_base')}
-          <a class="v2-btn" href={resolve('solutions')}>{labelOf(data.modules, 'knowledge_base')}</a
-          >
+          <a class="v2-btn" href={resolve('solutions')}>
+            {labelOf(data.modules, 'knowledge_base')}
+          </a>
         {/if}
       {/snippet}
     </EmptyState>
@@ -246,9 +247,9 @@
               </td>
               <td class="v2-muted" style="font-size:12.5px">
                 {#if t.account}
-                  <a class="v2-row-link" href={resolve(`accounts/${t.account.id}`)}
-                    >{t.account.name}</a
-                  >
+                  <a class="v2-row-link" href={resolve(`accounts/${t.account.id}`)}>
+                    {t.account.name}
+                  </a>
                 {:else}
                   No account
                 {/if}
@@ -277,14 +278,14 @@
                         ]}"
                       ></i>
                     </span>
-                    <span class="v2-num" style="font-size:11px;color:{TONE_VAR[p.tone]}"
-                      >{p.label}</span
-                    >
+                    <span class="v2-num" style="font-size:11px;color:{TONE_VAR[p.tone]}">
+                      {p.label}
+                    </span>
                   </div>
                 {:else}
-                  <span class="v2-num" style="font-size:11.5px;color:{TONE_VAR[p.tone]}"
-                    >{p.label}</span
-                  >
+                  <span class="v2-num" style="font-size:11.5px;color:{TONE_VAR[p.tone]}">
+                    {p.label}
+                  </span>
                 {/if}
               </td>
             </tr>

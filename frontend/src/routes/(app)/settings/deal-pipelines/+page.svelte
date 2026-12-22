@@ -86,9 +86,9 @@
   {/snippet}
   {#snippet actions()}
     {#if data.can_edit && !addingPipeline}
-      <button class="v2-btn v2-btn-primary" onclick={() => (addingPipeline = true)}
-        ><Plus />New pipeline</button
-      >
+      <button class="v2-btn v2-btn-primary" onclick={() => (addingPipeline = true)}>
+        <Plus />New pipeline
+      </button>
     {/if}
   {/snippet}
 </PageHeader>
@@ -166,9 +166,12 @@
             {#if pipeline.is_default}<Pill tone="slate">Default</Pill>{/if}
             <div class="v2-sub" style="font-size:11.5px;margin-top:3px">
               <span class="v2-num">{count(pipeline.stages.length)}</span> stages ·
-              <a href={resolve(`pipeline?view=board&pipeline=${pipeline.id}`)} style="color:inherit"
-                >Open the board</a
+              <a
+                href={resolve(`pipeline?view=board&pipeline=${pipeline.id}`)}
+                style="color:inherit"
               >
+                Open the board
+              </a>
             </div>
           </div>
           {#if data.can_edit}
@@ -287,9 +290,9 @@
       <div class="dp-stages-head">
         <div class="v2-label">Stages, in board order</div>
         {#if data.can_edit && !editing}
-          <button class="v2-btn v2-btn-sm" type="button" onclick={() => edit('new')}
-            ><Plus size={13} />Add stage</button
-          >
+          <button class="v2-btn v2-btn-sm" type="button" onclick={() => edit('new')}>
+            <Plus size={13} />Add stage
+          </button>
         {/if}
       </div>
       <div class="v2-table-wrap">
@@ -306,9 +309,9 @@
             {#each pipeline.stages as s, i (s.id)}
               <tr>
                 <td class="v2-table-primary" data-m="title">{s.label}</td>
-                <td data-m="tag"
-                  ><Pill tone={KIND_TONE[s.kind] ?? 'slate'}>{KIND_LABEL[s.kind]}</Pill></td
-                >
+                <td data-m="tag">
+                  <Pill tone={KIND_TONE[s.kind] ?? 'slate'}>{KIND_LABEL[s.kind]}</Pill>
+                </td>
                 <td data-m="meta">{rotting(s)}</td>
                 {#if data.can_edit}
                   <td class="dp-actions-cell">
@@ -332,9 +335,9 @@
                           </button>
                         </form>
                       {/each}
-                      <button class="v2-btn v2-btn-sm" type="button" onclick={() => edit(s)}
-                        >Edit</button
-                      >
+                      <button class="v2-btn v2-btn-sm" type="button" onclick={() => edit(s)}>
+                        Edit
+                      </button>
                       <ConfirmAction
                         action="?/deleteStage"
                         label="Delete"

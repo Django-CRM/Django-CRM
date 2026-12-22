@@ -201,9 +201,9 @@
           -->
             <div class="v2-aging-note">
               <span class="v2-sub">Not yet due</span>
-              <span class="v2-num" style="font-size:13px"
-                >{money(aging.not_yet_due.amount, cur)}</span
-              >
+              <span class="v2-num" style="font-size:13px">
+                {money(aging.not_yet_due.amount, cur)}
+              </span>
               <span class="v2-sub" style="font-size:11px">
                 across {count(aging.not_yet_due.count)} invoices, not late, not shown above
               </span>
@@ -245,9 +245,9 @@
                   >
                     {a.oldest_days}d
                   </td>
-                  <td class="v2-num" style="text-align:right;font-weight:600"
-                    >{money(a.amount, cur)}</td
-                  >
+                  <td class="v2-num" style="text-align:right;font-weight:600">
+                    {money(a.amount, cur)}
+                  </td>
                 </tr>
               {/each}
             </tbody>

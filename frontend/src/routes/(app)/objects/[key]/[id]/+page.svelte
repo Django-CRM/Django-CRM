@@ -52,9 +52,9 @@
 {#snippet matchRow(objectKey: string, row: MatchRow, action: string, label: string)}
   <div class="cf-row match">
     <div class="cf-value">
-      <a class="match-name" href={resolve(asInternalPath(`/objects/${objectKey}/${row.id}`))}
-        >{row.name}</a
-      >
+      <a class="match-name" href={resolve(asInternalPath(`/objects/${objectKey}/${row.id}`))}>
+        {row.name}
+      </a>
       {#if row.facts.length > 0}
         <span class="v2-sub match-facts">
           {#each row.facts as fact, i (i)}
@@ -65,9 +65,9 @@
     </div>
     <form method="POST" {action} use:enhance>
       <input type="hidden" name="other" value={row.id} />
-      <button class="v2-btn v2-btn-quiet match-btn" type="submit" aria-label="{label} {row.name}"
-        >{label}</button
-      >
+      <button class="v2-btn v2-btn-quiet match-btn" type="submit" aria-label="{label} {row.name}">
+        {label}
+      </button>
     </form>
   </div>
 {/snippet}
@@ -83,9 +83,9 @@
   {/snippet}
   {#snippet actions()}
     {#if record.can_edit}
-      <a class="v2-btn" href={resolve(asInternalPath(`/objects/${def.key}/${record.id}/edit`))}
-        ><Pencil />Edit</a
-      >
+      <a class="v2-btn" href={resolve(asInternalPath(`/objects/${def.key}/${record.id}/edit`))}>
+        <Pencil />Edit
+      </a>
     {/if}
     {#if record.can_delete}
       <ConfirmAction

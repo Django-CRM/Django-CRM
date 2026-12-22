@@ -61,9 +61,9 @@
 
 <PageHeader title="Edit article" record center width="760px">
   {#snippet crumb()}
-    <a href={resolve(`solutions/${data.article.id}`)}
-      ><ChevronLeft size={13} />{data.article.title}</a
-    >
+    <a href={resolve(`solutions/${data.article.id}`)}>
+      <ChevronLeft size={13} />{data.article.title}
+    </a>
   {/snippet}
   {#snippet sub()}
     {data.article.author || 'Unknown author'}

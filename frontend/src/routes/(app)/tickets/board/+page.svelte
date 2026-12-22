@@ -171,9 +171,9 @@
         <div class="v2-lane-head">
           <i class="tb-dot" style="background:{lane.color}" aria-hidden="true"></i>
           <span class="v2-label">{lane.name}</span>
-          <span class="v2-num"
-            >{count(laneCount(lane))}{lane.wipLimit ? ` / ${lane.wipLimit}` : ''}</span
-          >
+          <span class="v2-num">
+            {count(laneCount(lane))}{lane.wipLimit ? ` / ${lane.wipLimit}` : ''}
+          </span>
         </div>
         {#if lane.truncated}
           <p class="v2-sub" style="padding:0 2px 6px;font-size:11.5px">

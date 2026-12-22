@@ -134,8 +134,10 @@
   {#snippet actions()}
     <a
       class="v2-btn v2-btn-quiet"
-      href="{resolve(asInternalPath(`/objects/${def.key}`))}{page.url.search}"><List />List</a
+      href="{resolve(asInternalPath(`/objects/${def.key}`))}{page.url.search}"
     >
+      <List />List
+    </a>
     <span class="v2-btn" aria-current="true"><Columns3 />Board</span>
   {/snippet}
 </PageHeader>
@@ -205,8 +207,9 @@
             <a
               href={resolve(asInternalPath(`/objects/${def.key}/${card.id}`))}
               style="font-weight:600;letter-spacing:-0.012em;line-height:1.3;color:inherit;text-decoration:none"
-              >{card.name}</a
             >
+              {card.name}
+            </a>
             {#each card.cells as cell, i (i)}
               <div class="v2-sub" style="margin-top:2px">{cell}</div>
             {/each}

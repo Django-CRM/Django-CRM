@@ -151,9 +151,9 @@
               <td class="v2-muted" data-m="hide" style="font-size:12.5px">
                 {sourceLabel(data.sources, l.source)}
               </td>
-              <td class="v2-r v2-num"
-                >{l.opportunity_amount ? money(l.opportunity_amount, l.currency) : '—'}</td
-              >
+              <td class="v2-r v2-num">
+                {l.opportunity_amount ? money(l.opportunity_amount, l.currency) : '—'}
+              </td>
               <!--
               `last_contacted` is the only touch the model records. Lead has
               no aging chain: rotting days live on a deal's DealStage, and

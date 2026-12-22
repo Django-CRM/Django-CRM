@@ -50,9 +50,9 @@
   {/snippet}
   {#snippet actions()}
     {#if canManage}
-      <a class="v2-btn v2-btn-primary" href={resolve('invoices/products/new')}
-        ><Plus />New product</a
-      >
+      <a class="v2-btn v2-btn-primary" href={resolve('invoices/products/new')}>
+        <Plus />New product
+      </a>
     {/if}
   {/snippet}
 </PageHeader>

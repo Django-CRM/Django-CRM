@@ -69,9 +69,9 @@
 
 <PageHeader title={def.label_plural}>
   {#snippet crumb()}
-    <a class="o-back" href={resolve(asInternalPath('/settings/objects'))}
-      ><ChevronLeft size={13} />Custom objects</a
-    >
+    <a class="o-back" href={resolve(asInternalPath('/settings/objects'))}>
+      <ChevronLeft size={13} />Custom objects
+    </a>
   {/snippet}
   {#snippet sub()}
     <code class="o-key">{def.key}</code>

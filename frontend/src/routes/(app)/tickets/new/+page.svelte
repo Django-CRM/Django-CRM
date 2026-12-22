@@ -192,9 +192,9 @@
     />
 
     <div class="actions">
-      <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}
-        >Raise ticket</button
-      >
+      <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}>
+        Raise ticket
+      </button>
       <a class="v2-btn" href={resolve('tickets')}>Cancel</a>
     </div>
   </form>

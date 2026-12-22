@@ -33,8 +33,10 @@
       {#each data.periods as n (n)}
         <a
           href={resolve(asInternalPath(`/leads/response-times?days=${n}`))}
-          aria-current={n === data.days ? 'page' : undefined}>{n} days</a
+          aria-current={n === data.days ? 'page' : undefined}
         >
+          {n} days
+        </a>
       {/each}
     </nav>
   {/snippet}
@@ -79,8 +81,10 @@
                       asInternalPath(
                         `/leads?unanswered=true&assigned_to=${encodeURIComponent(row.profile)}`
                       )
-                    )}>{row.unanswered_now}</a
+                    )}
                   >
+                    {row.unanswered_now}
+                  </a>
                 {:else}
                   {row.unanswered_now}
                 {/if}

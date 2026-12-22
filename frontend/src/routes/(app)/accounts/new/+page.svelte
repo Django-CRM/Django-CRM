@@ -261,9 +261,9 @@
     />
 
     <div class="actions">
-      <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}
-        >Create account</button
-      >
+      <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}>
+        Create account
+      </button>
       <a class="v2-btn" href={resolve('accounts')}>Cancel</a>
     </div>
   </form>

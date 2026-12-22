@@ -237,9 +237,9 @@
               <select bind:value={contactId} disabled={!accountId}>
                 <option value="">{accountId ? 'Choose a contact' : 'Pick an account first'}</option>
                 {#each contactOptions as c (c.id)}
-                  <option value={c.id}
-                    >{c.name}{c.account_name ? ` · ${c.account_name}` : ''}</option
-                  >
+                  <option value={c.id}>
+                    {c.name}{c.account_name ? ` · ${c.account_name}` : ''}
+                  </option>
                 {/each}
               </select>
             </label>
@@ -382,8 +382,10 @@
           <label
             for="recurring-invoice-notes"
             class="v2-label"
-            style="display:block;margin-bottom:8px">Notes to the customer</label
+            style="display:block;margin-bottom:8px"
           >
+            Notes to the customer
+          </label>
           <textarea
             id="recurring-invoice-notes"
             rows="3"
@@ -392,8 +394,10 @@
           <label
             for="recurring-invoice-terms"
             class="v2-label"
-            style="display:block;margin:14px 0 8px">Terms</label
+            style="display:block;margin:14px 0 8px"
           >
+            Terms
+          </label>
           <textarea
             id="recurring-invoice-terms"
             rows="3"

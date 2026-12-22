@@ -64,9 +64,9 @@
          aging clock resets, instead of moving it in one anonymous click. -->
     <a class="v2-btn" href={resolve(`pipeline/${deal.id}/edit`)}>Edit</a>
     {#if isOn(data.modules, 'invoices')}
-      <a class="v2-btn" href="{resolve('invoices/estimates/new')}?opportunity={deal.id}"
-        >Create estimate</a
-      >
+      <a class="v2-btn" href="{resolve('invoices/estimates/new')}?opportunity={deal.id}">
+        Create estimate
+      </a>
     {/if}
     {#if deal.stage_kind === 'won' && isOn(data.modules, 'projects')}
       <!-- Opens the new-project form filled from this deal; nothing is
@@ -226,8 +226,9 @@
                 <span class="v2-num v2-muted">−{money(discount, deal.currency)}</span>
               {/if}
               <span style="font-weight:650">Total</span>
-              <span class="v2-num" style="font-weight:650">{money(deal.amount, deal.currency)}</span
-              >
+              <span class="v2-num" style="font-weight:650">
+                {money(deal.amount, deal.currency)}
+              </span>
             </div>
           </div>
         {/if}

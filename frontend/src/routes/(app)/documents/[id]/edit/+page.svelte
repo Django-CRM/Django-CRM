@@ -276,8 +276,10 @@
           class="v2-btn"
           type="button"
           style="color:var(--v2-rust)"
-          onclick={() => (confirmingDelete = true)}>Delete this document</button
+          onclick={() => (confirmingDelete = true)}
         >
+          Delete this document
+        </button>
         <p class="v2-sub" style="font-size:12px;margin-top:8px">
           Archiving keeps the document and its history; delete removes it for everyone who could
           open it. Delete only when it was uploaded by mistake.
@@ -285,15 +287,15 @@
       {:else}
         <form method="POST" action="?/delete" use:enhance>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <span class="v2-sub" style="font-size:13px"
-              >Delete “{data.document.title}” for good?</span
-            >
-            <button class="v2-btn v2-btn-primary" type="submit" style="background:var(--v2-rust)"
-              >Yes, delete</button
-            >
-            <button class="v2-btn" type="button" onclick={() => (confirmingDelete = false)}
-              >Keep it</button
-            >
+            <span class="v2-sub" style="font-size:13px">
+              Delete “{data.document.title}” for good?
+            </span>
+            <button class="v2-btn v2-btn-primary" type="submit" style="background:var(--v2-rust)">
+              Yes, delete
+            </button>
+            <button class="v2-btn" type="button" onclick={() => (confirmingDelete = false)}>
+              Keep it
+            </button>
           </div>
         </form>
       {/if}
