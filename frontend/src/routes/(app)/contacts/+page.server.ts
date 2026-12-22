@@ -4,6 +4,7 @@ import { getOrgPeopleAndTeams, resolveMe } from '#lib/server/v2/org-people.js';
 import { getTags } from '#lib/server/v2/tags.js';
 import { forwardCsvImport } from '#lib/server/v2/csv-import.js';
 import { loadSavedViews, savedViewActions } from '#lib/server/v2/saved-views.js';
+import { bulkActions } from '#lib/server/v2/bulk.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -39,6 +40,7 @@ export const load: PageServerLoad = async ({ cookies, url, locals }) => {
     includeInactive,
     search: params.get('search') ?? '',
     people: orgPeople.people,
+    teams: orgPeople.teams,
     tags: tagList.tags ?? [],
     savedViews,
     meId: resolveMe(orgPeople.people, locals.user?.email)
@@ -48,6 +50,7 @@ export const load: PageServerLoad = async ({ cookies, url, locals }) => {
 /** The CSV import drawer's two steps, and the saved-views menu. */
 export const actions = {
   ...savedViewActions('contacts'),
+  ...bulkActions('/contacts'),
   importPreview: (event) => forwardCsvImport(event, '/contacts/import/preview/', 'importPreview'),
   importCommit: (event) => forwardCsvImport(event, '/contacts/import/commit/', 'importCommit')
 } satisfies Actions;

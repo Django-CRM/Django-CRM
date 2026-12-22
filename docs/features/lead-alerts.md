@@ -32,7 +32,7 @@ notifications, by email as before, and on an Android phone. Everything here is i
   and it opens the contact.
 - From 1.42.0, the enquired-again email and a web form's submission email also skip an owner whose
   user account is deactivated, as the alerts always have.
-- Nothing is sent for a spreadsheet import, an industry app's sample data, `seed_data`, a merge of
+- Nothing is sent for a bulk change made from the leads list, a spreadsheet import, an industry app's sample data, `seed_data`, a merge of
   two leads, a team's members joining the leads the team is on, or an enquiry dated more than 24
   hours back. The assignment and enquired-again emails behave as they did before this release.
 

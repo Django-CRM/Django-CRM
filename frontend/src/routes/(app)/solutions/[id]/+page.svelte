@@ -25,7 +25,7 @@
     PRIORITY_TONE,
     CASE_STATUS_TONE
   } from '#lib/v2/enums.js';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { ChevronRight, Eye, EyeOff } from '@lucide/svelte';
   import { isOn } from '#lib/v2/modules.js';
   import type { PageProps } from './$types';

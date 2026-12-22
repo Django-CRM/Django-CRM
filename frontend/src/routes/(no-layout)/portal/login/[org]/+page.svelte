@@ -6,7 +6,7 @@
    * because saying anything else would let a stranger test which of their
    * customers work with this company.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import PortalShell from '#lib/v2/components/PortalShell.svelte';
   import type { PageProps } from './$types';
 

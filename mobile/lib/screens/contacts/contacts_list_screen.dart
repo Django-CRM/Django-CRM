@@ -12,6 +12,7 @@ import '../../providers/contacts_provider.dart';
 import '../../providers/csv_import_provider.dart';
 import '../../providers/saved_views_provider.dart';
 import '../../routes/app_router.dart';
+import '../../widgets/common/bulk_select.dart';
 import '../../widgets/common/export_csv_button.dart';
 import '../../widgets/common/loading.dart';
 import '../../widgets/common/saved_views_button.dart';
@@ -25,10 +26,21 @@ class ContactsListScreen extends ConsumerStatefulWidget {
   ConsumerState<ContactsListScreen> createState() => _ContactsListScreenState();
 }
 
-class _ContactsListScreenState extends ConsumerState<ContactsListScreen> {
+class _ContactsListScreenState extends ConsumerState<ContactsListScreen>
+    with BulkSelect<ContactsListScreen> {
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
   Timer? _debounce;
+
+  @override
+  String get bulkEndpoint => ApiConfig.contacts;
+  @override
+  String get bulkNoun => 'contact';
+  @override
+  Iterable<String> get bulkLoadedIds =>
+      (ref.read(contactsProvider).value?.contacts ?? const []).map((r) => r.id);
+  @override
+  Future<void> bulkRefresh() => ref.read(contactsProvider.notifier).refresh();
 
   @override
   void initState() {
@@ -87,32 +99,36 @@ class _ContactsListScreenState extends ConsumerState<ContactsListScreen> {
         backgroundColor: AppColors.surface,
         elevation: 0,
         scrolledUnderElevation: 1,
-        actions: [
-          // Offered to every member, as on the web; the import views answer
-          // 403 for anyone without admin or sales access.
-          IconButton(
-            icon: const Icon(LucideIcons.upload),
-            tooltip: 'Import from a spreadsheet',
-            onPressed: _import,
-          ),
-          SavedViewsButton(
-            list: SavedViewList.contacts,
-            keys: _savedViewKeys,
-            currentQuery: () async =>
-                ref.read(contactsProvider.notifier).filterQuery,
-            onApply: _applySavedView,
-          ),
-          ExportCsvButton(
-            endpoint: ApiConfig.contactsExport,
-            filePrefix: 'contacts',
-            query: () async => ref.read(contactsProvider.notifier).filterQuery,
-          ),
-          IconButton(
-            icon: const Icon(LucideIcons.plus),
-            tooltip: 'New contact',
-            onPressed: () => context.push(AppRoutes.contactCreate),
-          ),
-        ],
+        actions: bulkSelecting
+            ? [bulkCancelButton()]
+            : [
+                bulkSelectButton(),
+                // Offered to every member, as on the web; the import views answer
+                // 403 for anyone without admin or sales access.
+                IconButton(
+                  icon: const Icon(LucideIcons.upload),
+                  tooltip: 'Import from a spreadsheet',
+                  onPressed: _import,
+                ),
+                SavedViewsButton(
+                  list: SavedViewList.contacts,
+                  keys: _savedViewKeys,
+                  currentQuery: () async =>
+                      ref.read(contactsProvider.notifier).filterQuery,
+                  onApply: _applySavedView,
+                ),
+                ExportCsvButton(
+                  endpoint: ApiConfig.contactsExport,
+                  filePrefix: 'contacts',
+                  query: () async =>
+                      ref.read(contactsProvider.notifier).filterQuery,
+                ),
+                IconButton(
+                  icon: const Icon(LucideIcons.plus),
+                  tooltip: 'New contact',
+                  onPressed: () => context.push(AppRoutes.contactCreate),
+                ),
+              ],
       ),
       body: Column(
         children: [
@@ -135,6 +151,7 @@ class _ContactsListScreenState extends ConsumerState<ContactsListScreen> {
           Expanded(child: _list(async)),
         ],
       ),
+      bottomNavigationBar: bulkBar(),
     );
   }
 
@@ -218,7 +235,8 @@ class _ContactsListScreenState extends ConsumerState<ContactsListScreen> {
                   child: Center(child: CircularProgressIndicator()),
                 );
               }
-              return _ContactRow(contact: data.contacts[index]);
+              final contact = data.contacts[index];
+              return bulkRow(contact.id, _ContactRow(contact: contact));
             },
           ),
         );

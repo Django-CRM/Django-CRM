@@ -6,7 +6,7 @@
    * names it. `kind` is bindable so a Call or WhatsApp button can open the
    * form already set.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import {
     CALL_OUTCOMES,
     KIND_LABEL,

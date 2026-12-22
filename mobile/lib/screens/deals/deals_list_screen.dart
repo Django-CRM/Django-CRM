@@ -16,6 +16,7 @@ import '../../providers/lookup_provider.dart';
 import '../../providers/saved_views_provider.dart';
 import '../../widgets/cards/deal_card.dart';
 import '../../widgets/misc/kanban_column.dart';
+import '../../widgets/common/bulk_select.dart';
 import '../../widgets/common/common.dart';
 import '../../widgets/common/export_csv_button.dart';
 import '../../widgets/common/saved_views_button.dart';
@@ -34,7 +35,8 @@ class DealsListScreen extends ConsumerStatefulWidget {
   ConsumerState<DealsListScreen> createState() => _DealsListScreenState();
 }
 
-class _DealsListScreenState extends ConsumerState<DealsListScreen> {
+class _DealsListScreenState extends ConsumerState<DealsListScreen>
+    with BulkSelect<DealsListScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _kanbanScrollController = ScrollController();
   final ScrollController _listScrollController = ScrollController();
@@ -44,9 +46,6 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen> {
   DealSort _sort = DealSort.closeDateAsc;
   bool _isLoadingMore = false;
   int? _lastLoadMoreOffset;
-
-  // Bulk select state, populated when the user long-presses a card.
-  final Set<String> _selectedIds = {};
 
   // Kanban stage pager state.
   int _currentKanbanStage = 0;
@@ -212,8 +211,8 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen> {
     // Picking a card up selects it (KanbanColumn's onDragStarted), so drop the
     // selection once the move lands. Otherwise the selection app bar is left
     // stranded over a board the user has already finished editing. Mirrors
-    // _bulkChangeStage, which also clears once the stage change completes.
-    _clearSelection();
+    // a bulk change, which also clears once it completes.
+    clearBulk();
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -332,117 +331,39 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen> {
   // Bulk select helpers
   // ---------------------------------------------------------------------
 
-  bool get _selectionMode => _selectedIds.isNotEmpty;
+  bool get _selectionMode => bulkSelecting;
 
+  /// A long press picks the first deal, and unpicking the last one leaves.
   void _toggleSelection(Deal deal) {
-    setState(() {
-      if (_selectedIds.contains(deal.id)) {
-        _selectedIds.remove(deal.id);
-      } else {
-        _selectedIds.add(deal.id);
-      }
-    });
+    bulkSelecting = true;
+    toggleBulk(deal.id);
+    if (bulkSelected.isEmpty) clearBulk();
   }
 
-  void _clearSelection() {
-    setState(_selectedIds.clear);
-  }
+  // The board and the list page separately, and either can be on screen.
+  @override
+  Iterable<String> get bulkLoadedIds => _viewMode == ViewMode.kanban
+      ? (ref.read(dealBoardProvider).value?.columns ?? const []).expand(
+          (column) => column.cards.map((card) => card.deal.id),
+        )
+      : ref.read(dealsListProvider).map((deal) => deal.id);
 
-  Future<void> _bulkChangeStage() async {
-    final stages = _listStages;
-    final stage = await showModalBottomSheet<DealPipelineStage>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: stages.map((s) {
-              return ListTile(
-                leading: Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: _colorOf(s),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                title: Text(s.label),
-                onTap: () => Navigator.pop(context, s),
-              );
-            }).toList(),
-          ),
-        ),
-      ),
-    );
-    if (stage == null) return;
-    final notifier = ref.read(dealsProvider.notifier);
-    final ids = List<String>.from(_selectedIds);
-    var failures = 0;
-    for (final id in ids) {
-      final r = await notifier.updateDealStage(id, stage);
-      if (!r.success) failures++;
-    }
-    // The board reads the server again rather than guessing where each card
-    // landed; it keeps showing the old columns until the new ones arrive.
-    ref.invalidate(dealBoardProvider);
-    if (!mounted) return;
-    _clearSelection();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          failures == 0
-              ? 'Moved ${ids.length} deal${ids.length == 1 ? '' : 's'} to ${stage.label}'
-              : '$failures of ${ids.length} failed to move',
-        ),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
+  @override
+  String get bulkEndpoint => ApiConfig.opportunities;
+  @override
+  String get bulkNoun => 'deal';
+  @override
+  Future<void> bulkRefresh() => ref.read(dealsProvider.notifier).refresh();
 
-  Future<void> _bulkDelete() async {
-    final ids = List<String>.from(_selectedIds);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete deals?'),
-        content: Text(
-          'Permanently delete ${ids.length} deal${ids.length == 1 ? '' : 's'}? This cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text('Delete', style: TextStyle(color: AppColors.danger600)),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-
-    final notifier = ref.read(dealsProvider.notifier);
-    var failures = 0;
-    for (final id in ids) {
-      final r = await notifier.deleteDeal(id);
-      if (!r.success) failures++;
-    }
-    if (!mounted) return;
-    _clearSelection();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          failures == 0
-              ? 'Deleted ${ids.length} deal${ids.length == 1 ? '' : 's'}'
-              : '$failures of ${ids.length} failed to delete',
-        ),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
+  @override
+  BulkMove get bulkMove => (
+    field: 'stage',
+    label: 'Set stage',
+    choices: [
+      for (final stage in _listStages)
+        (value: stage.code, label: stage.label, asksDate: stage.isClosed),
+    ],
+  );
 
   // ---------------------------------------------------------------------
   // Build
@@ -567,7 +488,7 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen> {
     final onBoard = _viewMode == ViewMode.kanban;
     final board = onBoard ? ref.watch(dealBoardProvider).value : null;
     final canMoveAll =
-        !onBoard || (board != null && _selectedIds.every(board.canMove));
+        !onBoard || (board != null && bulkSelected.every(board.canMove));
     return AppBar(
       backgroundColor: AppColors.surface,
       elevation: 0,
@@ -575,20 +496,25 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen> {
       leading: IconButton(
         icon: const Icon(LucideIcons.x),
         tooltip: 'Clear selection',
-        onPressed: _clearSelection,
+        onPressed: clearBulk,
       ),
-      title: Text('${_selectedIds.length} selected'),
+      title: Text('${bulkSelected.length} selected'),
       actions: [
         if (canMoveAll)
           IconButton(
             icon: const Icon(LucideIcons.arrowRightLeft, size: 20),
             tooltip: 'Change stage',
-            onPressed: _bulkChangeStage,
+            onPressed: moveBulk,
           ),
         IconButton(
           icon: Icon(LucideIcons.trash2, size: 20, color: AppColors.danger600),
           tooltip: 'Delete',
-          onPressed: _bulkDelete,
+          onPressed: deleteBulk,
+        ),
+        IconButton(
+          icon: const Icon(LucideIcons.ellipsisVertical, size: 20),
+          tooltip: 'More actions',
+          onPressed: openBulkActions,
         ),
       ],
     );
@@ -1012,7 +938,7 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen> {
                       ..sort((a, b) => _compareDeals(a.deal, b.deal)),
                     itemCount: column.itemCount,
                     width: columnWidth,
-                    selectedIds: _selectedIds,
+                    selectedIds: bulkSelected.toSet(),
                     onDealTap: (deal) {
                       if (_selectionMode) {
                         _toggleSelection(deal);
@@ -1121,7 +1047,7 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen> {
               ...stageDeals.map((deal) {
                 return DealCard(
                   deal: deal,
-                  isSelected: _selectedIds.contains(deal.id),
+                  isSelected: bulkSelected.contains(deal.id),
                   onTap: () {
                     if (_selectionMode) {
                       _toggleSelection(deal);

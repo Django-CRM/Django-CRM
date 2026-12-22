@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { Paperclip, X } from '@lucide/svelte';
 
   /**

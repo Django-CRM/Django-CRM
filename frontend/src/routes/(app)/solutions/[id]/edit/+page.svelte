@@ -12,7 +12,7 @@
    */
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import { SOLUTION_STATUS, SOLUTION_STATUS_LABEL } from '#lib/v2/enums.js';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { untrack } from 'svelte';
   import { ChevronLeft } from '@lucide/svelte';
   import { isOn } from '#lib/v2/modules.js';

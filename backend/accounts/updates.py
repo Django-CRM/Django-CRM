@@ -1,4 +1,4 @@
-"""One path for editing an account that already exists.
+"""One path each for editing and for deleting an account that already exists.
 
 The account PATCH (`AccountDetailView.patch`) and automation rules both write
 through `update_account`, so a gate added here holds for both, as
@@ -11,11 +11,13 @@ account up through `accounts.access.visible_accounts_qs`.
 import json
 
 from django.db import transaction
+from django.db.models.deletion import ProtectedError
 
 from accounts.serializer import AccountCreateSerializer
 from accounts.tasks import send_email_to_assigned_user
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.models import Profile, Tags, Teams
+from common.module_deletes import delete_refusal
 from common.validators import payload_id_list
 from contacts.access import replace_visible_contacts
 
@@ -100,4 +102,23 @@ def update_account(request, account, data):
                 ),
                 robust=True,
             )
+    return None
+
+
+def delete_account(account):
+    """Delete ``account``, or answer why not: the body a 409 carries."""
+    refusal = delete_refusal(account, "This account")
+    if refusal:
+        return refusal
+    try:
+        account.delete()
+    except ProtectedError:
+        # Project, Invoice, Estimate and RecurringInvoice point here with
+        # on_delete=PROTECT, so all four must be named.
+        return {
+            "error": True,
+            "errors": "This account can't be deleted while it still has "
+            "projects, invoices, estimates or recurring invoices linked "
+            "to it.",
+        }
     return None

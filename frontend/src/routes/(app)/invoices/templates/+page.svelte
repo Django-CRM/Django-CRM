@@ -21,7 +21,7 @@
    * are drawn; the API enforces the rule regardless (a forged POST gets a 403,
    * surfaced in the banner below).
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SectionTabs from '#lib/v2/components/SectionTabs.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';

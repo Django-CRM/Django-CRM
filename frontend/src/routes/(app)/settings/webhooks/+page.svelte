@@ -19,7 +19,8 @@
   import NextAction from '#lib/v2/components/NextAction.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import { count, shortDate } from '#lib/v2/format.js';
-  import { enhance, type SubmitFunction } from '$app/forms';
+  import type { SubmitFunction } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { Plus, ShieldAlert } from '@lucide/svelte';
   import WebhookFields from './WebhookFields.svelte';
   import SecretOnce from './SecretOnce.svelte';

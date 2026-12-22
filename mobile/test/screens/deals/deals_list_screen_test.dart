@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:bottle_crm/config/api_config.dart';
 import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/auth_response.dart';
 import 'package:bottle_crm/data/models/deal_board.dart';
@@ -6,10 +9,12 @@ import 'package:bottle_crm/providers/auth_provider.dart';
 import 'package:bottle_crm/providers/deal_pipelines_provider.dart';
 import 'package:bottle_crm/providers/deals_provider.dart';
 import 'package:bottle_crm/screens/deals/deals_list_screen.dart';
+import 'package:bottle_crm/services/api_service.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -315,6 +320,67 @@ void main() {
       expect(board.fetches, before);
     });
 
+    testWidgets('a selection moves in one request, asking when it closes', (
+      tester,
+    ) async {
+      final client = _RecordingClient();
+      ApiService().setClientForTesting(client);
+      addTearDown(() => ApiService().setClientForTesting(http.Client()));
+      await tester.pumpWidget(
+        _testApp(
+          _FakeDealsNotifier(
+            DealsListData(
+              deals: [
+                _deal(id: 'a', title: 'Deal A', stage: _prospecting),
+                _deal(id: 'b', title: 'Deal B', stage: _prospecting),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _switchToListView(tester);
+      await tester.longPress(find.text('Deal A'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Deal B'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 selected'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Change stage'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Closed Lost').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('The closing date each has, or today'));
+      await tester.pumpAndSettle();
+
+      final (url, body) = client.posts.single;
+      expect(url, '${ApiConfig.opportunities}bulk/update/');
+      expect((body['ids'] as List).toSet(), {'a', 'b'});
+      expect(body['fields'], {'stage': 'CLOSED_LOST'});
+      expect(find.text('2 updated'), findsOneWidget);
+      expect(find.text('2 selected'), findsNothing);
+    });
+
+    testWidgets('unpicking the last deal leaves selection mode', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _testApp(
+          _FakeDealsNotifier(
+            DealsListData(deals: [_deal(stage: _prospecting)]),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _switchToListView(tester);
+      await tester.longPress(find.text('Prospecting Deal'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('More actions'), findsOneWidget);
+      await tester.tap(find.text('Prospecting Deal'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('More actions'), findsNothing);
+    });
+
     testWidgets('loads the next page when list view is scrolled near the end', (
       tester,
     ) async {
@@ -552,6 +618,32 @@ class _FakeAuthNotifier extends AuthNotifier {
       organizations: [org],
       selectedOrganization: org,
       isAuthenticated: true,
+    );
+  }
+}
+
+/// Answers every bulk update as done.
+class _RecordingClient extends http.BaseClient {
+  final List<(String url, Map<String, dynamic> body)> posts = [];
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final body =
+        jsonDecode(utf8.decode(await request.finalize().toBytes()))
+            as Map<String, dynamic>;
+    posts.add((request.url.toString(), body));
+    final reply = {
+      'error': false,
+      'updated': (body['ids'] as List).length,
+      'results': [
+        for (final id in body['ids'] as List) {'id': id, 'status': 'updated'},
+      ],
+    };
+    return http.StreamedResponse(
+      Stream.value(utf8.encode(jsonEncode(reply))),
+      200,
+      headers: {'content-type': 'application/json'},
+      request: request,
     );
   }
 }

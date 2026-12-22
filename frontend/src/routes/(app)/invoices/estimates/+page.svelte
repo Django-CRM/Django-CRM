@@ -16,7 +16,7 @@
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { money, moneyEach, count, daysSince } from '#lib/v2/format.js';
   import { ESTIMATE_STATUS_TONE, invoiceStatusLabel } from '#lib/v2/enums.js';
   import { Plus, FileText } from '@lucide/svelte';

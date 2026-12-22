@@ -4,7 +4,7 @@
   import '#lib/v2/styles/v2.css';
   import imgLogo from '#lib/assets/images/logo.png';
   import { Building2, LogOut, Plus, ChevronRight } from '@lucide/svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import type { PageProps } from './$types';
 
   let { data = { orgs: [] } }: PageProps = $props();

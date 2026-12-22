@@ -15,7 +15,7 @@
    *    makes a stuck approval invisible to the only person who might chase the
    *    approver, which is how the oldest one here reached twenty hours.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SectionTabs from '#lib/v2/components/SectionTabs.svelte';
   import StatCard from '#lib/v2/components/StatCard.svelte';

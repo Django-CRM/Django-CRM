@@ -912,6 +912,7 @@ class InboundMailboxSerializer(serializers.ModelSerializer):
             "default_assignee",
             "default_assignee_id",
             "is_active",
+            "send_acknowledgment",
             "creates",
             "lead_source",
             "lead_source_detail",

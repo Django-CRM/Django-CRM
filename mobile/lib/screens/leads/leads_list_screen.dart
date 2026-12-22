@@ -17,6 +17,7 @@ import '../../providers/profile_provider.dart';
 import '../../providers/saved_views_provider.dart';
 import '../../routes/app_router.dart';
 import '../../widgets/cards/lead_card.dart';
+import '../../widgets/common/bulk_select.dart';
 import '../../widgets/common/common.dart';
 import '../../widgets/common/export_csv_button.dart';
 import '../../widgets/common/saved_views_button.dart';
@@ -37,12 +38,33 @@ class LeadsListScreen extends ConsumerStatefulWidget {
 }
 
 class _LeadsListScreenState extends ConsumerState<LeadsListScreen>
-    with AfterTapLogging<LeadsListScreen> {
+    with AfterTapLogging<LeadsListScreen>, BulkSelect<LeadsListScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
   LeadFilters _filters = const LeadFilters();
   Timer? _searchDebounce;
+
+  @override
+  String get bulkEndpoint => ApiConfig.leads;
+  @override
+  String get bulkNoun => 'lead';
+  @override
+  Iterable<String> get bulkLoadedIds =>
+      (ref.read(leadsProvider).value?.leads ?? const []).map((r) => r.id);
+  @override
+  BulkMove get bulkMove => (
+    field: 'status',
+    label: 'Set status',
+    choices: [
+      // A lead is converted from its own page.
+      for (final status in LeadStatus.values)
+        if (status != LeadStatus.converted)
+          (value: status.value, label: status.label, asksDate: false),
+    ],
+  );
+  @override
+  Future<void> bulkRefresh() => ref.read(leadsProvider.notifier).refresh();
   // The dashboard badge this list was opened from, while its filter is still
   // the one in force. Cleared the moment the user changes anything.
   String? _activeView;
@@ -176,40 +198,44 @@ class _LeadsListScreenState extends ConsumerState<LeadsListScreen>
         backgroundColor: AppColors.surface,
         elevation: 0,
         scrolledUnderElevation: 1,
-        actions: [
-          // The pipeline board groups these same leads by stage, so it is a
-          // place to go, like the tasks board, rather than a list mode.
-          IconButton(
-            tooltip: 'Pipeline board',
-            icon: const Icon(LucideIcons.squareKanban),
-            onPressed: () => context.push(AppRoutes.leadBoard),
-          ),
-          // Offered to every member, as on the web; the import views answer
-          // 403 for anyone without admin or sales access.
-          IconButton(
-            tooltip: 'Import from a spreadsheet',
-            icon: const Icon(LucideIcons.upload),
-            onPressed: _import,
-          ),
-          SavedViewsButton(
-            list: SavedViewList.leads,
-            keys: _savedViewKeys,
-            multi: const {'status'},
-            currentQuery: () async =>
-                ref.read(leadsProvider.notifier).filterQuery,
-            onApply: _applySavedView,
-          ),
-          ExportCsvButton(
-            endpoint: ApiConfig.leadsExport,
-            filePrefix: 'leads',
-            query: () async => ref.read(leadsProvider.notifier).filterQuery,
-          ),
-          IconButton(
-            icon: const Icon(LucideIcons.plus),
-            tooltip: 'New lead',
-            onPressed: () => context.push(AppRoutes.leadCreate),
-          ),
-        ],
+        actions: bulkSelecting
+            ? [bulkCancelButton()]
+            : [
+                bulkSelectButton(),
+                // The pipeline board groups these same leads by stage, so it is a
+                // place to go, like the tasks board, rather than a list mode.
+                IconButton(
+                  tooltip: 'Pipeline board',
+                  icon: const Icon(LucideIcons.squareKanban),
+                  onPressed: () => context.push(AppRoutes.leadBoard),
+                ),
+                // Offered to every member, as on the web; the import views answer
+                // 403 for anyone without admin or sales access.
+                IconButton(
+                  tooltip: 'Import from a spreadsheet',
+                  icon: const Icon(LucideIcons.upload),
+                  onPressed: _import,
+                ),
+                SavedViewsButton(
+                  list: SavedViewList.leads,
+                  keys: _savedViewKeys,
+                  multi: const {'status'},
+                  currentQuery: () async =>
+                      ref.read(leadsProvider.notifier).filterQuery,
+                  onApply: _applySavedView,
+                ),
+                ExportCsvButton(
+                  endpoint: ApiConfig.leadsExport,
+                  filePrefix: 'leads',
+                  query: () async =>
+                      ref.read(leadsProvider.notifier).filterQuery,
+                ),
+                IconButton(
+                  icon: const Icon(LucideIcons.plus),
+                  tooltip: 'New lead',
+                  onPressed: () => context.push(AppRoutes.leadCreate),
+                ),
+              ],
       ),
       body: Column(
         children: [
@@ -219,6 +245,7 @@ class _LeadsListScreenState extends ConsumerState<LeadsListScreen>
           Expanded(child: _buildLeadsList(leadsAsync, leads)),
         ],
       ),
+      bottomNavigationBar: bulkBar(),
     );
   }
 
@@ -283,33 +310,36 @@ class _LeadsListScreenState extends ConsumerState<LeadsListScreen>
           final person = lead.firstName.trim().isNotEmpty
               ? lead.firstName.trim()
               : lead.name;
-          return LeadCard(
-            lead: lead,
-            sourceLabel: leadSourceLabel(lead.source, sources),
-            waitingLabel: _filters.unanswered && waiting != null
-                ? 'waiting ${shortElapsed(now.difference(waiting))}'
-                : null,
-            onCall: () => launchAndOfferLog(
-              Uri(scheme: 'tel', path: lead.phone),
-              kind: InteractionKind.call,
-              target: target,
-              personName: person,
+          return bulkRow(
+            lead.id,
+            LeadCard(
+              lead: lead,
+              sourceLabel: leadSourceLabel(lead.source, sources),
+              waitingLabel: _filters.unanswered && waiting != null
+                  ? 'waiting ${shortElapsed(now.difference(waiting))}'
+                  : null,
+              onCall: () => launchAndOfferLog(
+                Uri(scheme: 'tel', path: lead.phone),
+                kind: InteractionKind.call,
+                target: target,
+                personName: person,
+              ),
+              onEmail: () => launchAndOfferLog(
+                Uri(scheme: 'mailto', path: lead.email),
+                kind: InteractionKind.email,
+                target: target,
+                personName: person,
+              ),
+              onTap: () async {
+                await context.push('/leads/${lead.id}');
+                // A call logged on the detail screen answers the lead.
+                if (mounted && _filters.unanswered) {
+                  ref.read(leadsProvider.notifier).refresh();
+                }
+              },
+              onTagTap: (tagId, tagLabel) =>
+                  _applyFilters(_filters.withTag(id: tagId, label: tagLabel)),
             ),
-            onEmail: () => launchAndOfferLog(
-              Uri(scheme: 'mailto', path: lead.email),
-              kind: InteractionKind.email,
-              target: target,
-              personName: person,
-            ),
-            onTap: () async {
-              await context.push('/leads/${lead.id}');
-              // A call logged on the detail screen answers the lead.
-              if (mounted && _filters.unanswered) {
-                ref.read(leadsProvider.notifier).refresh();
-              }
-            },
-            onTagTap: (tagId, tagLabel) =>
-                _applyFilters(_filters.withTag(id: tagId, label: tagLabel)),
           );
         },
       ),

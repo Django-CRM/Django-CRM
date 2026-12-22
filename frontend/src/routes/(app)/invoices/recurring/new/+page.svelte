@@ -34,7 +34,7 @@
    * CUSTOM is chosen so the form does not walk into that gap, but this is a UX
    * guard over a real backend gap, not a mirror of a server rule.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { untrack } from 'svelte';
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';

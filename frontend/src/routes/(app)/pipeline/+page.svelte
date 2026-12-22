@@ -9,8 +9,11 @@
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import StageMeter from '#lib/v2/components/StageMeter.svelte';
   import PipelineSwitcher from '#lib/v2/components/PipelineSwitcher.svelte';
+  import BulkActionBar from '#lib/v2/components/BulkActionBar.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import { money, moneyEach, sumByCurrency, count, shortDate } from '#lib/v2/format.js';
+  import { dealBulkActions } from '#lib/v2/bulk.js';
+  import { BulkSelection } from '#lib/v2/bulk-selection.svelte.js';
   import { dealNextStep } from '#lib/v2/deal-next-step.js';
   import { isOn } from '#lib/v2/modules.js';
   import { AGING_TONE, AGING_LABEL } from '#lib/v2/enums.js';
@@ -27,7 +30,7 @@
   type Lane = PageData['lanes'][number];
   type CardEvent = CustomEvent<DndEvent<Lane['rows'][number]>>;
 
-  let { data }: PageProps = $props();
+  let { data, form }: PageProps = $props();
 
   const FLIP_MS = 160;
 
@@ -53,16 +56,24 @@
   /* The Stage filter offers the chosen pipeline's stages, or every code in
      the org when the list spans all of them (one entry per code, since a
      pipeline created from the defaults repeats them). */
+  let stagePool = $derived(
+    data.pipelineId ? data.pipelines.filter((p) => p.id === data.pipelineId) : data.pipelines
+  );
   let stageOptions = $derived.by(() => {
-    const pool = data.pipelineId
-      ? data.pipelines.filter((p) => p.id === data.pipelineId)
-      : data.pipelines;
     const byCode: Record<string, string> = {};
-    for (const p of pool) {
+    for (const p of stagePool) {
       for (const s of p.stages) byCode[s.code] ??= s.label;
     }
     return Object.entries(byCode).map(([id, name]) => ({ id, name }));
   });
+
+  const bulk = new BulkSelection(() => deals);
+  let bulkActions = $derived(
+    dealBulkActions(
+      { people: data.people, tags: data.tags, teams: data.teams },
+      stagePool.flatMap((p) => p.stages)
+    )
+  );
 
   /* `dndzone` reorders the array it is handed, so the board renders from a
      local copy. Rebuilt whenever the server sends new lanes, which is what
@@ -231,6 +242,18 @@
   />
 </div>
 
+{#if bulk.banner}
+  <p class="v2-sub v2-pad" role="status" style="font-size:12px;margin:8px 0 0">{bulk.banner}</p>
+{/if}
+{#if bulk.ids.length > 0}
+  <BulkActionBar
+    ids={bulk.ids}
+    actions={bulkActions}
+    onclear={bulk.clear}
+    ondone={() => bulk.done(form)}
+  />
+{/if}
+
 <FilterBar
   page="pipeline"
   url={page.url}
@@ -352,6 +375,14 @@
       <table class="v2-table">
         <thead>
           <tr>
+            <th style="width:34px">
+              <input
+                type="checkbox"
+                aria-label="Select all loaded"
+                checked={bulk.all}
+                onchange={bulk.toggleAll}
+              />
+            </th>
             <th>Deal</th>
             <th>Stage</th>
             <th>Health</th>
@@ -366,7 +397,17 @@
           {#each deals as d (d.id)}
             {@const step = dealNextStep(d, tasksOn)}
             <tr>
-              <td>
+              <td data-m="lead">
+                <label class="v2-pick">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${d.name}`}
+                    checked={bulk.has(d.id)}
+                    onchange={() => bulk.toggle(d.id)}
+                  />
+                </label>
+              </td>
+              <td data-m="title">
                 <a class="v2-row-link" href={resolve(`pipeline/${d.id}`)}>
                   <div class="v2-table-primary">{d.name}</div>
                   <div class="v2-table-secondary">{d.account.name}</div>

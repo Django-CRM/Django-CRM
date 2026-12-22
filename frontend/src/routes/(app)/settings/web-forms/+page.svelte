@@ -37,7 +37,7 @@
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
   import { count, shortDate } from '#lib/v2/format.js';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { Plus, ShieldAlert } from '@lucide/svelte';
   import { WEBFORM_TARGETS } from '#lib/v2/webform-fields.js';
   import { isOn, OBJECT_MODULES } from '#lib/v2/modules.js';

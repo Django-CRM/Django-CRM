@@ -33,7 +33,7 @@
    * server-derived from the JWT and the profile. A form that collects them is
    * a form that can be edited to claim them.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { untrack } from 'svelte';
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';

@@ -14,6 +14,7 @@ import { getOrgPeopleAndTeams, resolveMe } from '#lib/server/v2/org-people.js';
 import { getTags } from '#lib/server/v2/tags.js';
 import { loadSavedViews, savedViewActions } from '#lib/server/v2/saved-views.js';
 import { getLeadSources } from '#lib/server/v2/lead-sources.js';
+import { bulkActions } from '#lib/server/v2/bulk.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -65,6 +66,7 @@ export const load: PageServerLoad = async (event) => {
     pipelines,
     pipelineId: boardMode ? (boardPipeline?.id ?? null) : (picked?.id ?? null),
     people: orgPeople.people,
+    teams: orgPeople.teams,
     tags: tagList.tags ?? [],
     // Only the org's own list: an older API's deal values are not its keys,
     // so the filter is left out there rather than offering ones that match nothing.
@@ -118,6 +120,7 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions = {
   ...savedViewActions('opportunities'),
+  ...bulkActions('/opportunities'),
   /**
    * Move a card to another lane, or to a position inside one.
    *

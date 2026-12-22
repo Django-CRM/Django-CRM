@@ -11,7 +11,7 @@
    * promises and this codebase has both, sometimes behind the same verb on
    * the backend.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
 
   let {
     action,

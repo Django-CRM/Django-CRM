@@ -23,10 +23,12 @@ import '../../providers/lookup_provider.dart';
 /// [leadsOffered] and [generatedDomain] come from the list
 /// ([MailboxesState]): an API without lead addresses gets the ticket form only,
 /// and "Generate an address" appears only where the server makes them.
+/// [acknowledgmentOffered] is the same for the automatic reply.
 Future<Map<String, dynamic>?> showMailboxFormSheet(
   BuildContext context, {
   Mailbox? existing,
   bool leadsOffered = false,
+  bool acknowledgmentOffered = false,
   String? generatedDomain,
   bool startAsLeads = false,
 }) {
@@ -36,6 +38,8 @@ Future<Map<String, dynamic>?> showMailboxFormSheet(
     builder: (context) => _MailboxFormSheet(
       existing: existing,
       leadsOffered: leadsOffered,
+      acknowledgmentOffered:
+          acknowledgmentOffered || existing?.sendAcknowledgment != null,
       generatedDomain: generatedDomain,
       startAsLeads: startAsLeads,
     ),
@@ -46,12 +50,14 @@ class _MailboxFormSheet extends ConsumerStatefulWidget {
   const _MailboxFormSheet({
     this.existing,
     this.leadsOffered = false,
+    this.acknowledgmentOffered = false,
     this.generatedDomain,
     this.startAsLeads = false,
   });
 
   final Mailbox? existing;
   final bool leadsOffered;
+  final bool acknowledgmentOffered;
   final String? generatedDomain;
   final bool startAsLeads;
 
@@ -72,6 +78,7 @@ class _MailboxFormSheetState extends ConsumerState<_MailboxFormSheet> {
   late String _leadSource;
   late final TextEditingController _leadSourceDetail;
   bool _generate = false;
+  late bool _acknowledge;
 
   bool get _isCreate => widget.existing == null;
   bool get _leads => widget.leadsOffered && _creates == mailboxCreatesLeads;
@@ -87,6 +94,7 @@ class _MailboxFormSheetState extends ConsumerState<_MailboxFormSheet> {
     _priority = mailbox?.defaultPriority ?? 'Normal';
     _caseType = mailbox?.defaultCaseType;
     _assigneeId = mailbox?.defaultAssignee?.id;
+    _acknowledge = mailbox?.sendAcknowledgment ?? false;
     _creates =
         mailbox?.creates ??
         (widget.startAsLeads ? mailboxCreatesLeads : mailboxCreatesTickets);
@@ -133,6 +141,10 @@ class _MailboxFormSheetState extends ConsumerState<_MailboxFormSheet> {
         // and Turn on controls own the state, and resending it from here would
         // let a form opened before a toggle undo it.
         isActive: _isCreate ? true : null,
+        sendAcknowledgment:
+            _acknowledge != (existing?.sendAcknowledgment ?? false)
+            ? _acknowledge
+            : null,
         topicArn: mailboxTopicArnEdit(
           _topicArn.text,
           widget.existing?.topicArn,
@@ -377,6 +389,22 @@ class _MailboxFormSheetState extends ConsumerState<_MailboxFormSheet> {
                           'else.',
                 style: AppTypography.caption.copyWith(
                   color: AppColors.warning600,
+                ),
+              ),
+            ],
+            if (widget.acknowledgmentOffered && !_leads) ...[
+              const SizedBox(height: 8),
+              SwitchListTile.adaptive(
+                key: const ValueKey('mailbox-acknowledgment'),
+                contentPadding: EdgeInsets.zero,
+                value: _acknowledge,
+                onChanged: (v) => setState(() => _acknowledge = v),
+                title: const Text('Automatic reply'),
+                subtitle: const Text(
+                  'Email the sender their ticket number when a new ticket '
+                  'opens. Replies to an existing ticket, automatic mail and '
+                  'no-reply addresses are not answered, and one sender gets at '
+                  'most 5 a day.',
                 ),
               ),
             ],

@@ -112,6 +112,9 @@ client offers the action only then.
 (`request.profile.user_id != self.object.created_by_id` is the rejection condition, `:584-591`).
 Anyone else gets `403`.
 
+To change or delete up to 200 at once, see
+[Bulk edit and delete](conventions.md#bulk-edit-and-delete).
+
 ## Comments and attachments
 
 `POST /api/accounts/{id}/` (`AccountDetailView.post`, `accounts/views.py:712-755`) adds a comment

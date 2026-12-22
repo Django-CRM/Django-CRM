@@ -64,6 +64,10 @@ function readValues(form: FormData) {
     const value = form.get(key);
     if (value !== null) values[key] = value.toString();
   }
+  // A hidden `false` sits before the checkbox, so an unticked box still sends.
+  if (form.has('send_acknowledgment')) {
+    values.send_acknowledgment = form.getAll('send_acknowledgment').includes('true');
+  }
   return values;
 }
 

@@ -12,12 +12,16 @@ from __future__ import annotations
 from datetime import timedelta
 
 from django.conf import settings
+from django.db.models import F
 from django.utils import timezone
 
 from cases.models import EmailMessage, InboundMailbox
 
 # Ticket addresses only: a lead portal sends every enquiry from one address.
 SENDER_HOURLY_LIMIT = 20
+# Acknowledgments one address gets from an org in 24 hours. A From address can
+# be forged, so this bounds what a stranger can have us send somebody else.
+ACKNOWLEDGMENTS_PER_SENDER = 5
 
 
 def daily_limit() -> int:
@@ -42,6 +46,22 @@ def sender_limit_reached(mailbox: InboundMailbox, sender: str) -> bool:
         return False
     accepted = _received(mailbox, 1).filter(drop_reason="", from_address=sender)
     return accepted.count() >= SENDER_HOURLY_LIMIT
+
+
+def acknowledgment_limit_reached(row: EmailMessage) -> bool:
+    """Whether the sender of `row` already opened enough tickets in the org in
+    the day before it. Only earlier emails count, so a burst that is all
+    recorded before the first task runs still gets the first few answered."""
+    opened = EmailMessage.objects.filter(
+        org_id=row.org_id,
+        direction="inbound",
+        drop_reason="",
+        from_address__iexact=row.from_address,
+        case__external_thread_id=F("message_id"),
+        created_at__gte=row.created_at - timedelta(hours=24),
+        created_at__lt=row.created_at,
+    )
+    return opened.count() >= ACKNOWLEDGMENTS_PER_SENDER
 
 
 def may_record_drop(mailbox: InboundMailbox) -> bool:

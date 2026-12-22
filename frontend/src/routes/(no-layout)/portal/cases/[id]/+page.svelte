@@ -4,7 +4,7 @@
    * and to say something back, so the thread is the page and the case fields are
    * a header above it.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { resolve } from '$app/paths';
   import PortalShell from '#lib/v2/components/PortalShell.svelte';
   import type { PageProps } from './$types';

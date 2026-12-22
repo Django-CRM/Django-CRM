@@ -14,7 +14,7 @@
    *    unconditional, stop-processing rule appears, everything below it is
    *    dead, and "matched 0 times" on its own looks like a quiet month.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SettingsCrumb from '#lib/v2/components/SettingsCrumb.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';

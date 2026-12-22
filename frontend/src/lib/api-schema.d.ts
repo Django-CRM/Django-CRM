@@ -135,6 +135,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/bulk/delete/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["accounts_bulk_delete_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/bulk/update/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Opening a record is what lets a caller edit it on these modules, so the
+         *     read rule is the only access check.
+         */
+        post: operations["accounts_bulk_update_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/comment/{id}/": {
         parameters: {
             query?: never;
@@ -2061,6 +2097,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/contacts/bulk/delete/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["contacts_bulk_delete_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/bulk/update/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Opening a record is what lets a caller edit it on these modules, so the
+         *     read rule is the only access check.
+         */
+        post: operations["contacts_bulk_update_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contacts/comment/{id}/": {
         parameters: {
             query?: never;
@@ -3192,6 +3264,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/leads/bulk/delete/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["leads_bulk_delete_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leads/bulk/update/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Opening a record is what lets a caller edit it on these modules, so the
+         *     read rule is the only access check.
+         */
+        post: operations["leads_bulk_update_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/leads/comment/{id}/": {
         parameters: {
             query?: never;
@@ -3917,6 +4025,42 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["opportunities_attachment_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/opportunities/bulk/delete/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["opportunities_bulk_delete_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/opportunities/bulk/update/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Opening a record is what lets a caller edit it on these modules, so the
+         *     read rule is the only access check.
+         */
+        post: operations["opportunities_bulk_update_create"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5332,6 +5476,42 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["tasks_attachment_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/bulk/delete/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["tasks_bulk_delete_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/bulk/update/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Opening a record is what lets a caller edit it on these modules, so the
+         *     read rule is the only access check.
+         */
+        post: operations["tasks_bulk_update_create"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7457,6 +7637,16 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** @description `stage` is a stage code, looked up in each deal's own pipeline. */
+        BulkDealFieldsRequest: {
+            assigned_to?: string[];
+            add_tags?: string[];
+            remove_tags?: string[];
+            add_teams?: string[];
+            stage?: string;
+            /** Format: date */
+            closed_on?: string;
+        };
         BulkDeleteCasesRequestRequest: {
             ids: string[];
         };
@@ -7464,6 +7654,79 @@ export interface components {
             error: boolean;
             deleted: number;
             results: components["schemas"]["BulkCaseOutcome"][];
+        };
+        BulkDeleteResult: {
+            error: boolean;
+            deleted: number;
+            results: components["schemas"]["BulkOutcome"][];
+        };
+        /**
+         * @description What one bulk edit may change on every module.
+         *
+         *     `assigned_to` replaces the assignees; tags and teams are added to, or
+         *     removed from, what each record has. An id that is not the org's refuses
+         *     the batch: skipping it would leave every selected record with no owner.
+         */
+        BulkFieldsRequest: {
+            assigned_to?: string[];
+            add_tags?: string[];
+            remove_tags?: string[];
+            add_teams?: string[];
+        };
+        BulkIdsRequest: {
+            ids: string[];
+        };
+        /**
+         * @description What one bulk edit may change on every module.
+         *
+         *     `assigned_to` replaces the assignees; tags and teams are added to, or
+         *     removed from, what each record has. An id that is not the org's refuses
+         *     the batch: skipping it would leave every selected record with no owner.
+         */
+        BulkLeadFieldsRequest: {
+            assigned_to?: string[];
+            add_tags?: string[];
+            remove_tags?: string[];
+            add_teams?: string[];
+            status?: components["schemas"]["BulkLeadFieldsStatusEnum"];
+        };
+        /**
+         * @description * `assigned` - Assigned
+         *     * `in process` - In Process
+         *     * `recycled` - Recycled
+         *     * `closed` - Closed
+         * @enum {string}
+         */
+        BulkLeadFieldsStatusEnum: "assigned" | "in process" | "recycled" | "closed";
+        /**
+         * @description Schema only: one record's row in a bulk reply. `status` is `updated`,
+         *     `deleted`, `no_access`, `invalid` or `blocked`; the last two carry a
+         *     `detail`.
+         */
+        BulkOutcome: {
+            id: string;
+            status: string;
+            detail?: string | string[] | {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * @description What one bulk edit may change on every module.
+         *
+         *     `assigned_to` replaces the assignees; tags and teams are added to, or
+         *     removed from, what each record has. An id that is not the org's refuses
+         *     the batch: skipping it would leave every selected record with no owner.
+         */
+        BulkTaskFieldsRequest: {
+            assigned_to?: string[];
+            add_tags?: string[];
+            remove_tags?: string[];
+            add_teams?: string[];
+            status?: components["schemas"]["TaskStatusEnum"];
+        };
+        BulkUpdateAccountsRequest: {
+            ids: string[];
+            fields: components["schemas"]["BulkFieldsRequest"];
         };
         BulkUpdateCasesRequestRequest: {
             ids: string[];
@@ -7475,6 +7738,27 @@ export interface components {
             error: boolean;
             updated: number;
             results: components["schemas"]["BulkCaseOutcome"][];
+        };
+        BulkUpdateContactsRequest: {
+            ids: string[];
+            fields: components["schemas"]["BulkFieldsRequest"];
+        };
+        BulkUpdateLeadsRequest: {
+            ids: string[];
+            fields: components["schemas"]["BulkLeadFieldsRequest"];
+        };
+        BulkUpdateOpportunitiesRequest: {
+            ids: string[];
+            fields: components["schemas"]["BulkDealFieldsRequest"];
+        };
+        BulkUpdateResult: {
+            error: boolean;
+            updated: number;
+            results: components["schemas"]["BulkOutcome"][];
+        };
+        BulkUpdateTasksRequest: {
+            ids: string[];
+            fields: components["schemas"]["BulkTaskFieldsRequest"];
         };
         BusinessCalendar: {
             /** Format: uuid */
@@ -10297,6 +10581,8 @@ export interface components {
             default_case_type: (components["schemas"]["DefaultCaseTypeEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
             readonly default_assignee: components["schemas"]["Profile"] | null;
             is_active: boolean;
+            /** @description Email the sender their ticket number when an email here opens a ticket. Unused by a leads mailbox. */
+            send_acknowledgment: boolean;
             creates: components["schemas"]["CreatesEnum"];
             lead_source: string;
             lead_source_detail: string;
@@ -10343,6 +10629,8 @@ export interface components {
             default_case_type: (components["schemas"]["DefaultCaseTypeEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
             readonly default_assignee: components["schemas"]["Profile"] | null;
             is_active: boolean;
+            /** @description Email the sender their ticket number when an email here opens a ticket. Unused by a leads mailbox. */
+            send_acknowledgment: boolean;
             creates: components["schemas"]["CreatesEnum"];
             lead_source: string;
             lead_source_detail: string;
@@ -10382,6 +10670,8 @@ export interface components {
             /** Format: uuid */
             default_assignee_id?: string | null;
             is_active?: boolean;
+            /** @description Email the sender their ticket number when an email here opens a ticket. Unused by a leads mailbox. */
+            send_acknowledgment?: boolean;
             creates?: components["schemas"]["CreatesEnum"];
             lead_source?: string;
             lead_source_detail?: string;
@@ -13283,6 +13573,8 @@ export interface components {
             /** Format: uuid */
             default_assignee_id?: string | null;
             is_active?: boolean;
+            /** @description Email the sender their ticket number when an email here opens a ticket. Unused by a leads mailbox. */
+            send_acknowledgment?: boolean;
             creates?: components["schemas"]["CreatesEnum"];
             lead_source?: string;
             lead_source_detail?: string;
@@ -17558,6 +17850,56 @@ export interface operations {
             };
         };
     };
+    accounts_bulk_delete_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkIdsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BulkIdsRequest"];
+                "multipart/form-data": components["schemas"]["BulkIdsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkDeleteResult"];
+                };
+            };
+        };
+    };
+    accounts_bulk_update_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkUpdateAccountsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BulkUpdateAccountsRequest"];
+                "multipart/form-data": components["schemas"]["BulkUpdateAccountsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkUpdateResult"];
+                };
+            };
+        };
+    };
     accounts_comment_update: {
         parameters: {
             query?: never;
@@ -21474,6 +21816,56 @@ export interface operations {
             };
         };
     };
+    contacts_bulk_delete_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkIdsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BulkIdsRequest"];
+                "multipart/form-data": components["schemas"]["BulkIdsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkDeleteResult"];
+                };
+            };
+        };
+    };
+    contacts_bulk_update_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkUpdateContactsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BulkUpdateContactsRequest"];
+                "multipart/form-data": components["schemas"]["BulkUpdateContactsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkUpdateResult"];
+                };
+            };
+        };
+    };
     contacts_comment_update: {
         parameters: {
             query?: never;
@@ -23606,6 +23998,56 @@ export interface operations {
             };
         };
     };
+    leads_bulk_delete_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkIdsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BulkIdsRequest"];
+                "multipart/form-data": components["schemas"]["BulkIdsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkDeleteResult"];
+                };
+            };
+        };
+    };
+    leads_bulk_update_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkUpdateLeadsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BulkUpdateLeadsRequest"];
+                "multipart/form-data": components["schemas"]["BulkUpdateLeadsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkUpdateResult"];
+                };
+            };
+        };
+    };
     leads_comment_update: {
         parameters: {
             query?: never;
@@ -25036,6 +25478,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpportunityAttachmentDeleteResponse"];
+                };
+            };
+        };
+    };
+    opportunities_bulk_delete_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkIdsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BulkIdsRequest"];
+                "multipart/form-data": components["schemas"]["BulkIdsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkDeleteResult"];
+                };
+            };
+        };
+    };
+    opportunities_bulk_update_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkUpdateOpportunitiesRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BulkUpdateOpportunitiesRequest"];
+                "multipart/form-data": components["schemas"]["BulkUpdateOpportunitiesRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkUpdateResult"];
                 };
             };
         };
@@ -27543,6 +28035,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskAttachmentDeleteResponse"];
+                };
+            };
+        };
+    };
+    tasks_bulk_delete_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkIdsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BulkIdsRequest"];
+                "multipart/form-data": components["schemas"]["BulkIdsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkDeleteResult"];
+                };
+            };
+        };
+    };
+    tasks_bulk_update_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkUpdateTasksRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BulkUpdateTasksRequest"];
+                "multipart/form-data": components["schemas"]["BulkUpdateTasksRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkUpdateResult"];
                 };
             };
         };

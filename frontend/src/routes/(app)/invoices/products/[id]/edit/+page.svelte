@@ -11,7 +11,7 @@
    * a confirm. Both are admin-only, enforced by the API.
    */
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { ChevronRight, Lock, Trash2 } from '@lucide/svelte';
   import { isOn } from '#lib/v2/modules.js';
   import type { PageProps } from './$types';

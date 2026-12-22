@@ -102,6 +102,34 @@ describe('the mailbox form', () => {
   });
 });
 
+describe('the automatic reply checkbox', () => {
+  const edit = (extra: [string, string][]) =>
+    post([['id', 'm1'], ['default_priority', 'Normal'], ...extra]);
+
+  it('sends true when ticked', async () => {
+    await actions.update(
+      edit([
+        ['send_acknowledgment', 'false'],
+        ['send_acknowledgment', 'true']
+      ])
+    );
+    expect(sent().send_acknowledgment).toBe(true);
+  });
+
+  it('sends an explicit false when unticked, so it can be switched off', async () => {
+    await actions.update(edit([['send_acknowledgment', 'false']]));
+    expect(sent().send_acknowledgment).toBe(false);
+  });
+
+  it('sends nothing when the form has no such field, or the row is turned off', async () => {
+    await actions.update(edit([]));
+    expect('send_acknowledgment' in sent()).toBe(false);
+    apiRequest.mockClear();
+    await actions.deactivate(post([['id', 'm1']]));
+    expect(sent()).toEqual({ is_active: false });
+  });
+});
+
 describe('the webhook secret field', () => {
   const edit = (extra: [string, string][]) =>
     post([

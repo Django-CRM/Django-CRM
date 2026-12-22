@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { enhance, type SubmitFunction } from '$app/forms';
+  import type { SubmitFunction } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { page, type ReadonlyURL } from '$app/state';
   import { resolve } from '$app/paths';
   import { Bookmark, ChevronDown, Pencil } from '@lucide/svelte';

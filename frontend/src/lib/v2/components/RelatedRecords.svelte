@@ -4,7 +4,7 @@
    * remove for someone who may edit it. The server decides what is offered;
    * the page passes `relatedView(data.related)` and its form error.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import { asInternalPath } from '#lib/utils/paths.js';

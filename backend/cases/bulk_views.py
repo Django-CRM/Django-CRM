@@ -1,10 +1,8 @@
 """Bulk update / bulk delete endpoints for the Cases module."""
 
-import uuid
-
 from django.db import transaction
 from django.utils import timezone
-from drf_spectacular.utils import extend_schema, extend_schema_field, inline_serializer
+from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -15,6 +13,7 @@ from cases.access import has_case_write_access, is_org_admin, visible_cases_qs
 from cases.models import Case
 from cases.updates import update_case
 from cases.workflow import DUPLICATE_BY_MERGE_ONLY, merged_status_refusal
+from common.bulk import MAX_BULK_IDS, BulkDetailField, valid_ids
 from common.models import Activity
 from common.permissions import HasOrgContext
 from common.validators import payload_id_list
@@ -27,16 +26,11 @@ ALLOWED_M2M = {"assigned_to", "tags"}
 # so without this an authenticated caller could persist an off-enum status.
 _CHOICE_FIELDS = ("status", "priority", "case_type")
 
-# A batch runs the full single-ticket write for every ticket it matches, so its
-# length is the request's cost: uncapped, a member's own tickets could hold a
-# worker for minutes. The web selects from one list page, 25 by default.
-MAX_BULK_IDS = 200
-
 
 def _oversized_batch(raw):
     """The 400 for a batch over `MAX_BULK_IDS`, or None.
 
-    Counted before `_valid_ids` drops malformed entries, so padding a batch
+    Counted before `valid_ids` drops malformed entries, so padding a batch
     with junk cannot slip it past the cap.
     """
     if isinstance(raw, (list, tuple)) and len(raw) > MAX_BULK_IDS:
@@ -48,26 +42,6 @@ def _oversized_batch(raw):
             status=status.HTTP_400_BAD_REQUEST,
         )
     return None
-
-
-def _valid_ids(raw):
-    """Keep only the well-formed UUIDs from a client-supplied `ids` list.
-
-    Case PKs are UUIDs, so `Case.objects.filter(pk__in=ids)` raises a
-    ValidationError (a 500) the moment the queryset is evaluated on a value
-    like "not-a-uuid". That evaluation happens in the bulk loops, outside any
-    try/except, so a single malformed id in the request body would crash the
-    whole call. A malformed id names no real case, so drop it here: this
-    matches how a well-formed-but-nonexistent or other-org id already produces
-    no result row rather than an error.
-    """
-    ids = []
-    for value in raw if isinstance(raw, (list, tuple)) else []:
-        try:
-            ids.append(str(uuid.UUID(str(value))))
-        except (ValueError, TypeError, AttributeError):
-            continue
-    return ids
 
 
 def _refusal_outcome(case_id, errors):
@@ -90,20 +64,6 @@ def _refusal_outcome(case_id, errors):
     return {"id": case_id, "status": "invalid", "detail": errors}
 
 
-@extend_schema_field(
-    {
-        "oneOf": [
-            {"type": "string"},
-            {"type": "array", "items": {"type": "string"}},
-            {"type": "object", "additionalProperties": {}},
-        ]
-    }
-)
-class _BulkDetailField(serializers.JSONField):
-    """Schema only: a refusal's `detail`, a message, a list of them, or the
-    field errors of an `invalid` ticket."""
-
-
 class BulkCaseOutcomeSerializer(serializers.Serializer):
     """Schema only: one ticket's row in a bulk reply. `status` is `updated`,
     `deleted`, `no_access`, `merged`, `approval_required` or `invalid`; the
@@ -111,7 +71,7 @@ class BulkCaseOutcomeSerializer(serializers.Serializer):
 
     id = serializers.CharField()
     status = serializers.CharField()
-    detail = _BulkDetailField(required=False)
+    detail = BulkDetailField(required=False)
 
 
 class BulkUpdateCasesView(APIView):
@@ -141,7 +101,7 @@ class BulkUpdateCasesView(APIView):
         refusal = _oversized_batch(request.data.get("ids"))
         if refusal:
             return refusal
-        ids = _valid_ids(request.data.get("ids"))
+        ids = valid_ids(request.data.get("ids"))
         fields = request.data.get("fields") or {}
         if not ids:
             return Response(
@@ -282,7 +242,7 @@ class BulkDeleteCasesView(APIView):
         refusal = _oversized_batch(request.data.get("ids"))
         if refusal:
             return refusal
-        ids = _valid_ids(request.data.get("ids"))
+        ids = valid_ids(request.data.get("ids"))
         if not ids:
             return Response(
                 {"error": True, "errors": "ids required"},

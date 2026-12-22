@@ -19,7 +19,7 @@
    * it to switch between "add" and "edit this row", which is worse than an
    * `{#if}`.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import type { Snippet } from 'svelte';
 
   let {

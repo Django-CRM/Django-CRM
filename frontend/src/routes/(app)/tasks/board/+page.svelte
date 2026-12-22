@@ -23,7 +23,8 @@
   import { dndzone, type DndEvent } from 'svelte-dnd-action';
   import { flip } from 'svelte/animate';
   import { refreshAll } from '$app/navigation';
-  import { deserialize, enhance } from '$app/forms';
+  import { deserialize } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SectionTabs from '#lib/v2/components/SectionTabs.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';

@@ -21,7 +21,7 @@ export default [
     }
   },
   {
-    files: ['**/*.svelte'],
+    files: ['**/*.svelte', '**/*.svelte.ts'],
     languageOptions: { parserOptions: { parser: ts.parser } }
   },
   {
@@ -35,6 +35,24 @@ export default [
       'svelte/no-navigation-without-resolve': 'warn',
       'svelte/prefer-svelte-reactivity': 'warn',
       'svelte/prefer-writable-derived': 'warn'
+    }
+  },
+  {
+    files: ['src/**/*.svelte', 'src/**/*.ts'],
+    ignores: ['src/lib/enhance.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '$app/forms',
+              importNames: ['enhance'],
+              message: "Use enhance from '#lib/enhance.js': this one drops the page's query string."
+            }
+          ]
+        }
+      ]
     }
   },
   {

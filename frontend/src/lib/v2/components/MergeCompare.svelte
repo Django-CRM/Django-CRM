@@ -15,7 +15,7 @@
    * Stacked at phone width, side by side above 768px.
    */
   import { untrack } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { resolve } from '$app/paths';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import { mergeSideLabel } from '#lib/v2/merge-label.js';

@@ -21,7 +21,7 @@
    * off, a provider the webhook does not implement, and an address not yet
    * connected (no SNS pin, or no stored webhook secret).
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SettingsCrumb from '#lib/v2/components/SettingsCrumb.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
@@ -384,6 +384,25 @@
             {/if}
           </div>
 
+          <div class="v2-field" hidden={creates === 'leads'}>
+            <label for="m-ack">Automatic reply</label>
+            <input type="hidden" name="send_acknowledgment" value="false" />
+            <label style="display:flex;gap:8px;align-items:center;min-height:44px;font-weight:400">
+              <input
+                id="m-ack"
+                type="checkbox"
+                name="send_acknowledgment"
+                value="true"
+                checked={current !== 'new' && current.send_acknowledgment}
+              />
+              Email the sender their ticket number when a new ticket opens
+            </label>
+            <p class="v2-hint">
+              Replies to an existing ticket, automatic mail and no-reply addresses are not answered,
+              and one sender gets at most 5 a day.
+            </p>
+          </div>
+
           {#if current === 'new'}
             <div class="v2-field">
               <label for="m-active">Active</label>
@@ -499,6 +518,9 @@
                 <span class="v2-sub">
                   {m.default_assignee ? `assigned to ${m.default_assignee.name}` : 'then routed'}
                 </span>
+                {#if m.send_acknowledgment}
+                  <Pill tone="slate">Automatic reply on</Pill>
+                {/if}
               </div>
             {/if}
           </div>

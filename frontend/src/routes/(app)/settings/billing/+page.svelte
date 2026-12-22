@@ -6,7 +6,8 @@
    * names, and nothing from that page runs here. Switch and Keep stay here; a
    * switch shows the server's sentence and waits for a second click.
    */
-  import { enhance, type SubmitFunction } from '$app/forms';
+  import type { SubmitFunction } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { Check } from '@lucide/svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';

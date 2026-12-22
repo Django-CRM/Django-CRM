@@ -11,6 +11,7 @@ import '../../data/models/account.dart';
 import '../../providers/accounts_provider.dart';
 import '../../providers/saved_views_provider.dart';
 import '../../routes/app_router.dart';
+import '../../widgets/common/bulk_select.dart';
 import '../../widgets/common/export_csv_button.dart';
 import '../../widgets/common/saved_views_button.dart';
 
@@ -27,10 +28,21 @@ class AccountsListScreen extends ConsumerStatefulWidget {
   ConsumerState<AccountsListScreen> createState() => _AccountsListScreenState();
 }
 
-class _AccountsListScreenState extends ConsumerState<AccountsListScreen> {
+class _AccountsListScreenState extends ConsumerState<AccountsListScreen>
+    with BulkSelect<AccountsListScreen> {
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
   Timer? _debounce;
+
+  @override
+  String get bulkEndpoint => ApiConfig.accounts;
+  @override
+  String get bulkNoun => 'account';
+  @override
+  Iterable<String> get bulkLoadedIds =>
+      (ref.read(accountsProvider).value?.accounts ?? const []).map((r) => r.id);
+  @override
+  Future<void> bulkRefresh() => ref.read(accountsProvider.notifier).refresh();
   bool _showClosed = false;
 
   @override
@@ -96,24 +108,28 @@ class _AccountsListScreenState extends ConsumerState<AccountsListScreen> {
         backgroundColor: AppColors.surface,
         elevation: 0,
         scrolledUnderElevation: 1,
-        actions: [
-          SavedViewsButton(
-            list: SavedViewList.accounts,
-            keys: _savedViewKeys,
-            currentQuery: _savedViewQuery,
-            onApply: _applySavedView,
-          ),
-          ExportCsvButton(
-            endpoint: ApiConfig.accountsExport,
-            filePrefix: 'accounts',
-            query: () async => ref.read(accountsProvider.notifier).filterQuery,
-          ),
-          IconButton(
-            icon: const Icon(LucideIcons.plus),
-            tooltip: 'New account',
-            onPressed: () => context.push(AppRoutes.accountCreate),
-          ),
-        ],
+        actions: bulkSelecting
+            ? [bulkCancelButton()]
+            : [
+                bulkSelectButton(),
+                SavedViewsButton(
+                  list: SavedViewList.accounts,
+                  keys: _savedViewKeys,
+                  currentQuery: _savedViewQuery,
+                  onApply: _applySavedView,
+                ),
+                ExportCsvButton(
+                  endpoint: ApiConfig.accountsExport,
+                  filePrefix: 'accounts',
+                  query: () async =>
+                      ref.read(accountsProvider.notifier).filterQuery,
+                ),
+                IconButton(
+                  icon: const Icon(LucideIcons.plus),
+                  tooltip: 'New account',
+                  onPressed: () => context.push(AppRoutes.accountCreate),
+                ),
+              ],
       ),
       body: Column(
         children: [
@@ -123,6 +139,7 @@ class _AccountsListScreenState extends ConsumerState<AccountsListScreen> {
           Expanded(child: _list(async)),
         ],
       ),
+      bottomNavigationBar: bulkBar(),
     );
   }
 
@@ -240,7 +257,8 @@ class _AccountsListScreenState extends ConsumerState<AccountsListScreen> {
                   child: Center(child: CircularProgressIndicator()),
                 );
               }
-              return _AccountRow(account: data.accounts[index]);
+              final account = data.accounts[index];
+              return bulkRow(account.id, _AccountRow(account: account));
             },
           ),
         );

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { relativeTime } from '#lib/v2/format.js';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
 
   /**

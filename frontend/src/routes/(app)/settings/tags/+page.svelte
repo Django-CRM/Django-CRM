@@ -11,7 +11,7 @@
    * collide on the slug, but "Renewal" and "Renewals" slug differently while
    * meaning the same thing, and the work splits silently across them.
    */
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { wordsOn } from '#lib/v2/modules.js';
   import { usageColumns } from '#lib/v2/tag-usage.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';

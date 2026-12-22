@@ -36,6 +36,12 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     },
   },
   '/api/accounts/attachment/{id}/': {'DELETE': <String>{}},
+  '/api/accounts/bulk/delete/': {
+    'POST': <String>{'ids'},
+  },
+  '/api/accounts/bulk/update/': {
+    'POST': <String>{'fields', 'ids'},
+  },
   '/api/accounts/comment/{id}/': {
     'PUT': <String>{'comment'},
     'PATCH': <String>{'comment'},
@@ -405,6 +411,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'lead_source',
       'lead_source_detail',
       'provider',
+      'send_acknowledgment',
       'topic_arn',
       'webhook_secret',
     },
@@ -422,6 +429,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'lead_source',
       'lead_source_detail',
       'provider',
+      'send_acknowledgment',
       'topic_arn',
       'webhook_secret',
     },
@@ -620,6 +628,12 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     },
   },
   '/api/contacts/attachment/{id}/': {'DELETE': <String>{}},
+  '/api/contacts/bulk/delete/': {
+    'POST': <String>{'ids'},
+  },
+  '/api/contacts/bulk/update/': {
+    'POST': <String>{'fields', 'ids'},
+  },
   '/api/contacts/comment/{id}/': {
     'PUT': <String>{'comment'},
     'PATCH': <String>{'comment'},
@@ -1172,6 +1186,12 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     },
   },
   '/api/leads/attachment/{id}/': {'DELETE': <String>{}},
+  '/api/leads/bulk/delete/': {
+    'POST': <String>{'ids'},
+  },
+  '/api/leads/bulk/update/': {
+    'POST': <String>{'fields', 'ids'},
+  },
   '/api/leads/comment/{id}/': {
     'PUT': <String>{'comment'},
     'PATCH': <String>{'comment'},
@@ -1454,6 +1474,12 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   },
   '/api/opportunities/aging-config/': {'GET': <String>{}, 'PUT': null},
   '/api/opportunities/attachment/{id}/': {'DELETE': <String>{}},
+  '/api/opportunities/bulk/delete/': {
+    'POST': <String>{'ids'},
+  },
+  '/api/opportunities/bulk/update/': {
+    'POST': <String>{'fields', 'ids'},
+  },
   '/api/opportunities/comment/{id}/': {
     'PUT': <String>{'comment'},
     'PATCH': <String>{'comment'},
@@ -1811,6 +1837,12 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     },
   },
   '/api/tasks/attachment/{id}/': {'DELETE': <String>{}},
+  '/api/tasks/bulk/delete/': {
+    'POST': <String>{'ids'},
+  },
+  '/api/tasks/bulk/update/': {
+    'POST': <String>{'fields', 'ids'},
+  },
   '/api/tasks/comment/{id}/': {
     'PUT': <String>{'comment'},
     'PATCH': <String>{'comment'},
@@ -5310,6 +5342,44 @@ class BulkDeleteCasesResponse {
   final List<BulkCaseOutcome>? results;
 }
 
+class BulkDeleteResult {
+  const BulkDeleteResult(this.json, {this.error, this.deleted, this.results});
+
+  factory BulkDeleteResult.fromJson(Map<String, dynamic> json) =>
+      BulkDeleteResult(
+        json,
+        error: _bool(json['error']),
+        deleted: _int(json['deleted']),
+        results: _list(
+          json['results'],
+          (v) => _object(v, BulkOutcome.fromJson),
+        ),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? error;
+  final int? deleted;
+  final List<BulkOutcome>? results;
+}
+
+class BulkOutcome {
+  const BulkOutcome(this.json, {this.id, this.status, this.detail});
+
+  factory BulkOutcome.fromJson(Map<String, dynamic> json) => BulkOutcome(
+    json,
+    id: _string(json['id']),
+    status: _string(json['status']),
+    detail: _any(json['detail']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? status;
+  final Object? detail;
+}
+
 class BulkUpdateCasesResponse {
   const BulkUpdateCasesResponse(
     this.json, {
@@ -5334,6 +5404,27 @@ class BulkUpdateCasesResponse {
   final bool? error;
   final int? updated;
   final List<BulkCaseOutcome>? results;
+}
+
+class BulkUpdateResult {
+  const BulkUpdateResult(this.json, {this.error, this.updated, this.results});
+
+  factory BulkUpdateResult.fromJson(Map<String, dynamic> json) =>
+      BulkUpdateResult(
+        json,
+        error: _bool(json['error']),
+        updated: _int(json['updated']),
+        results: _list(
+          json['results'],
+          (v) => _object(v, BulkOutcome.fromJson),
+        ),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? error;
+  final int? updated;
+  final List<BulkOutcome>? results;
 }
 
 class BusinessCalendar {
@@ -9680,6 +9771,7 @@ class InboundMailbox {
     this.defaultCaseType,
     this.defaultAssignee,
     this.isActive,
+    this.sendAcknowledgment,
     this.creates,
     this.leadSource,
     this.leadSourceDetail,
@@ -9700,6 +9792,7 @@ class InboundMailbox {
     defaultCaseType: _string(json['default_case_type']),
     defaultAssignee: _object(json['default_assignee'], Profile.fromJson),
     isActive: _bool(json['is_active']),
+    sendAcknowledgment: _bool(json['send_acknowledgment']),
     creates: _string(json['creates']),
     leadSource: _string(json['lead_source']),
     leadSourceDetail: _string(json['lead_source_detail']),
@@ -9720,6 +9813,7 @@ class InboundMailbox {
   final String? defaultCaseType;
   final Profile? defaultAssignee;
   final bool? isActive;
+  final bool? sendAcknowledgment;
   final String? creates;
   final String? leadSource;
   final String? leadSourceDetail;
@@ -9799,6 +9893,7 @@ class InboundMailboxListRow {
     this.defaultCaseType,
     this.defaultAssignee,
     this.isActive,
+    this.sendAcknowledgment,
     this.creates,
     this.leadSource,
     this.leadSourceDetail,
@@ -9825,6 +9920,7 @@ class InboundMailboxListRow {
         defaultCaseType: _string(json['default_case_type']),
         defaultAssignee: _object(json['default_assignee'], Profile.fromJson),
         isActive: _bool(json['is_active']),
+        sendAcknowledgment: _bool(json['send_acknowledgment']),
         creates: _string(json['creates']),
         leadSource: _string(json['lead_source']),
         leadSourceDetail: _string(json['lead_source_detail']),
@@ -9853,6 +9949,7 @@ class InboundMailboxListRow {
   final String? defaultCaseType;
   final Profile? defaultAssignee;
   final bool? isActive;
+  final bool? sendAcknowledgment;
   final String? creates;
   final String? leadSource;
   final String? leadSourceDetail;

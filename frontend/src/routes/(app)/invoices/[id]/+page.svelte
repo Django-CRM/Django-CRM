@@ -7,7 +7,7 @@
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
   import { money, longDate, relativeDays, daysSince } from '#lib/v2/format.js';
   import { INVOICE_STATUS_TONE, invoiceStatusLabel } from '#lib/v2/enums.js';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { ChevronRight } from '@lucide/svelte';
   import type { PageProps, SubmitFunction } from './$types';
 

@@ -9,7 +9,7 @@
    * through this page. The view is the trust boundary (see CLAUDE.md).
    */
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { ChevronRight, Lock } from '@lucide/svelte';
   import type { PageProps } from './$types';
 

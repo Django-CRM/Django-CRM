@@ -145,6 +145,7 @@ nothing off.
   with an active "lead created: create a task" rule creates no tasks.
 - **The `seed_data` management command**, which fills an org with demo records.
 - **Bulk ticket edits** (`POST /api/cases/bulk/update/`). Closing 200 tickets at once runs no rules.
+  Bulk edits of leads, contacts, accounts, deals and tasks do run them, once per record.
 - **Bulk database operations that skip save signals**: queryset `update()`, `bulk_create()` and
   `bulk_update()`, such as the moves inside a ticket merge or unmerge, and the renumbering of a
   board column's other cards when one is dropped between them. Webhooks do not see them either.

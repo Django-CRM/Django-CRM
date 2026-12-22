@@ -19,7 +19,8 @@
     replaceSentence,
     scopeLabel
   } from '#lib/v2/connected-apps.js';
-  import { enhance, type SubmitFunction } from '$app/forms';
+  import type { SubmitFunction } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { resolve } from '$app/paths';
   import { asInternalPath } from '#lib/utils/paths.js';
   import { Plus, Copy, Check } from '@lucide/svelte';

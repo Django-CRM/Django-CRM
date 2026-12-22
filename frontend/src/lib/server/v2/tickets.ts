@@ -808,27 +808,6 @@ export async function bulkDeleteTickets(
 }
 
 /**
- * Count a bulk `results` array by outcome status, for the summary banner.
- * Each entry also carries an `id` and, on some outcomes, a `detail`; only
- * `status` is read here.
- */
-export function summarizeBulk(results: Schemas['BulkCaseOutcome'][]) {
-  const out: Record<string, number> = {
-    updated: 0,
-    deleted: 0,
-    no_access: 0,
-    approval_required: 0,
-    // A merged ticket's status changes only by unmerging it.
-    merged: 0,
-    invalid: 0
-  };
-  for (const r of results ?? []) {
-    if (r.status in out) out[r.status] += 1;
-  }
-  return out;
-}
-
-/**
  * `CaseDetailView.get` answers 404, with one body, for a ticket that does not
  * exist, one in another org, and one in this org that this profile neither
  * raised, nor is assigned to, nor watches. Deliberately never 403, which would

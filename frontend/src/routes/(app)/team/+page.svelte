@@ -27,7 +27,8 @@
   import NextAction from '#lib/v2/components/NextAction.svelte';
   import { count, relativeDays } from '#lib/v2/format.js';
   import { ROLE_LABEL, ROLE_TONE } from '#lib/v2/enums.js';
-  import { enhance, type SubmitFunction } from '$app/forms';
+  import type { SubmitFunction } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { UserPlus, KeyRound } from '@lucide/svelte';
   import type { PageProps } from './$types';
 

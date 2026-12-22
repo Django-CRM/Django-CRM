@@ -10,8 +10,10 @@ function makeForm(entries: Array<[string, string]>): FormData {
 }
 
 describe('parseBulkForm', () => {
-  it('returns arrays for M2M fields (assigned_to and tags)', () => {
-    expect(M2M_FIELDS).toEqual(new Set(['assigned_to', 'tags']));
+  it('returns arrays for M2M fields', () => {
+    expect(M2M_FIELDS).toEqual(
+      new Set(['assigned_to', 'tags', 'add_tags', 'remove_tags', 'add_teams'])
+    );
 
     const assigned = parseBulkForm(
       makeForm([

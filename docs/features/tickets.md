@@ -86,7 +86,8 @@ Tickets can be raised five ways:
    (`_sender_is_on_case`). A reply from someone who is not a contact on the ticket is added to its
    thread, but the sender is not made a contact. Unmatched mail opens a `New` ticket using the mailbox's
    `default_priority`, `default_case_type`, and active `default_assignee` (a deactivated default
-   assignee is ignored). See [Inbound email](../integrations/inbound-email.md).
+   assignee is ignored). A mailbox can also email the sender their ticket number: see
+   [Automatic reply to a new ticket](../integrations/inbound-email.md#automatic-reply-to-a-new-ticket).
 4. **Web forms**: a published web form targeting tickets opens a ticket and attaches the submitter
    as a contact. Until an agent posts the first public reply (`first_response_at` set), status
    update emails and CSAT surveys are suppressed (`_unanswered_web_form_ticket` in
@@ -402,8 +403,8 @@ Whenever a public comment is posted or a ticket changes status, `notify_portal_c
 (`backend/cases/tasks.py`) emails every active contact on the ticket who has an email address
 (excluding the contact who wrote the reply, and suppressing status emails on unanswered web-form
 tickets). Outbound emails carry threading headers (`Message-ID`, `In-Reply-To`, `References`), a
-`[Case #xxxxxxxx]` subject tag, `Reply-To` pointed at the ticket's active SES inbound mailbox (or
-the org's sole active SES ticket mailbox) when one is live (`_reply_to_mailbox`), and a portal
+`[Case #xxxxxxxx]` subject tag, `Reply-To` pointed at the ticket's active inbound mailbox (or
+the org's sole active ticket mailbox) when one can take mail (`_reply_to_mailbox`), and a portal
 link (`/portal/cases/<id>?org=<org_id>`) that still requires sign-in.
 
 ## Time tracking and service analytics

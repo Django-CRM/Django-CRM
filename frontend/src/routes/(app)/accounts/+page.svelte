@@ -4,14 +4,17 @@
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
+  import BulkActionBar from '#lib/v2/components/BulkActionBar.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import { moneyEach, count } from '#lib/v2/format.js';
+  import { accountBulkActions } from '#lib/v2/bulk.js';
+  import { BulkSelection } from '#lib/v2/bulk-selection.svelte.js';
   import { activeChips, activePresetKey } from '#lib/v2/filters.js';
   import { Download, Plus, Building2 } from '@lucide/svelte';
   import { isOn } from '#lib/v2/modules.js';
   import type { PageProps } from './$types';
 
-  let { data }: PageProps = $props();
+  let { data, form }: PageProps = $props();
 
   let accounts = $derived(data.accounts);
   let totals = $derived(data.totals);
@@ -30,6 +33,11 @@
   let isFiltered = $derived(
     activeChips('accounts', page.url, { people: data.people, tags: data.tags }).length > 0 ||
       activePresetKey('accounts', page.url, data.meId) !== 'all'
+  );
+
+  const bulk = new BulkSelection(() => accounts);
+  let bulkActions = $derived(
+    accountBulkActions({ people: data.people, tags: data.tags, teams: data.teams })
   );
 </script>
 
@@ -67,6 +75,18 @@
   </p>
 {/if}
 
+{#if bulk.banner}
+  <p class="v2-sub v2-pad" role="status" style="font-size:12px;margin:8px 0 0">{bulk.banner}</p>
+{/if}
+{#if bulk.ids.length > 0}
+  <BulkActionBar
+    ids={bulk.ids}
+    actions={bulkActions}
+    onclear={bulk.clear}
+    ondone={() => bulk.done(form)}
+  />
+{/if}
+
 <FilterBar
   page="accounts"
   url={page.url}
@@ -98,6 +118,14 @@
       <table class="v2-table">
         <thead>
           <tr>
+            <th style="width:34px">
+              <input
+                type="checkbox"
+                aria-label="Select all loaded"
+                checked={bulk.all}
+                onchange={bulk.toggleAll}
+              />
+            </th>
             <th>Account</th>
             <th>Industry</th>
             {#if dealsOn}
@@ -111,7 +139,17 @@
         <tbody>
           {#each accounts as a (a.id)}
             <tr>
-              <td>
+              <td data-m="lead">
+                <label class="v2-pick">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${a.name}`}
+                    checked={bulk.has(a.id)}
+                    onchange={() => bulk.toggle(a.id)}
+                  />
+                </label>
+              </td>
+              <td data-m="title">
                 <a class="v2-row-link" href={resolve(`accounts/${a.id}`)}>
                   <div class="v2-table-primary">{a.name}</div>
                   <div class="v2-table-secondary">

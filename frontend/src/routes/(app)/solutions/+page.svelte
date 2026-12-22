@@ -23,7 +23,7 @@
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import { count, relativeDays } from '#lib/v2/format.js';
   import { SOLUTION_STATUS_LABEL, SOLUTION_STATUS_TONE } from '#lib/v2/enums.js';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { BookOpen, Eye, EyeOff, Plus } from '@lucide/svelte';
   import { isOn } from '#lib/v2/modules.js';
   import type { PageProps } from './$types';

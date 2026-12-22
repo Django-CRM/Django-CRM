@@ -25,7 +25,7 @@
    * including a start already stored when a date is added.
    */
   import { tick, untrack } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SettingsCrumb from '#lib/v2/components/SettingsCrumb.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';

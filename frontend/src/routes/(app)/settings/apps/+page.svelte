@@ -6,7 +6,8 @@
    * the apps section is hidden on an API without apps. Forms use plain
    * `use:enhance`, so the shell reloads and the menus change at once.
    */
-  import { enhance, type SubmitFunction } from '$app/forms';
+  import type { SubmitFunction } from '$app/forms';
+  import { enhance } from '#lib/enhance.js';
   import { resolve } from '$app/paths';
   import { ArrowDown, ArrowUp, Boxes, Trash2 } from '@lucide/svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';

@@ -96,6 +96,9 @@ Success: `{"error": false, "message": "Opportunity Updated Successfully"}`.
 (`request.profile.user != self.object.created_by`, a `User`-to-`User` comparison, `:624-632`).
 Anyone else gets `403`.
 
+To change or delete up to 200 at once, see
+[Bulk edit and delete](conventions.md#bulk-edit-and-delete).
+
 ## Stages
 
 **Stages belong to a pipeline, and every org configures its own.** `DealPipeline` and `DealStage`
