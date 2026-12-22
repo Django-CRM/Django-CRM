@@ -370,6 +370,21 @@ void main() {
       expect(find.byTooltip('Move Email address down'), findsNothing);
       expect(find.byTooltip('Delete form'), findsNothing);
     });
+
+    for (final isAdmin in [true, false]) {
+      testWidgets('submissions are for admins (admin: $isAdmin)', (
+        tester,
+      ) async {
+        await pump(tester, detailApp(isAdmin: isAdmin));
+        final note = find.text('Only an admin can see what people submitted.');
+        for (var attempt = 0; attempt < 15; attempt++) {
+          await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+          await tester.pumpAndSettle();
+        }
+        expect(note, isAdmin ? findsNothing : findsOneWidget);
+        expect(find.text('ACTIVITY'), findsOneWidget);
+      });
+    }
   });
 
   group('publishing', () {

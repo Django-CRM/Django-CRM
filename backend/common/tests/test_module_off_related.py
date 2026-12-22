@@ -658,11 +658,12 @@ def test_a_board_card_hides_its_deal_while_deals_is_off(viewer, org_a):
     assert _get(client, url)[0]["opportunity"] is None
 
 
-def test_web_form_submissions_hide_off_module_records(viewer, org_a):
-    client, profile = viewer
+def test_web_form_submissions_hide_off_module_records(
+    admin_client, admin_profile, org_a
+):
     form = WebForm.objects.create(name="Contact us", org=org_a)
     lead = Lead.objects.create(org=org_a, title="Lead", first_name="Lee")
-    ticket = _ticket(org_a, profile, name="Help")
+    ticket = _ticket(org_a, admin_profile, name="Help")
     for link in ({"lead": lead}, {"case": ticket}):
         WebFormSubmission.objects.create(
             org=org_a, form=form, status=WebFormSubmission.ACCEPTED, **link
@@ -670,7 +671,7 @@ def test_web_form_submissions_hide_off_module_records(viewer, org_a):
     url = f"/api/webforms/{form.id}/submissions/"
 
     def shown():
-        rows = _get(client, url)["results"]
+        rows = _get(admin_client, url)["results"]
         return sorted(
             ((r["lead"], r["lead_name"], r["case"], r["case_name"]) for r in rows),
             key=repr,

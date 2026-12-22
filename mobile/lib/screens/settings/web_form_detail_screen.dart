@@ -802,10 +802,15 @@ class _WebFormDetailScreenState extends ConsumerState<WebFormDetailScreen> {
               ),
               if (detail.analytics != null)
                 _AnalyticsRow(analytics: detail.analytics!, noun: '${noun}s'),
-              _Submissions(
-                submissions: detail.submissions,
-                total: detail.submissionCount,
-              ),
+              if (isAdmin)
+                _Submissions(
+                  submissions: detail.submissions,
+                  total: detail.submissionCount,
+                )
+              else
+                const _ActivityNote(
+                  'Only an admin can see what people submitted.',
+                ),
             ],
           ),
         );
@@ -1418,6 +1423,24 @@ class _Stat extends StatelessWidget {
   }
 }
 
+class _ActivityNote extends StatelessWidget {
+  const _ActivityNote(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: AppColors.surface,
+      padding: const EdgeInsets.all(16),
+      child: Text(
+        text,
+        style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+      ),
+    );
+  }
+}
+
 class _Submissions extends StatelessWidget {
   const _Submissions({required this.submissions, required this.total});
 
@@ -1427,14 +1450,9 @@ class _Submissions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (submissions.isEmpty) {
-      return Container(
-        color: AppColors.surface,
-        padding: const EdgeInsets.all(16),
-        child: Text(
-          'Nothing submitted yet. Rejected attempts would be listed here too, '
-          'so an empty list means nobody has reached the form at all.',
-          style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-        ),
+      return const _ActivityNote(
+        'Nothing submitted yet. Rejected attempts would be listed here too, '
+        'so an empty list means nobody has reached the form at all.',
       );
     }
 

@@ -719,9 +719,9 @@ class TestTicketPublishAndSubmissions:
         response = admin_client.post(f"{detail_url(form)}publish/")
         assert response.status_code == 200, response.data
 
-    def test_the_submission_list_links_the_ticket(self, user_client, form):
+    def test_the_submission_list_links_the_ticket(self, admin_client, form):
         submission = submit_form(form, {"email": "pat@example.com", "name": "Help"})
-        response = user_client.get(f"{detail_url(form)}submissions/")
+        response = admin_client.get(f"{detail_url(form)}submissions/")
         row = response.data["results"][0]
         assert row["case"] == submission.case_id
         assert row["case_name"] == "Help"

@@ -956,7 +956,9 @@
         </div>
       {/if}
 
-      {#if !submissions.length}
+      {#if !canManage}
+        <p class="v2-sub wf-empty">Only an admin can see what people submitted.</p>
+      {:else if !submissions.length}
         <p class="v2-sub wf-empty">
           Nothing submitted yet. Rejected attempts would be listed here too, so an empty list means
           nobody has reached the form at all.

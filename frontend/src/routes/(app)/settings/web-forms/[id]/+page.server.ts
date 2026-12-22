@@ -34,7 +34,10 @@ export const load: PageServerLoad = async (event) => {
   }
 
   const [submissions, analytics, { sources }] = await Promise.all([
-    getSubmissions(event, id).catch(() => ({ submissions: [], count: 0 })),
+    // Admins only on the API too.
+    detail.canManage
+      ? getSubmissions(event, id).catch(() => ({ submissions: [], count: 0 }))
+      : { submissions: [], count: 0 },
     getAnalytics(event, id).catch(() => null),
     // Only a lead form records a source.
     detail.form?.target === 'ticket' ? { sources: [] } : getLeadSources(event)
