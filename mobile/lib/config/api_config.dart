@@ -740,6 +740,10 @@ class ApiConfig {
   /// Sent; the server refuses a Paid or Cancelled invoice with a 400.
   static String invoiceSend(String id) => '$apiBaseUrl/invoices/$id/send/';
 
+  /// The invoice as a PDF, named `Invoice_<number>.pdf` by the server. A 503
+  /// means the server cannot render PDFs; its message says so.
+  static String invoicePdf(String id) => '$apiBaseUrl/invoices/$id/pdf/';
+
   /// Records a payment. Despite the name it takes a partial `amount`, and
   /// defaults to the whole outstanding balance when none is given. The server
   /// rejects an amount that is zero, negative, or above `amount_due`.

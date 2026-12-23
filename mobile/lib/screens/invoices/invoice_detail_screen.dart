@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../config/api_config.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/invoice.dart';
 import '../../providers/invoices_provider.dart';
+import '../../services/attachment_upload.dart';
 import '../../widgets/common/record_history.dart';
 import '../../widgets/common/badge.dart';
 import '../../widgets/common/custom_fields_display.dart';
@@ -18,9 +20,20 @@ import 'record_payment_sheet.dart';
 /// The list rows carry a count of line items and no payments at all, so this
 /// always refetches rather than reading the row it was opened from.
 class InvoiceDetailScreen extends ConsumerStatefulWidget {
-  const InvoiceDetailScreen({super.key, required this.invoiceId});
+  const InvoiceDetailScreen({
+    super.key,
+    required this.invoiceId,
+    this.download = downloadAttachment,
+  });
 
   final String invoiceId;
+
+  /// Fetches and saves a file; a test passes its own.
+  final Future<AttachmentDownloadResult> Function({
+    required String url,
+    required String fileName,
+  })
+  download;
 
   @override
   ConsumerState<InvoiceDetailScreen> createState() =>
@@ -35,6 +48,10 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
   /// True while a send, payment or cancel is in flight, so the buttons can be
   /// disabled. Without this a double tap sends the client two emails.
   bool _busy = false;
+
+  /// True while the PDF is being fetched, so a second tap does not fetch it
+  /// twice.
+  bool _downloading = false;
 
   @override
   void initState() {
@@ -58,6 +75,25 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
     });
   }
 
+  /// Saves the PDF the server renders, as the web's Download PDF does. When
+  /// the server cannot make it, its message is shown.
+  Future<void> _downloadPdf(Invoice invoice) async {
+    setState(() => _downloading = true);
+    final result = await widget.download(
+      url: ApiConfig.invoicePdf(invoice.id),
+      fileName: 'Invoice_${invoice.invoiceNumber}.pdf',
+    );
+    if (!mounted) return;
+    setState(() => _downloading = false);
+    if (result.success) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(result.error ?? 'Could not download the PDF.'),
+        backgroundColor: AppColors.danger600,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final invoice = _invoice;
@@ -68,6 +104,14 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
         backgroundColor: AppColors.surface,
         elevation: 0,
         scrolledUnderElevation: 1,
+        actions: [
+          if (invoice != null && !_loading)
+            IconButton(
+              icon: const Icon(LucideIcons.download, size: 20),
+              tooltip: 'Download PDF',
+              onPressed: _downloading ? null : () => _downloadPdf(invoice),
+            ),
+        ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
