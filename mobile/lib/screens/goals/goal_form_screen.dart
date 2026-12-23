@@ -310,6 +310,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
           scrolledUnderElevation: 1,
           leading: IconButton(
             icon: const Icon(LucideIcons.arrowLeft),
+            tooltip: 'Back',
             onPressed: _saving
                 ? null
                 : () => leaveForm(context, hasUnsavedChanges: _dirty),
