@@ -98,6 +98,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(LucideIcons.chevronLeft),
+            tooltip: 'Back',
             onPressed: () => context.pop(),
           ),
         ),
@@ -111,6 +112,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(LucideIcons.chevronLeft),
+            tooltip: 'Back',
             onPressed: () => context.pop(),
           ),
         ),
@@ -180,6 +182,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             color: AppColors.textPrimary,
           ),
         ),
+        tooltip: 'Back',
         onPressed: () => context.pop(),
       ),
       actions: [

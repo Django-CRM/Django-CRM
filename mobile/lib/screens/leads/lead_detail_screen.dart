@@ -130,6 +130,7 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(LucideIcons.chevronLeft),
+            tooltip: 'Back',
             onPressed: () => context.pop(),
           ),
         ),
@@ -143,6 +144,7 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(LucideIcons.chevronLeft),
+            tooltip: 'Back',
             onPressed: () => context.pop(),
           ),
         ),
@@ -206,6 +208,7 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
                   color: AppColors.textPrimary,
                 ),
               ),
+              tooltip: 'Back',
               onPressed: () => context.pop(),
             ),
             actions: [
