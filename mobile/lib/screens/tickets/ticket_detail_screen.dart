@@ -147,6 +147,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen>
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(LucideIcons.chevronLeft),
+            tooltip: 'Back',
             onPressed: () => context.pop(),
           ),
         ),
@@ -163,6 +164,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen>
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(LucideIcons.chevronLeft),
+            tooltip: 'Back',
             onPressed: () => context.pop(),
           ),
         ),
@@ -219,6 +221,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen>
         scrolledUnderElevation: 1,
         leading: IconButton(
           icon: const Icon(LucideIcons.chevronLeft),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
         title: Text(
