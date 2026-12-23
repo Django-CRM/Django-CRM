@@ -433,8 +433,8 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     // Null for a member and while Invoices is off: then there is no line.
     final invoiced = p.burn.invoicedAmount;
     final lines = <String>[
-      '${hoursLabel(p.burn.loggedHours)}h logged, '
-          '${hoursLabel(p.burn.billableHours)}h billable',
+      '${hoursText(p.burn.loggedHours)} logged, '
+          '${hoursText(p.burn.billableHours)} billable',
       'Not yet billed: ${projectMoney(p, p.burn.unbilledValue)}',
       if (invoiced != null)
         if (p.isFixedFee && fee != null)
@@ -595,9 +595,9 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     return _scroll([
       Row(
         children: [
-          _stat('Logged', '${hoursLabel(p.burn.loggedHours)}h'),
+          _stat('Logged', hoursText(p.burn.loggedHours)),
           const SizedBox(width: 12),
-          _stat('Billable', '${hoursLabel(p.burn.billableHours)}h'),
+          _stat('Billable', hoursText(p.burn.billableHours)),
         ],
       ),
       const SizedBox(height: 12),

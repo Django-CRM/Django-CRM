@@ -96,7 +96,7 @@ List<Widget> burnBars(Project p) {
     if (hours != null)
       BurnBar(
         label: 'Hours',
-        used: '${hoursLabel(p.burn.loggedHours)}h of ${hoursLabel(hours)}h',
+        used: '${hoursText(p.burn.loggedHours)} of ${hoursText(hours)}',
         percent: p.burn.hoursPercent,
       ),
     if (hours != null && amount != null) const SizedBox(height: 10),

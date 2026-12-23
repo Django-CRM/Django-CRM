@@ -639,7 +639,7 @@ class _ProjectFormScreenState extends ConsumerState<ProjectFormScreen> {
           'Hours included each month',
           p.retainerHoursValue == null
               ? 'Not set'
-              : '${hoursLabel(p.retainerHoursValue!)}h',
+              : hoursText(p.retainerHoursValue!),
         ),
         const SizedBox(height: 12),
         _readOnly('Roll unused hours over', p.retainerRollover ? 'Yes' : 'No'),
@@ -652,10 +652,7 @@ class _ProjectFormScreenState extends ConsumerState<ProjectFormScreen> {
       ],
       _readOnly('Currency', p.currency.isEmpty ? 'Not set' : p.currency),
       const SizedBox(height: 12),
-      _readOnly(
-        'Budget hours',
-        hours == null ? 'Not set' : '${hoursLabel(hours)}h',
-      ),
+      _readOnly('Budget hours', hours == null ? 'Not set' : hoursText(hours)),
       const SizedBox(height: 12),
       _readOnly('Budget amount', amount(p.budgetAmount)),
       const SizedBox(height: 12),
