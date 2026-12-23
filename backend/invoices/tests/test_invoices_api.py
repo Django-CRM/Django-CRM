@@ -3151,6 +3151,43 @@ class TestInvoiceDashboard:
         data = response.json()
         assert data["recent_activity"]["invoices_created_30d"] >= 1
 
+    @pytest.mark.parametrize(
+        "zone, expected",
+        [("Asia/Kolkata", 2), ("America/New_York", 0)],
+        ids=["ahead-of-utc", "behind-utc"],
+    )
+    def test_recent_activity_starts_at_the_org_midnight(
+        self, admin_client, org_a, account_for_invoice, zone, expected
+    ):
+        """The 30-day window opens at the org's midnight on 1 August, not UTC's.
+
+        Today is 31 August in both zones. 19:00 UTC on 31 July is 00:30 on
+        1 August in Kolkata and 15:00 on 31 July in New York; 02:00 UTC on
+        1 August is 07:30 on 1 August in Kolkata and 22:00 on 31 July in
+        New York. A UTC midnight boundary counts one of the two in each zone.
+        """
+        org_a.timezone = zone
+        org_a.save(update_fields=["timezone"])
+        for moment in (
+            datetime.datetime(2026, 7, 31, 19, tzinfo=datetime.UTC),
+            datetime.datetime(2026, 8, 1, 2, tzinfo=datetime.UTC),
+        ):
+            invoice = Invoice.objects.create(
+                invoice_title="Boundary", account=account_for_invoice, org=org_a
+            )
+            Invoice.objects.filter(pk=invoice.pk).update(
+                created_at=moment, paid_at=moment
+            )
+
+        now = datetime.datetime(2026, 8, 31, 12, tzinfo=datetime.UTC)
+        with patch("django.utils.timezone.now", return_value=now):
+            response = admin_client.get("/api/invoices/reports/dashboard/")
+
+        assert response.status_code == 200
+        recent = response.json()["recent_activity"]
+        assert recent["invoices_created_30d"] == expected
+        assert recent["invoices_paid_30d"] == expected
+
 
 @pytest.mark.django_db
 class TestRevenueReport:
@@ -3193,6 +3230,27 @@ class TestRevenueReport:
             "/api/invoices/reports/revenue/?start_date=2025-01-01&end_date=2026-12-31"
         )
         assert response.status_code == 200
+
+    @pytest.mark.parametrize(
+        "query, field",
+        [
+            ("start_date=banana", "start_date"),
+            ("start_date=2026-13-01", "start_date"),
+            ("end_date=2026-02-30", "end_date"),
+            ("start_date=2026-01-01&end_date=12/31/2026", "end_date"),
+        ],
+    )
+    def test_revenue_report_malformed_date_is_refused(self, admin_client, query, field):
+        response = admin_client.get(f"/api/invoices/reports/revenue/?{query}")
+        assert response.status_code == 400
+        assert list(response.json()) == [field]
+
+    def test_revenue_report_end_before_start_is_refused(self, admin_client):
+        response = admin_client.get(
+            "/api/invoices/reports/revenue/?start_date=2026-10-31&end_date=2026-10-01"
+        )
+        assert response.status_code == 400
+        assert list(response.json()) == ["end_date"]
 
 
 @pytest.mark.django_db

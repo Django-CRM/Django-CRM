@@ -2651,8 +2651,8 @@ class InvoiceDashboardView(APIView):
         )
 
         # Recent activity (last 30 days)
-        recent_invoices = all_invoices.filter(created_at__gte=thirty_days_ago)
-        recent_paid = all_invoices.filter(paid_at__gte=thirty_days_ago)
+        recent_invoices = all_invoices.filter(created_at__date__gte=thirty_days_ago)
+        recent_paid = all_invoices.filter(paid_at__date__gte=thirty_days_ago)
 
         recent = group_by_currency(recent_paid, revenue_30d=Sum("amount_paid"))
         group_by_currency(recent_invoices, recent, invoiced_30d=Sum("total_amount"))
@@ -2717,19 +2717,16 @@ class RevenueReportView(APIView):
         org = request.profile.org
 
         # Date range filters
-        start_date = request.GET.get("start_date")
-        end_date = request.GET.get("end_date")
+        params = request.query_params
+        start_date = date_param(params, "start_date") or (
+            timezone.localdate() - timedelta(days=365)
+        )
+        end_date = date_param(params, "end_date") or timezone.localdate()
+        if end_date < start_date:
+            raise ValidationError(
+                {"end_date": ["The end date must be on or after the start date."]}
+            )
         group_by = request.GET.get("group_by", "month")  # day, week, month, year
-
-        if not start_date:
-            start_date = timezone.localdate() - timedelta(days=365)
-        else:
-            start_date = datetime.datetime.strptime(start_date, "%Y-%m-%d").date()
-
-        if not end_date:
-            end_date = timezone.localdate()
-        else:
-            end_date = datetime.datetime.strptime(end_date, "%Y-%m-%d").date()
 
         from django.db.models.functions import (
             TruncDay,
