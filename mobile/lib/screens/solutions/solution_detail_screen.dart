@@ -211,6 +211,7 @@ class _SolutionDetailScreenState extends ConsumerState<SolutionDetailScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(LucideIcons.chevronLeft),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
         actions: [
