@@ -20,6 +20,7 @@
    * `findDuplicates`) and renders only when there is a match.
    */
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
+  import RecordButtons from '#lib/v2/components/RecordButtons.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
@@ -252,6 +253,7 @@
     {/if}
   {/snippet}
 </PageHeader>
+<RecordButtons object="lead" record={lead} />
 
 <div style="display:flex;flex:1;min-height:0;overflow:hidden">
   <div class="v2-main">

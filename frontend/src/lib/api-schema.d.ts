@@ -603,6 +603,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/automation/buttons/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Open to every member: each check is on the record and on the button. */
+        get: operations["automation_buttons_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/automation/buttons/{id}/click/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Open to every member: each check is on the record and on the button. */
+        post: operations["automation_buttons_click_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/automation/catalogue/": {
         parameters: {
             query?: never;
@@ -4203,6 +4237,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/opportunities/forecast/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What the deals the caller may open should bring in, month by month.
+         *
+         *     A deal belongs to the month of its close date, as in goals. An open deal
+         *     whose month has passed cannot be won in it, so it is `overdue` and in no
+         *     month. `people` splits one month by assignee, for an admin only: a member
+         *     may open some of a colleague's deals, so a colleague's row would read as
+         *     their whole forecast and be wrong. A shared deal is whole in each
+         *     assignee's row and once in the month.
+         */
+        get: operations["opportunities_forecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/opportunities/goals/": {
         parameters: {
             query?: never;
@@ -7151,6 +7211,9 @@ export interface components {
             role?: components["schemas"]["ProfileRoleEnum"];
             is_organization_admin?: boolean;
         };
+        AutomationButtonListResponse: {
+            results: components["schemas"]["Button"][];
+        };
         AutomationCatalogueChoice: {
             value: string;
             label: string;
@@ -7217,6 +7280,18 @@ export interface components {
         AutomationCatalogueTag: {
             id: string;
             name: string;
+        };
+        AutomationClickRefused403: {
+            detail: string;
+        };
+        AutomationClickRefused409: {
+            detail: string;
+        };
+        AutomationClickRefused429: {
+            detail: string;
+        };
+        AutomationClickResponse: {
+            status: string;
         };
         AutomationRuleListResponse: {
             summary: string | null;
@@ -7936,6 +8011,13 @@ export interface components {
             date: string;
             name: string;
         };
+        /** @description Response-only: one button of a record (`views._button`). */
+        Button: {
+            id: string;
+            label: string;
+            confirm: boolean;
+            ask: string | null;
+        };
         CalendarFeedIssuedResponse: {
             error: boolean;
             enabled: boolean;
@@ -8543,6 +8625,12 @@ export interface components {
         CaseWatchingResponse: {
             cases: components["schemas"]["Case"][];
             count: number;
+        };
+        ClickRequest: {
+            /** Format: uuid */
+            record_id: string;
+            /** @default  */
+            answer?: string;
         };
         /**
          * @description * `GB` - United Kingdom
@@ -10573,6 +10661,48 @@ export interface components {
          * @enum {string}
          */
         FirstResponseActionEnum: "notify" | "reassign" | "notify_and_reassign";
+        Forecast: {
+            /** Format: date */
+            this_month: string;
+            months: components["schemas"]["ForecastMonth"][];
+            overdue: components["schemas"]["ForecastFigures"];
+            no_date: components["schemas"]["ForecastFigures"];
+            /** Format: date */
+            people_month: string;
+            people: components["schemas"]["ForecastPerson"][];
+        };
+        ForecastFigures: {
+            won_deals: number;
+            open_deals: number;
+            by_currency: components["schemas"]["ForecastMoney"][];
+        };
+        /**
+         * @description One currency: won, won plus the open deals at their probability, and won
+         *     plus every open deal in full.
+         */
+        ForecastMoney: {
+            currency: string;
+            /** Format: decimal */
+            won: string;
+            /** Format: decimal */
+            expected: string;
+            /** Format: decimal */
+            best_case: string;
+        };
+        ForecastMonth: {
+            /** Format: date */
+            month: string;
+            figures: components["schemas"]["ForecastFigures"];
+        };
+        ForecastPerson: {
+            user: components["schemas"]["ForecastUser"] | null;
+            figures: components["schemas"]["ForecastFigures"];
+        };
+        ForecastUser: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         /**
          * @description * `json` - Signed JSON
          *     * `slack` - Slack incoming webhook
@@ -12205,6 +12335,10 @@ export interface components {
         LeadResponseTimesResponse: {
             /** Format: date */
             since: string;
+            /** @description Whether only business hours were counted */
+            business_hours: boolean;
+            /** @description The business hours' time zone, null without any */
+            business_timezone: string | null;
             rows: components["schemas"]["LeadResponseTimesRow"][];
         };
         LeadResponseTimesRow: {
@@ -12489,6 +12623,15 @@ export interface components {
         MailboxDeleteResponse: {
             error: boolean;
             message: string;
+        };
+        /**
+         * @description The task a subtask belongs to. Its title shows to everyone on the
+         *     subtask, as a linked record's name does, whether or not they can open it.
+         */
+        MainTask: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
         };
         /**
          * @description * `Question` - Question
@@ -14416,6 +14559,8 @@ export interface components {
             lead?: string | null;
             /** Format: uuid */
             project?: string | null;
+            /** Format: uuid */
+            parent?: string | null;
             contacts?: string[];
             teams?: string[];
             assigned_to?: string[];
@@ -15983,7 +16128,9 @@ export interface components {
             readonly steps: components["schemas"]["AutomationStep"][];
             readonly skipped_count: number;
             readonly depth: number;
+            readonly answer: string;
             readonly triggered_by: components["schemas"]["RunTriggeredBy"] | null;
+            readonly clicked_by: components["schemas"]["RuleOwner"] | null;
         };
         /**
          * @description * `done` - Done
@@ -16492,6 +16639,10 @@ export interface components {
          * @enum {string}
          */
         StrategyEnum: "round_robin" | "least_busy" | "direct" | "by_team";
+        SubtaskProgress: {
+            done: number;
+            total: number;
+        };
         /**
          * @description * `message` - Show a message
          *     * `redirect` - Redirect to a URL
@@ -16620,6 +16771,7 @@ export interface components {
             readonly tags: components["schemas"]["Tags"][];
             /** @description Per-org schema extension; values are validated against common.CustomFieldDefinition. */
             custom_fields: unknown;
+            readonly parent: components["schemas"]["MainTask"] | null;
         };
         TaskAttachmentDeleteResponse: {
             error: boolean;
@@ -16667,6 +16819,8 @@ export interface components {
             lead?: string | null;
             /** Format: uuid */
             project?: string | null;
+            /** Format: uuid */
+            parent?: string | null;
             contacts: string[];
             teams: string[];
             assigned_to: string[];
@@ -16687,6 +16841,8 @@ export interface components {
         TaskDetailResponse: {
             assigned_data: components["schemas"]["ProfileEmail"][];
             task_obj: components["schemas"]["Task"];
+            subtasks: components["schemas"]["TaskList"][];
+            can_open_parent: boolean;
             attachments: components["schemas"]["Attachments"][];
             comments: components["schemas"]["Comment"][];
             users_mention: components["schemas"]["TaskMention"][];
@@ -16749,6 +16905,7 @@ export interface components {
          * @description Slim payload for /api/tasks/ list pages. Drops the comment/attachment
          *     bodies (sometimes hundreds of rows per task) and the contacts/teams M2Ms
          *     that the list UI doesn't render. Use TaskSerializer for the detail view.
+         *     Querysets come through ``with_related``, or each row costs its own queries.
          */
         TaskList: {
             /** Format: uuid */
@@ -16768,6 +16925,8 @@ export interface components {
             readonly tags: components["schemas"]["Tags"][];
             /** Format: date-time */
             readonly created_at: string;
+            readonly parent: components["schemas"]["MainTask"] | null;
+            readonly subtask_progress: components["schemas"]["SubtaskProgress"] | null;
         };
         TaskListResponse: {
             users: components["schemas"]["ProfileEmail"][];
@@ -18735,6 +18894,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrgSwitchResponse"];
+                };
+            };
+        };
+    };
+    automation_buttons_retrieve: {
+        parameters: {
+            query: {
+                object: string;
+                record: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationButtonListResponse"];
+                };
+            };
+        };
+    };
+    automation_buttons_click_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClickRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClickRequest"];
+                "multipart/form-data": components["schemas"]["ClickRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationClickResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationClickRefused403"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationClickRefused409"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationClickRefused429"];
                 };
             };
         };
@@ -24837,6 +25069,8 @@ export interface operations {
     leads_response_times: {
         parameters: {
             query?: {
+                /** @description `true` counts only the org's business hours */
+                business_hours?: boolean;
                 /** @description Window in days, 7 to 90 (default 30) */
                 days?: number;
             };
@@ -25852,6 +26086,25 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+        };
+    };
+    opportunities_forecast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Forecast"];
                 };
             };
         };
@@ -28053,6 +28306,8 @@ export interface operations {
             query?: {
                 priority?: string;
                 status?: string;
+                /** @description `all` lists every subtask as its own row. Without it a subtask is left out where its main task is listed, unless a due date filter is set. */
+                subtasks?: "all";
                 title?: string;
             };
             header?: never;
@@ -28173,7 +28428,10 @@ export interface operations {
     };
     tasks_destroy: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description What happens to its subtasks: `keep` (the default) leaves them as tasks of their own. */
+                subtasks?: "delete" | "keep";
+            };
             header?: never;
             path: {
                 id: string;
@@ -28297,6 +28555,8 @@ export interface operations {
             query?: {
                 priority?: string;
                 status?: string;
+                /** @description `all` lists every subtask as its own row. Without it a subtask is left out where its main task is listed, unless a due date filter is set. */
+                subtasks?: "all";
                 title?: string;
             };
             header?: never;

@@ -17,12 +17,18 @@ export '../services/api_service.dart' show ApiResponse;
 /// chase the same endpoint twice for comments / attachments / CF schema.
 class TaskDetailResult {
   final Task task;
+  final List<Task> subtasks;
+
+  /// Someone given one subtask may read its main task's title, not open it.
+  final bool canOpenParent;
   final List<Comment> comments;
   final List<Attachment> attachments;
   final List<CustomFieldDefinition> customFieldDefinitions;
 
   const TaskDetailResult({
     required this.task,
+    this.subtasks = const [],
+    this.canOpenParent = false,
     this.comments = const [],
     this.attachments = const [],
     this.customFieldDefinitions = const [],
@@ -36,6 +42,8 @@ class TaskDetailResult {
   }) {
     return TaskDetailResult(
       task: task ?? this.task,
+      subtasks: subtasks,
+      canOpenParent: canOpenParent,
       comments: comments ?? this.comments,
       attachments: attachments ?? this.attachments,
       customFieldDefinitions:
@@ -229,6 +237,8 @@ class TasksNotifier extends AsyncNotifier<TasksListData> {
   Map<String, Object> get filterQuery {
     final f = _filters;
     return {
+      // The list groups by due date, so each subtask sits under its own.
+      'subtasks': 'all',
       if (f.search != null && f.search!.isNotEmpty) 'search': f.search!,
       if (f.statuses.isNotEmpty)
         'status': f.statuses.map((s) => s.value).toList(),
@@ -308,6 +318,11 @@ class TasksNotifier extends AsyncNotifier<TasksListData> {
 
       return TaskDetailResult(
         task: Task.fromJson(taskObj.json),
+        subtasks: [
+          for (final t in data.subtasks ?? const <api.TaskList>[])
+            Task.fromJson(t.json),
+        ],
+        canOpenParent: data.canOpenParent ?? false,
         comments: [
           for (final c in data.comments ?? const <api.Comment>[])
             Comment.fromJson(c.json),
@@ -394,12 +409,22 @@ class TasksNotifier extends AsyncNotifier<TasksListData> {
     }
   }
 
-  Future<ApiResponse<Map<String, dynamic>>> deleteTask(String taskId) async {
+  /// Its subtasks stay as tasks of their own unless [withSubtasks].
+  Future<ApiResponse<Map<String, dynamic>>> deleteTask(
+    String taskId, {
+    bool withSubtasks = false,
+  }) async {
     try {
-      final url = '${ApiConfig.tasks}$taskId/';
+      final url =
+          '${ApiConfig.tasks}$taskId/${withSubtasks ? '?subtasks=delete' : ''}';
       final response = await _apiService.delete(url);
 
       if (response.success || response.statusCode == 204) {
+        // Any row of its subtasks is gone or no longer names it.
+        if (state.value?.tasks.any((t) => t.parentId == taskId) ?? false) {
+          await refresh();
+          return ApiResponse(success: true, statusCode: 204);
+        }
         final current = state.value;
         if (current != null) {
           state = AsyncValue.data(
@@ -421,7 +446,24 @@ class TasksNotifier extends AsyncNotifier<TasksListData> {
   /// Toggle a task's completion (helper for the UI checkbox).
   Future<ApiResponse<Map<String, dynamic>>> toggleTaskStatus(Task task) async {
     final newStatus = task.completed ? 'New' : 'Completed';
-    return patchTask(task.id, {'status': newStatus});
+    final response = await patchTask(task.id, {'status': newStatus});
+    final current = state.value;
+    if (response.success && current != null && task.parentId != null) {
+      // The main task's row counts it.
+      state = AsyncValue.data(
+        current.copyWith(
+          tasks: [
+            for (final t in current.tasks)
+              t.id == task.parentId
+                  ? t.copyWith(
+                      subtasksDone: t.subtasksDone + (task.completed ? -1 : 1),
+                    )
+                  : t,
+          ],
+        ),
+      );
+    }
+    return response;
   }
 
   /// Partially update a task. Optimistically applies changes locally.

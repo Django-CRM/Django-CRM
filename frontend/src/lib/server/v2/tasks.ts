@@ -140,7 +140,11 @@ function toRow(row: TaskRecord) {
     created_at: row.created_at,
     // Derived once rather than in four templates. "Completed" is the only
     // status that means finished, and a finished task is never late.
-    is_done: row.status === 'Completed'
+    is_done: row.status === 'Completed',
+    // The main task, on a subtask.
+    parent: row.parent ?? null,
+    // Null on a task with no subtasks, and on the detail, which has the rows.
+    subtasks: ('subtask_progress' in row ? row.subtask_progress : null) ?? null
   };
 }
 
@@ -240,6 +244,9 @@ export async function getTask({ cookies }: { cookies: Cookies }, id: string) {
   const task = toRow(response.task_obj);
   return {
     task,
+    subtasks: (response.subtasks ?? []).map(toRow),
+    // Someone given one subtask may read its main task's title, not open it.
+    canOpenParent: response.can_open_parent ?? false,
     // `ContactLinkSerializer`: id, first_name, last_name and email.
     contacts: (response.task_obj?.contacts ?? []).map((row) => ({
       id: row.id,
@@ -370,6 +377,7 @@ export const EDITABLE_FIELDS: Exclude<
   'case',
   'lead',
   'project',
+  'parent',
   'assigned_to'
 ];
 
@@ -451,10 +459,13 @@ export async function setTaskDone(
  *
  * Admins and the creator only: an assignee gets a 403, which the page shows
  * rather than hiding the button and pretending the rule is about the UI.
+ * Its subtasks stay as tasks of their own unless `withSubtasks`.
  */
 export async function deleteTask(
   { cookies }: { cookies: Cookies },
-  id: string
+  id: string,
+  withSubtasks = false
 ): Promise<Schemas['TaskDeleteResponse']> {
-  return await apiRequest(`/tasks/${id}/`, { method: 'DELETE' }, { cookies });
+  const query = withSubtasks ? '?subtasks=delete' : '';
+  return await apiRequest(`/tasks/${id}/${query}`, { method: 'DELETE' }, { cookies });
 }

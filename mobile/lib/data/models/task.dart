@@ -98,6 +98,14 @@ class Task {
   final String? caseId;
   final String? leadId;
   final String? projectId;
+
+  /// The main task, on a subtask.
+  final String? parentId;
+  final String parentTitle;
+
+  /// How many of its subtasks are done, on a list row. Both 0 without any.
+  final int subtasksDone;
+  final int subtasksTotal;
   final List<String> tags;
   // Resolved team names attached to the task (TaskSerializer returns nested
   // Team objects, but only the display name is used in the UI today).
@@ -126,6 +134,10 @@ class Task {
     this.caseId,
     this.leadId,
     this.projectId,
+    this.parentId,
+    this.parentTitle = '',
+    this.subtasksDone = 0,
+    this.subtasksTotal = 0,
     this.tags = const [],
     this.teamNames = const [],
     this.customFields = const {},
@@ -204,6 +216,7 @@ class Task {
     final assigned = w.assignedTo;
     final customFields = w.customFields;
     final createdByName = w.createdBy?.name?.trim() ?? '';
+    final progress = api.TaskList.fromJson(json).subtaskProgress;
 
     // Through django-crm 1.0.0 the parent links were bare ids; since 2026-05
     // they are `{id, name}`, which is also what fills [relatedTo].
@@ -251,6 +264,10 @@ class Task {
       caseId: linkId(w.case_, 'case'),
       leadId: linkId(w.lead, 'lead'),
       projectId: w.project?.isNotEmpty == true ? w.project : null,
+      parentId: w.parent?.id,
+      parentTitle: w.parent?.title ?? '',
+      subtasksDone: progress?.done ?? 0,
+      subtasksTotal: progress?.total ?? 0,
       tags: [
         for (final t in w.tags ?? const <api.Tags>[])
           if (t.name case final name? when name.isNotEmpty) name,
@@ -295,6 +312,7 @@ class Task {
     String? caseId,
     String? leadId,
     String? projectId,
+    int? subtasksDone,
     List<String>? tags,
     List<String>? teamNames,
     Map<String, dynamic>? customFields,
@@ -318,6 +336,10 @@ class Task {
       caseId: caseId ?? this.caseId,
       leadId: leadId ?? this.leadId,
       projectId: projectId ?? this.projectId,
+      parentId: parentId,
+      parentTitle: parentTitle,
+      subtasksDone: subtasksDone ?? this.subtasksDone,
+      subtasksTotal: subtasksTotal,
       tags: tags ?? this.tags,
       teamNames: teamNames ?? this.teamNames,
       customFields: customFields ?? this.customFields,

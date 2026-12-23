@@ -25,6 +25,7 @@ class AppRoutes {
   static const String deals = '/deals';
   static const String dealDetail = '/deals/:id';
   static const String dealCreate = '/deals/create';
+  static const String dealForecast = '/deals/forecast';
   static const String tickets = '/tickets';
   static const String ticketDetail = '/tickets/:id';
   static const String ticketCreate = '/tickets/create';

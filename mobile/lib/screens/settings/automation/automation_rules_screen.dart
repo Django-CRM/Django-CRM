@@ -169,6 +169,7 @@ class _RuleCard extends StatelessWidget {
         ? triggerSentence(row, c)
         : switch (row.trigger.event) {
             'created' => 'Created',
+            'button' => 'Button "${row.trigger.label}"',
             'customer_replied' || 'agent_replied' => 'Replied to',
             _ => 'Updated',
           };

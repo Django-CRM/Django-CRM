@@ -24,6 +24,7 @@ import '../../config/api_config.dart';
 import '../../services/api_service.dart' show ApiResponse;
 import '../../services/attachment_upload.dart';
 import '../../data/models/lookup_models.dart';
+import '../../widgets/common/record_buttons.dart';
 import '../../widgets/common/common.dart';
 import '../../widgets/common/mention_text.dart';
 import '../../widgets/forms/multi_select_sheet.dart';
@@ -403,6 +404,12 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          RecordButtons(
+            object: 'ticket',
+            recordId: c.id,
+            record: c,
+            onDone: _fetchDetail,
+          ),
           TicketPropertiesCard(
             ticket: c,
             watcherCount: _watchers?.count,

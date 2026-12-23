@@ -6,6 +6,8 @@ app_name = "api_automation"
 
 urlpatterns = [
     path("catalogue/", views.CatalogueView.as_view(), name="catalogue"),
+    path("buttons/", views.ButtonListView.as_view(), name="buttons"),
+    path("buttons/<uid:pk>/click/", views.ButtonClickView.as_view(), name="click"),
     path("rules/", views.RuleListCreateView.as_view(), name="rules"),
     path("rules/reorder/", views.RuleReorderView.as_view(), name="reorder"),
     path("rules/<uid:pk>/", views.RuleDetailView.as_view(), name="rule"),

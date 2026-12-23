@@ -20,6 +20,7 @@
    */
   import CustomFieldsCard from '#lib/v2/components/CustomFieldsCard.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
+  import RecordButtons from '#lib/v2/components/RecordButtons.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import Avatar from '#lib/v2/components/Avatar.svelte';
@@ -35,6 +36,7 @@
     Sparkles,
     X
   } from '@lucide/svelte';
+  import Subtasks from './Subtasks.svelte';
   import RelatedRecords from '#lib/v2/components/RelatedRecords.svelte';
   import { relatedView } from '#lib/v2/custom-objects.js';
   import type { PageProps } from './$types';
@@ -42,7 +44,10 @@
   let { data, form }: PageProps = $props();
   let related = $derived(relatedView(data.related));
 
-  let { task, activity, contacts, owners, canDelete } = $derived(data);
+  let { task, activity, contacts, owners, canDelete, subtasks } = $derived(data);
+
+  /** Deleting a task with subtasks first asks what happens to them. */
+  let askingDelete = $state(false);
 
   let late = $derived.by(() => {
     if (!task.due_date || task.is_done) return 0;
@@ -170,6 +175,14 @@
   {#snippet crumb()}
     <a href={resolve('tasks')}>Tasks</a>
     <ChevronRight size={12} />
+    {#if task.parent}
+      {#if data.canOpenParent}
+        <a href={resolve(`tasks/${task.parent.id}`)}>{task.parent.title}</a>
+      {:else}
+        <span>{task.parent.title}</span>
+      {/if}
+      <ChevronRight size={12} />
+    {/if}
     <span>{task.status}</span>
   {/snippet}
   {#snippet sub()}
@@ -181,13 +194,18 @@
   {/snippet}
   {#snippet actions()}
     <a class="v2-btn" href={resolve(`tasks/${task.id}/edit`)}>Edit</a>
-    {#if canDelete}
+    {#if canDelete && subtasks.length}
+      <button class="v2-btn" type="button" onclick={() => (askingDelete = !askingDelete)}>
+        Delete
+      </button>
+    {:else if canDelete}
       <form method="POST" action="?/delete" use:enhance>
         <button class="v2-btn" type="submit">Delete</button>
       </form>
     {/if}
   {/snippet}
 </PageHeader>
+<RecordButtons object="task" record={task} />
 
 <div style="display:flex;flex:1;min-height:0;overflow:hidden">
   <div class="v2-main">
@@ -197,6 +215,21 @@
           <p style="color:var(--v2-rust);font-size:12.5px;margin:0 0 14px" role="alert">
             {form.error}
           </p>
+        {/if}
+
+        {#if askingDelete && subtasks.length}
+          <form method="POST" action="?/delete" use:enhance class="v2-card delete-choice">
+            <p>
+              This task has {subtasks.length}
+              {subtasks.length === 1 ? 'subtask' : 'subtasks'}. Kept subtasks become tasks of their
+              own.
+            </p>
+            <button class="v2-btn" name="subtasks" value="keep">Delete, keep subtasks</button>
+            <button class="v2-btn" name="subtasks" value="delete">Delete with subtasks</button>
+            <button class="v2-btn" type="button" onclick={() => (askingDelete = false)}>
+              Cancel
+            </button>
+          </form>
         {/if}
 
         {#if next}
@@ -217,6 +250,10 @@
           <p class="v2-sub" style="font-size:12.5px;max-width:70ch;margin:0">
             No note on this task. The title is all anyone else has to go on.
           </p>
+        {/if}
+
+        {#if !task.parent}
+          <Subtasks {subtasks} {owners} refused={form?.subtask} />
         {/if}
 
         <CustomFieldsCard fields={data.customFields ?? []} />
@@ -449,6 +486,20 @@
   }
   .done-toggle.done:hover {
     opacity: 0.85;
+  }
+
+  .delete-choice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: 70ch;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+  }
+  .delete-choice p {
+    flex-basis: 100%;
+    margin: 0 0 4px;
+    font-size: 13px;
   }
 
   /* ── comment composer ───────────────────────────────────────────────────── */

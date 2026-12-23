@@ -279,6 +279,8 @@ response:
 ```json
 {
   "since": "2026-09-25",
+  "business_hours": false,
+  "business_timezone": "Asia/Kolkata",
   "rows": [
     {
       "profile": "8d6c...",
@@ -304,6 +306,11 @@ response:
 - A lead's response time is `first_response_at` minus `created_at`, on the clock, so nights and
   weekends count. **`median_seconds`** is the median over the row's leads (the middle one, or the
   mean of the middle two) in whole seconds rounded down, and null when there are none.
+- **`?business_hours=true`** counts only the hours the org is open, from its business hours and
+  holidays, so a lead answered while the org was closed took 0 seconds. `business_hours` says
+  whether that was done and `business_timezone` is the zone of those hours. Without business hours,
+  with every day closed, or with the Tickets module (which they belong to) off,
+  `business_timezone` is null and the clock is used.
 - **`within_5_minutes`** and **`within_1_hour`** are the percentage of those leads answered in at
   most five minutes and at most an hour, rounded down so that 100 means every one; 0 when there
   are none.

@@ -3,6 +3,7 @@
   import {
     OBJECT_LABELS,
     objectOf,
+    blankTrigger,
     eventOptions,
     fieldOf,
     triggerFields,
@@ -57,7 +58,15 @@
 
   function chooseEvent(event: string) {
     limited = false;
-    draft.trigger = { event };
+    asking = false;
+    draft.trigger = blankTrigger(event);
+  }
+
+  /** Unticking drops the question; ticking starts an empty one the save checks. */
+  let asking = $state(untrack(() => Boolean(draft.trigger.ask)));
+  function ask(on: boolean) {
+    asking = on;
+    if (!on) draft.trigger.ask = null;
   }
 
   function chooseField(key: string) {
@@ -149,6 +158,60 @@
   {/if}
 {/if}
 
+{#if draft.trigger.event === 'button'}
+  <div class="tr-grid">
+    <div class="v2-field">
+      <label for="trigger-label">Button label</label>
+      <input
+        id="trigger-label"
+        class="v2-input"
+        maxlength="40"
+        autocomplete="off"
+        placeholder="Send for approval"
+        bind:value={draft.trigger.label}
+        aria-invalid={error ? 'true' : undefined}
+        aria-describedby={error ? 'trigger-error' : undefined}
+      />
+    </div>
+    <div class="v2-field">
+      <label for="trigger-who">Who sees it</label>
+      <select id="trigger-who" class="v2-input" bind:value={draft.trigger.who}>
+        <option value="everyone">Everyone who can edit the record</option>
+        <option value="admins">Admins only</option>
+      </select>
+    </div>
+  </div>
+  <label class="tr-check">
+    <input type="checkbox" bind:checked={draft.trigger.confirm} />
+    ask to confirm before it runs
+  </label>
+  <br />
+  <label class="tr-check">
+    <input type="checkbox" checked={asking} onchange={(e) => ask(e.currentTarget.checked)} />
+    ask a question first
+  </label>
+  {#if asking}
+    <div class="v2-field tr-to">
+      <label for="trigger-ask">Question</label>
+      <input
+        id="trigger-ask"
+        class="v2-input"
+        maxlength="120"
+        autocomplete="off"
+        placeholder="Reason"
+        bind:value={draft.trigger.ask}
+      />
+      <p class="v2-hint">
+        An answer is required. Write {'{answer}'} in a message, a task title or a text field to use it.
+      </p>
+    </div>
+  {/if}
+  <p class="v2-hint">
+    The button shows on the record while "Only if" holds. It acts as the person who clicks, so it
+    cannot change what they cannot.
+  </p>
+{/if}
+
 {#if error}
   <p class="v2-error" id="trigger-error">{error}</p>
 {/if}
@@ -181,6 +244,12 @@
   .tr-to {
     max-width: 380px;
   }
+  .tr-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0 14px;
+    margin-top: 12px;
+  }
   @media (max-width: 768px) {
     .tr-ctl {
       flex: 1 1 auto;
@@ -190,7 +259,8 @@
     .tr-to {
       max-width: none;
     }
-    .tr-to :global(.v2-input) {
+    .tr-to :global(.v2-input),
+    .tr-grid .v2-input {
       min-height: 44px;
     }
   }

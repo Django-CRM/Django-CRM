@@ -166,6 +166,10 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/auth/switch-org/': {
     'POST': <String>{'org_id', 'refresh'},
   },
+  '/api/automation/buttons/': {'GET': <String>{}},
+  '/api/automation/buttons/{id}/click/': {
+    'POST': <String>{'answer', 'record_id'},
+  },
   '/api/automation/catalogue/': {'GET': <String>{}},
   '/api/automation/rules/': {
     'GET': <String>{},
@@ -1492,6 +1496,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'DELETE': <String>{},
   },
   '/api/opportunities/export/': {'GET': <String>{}},
+  '/api/opportunities/forecast/': {'GET': <String>{}},
   '/api/opportunities/goals/': {
     'GET': <String>{},
     'POST': <String>{
@@ -1834,6 +1839,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'due_date',
       'lead',
       'opportunity',
+      'parent',
       'priority',
       'project',
       'status',
@@ -1902,6 +1908,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'due_date',
       'lead',
       'opportunity',
+      'parent',
       'priority',
       'project',
       'status',
@@ -1919,6 +1926,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'due_date',
       'lead',
       'opportunity',
+      'parent',
       'priority',
       'project',
       'status',
@@ -4672,6 +4680,20 @@ class AuthOrg {
   final bool? isOrganizationAdmin;
 }
 
+class AutomationButtonListResponse {
+  const AutomationButtonListResponse(this.json, {this.results});
+
+  factory AutomationButtonListResponse.fromJson(Map<String, dynamic> json) =>
+      AutomationButtonListResponse(
+        json,
+        results: _list(json['results'], (v) => _object(v, Button.fromJson)),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<Button>? results;
+}
+
 class AutomationCatalogueChoice {
   const AutomationCatalogueChoice(
     this.json, {
@@ -4944,6 +4966,50 @@ class AutomationCatalogueTag {
   final Map<String, dynamic> json;
   final String? id;
   final String? name;
+}
+
+class AutomationClickRefused403 {
+  const AutomationClickRefused403(this.json, {this.detail});
+
+  factory AutomationClickRefused403.fromJson(Map<String, dynamic> json) =>
+      AutomationClickRefused403(json, detail: _string(json['detail']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? detail;
+}
+
+class AutomationClickRefused409 {
+  const AutomationClickRefused409(this.json, {this.detail});
+
+  factory AutomationClickRefused409.fromJson(Map<String, dynamic> json) =>
+      AutomationClickRefused409(json, detail: _string(json['detail']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? detail;
+}
+
+class AutomationClickRefused429 {
+  const AutomationClickRefused429(this.json, {this.detail});
+
+  factory AutomationClickRefused429.fromJson(Map<String, dynamic> json) =>
+      AutomationClickRefused429(json, detail: _string(json['detail']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? detail;
+}
+
+class AutomationClickResponse {
+  const AutomationClickResponse(this.json, {this.status});
+
+  factory AutomationClickResponse.fromJson(Map<String, dynamic> json) =>
+      AutomationClickResponse(json, status: _string(json['status']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? status;
 }
 
 class AutomationRuleListResponse {
@@ -5587,6 +5653,25 @@ class BusinessHoliday {
   final String? id;
   final String? date;
   final String? name;
+}
+
+class Button {
+  const Button(this.json, {this.id, this.label, this.confirm, this.ask});
+
+  factory Button.fromJson(Map<String, dynamic> json) => Button(
+    json,
+    id: _string(json['id']),
+    label: _string(json['label']),
+    confirm: _bool(json['confirm']),
+    ask: _string(json['ask']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? label;
+  final bool? confirm;
+  final String? ask;
 }
 
 class CalendarFeedIssuedResponse {
@@ -9533,6 +9618,130 @@ class EstimateSaved {
   final String? message;
 }
 
+class Forecast {
+  const Forecast(
+    this.json, {
+    this.thisMonth,
+    this.months,
+    this.overdue,
+    this.noDate,
+    this.peopleMonth,
+    this.people,
+  });
+
+  factory Forecast.fromJson(Map<String, dynamic> json) => Forecast(
+    json,
+    thisMonth: _string(json['this_month']),
+    months: _list(json['months'], (v) => _object(v, ForecastMonth.fromJson)),
+    overdue: _object(json['overdue'], ForecastFigures.fromJson),
+    noDate: _object(json['no_date'], ForecastFigures.fromJson),
+    peopleMonth: _string(json['people_month']),
+    people: _list(json['people'], (v) => _object(v, ForecastPerson.fromJson)),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? thisMonth;
+  final List<ForecastMonth>? months;
+  final ForecastFigures? overdue;
+  final ForecastFigures? noDate;
+  final String? peopleMonth;
+  final List<ForecastPerson>? people;
+}
+
+class ForecastFigures {
+  const ForecastFigures(
+    this.json, {
+    this.wonDeals,
+    this.openDeals,
+    this.byCurrency,
+  });
+
+  factory ForecastFigures.fromJson(Map<String, dynamic> json) =>
+      ForecastFigures(
+        json,
+        wonDeals: _int(json['won_deals']),
+        openDeals: _int(json['open_deals']),
+        byCurrency: _list(
+          json['by_currency'],
+          (v) => _object(v, ForecastMoney.fromJson),
+        ),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final int? wonDeals;
+  final int? openDeals;
+  final List<ForecastMoney>? byCurrency;
+}
+
+class ForecastMoney {
+  const ForecastMoney(
+    this.json, {
+    this.currency,
+    this.won,
+    this.expected,
+    this.bestCase,
+  });
+
+  factory ForecastMoney.fromJson(Map<String, dynamic> json) => ForecastMoney(
+    json,
+    currency: _string(json['currency']),
+    won: _string(json['won']),
+    expected: _string(json['expected']),
+    bestCase: _string(json['best_case']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? currency;
+  final String? won;
+  final String? expected;
+  final String? bestCase;
+}
+
+class ForecastMonth {
+  const ForecastMonth(this.json, {this.month, this.figures});
+
+  factory ForecastMonth.fromJson(Map<String, dynamic> json) => ForecastMonth(
+    json,
+    month: _string(json['month']),
+    figures: _object(json['figures'], ForecastFigures.fromJson),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? month;
+  final ForecastFigures? figures;
+}
+
+class ForecastPerson {
+  const ForecastPerson(this.json, {this.user, this.figures});
+
+  factory ForecastPerson.fromJson(Map<String, dynamic> json) => ForecastPerson(
+    json,
+    user: _object(json['user'], ForecastUser.fromJson),
+    figures: _object(json['figures'], ForecastFigures.fromJson),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final ForecastUser? user;
+  final ForecastFigures? figures;
+}
+
+class ForecastUser {
+  const ForecastUser(this.json, {this.id, this.name});
+
+  factory ForecastUser.fromJson(Map<String, dynamic> json) =>
+      ForecastUser(json, id: _string(json['id']), name: _string(json['name']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? name;
+}
+
 class GlobalSearchHit {
   const GlobalSearchHit(
     this.json, {
@@ -12848,12 +13057,20 @@ class LeadResponder {
 }
 
 class LeadResponseTimesResponse {
-  const LeadResponseTimesResponse(this.json, {this.since, this.rows});
+  const LeadResponseTimesResponse(
+    this.json, {
+    this.since,
+    this.businessHours,
+    this.businessTimezone,
+    this.rows,
+  });
 
   factory LeadResponseTimesResponse.fromJson(Map<String, dynamic> json) =>
       LeadResponseTimesResponse(
         json,
         since: _string(json['since']),
+        businessHours: _bool(json['business_hours']),
+        businessTimezone: _string(json['business_timezone']),
         rows: _list(
           json['rows'],
           (v) => _object(v, LeadResponseTimesRow.fromJson),
@@ -12863,6 +13080,8 @@ class LeadResponseTimesResponse {
   /// The object as received, for handing it to its own model.
   final Map<String, dynamic> json;
   final String? since;
+  final bool? businessHours;
+  final String? businessTimezone;
   final List<LeadResponseTimesRow>? rows;
 }
 
@@ -13401,6 +13620,18 @@ class MailboxDeleteResponse {
   final Map<String, dynamic> json;
   final bool? error;
   final String? message;
+}
+
+class MainTask {
+  const MainTask(this.json, {this.id, this.title});
+
+  factory MainTask.fromJson(Map<String, dynamic> json) =>
+      MainTask(json, id: _string(json['id']), title: _string(json['title']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? title;
 }
 
 class MergeResponse {
@@ -17922,7 +18153,9 @@ class Run {
     this.steps,
     this.skippedCount,
     this.depth,
+    this.answer,
     this.triggeredBy,
+    this.clickedBy,
   });
 
   factory Run.fromJson(Map<String, dynamic> json) => Run(
@@ -17937,7 +18170,9 @@ class Run {
     steps: _list(json['steps'], (v) => _object(v, AutomationStep.fromJson)),
     skippedCount: _int(json['skipped_count']),
     depth: _int(json['depth']),
+    answer: _string(json['answer']),
     triggeredBy: _object(json['triggered_by'], RunTriggeredBy.fromJson),
+    clickedBy: _object(json['clicked_by'], RuleOwner.fromJson),
   );
 
   /// The object as received, for handing it to its own model.
@@ -17952,7 +18187,9 @@ class Run {
   final List<AutomationStep>? steps;
   final int? skippedCount;
   final int? depth;
+  final String? answer;
   final RunTriggeredBy? triggeredBy;
+  final RuleOwner? clickedBy;
 }
 
 class RunTriggeredBy {
@@ -18856,6 +19093,22 @@ class StatementEntry {
   final String? balance;
 }
 
+class SubtaskProgress {
+  const SubtaskProgress(this.json, {this.done, this.total});
+
+  factory SubtaskProgress.fromJson(Map<String, dynamic> json) =>
+      SubtaskProgress(
+        json,
+        done: _int(json['done']),
+        total: _int(json['total']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final int? done;
+  final int? total;
+}
+
 class TagArchiveResponse {
   const TagArchiveResponse(this.json, {this.error, this.message});
 
@@ -19098,6 +19351,7 @@ class Task {
     this.assignedTo,
     this.tags,
     this.customFields,
+    this.parent,
   });
 
   factory Task.fromJson(Map<String, dynamic> json) => Task(
@@ -19120,6 +19374,7 @@ class Task {
     assignedTo: _list(json['assigned_to'], (v) => _object(v, Profile.fromJson)),
     tags: _list(json['tags'], (v) => _object(v, Tags.fromJson)),
     customFields: _any(json['custom_fields']),
+    parent: _object(json['parent'], MainTask.fromJson),
   );
 
   /// The object as received, for handing it to its own model.
@@ -19142,6 +19397,7 @@ class Task {
   final List<Profile>? assignedTo;
   final List<Tags>? tags;
   final Object? customFields;
+  final MainTask? parent;
 }
 
 class TaskAttachmentDeleteResponse {
@@ -19271,6 +19527,8 @@ class TaskDetailResponse {
     this.json, {
     this.assignedData,
     this.taskObj,
+    this.subtasks,
+    this.canOpenParent,
     this.attachments,
     this.comments,
     this.usersMention,
@@ -19288,6 +19546,8 @@ class TaskDetailResponse {
           (v) => _object(v, ProfileEmail.fromJson),
         ),
         taskObj: _object(json['task_obj'], Task.fromJson),
+        subtasks: _list(json['subtasks'], (v) => _object(v, TaskList.fromJson)),
+        canOpenParent: _bool(json['can_open_parent']),
         attachments: _list(
           json['attachments'],
           (v) => _object(v, Attachments.fromJson),
@@ -19313,6 +19573,8 @@ class TaskDetailResponse {
   final Map<String, dynamic> json;
   final List<ProfileEmail>? assignedData;
   final Task? taskObj;
+  final List<TaskList>? subtasks;
+  final bool? canOpenParent;
   final List<Attachments>? attachments;
   final List<Comment>? comments;
   final List<TaskMention>? usersMention;
@@ -19463,6 +19725,8 @@ class TaskList {
     this.assignedTo,
     this.tags,
     this.createdAt,
+    this.parent,
+    this.subtaskProgress,
   });
 
   factory TaskList.fromJson(Map<String, dynamic> json) => TaskList(
@@ -19480,6 +19744,11 @@ class TaskList {
     assignedTo: _list(json['assigned_to'], (v) => _object(v, Profile.fromJson)),
     tags: _list(json['tags'], (v) => _object(v, Tags.fromJson)),
     createdAt: _string(json['created_at']),
+    parent: _object(json['parent'], MainTask.fromJson),
+    subtaskProgress: _object(
+      json['subtask_progress'],
+      SubtaskProgress.fromJson,
+    ),
   );
 
   /// The object as received, for handing it to its own model.
@@ -19497,6 +19766,8 @@ class TaskList {
   final List<Profile>? assignedTo;
   final List<Tags>? tags;
   final String? createdAt;
+  final MainTask? parent;
+  final SubtaskProgress? subtaskProgress;
 }
 
 class TaskListResponse {

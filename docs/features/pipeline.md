@@ -102,7 +102,29 @@ it that you can open, or **No next step**.
 
 **Export** downloads the deals the current view matches as a CSV file, not only the ones on screen.
 
-## Winning and losing a deal
+## The forecast
+
+**Forecast**, on the Pipeline page and in the phone app's More menu, shows what your deals should
+bring in from three months back to five months ahead. A deal counts in the month of its close date.
+Each month has three figures:
+
+| Figure | What it adds up |
+| --- | --- |
+| Won | Deals won |
+| Expected | Won, plus each open deal's amount times its [probability](#probability) |
+| Best case | Won, plus every open deal in full |
+
+Lost deals count in none of them, and different currencies are never added up. Past months show only
+what was won: the forecast is worked out fresh each time, so what an earlier month was expected to
+bring in is not kept.
+
+Open deals that no month can count are named above the months: those still open after the month they
+were due, and those with no close date. Update the close date to bring one back in.
+
+Admins also see one month split by the people assigned, and can pick which month. A deal shared by
+two people counts in full for both, so the rows can add up to more than the month. Everyone else
+sees figures for the deals they can open, with no split by person.
+
 
 A deal is won or lost by moving it to a stage of that kind. On the web, use the deal's edit form, or
 select it in the list and set its stage.

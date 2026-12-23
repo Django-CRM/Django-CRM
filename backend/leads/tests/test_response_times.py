@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 from django.utils import timezone
 
+from business_hours.models import BusinessCalendar
 from common.models import Profile, User
 from common.org_time import org_timezone
 from common.testing import _make_authenticated_client, rls_org
@@ -328,7 +329,87 @@ def _fixed_set(org, first, second):
 
 def test_the_python_median_on_a_fixed_set(org, user_profile, colleague):
     queryset = _fixed_set(org, user_profile, colleague.profile)
-    assert _median_in_python(queryset) == {
+    assert _median_in_python(
+        queryset, "first_response_by", "created_at", "first_response_at"
+    ) == {
         user_profile.id: timedelta(seconds=180, microseconds=500001),
         colleague.profile.id: timedelta(seconds=45, microseconds=250000),
     }
+
+
+# ------------------------------------------------------------- business hours
+
+
+def _hours(org, zone="UTC", opens=time(9), closes=time(17)):
+    """Business hours for every day of the week."""
+    days = "monday tuesday wednesday thursday friday saturday sunday".split()
+    with rls_org(org):
+        return BusinessCalendar.objects.create(
+            org=org,
+            timezone=zone,
+            **{f"{day}_open": opens for day in days},
+            **{f"{day}_close": closes for day in days},
+        )
+
+
+def _overnight(org, by):
+    """Arrived at 16:50 UTC two days ago, answered at 09:10 UTC yesterday."""
+    answered = (NOW - timedelta(days=1)).replace(
+        hour=9, minute=10, second=0, microsecond=0
+    )
+    return _answered(org, by, 16 * 3600 + 20 * 60, at=answered)
+
+
+def test_business_hours_count_only_when_asked_for(org, user_client, user_profile):
+    _hours(org)
+    _overnight(org, user_profile)
+
+    clock = user_client.get(URL)
+    assert clock.data["business_hours"] is False
+    assert clock.data["business_timezone"] == "UTC"
+    assert _row_for(clock, user_profile)["median_seconds"] == 16 * 3600 + 20 * 60
+    assert _row_for(clock, user_profile)["within_1_hour"] == 0
+
+    open_hours = user_client.get(URL, {"business_hours": "true"})
+    assert open_hours.data["business_hours"] is True
+    row = _row_for(open_hours, user_profile)
+    assert row["median_seconds"] == 20 * 60
+    assert (row["within_5_minutes"], row["within_1_hour"]) == (0, 100)
+    assert row["answered"] == 1
+
+
+def test_a_lead_answered_while_closed_took_no_business_time(
+    org, user_client, user_profile
+):
+    _hours(org)
+    at = (NOW - timedelta(days=1)).replace(hour=20, minute=0, second=0, microsecond=0)
+    _answered(org, user_profile, 3600, at=at)
+    row = _row_for(user_client.get(URL, {"business_hours": "true"}), user_profile)
+    assert (row["median_seconds"], row["within_5_minutes"]) == (0, 100)
+
+
+def test_without_business_hours_the_clock_is_used(
+    org, org_b, user_client, user_profile
+):
+    _hours(org_b)
+    _overnight(org, user_profile)
+    response = user_client.get(URL, {"business_hours": "true"})
+    assert response.data["business_hours"] is False
+    assert response.data["business_timezone"] is None
+    assert _row_for(response, user_profile)["median_seconds"] == 16 * 3600 + 20 * 60
+
+
+def test_hours_that_never_open_are_no_business_hours(org, user_client):
+    _hours(org, opens=None, closes=None)
+    response = user_client.get(URL, {"business_hours": "true"})
+    assert response.data["business_hours"] is False
+    assert response.data["business_timezone"] is None
+
+
+def test_business_hours_are_off_with_tickets(org, user_client):
+    _hours(org)
+    org.modules_off = ["tickets"]
+    org.save(update_fields=["modules_off"])
+    response = user_client.get(URL, {"business_hours": "true"})
+    assert response.data["business_hours"] is False
+    assert response.data["business_timezone"] is None

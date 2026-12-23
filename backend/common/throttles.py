@@ -84,3 +84,9 @@ class ImportThrottle(UserRateThrottle):
     lead preview and commit views and both of their modes."""
 
     scope = "csv_import"
+
+
+class AutomationButtonThrottle(UserRateThrottle):
+    """Clicks on record buttons, per signed-in user across every button."""
+
+    scope = "automation_button"

@@ -2,10 +2,12 @@
 
 `plan_action` resolves the records and people an action reaches and checks its
 values, writing nothing, so "try it on a record" runs plans alone. The engine
-calls each `Planned.apply` inside the rule's transaction, acting as its owner.
+calls each `Planned.apply` inside the rule's transaction, acting as its owner,
+or as the person who clicked when a button started the run.
 """
 
 import logging
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
@@ -76,8 +78,11 @@ class RunContext:
     rule: AutomationRule
     record: Any
     adapter: Adapter
+    # Who the run acts as: the rule's owner, or whoever clicked its button.
     owner: Profile
     run_id: UUID | None = None
+    # What that person answered; None unless a button started the run.
+    answer: str | None = None
 
 
 @dataclass(frozen=True)
@@ -88,9 +93,15 @@ class Planned:
     apply: Callable[[], str]
 
 
-def render(text: str, record_name: str) -> str:
-    """`text` with each `{name}` replaced by `record_name`, and nothing else."""
-    return text.replace("{name}", record_name)
+def render(text: str, record_name: str, answer: str | None = None) -> str:
+    """`text` with each `{name}` replaced by `record_name`, each `{answer}` by
+    `answer` when there is one, and nothing else. One pass, so a placeholder
+    inside either value stays text.
+    """
+    values = {"{name}": record_name}
+    if answer is not None:
+        values["{answer}"] = answer
+    return re.sub(r"\{(?:name|answer)\}", lambda m: values.get(m[0], m[0]), text)
 
 
 def plan_action(ctx: RunContext, index: int, action: dict) -> Planned:
@@ -246,6 +257,8 @@ def _shown(org, spec, value):
 
 def _plan_set_field(ctx, index, action):
     key, value = action.get("field"), action.get("value")
+    if ctx.answer is not None and isinstance(value, str):
+        value = value.replace("{answer}", ctx.answer)
 
     def resolve(record):
         adapter, targets = _targets(ctx, record, action.get("target"))
@@ -339,7 +352,7 @@ def _task_people(ctx, record, action):
         adapter, parent = _parent(ctx, record)
         people = adapter.people(parent, "assignees")
     elif who == "owner":
-        people = [ctx.owner]
+        people = [ctx.rule.owner or ctx.owner]
     else:
         raise StepFailed("Choose who gets the task")
     return _members(ctx.org, [person.pk for person in people])
@@ -351,7 +364,9 @@ def _plan_create_task(ctx, index, action):
 
     def resolve(record):
         name = ctx.adapter.name(record)
-        title = _clipped(render(action.get("title") or "", name), TITLE_LENGTH)
+        title = _clipped(
+            render(action.get("title") or "", name, ctx.answer), TITLE_LENGTH
+        )
         people, note = _who_can_open(ctx, record, _task_people(ctx, record, action))
         return title, people, note
 
@@ -455,7 +470,7 @@ def _plan_notify(ctx, index, action):
         if not people:
             raise StepSkipped(_joined(*notes) or NOBODY_TO_NOTIFY)
         name = ctx.adapter.name(record)
-        message = render(action.get("message") or "", name)
+        message = render(action.get("message") or "", name, ctx.answer)
         data = {"message": message, "rule": ctx.rule.name}
         for person in people:
             notifications.create(
@@ -506,6 +521,9 @@ def _plan_webhook(ctx, index, action):
             "object": ctx.rule.object_key,
             "record": ctx.adapter.webhook_data(record),
         }
+        if ctx.answer is not None:
+            data["clicked_by"] = {"id": str(ctx.owner.pk), "name": ctx.owner.user.name}
+            data["answer"] = ctx.answer
         emit.queue_delivery(endpoint, EVENT, emit.envelope(ctx.org.pk, EVENT, data))
         return f"Sent {ctx.adapter.name(record)} to {where}"
 

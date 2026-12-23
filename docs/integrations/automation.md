@@ -9,7 +9,7 @@ in `backend/automation/`, and rules are managed through the API at `/api/automat
 
 Only org admins can build, read, change, try or delete rules, and that includes reading the list
 and the run history: runs name records and people a member may not be allowed to see. A member
-gets `403` on every route.
+gets `403` on every route except the two for [buttons](#buttons-on-a-record).
 
 Rules are managed from a signed-in session only. `/api/automation/` is on the credential deny-list
 in `backend/common/scopes.py`, so a personal access token or the org API key is refused there
@@ -117,6 +117,7 @@ community edition ships no link hook.
 | A field changes | `{"event": "updated", "field": "status", "to": null}` | That field changed, to anything. |
 | A field changes to a value | `{"event": "updated", "field": "stage_kind", "to": "won"}` | That field moved into the value. |
 | Customer reply (tickets) | `{"event": "customer_replied", "field": null, "to": null}` | The customer answered in the portal or by email. |
+| Button | `{"event": "button", "label": "Send for approval", "who": "everyone"}` | Someone clicks the button on the record. See [Buttons on a record](#buttons-on-a-record). |
 | Agent reply (tickets) | `{"event": "agent_replied", "field": null, "to": null}` | A member posted a public comment on the ticket. |
 
 A reply is one on a ticket that already exists: the message that opens a ticket is "created". An
@@ -127,6 +128,43 @@ triggers of an object under its `events`.
 "Changes to" fires only on the move into the value: the old value differed and the new one matches.
 Later edits to a won deal do not run "outcome changes to won" again. With the chain rules in
 [How a run happens](#how-a-run-happens), this is what stops a rule from setting itself off.
+
+### Buttons on a record
+
+A rule whose trigger is a button puts that button on the record page of its object, in the web app
+and the phone app. Clicking it runs the rule's actions on that record.
+
+```json
+{
+  "event": "button",
+  "label": "Send for approval",
+  "who": "everyone",
+  "confirm": true,
+  "ask": "Reason"
+}
+```
+
+- `label`: 1 to 40 characters, the words on the button.
+- `who`: `everyone` (each person who can edit the record) or `admins`.
+- `confirm`: optional. When `true` the apps ask to confirm before the click is sent.
+- `ask`: optional, up to 120 characters. A question the person must answer first, in up to 500
+  characters. `{answer}` in a task title, a notify message or the value of a text field becomes the
+  answer.
+
+The button shows only while the rule is on and its conditions hold for the record, so "Mark as
+qualified" can disappear once the lead is qualified.
+
+**It acts as the person who clicks, never as the rule's owner.** They must be able to edit the
+record, and an action that reaches another record they cannot edit (the deal's account, for
+example) fails and undoes the whole run. "The rule's owner" as the person a task is for still means
+the admin who switched the rule on. If that admin stops being one, the button goes away with the
+rule, as for any other trigger.
+
+Each click is one run in the rule's history, with who clicked and what they answered. A webhook
+action's `data` carries both as `clicked_by` and `answer`. What the actions change can set off other
+rules, but `stop_processing` does nothing on a button. One button runs on one record at most once
+every 5 seconds, one person can click 300 times an hour, and clicks count toward the org's hourly
+runs.
 
 ### What sets a rule off
 
@@ -195,7 +233,8 @@ and then applied. A rule's actions run in order inside one transaction, so a lat
 an earlier one did: assign someone, then notify the record's assignees, and the notice reaches the
 new assignee.
 
-`{name}` is the only placeholder, in task titles and notify messages. It is replaced by the
+`{name}` is the only placeholder, in task titles and notify messages (a
+[button](#buttons-on-a-record) adds `{answer}`). It is replaced by the
 record's display name as plain text; nothing a tenant writes is rendered as a template, markdown or
 HTML, so a record named `<img onerror=...>` shows as those characters.
 
@@ -328,7 +367,7 @@ open this deal"); when nobody is left the step is skipped, not failed. Admins ca
   run is recorded as failed with the step's reason, and the next rule still runs. Emails and
   webhooks are sent only once the rule's transaction commits. A broken rule never blocks or undoes
   the save that set it off.
-- **Who it acts as.** The rule's owner. Records it creates and fields it sets are credited to the
+- **Who it acts as.** The rule's owner, or for a button the person who clicked. Records it creates and fields it sets are credited to the
   owner, not to whoever saved the record (and not left blank on an anonymous web form), and the
   activity feed notes the rule's name beside the change.
 - **Chains.** A rule's own writes are changes too and can set off other rules, up to 3 deep. A rule
@@ -441,7 +480,8 @@ the rule or record they concern.
 
 ## API
 
-All under `/api/automation/`, admin only, from a signed-in session:
+All under `/api/automation/`, from a signed-in session, and admin only except the two `buttons/`
+routes:
 
 | Method and path | Does |
 | --- | --- |
@@ -454,6 +494,12 @@ All under `/api/automation/`, admin only, from a signed-in session:
 | `POST rules/<id>/try/` | the steps a run would take on one record, writing nothing |
 | `GET rules/<id>/runs/` | its runs, newest first, `limit`/`offset` paginated |
 | `POST rules/reorder/` | a new list order: `{"ids": [...]}`; rules not named keep their order after the named ones |
+| `GET buttons/?object=<key>&record=<id>` | the buttons the caller may click on that record: `id`, `label`, `confirm`, `ask`. Empty when they cannot edit it |
+| `POST buttons/<id>/click/` | run the button on `{"record_id": "<id>", "answer": "..."}` as the caller |
+
+A click answers `{"status": "done"}`, or a `detail` sentence: `403` when the caller cannot edit the
+record, `404` when the record or the button is not there for them, `409` when an action failed and
+nothing was changed, `429` when it was clicked too often. A missing answer is a `400`.
 
 Another org's id answers `404`.
 
@@ -527,7 +573,9 @@ A run, as `GET rules/<id>/runs/` returns it:
       ],
       "skipped_count": 0,
       "depth": 1,
-      "triggered_by": null
+      "answer": "",
+      "triggered_by": null,
+      "clicked_by": null
     }
   ]
 }

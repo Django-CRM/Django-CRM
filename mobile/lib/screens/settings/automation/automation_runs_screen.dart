@@ -142,6 +142,7 @@ class _RunCard extends StatelessWidget {
     final at = run.createdAt;
     final when = at == null ? '' : runTimeLabel(at);
     final by = run.triggeredByRuleName;
+    final clicked = run.clickedByName;
     final head = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -169,6 +170,15 @@ class _RunCard extends StatelessWidget {
               color: AppColors.textSecondary,
             ),
           ),
+        if (clicked != null)
+          Text(
+            'Tapped by $clicked',
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        if (run.answer.isNotEmpty)
+          Text(run.answer, style: AppTypography.bodySmall),
       ],
     );
     return Container(

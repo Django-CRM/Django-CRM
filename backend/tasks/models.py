@@ -351,6 +351,16 @@ class Task(AssignableMixin, BaseModel):
         on_delete=models.SET_NULL,
     )
 
+    # The main task of a subtask, set when it is created and never moved. One
+    # level only: a subtask has none of its own.
+    parent = models.ForeignKey(
+        "self",
+        related_name="subtasks",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
+
     contacts = models.ManyToManyField(Contact, related_name="task_contacts")
 
     assigned_to = models.ManyToManyField(Profile, related_name="task_assigned_users")
@@ -394,8 +404,17 @@ class Task(AssignableMixin, BaseModel):
         return f"{self.title}"
 
     def clean(self):
-        """Validate that task has at most one parent entity."""
+        """At most one linked record, and subtasks one level deep in one org."""
         super().clean()
+        if self.parent_id and (
+            self.parent_id == self.pk
+            or self.parent.parent_id
+            or self.parent.org_id != self.org_id
+            or (not self._state.adding and self.subtasks.exists())
+        ):
+            raise ValidationError(
+                {"parent": _("A subtask cannot have subtasks of its own.")}
+            )
         parent_fields = ["account", "opportunity", "case", "lead", "project"]
         set_parents = [
             field for field in parent_fields if getattr(self, f"{field}_id", None)

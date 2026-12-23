@@ -86,6 +86,7 @@ List<RuleOption> eventOptions(AutomationObject? object, [String stored = '']) =>
     withStored([
       const RuleOption(value: 'created', label: 'is created'),
       const RuleOption(value: 'updated', label: 'is updated'),
+      const RuleOption(value: 'button', label: 'button is tapped'),
       for (final e in object?.events ?? const <RuleEvent>[])
         RuleOption(value: e.key, label: e.label),
     ], stored);
@@ -345,6 +346,7 @@ String _valueText(AutomationCatalogue c, RuleField? field, dynamic v) {
 String triggerSentence(AutomationRule rule, AutomationCatalogue catalogue) {
   final trigger = rule.trigger;
   if (trigger.event == 'created') return 'Created';
+  if (trigger.event == 'button') return 'Button "${trigger.label}"';
   if (trigger.event != 'updated') {
     final events = objectOf(catalogue, rule.objectKey)?.events;
     for (final e in events ?? const <RuleEvent>[]) {
@@ -565,6 +567,12 @@ Map<String, dynamic> ruleBody(
       'event': trigger.event,
       if (watching) 'field': field,
       if (watching && trigger.to != null && trigger.to != '') 'to': trigger.to,
+      if (trigger.event == 'button') ...{
+        'label': trigger.label,
+        'who': trigger.who,
+        'confirm': trigger.confirm,
+        'ask': trigger.ask,
+      },
     },
     'conditions': [
       for (final c in draft.conditions)

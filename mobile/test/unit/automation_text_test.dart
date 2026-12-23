@@ -248,11 +248,36 @@ void main() {
       expect(eventOptions(ticket).map((e) => e.value), [
         'created',
         'updated',
+        'button',
         'customer_replied',
       ]);
       // An older server sends no events.
-      expect(eventOptions(deal).map((e) => e.value), ['created', 'updated']);
+      expect(eventOptions(deal).map((e) => e.value), [
+        'created',
+        'updated',
+        'button',
+      ]);
       expect(eventOptions(deal, 'customer_replied').last.gone, isTrue);
+    });
+
+    test('says a button trigger in words and sends all of it', () {
+      final json = {
+        'event': 'button',
+        'label': 'Qualify',
+        'who': 'admins',
+        'confirm': true,
+        'ask': 'Reason',
+      };
+      final trigger = TriggerDraft.fromJson(json).copy();
+      expect(
+        triggerSentence(
+          AutomationRule(id: '', objectKey: 'deal', trigger: trigger),
+          withTags,
+        ),
+        'Button "Qualify"',
+      );
+      final draft = RuleDraft(objectKey: 'deal', trigger: trigger);
+      expect(ruleBody(draft, create: false)['trigger'], json);
     });
 
     test('says a reply trigger in words', () {

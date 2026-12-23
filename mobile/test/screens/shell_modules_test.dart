@@ -171,6 +171,7 @@ void main() {
       'Accounts',
       'Contacts',
       'Notifications',
+      'Forecast',
       'Timesheet',
       'Invoices',
       'Knowledge base',
@@ -198,6 +199,10 @@ void main() {
     }
     expect(find.text('Documents'), findsOneWidget);
     expect(find.text('Timesheet'), findsOneWidget);
+
+    fake.show(modulesAnswer(off: ['deals']));
+    await tester.pumpAndSettle();
+    expect(find.text('Forecast'), findsNothing);
   });
 
   testWidgets('More shows every module row when the server has no answer', (

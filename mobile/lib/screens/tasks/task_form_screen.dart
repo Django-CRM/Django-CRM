@@ -48,12 +48,16 @@ class TaskFormScreen extends ConsumerStatefulWidget {
   /// The project a new task starts linked to, from a project's Tasks tab.
   final String? initialProjectId;
 
+  /// The main task a new subtask goes under.
+  final String? parentTaskId;
+
   const TaskFormScreen({
     super.key,
     this.taskId,
     this.initialTask,
     this.initialDueDate,
     this.initialProjectId,
+    this.parentTaskId,
   });
 
   bool get isEditMode => taskId != null;
@@ -76,6 +80,12 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
   Map<String, dynamic> _customFields = {};
   bool _isLoading = false;
   bool _isFetchingTask = false;
+
+  /// On an existing subtask, its main task's title.
+  String? _partOf;
+
+  /// A subtask is linked to whatever its main task is, so it is not asked.
+  bool get _isSubtask => widget.parentTaskId != null || _partOf != null;
   String? _fetchError;
 
   @override
@@ -128,6 +138,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
   }
 
   void _populateFromTask(Task task) {
+    _partOf = task.parentId == null ? null : task.parentTitle;
     _titleController.text = task.title;
     _descriptionController.text = task.description ?? '';
     _status = task.status;
@@ -217,6 +228,10 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
       'assigned_to': _assigneeIds,
       'custom_fields': _customFields,
     };
+    if (_isSubtask) {
+      if (widget.parentTaskId != null) payload['parent'] = widget.parentTaskId;
+      return payload;
+    }
     // Send exactly one parent FK and clear the others. Backend's
     // `Task.clean()` rejects multi-parent. On PUT, sending `null` for an
     // unset slot is how the view detects "clear this FK" (task_views.py).
@@ -273,7 +288,13 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
       child: Scaffold(
         backgroundColor: AppColors.surface,
         appBar: AppBar(
-          title: Text(widget.isEditMode ? 'Edit Task' : 'New Task'),
+          title: Text(
+            widget.isEditMode
+                ? 'Edit Task'
+                : _isSubtask
+                ? 'New Subtask'
+                : 'New Task',
+          ),
           backgroundColor: AppColors.surface,
           elevation: 0,
           scrolledUnderElevation: 1,
@@ -355,7 +376,16 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
             // Linked Record Section
             _buildSectionTitle('Linked Record'),
             const SizedBox(height: 16),
-            _buildRelatedField(),
+            if (_isSubtask)
+              Text(
+                'The same as its main task'
+                '${_partOf == null ? '' : ', $_partOf'}.',
+                style: AppTypography.body.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              )
+            else
+              _buildRelatedField(),
 
             const SizedBox(height: 24),
 

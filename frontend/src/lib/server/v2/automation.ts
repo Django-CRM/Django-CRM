@@ -14,6 +14,7 @@ export const RULE_GONE = 'That rule does not exist, or you do not have access to
 // The hosted web app can run ahead of its API during a release, so an API
 // without these routes reads as "not offered", as custom objects do.
 export const NOT_AVAILABLE = 'Automation rules are not available here.';
+export const BUTTON_GONE = 'This button is no longer available on this record.';
 const UNREADABLE = 'Could not read the rule.';
 
 /** Runs per page on a rule's history. */
@@ -134,6 +135,59 @@ export async function reorderRules(
 }
 
 /**
+ * The buttons the caller may click on a record. Empty when they cannot be
+ * read: the record page must still work, and an older API has no buttons.
+ */
+export async function recordButtons(
+  { cookies }: Event,
+  object: string,
+  id: string
+): Promise<Schemas['Button'][]> {
+  checkId(id);
+  const query = new URLSearchParams({ object, record: id });
+  try {
+    const resp: Schemas['AutomationButtonListResponse'] = await apiRequest(
+      `/automation/buttons/?${query}`,
+      { quietErrors: true },
+      { cookies }
+    );
+    return resp?.results ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/** Clicks a button on a record. Answers what to tell the person, null when done. */
+export async function clickButton(
+  { cookies }: Event,
+  id: string,
+  recordId: string,
+  answer: string
+): Promise<string | null> {
+  checkId(id);
+  checkId(recordId);
+  try {
+    await apiRequest(
+      `/automation/buttons/${id}/click/`,
+      {
+        method: 'POST',
+        body: { record_id: recordId, answer },
+        expectedStatuses: [400, 403, 404, 409, 429]
+      },
+      { cookies }
+    );
+    return null;
+  } catch (err) {
+    if (apiStatus(err) === 404) return BUTTON_GONE;
+    const body = apiErrorBody(err);
+    if (typeof body?.detail === 'string') return body.detail;
+    const answers = (body?.errors as { answer?: unknown } | undefined)?.answer;
+    const said = firstMessage(answers);
+    return typeof said === 'string' ? said : 'Could not run this. Try again.';
+  }
+}
+
+/**
  * The Settings row's numbers. Null when they cannot be read, so the row shows
  * without them; false when the API has no automation, so the row is hidden.
  */
@@ -204,7 +258,7 @@ export function ruleBody(raw: unknown, { create }: { create: boolean }) {
   const source = record(raw);
   if (create && Object.hasOwn(source, 'object_key')) body.object_key = source.object_key;
   if (Object.hasOwn(source, 'trigger'))
-    body.trigger = pick(source.trigger, ['event', 'field', 'to']);
+    body.trigger = pick(source.trigger, ['event', 'field', 'to', 'label', 'who', 'confirm', 'ask']);
   if (Object.hasOwn(source, 'conditions')) {
     body.conditions = list(source.conditions).map((c) => pick(c, ['field', 'op', 'value']));
   }

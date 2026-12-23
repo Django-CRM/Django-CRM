@@ -16,6 +16,7 @@ import '../../providers/org_modules_provider.dart';
 import '../../routes/app_router.dart';
 import '../../config/api_config.dart';
 import '../../services/attachment_upload.dart';
+import '../../widgets/common/record_buttons.dart';
 import '../../widgets/cards/deal_aging_badge.dart';
 import '../../widgets/common/common.dart';
 import '../../widgets/interactions/after_tap_logging.dart';
@@ -428,6 +429,12 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          RecordButtons(
+            object: 'deal',
+            recordId: deal.id,
+            record: deal,
+            onDone: _fetchDeal,
+          ),
           // Stage stepper. A lost deal gets a banner inside the widget.
           if (_pipeline != null)
             StageStepper(

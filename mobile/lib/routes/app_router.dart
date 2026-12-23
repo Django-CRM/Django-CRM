@@ -41,6 +41,7 @@ import '../screens/leads/lead_form_screen.dart';
 import '../screens/leads/lead_board_screen.dart';
 import '../screens/deals/deals_list_screen.dart';
 import '../screens/deals/deal_detail_screen.dart';
+import '../screens/deals/deal_forecast_screen.dart';
 import '../screens/deals/deal_form_screen.dart';
 import '../screens/tickets/tickets_list_screen.dart';
 import '../screens/tickets/ticket_detail_screen.dart';
@@ -1088,6 +1089,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                   GoRoute(
+                    path: 'forecast',
+                    name: 'dealForecast',
+                    parentNavigatorKey: _rootNavigatorKey,
+                    builder: (context, state) => const ModuleGate(
+                      path: AppRoutes.dealForecast,
+                      child: DealForecastScreen(),
+                    ),
+                  ),
+                  GoRoute(
                     path: ':id',
                     name: 'dealDetail',
                     parentNavigatorKey: _rootNavigatorKey,
@@ -1201,6 +1211,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                         ),
                         // `?project=<id>` from a project's Tasks tab.
                         initialProjectId: state.uri.queryParameters['project'],
+                        // `?parent=<id>` from a task's Subtasks card.
+                        parentTaskId: state.uri.queryParameters['parent'],
                       ),
                     ),
                   ),

@@ -473,6 +473,9 @@ REST_FRAMEWORK = {
         "portal_login_org": os.environ.get("PORTAL_LOGIN_THROTTLE_ORG", "100/hour"),
         # Contact and lead spreadsheet import (preview and commit), per user.
         "csv_import": os.getenv("IMPORT_THROTTLE", "30/minute"),
+        # Clicks on record buttons (`automation.buttons`), per user, so one
+        # person cannot spend the org's hourly automation runs.
+        "automation_button": "300/hour",
         # Lead webhook posts, per webhook across every caller
         # (`leads.views.intake_public_views`).
         "lead_intake_minute": os.environ.get("LEAD_INTAKE_THROTTLE_MINUTE", "120/min"),

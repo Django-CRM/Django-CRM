@@ -24,7 +24,8 @@ which is exactly why they're written down here with the file and line that makes
   `first_response_at`, `resolved_at`) directly on the model.
 - **Task** (`backend/tasks/models.py`). A to-do item, with its own configurable
   `TaskPipeline`/`TaskStage`, and a separate `Board`/`BoardColumn`/`BoardTask`/`BoardMember` family
-  for freeform Kanban boards distinct from the Task pipeline.
+  for freeform Kanban boards distinct from the Task pipeline. `Task.parent` makes a task a
+  [subtask](../api/tasks.md#subtasks), one level deep.
 - **Invoice** (`backend/invoices/models.py`): billing, alongside `Estimate`, `RecurringInvoice`,
   `Product`, `Payment`, and `InvoiceTemplate` in the same app. This app also owns the anonymous
   client-portal views (see [Multi-tenancy and RLS](multi-tenancy-and-rls.md#portal-tokens)).

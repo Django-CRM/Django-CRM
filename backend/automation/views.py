@@ -1,4 +1,4 @@
-"""The automation rules API. Admin only for every method, reads included.
+"""The automation rules API. Admin only, reads included, except the buttons.
 
 Routes (all under /api/automation/):
     GET    catalogue/           what the web and phone editors are built from
@@ -10,6 +10,8 @@ Routes (all under /api/automation/):
     DELETE rules/<id>/          delete it and its runs
     POST   rules/<id>/try/      the steps a run would take on one record, writing nothing
     GET    rules/<id>/runs/     its runs, newest first
+    GET    buttons/             the buttons the caller may click on one record
+    POST   buttons/<id>/click/  run a button's rule on one record, as the caller
 
 A rule acts with its owner's reach, so switching one on (a create or PATCH that
 ends active from off or paused) asks the plan first and then makes the caller
@@ -22,6 +24,7 @@ from copy import copy
 from datetime import timedelta
 from urllib.parse import urlsplit
 
+from django.core.cache import cache
 from django.db.models import Count, Max, Q
 from django.http import Http404
 from django.utils import timezone
@@ -32,17 +35,21 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from automation.buttons import buttons_for, refusal
 from automation.conditions import OPERATORS, UPDATE_ONLY
-from automation.engine import _may_act, try_rule
-from automation.limits import MAX_ACTIONS, MAX_CONDITIONS
+from automation.engine import _may_act, click, try_rule
+from automation.limits import BUTTON_PAUSE_SECONDS, MAX_ACTIONS, MAX_CONDITIONS
 from automation.links import link_specs
-from automation.models import DONE, FAILED, AutomationRule, AutomationRun
+from automation.models import DONE, FAILED, SKIPPED, AutomationRule, AutomationRun
 from automation.objects import adapter_for, automatable, switched_off_module
 from automation.ownership import SENTENCES, owner_problem
 from automation.plan import may_switch_on, runnable
 from automation.serializers import (
     RULE_KEYS,
     AutomationStepSerializer,
+    ButtonQuerySerializer,
+    ButtonSerializer,
+    ClickSerializer,
     RuleRowSerializer,
     RuleSerializer,
     RunSerializer,
@@ -53,6 +60,7 @@ from common.models import Tags
 from common.modules import module_label
 from common.pagination import CappedLimitOffsetPagination
 from common.permissions import HasOrgContext, IsOrgAdmin
+from common.throttles import AutomationButtonThrottle
 from webhooks.models import JSON, WebhookEndpoint
 
 TAGS = ["Automation"]
@@ -526,7 +534,7 @@ class RuleRunListView(AutomationView):
         rule = self.get_rule(request, pk)
         runs = (
             AutomationRun.objects.filter(org=org, rule=rule)
-            .select_related("triggered_by__rule")
+            .select_related("triggered_by__rule", "clicked_by__user")
             .order_by("-created_at", "-id")
         )
         paginator = RunPagination()
@@ -537,3 +545,113 @@ class RuleRunListView(AutomationView):
                 "results": RunSerializer(page, many=True).data,
             }
         )
+
+
+def _button(rule):
+    trigger = rule.trigger
+    return {
+        "id": str(rule.id),
+        "label": trigger["label"],
+        "confirm": trigger.get("confirm", False),
+        "ask": trigger.get("ask"),
+    }
+
+
+def _refused(status_code):
+    return inline_serializer(
+        name=f"AutomationClickRefused{status_code}",
+        fields={"detail": serializers.CharField()},
+    )
+
+
+class ButtonView(APIView):
+    """Open to every member: each check is on the record and on the button."""
+
+    permission_classes = (IsAuthenticated, HasOrgContext)
+
+    def find(self, profile, object_key, pk):
+        """`(adapter, record, may edit)`, or 404 when the caller cannot read it."""
+        adapter = adapter_for(profile.org, object_key)
+        if adapter is None:
+            raise Http404("No such record.")
+        record = adapter.entry.readable(profile).filter(pk=pk).first()
+        if record is None or record.org_id != profile.org_id:
+            raise Http404("No such record.")
+        return adapter, record, adapter.entry.editable(profile).filter(pk=pk).exists()
+
+
+class ButtonListView(ButtonView):
+    @extend_schema(
+        tags=TAGS,
+        parameters=[ButtonQuerySerializer],
+        responses={
+            200: inline_serializer(
+                name="AutomationButtonListResponse",
+                fields={"results": ButtonSerializer(many=True)},
+            )
+        },
+    )
+    def get(self, request):
+        query = ButtonQuerySerializer(data=request.query_params)
+        if not query.is_valid():
+            return _invalid(query.errors)
+        asked = query.validated_data
+        adapter, record, may_edit = self.find(
+            request.profile, asked["object"], asked["record"]
+        )
+        rules = buttons_for(request.profile, adapter, record) if may_edit else []
+        return Response({"results": [_button(rule) for rule in rules]})
+
+
+class ButtonClickView(ButtonView):
+    throttle_classes = (AutomationButtonThrottle,)
+
+    @extend_schema(
+        tags=TAGS,
+        request=ClickSerializer,
+        responses={
+            200: inline_serializer(
+                name="AutomationClickResponse",
+                fields={"status": serializers.CharField()},
+            ),
+            403: _refused(403),
+            409: _refused(409),
+            429: _refused(429),
+        },
+    )
+    def post(self, request, pk):
+        rule = get_scoped_or_404(AutomationRule, pk, request.profile.org)
+        body = ClickSerializer(data=request.data)
+        if not body.is_valid():
+            return _invalid(body.errors)
+        adapter, record, may_edit = self.find(
+            request.profile, rule.object_key, body.validated_data["record_id"]
+        )
+        if not may_edit:
+            return Response(
+                {"detail": "You cannot edit this record."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        offered = buttons_for(request.profile, adapter, record)
+        rule = next((one for one in offered if one.pk == rule.pk), None)
+        if rule is None:
+            raise Http404("This button is not available on this record.")
+        answer = body.validated_data["answer"]
+        if rule.trigger.get("ask") and not answer:
+            return _invalid({"answer": ["Enter an answer."]})
+        pause = f"automation-button:{rule.pk}:{record.pk}"
+        if not cache.add(pause, 1, BUTTON_PAUSE_SECONDS):
+            return Response(
+                {"detail": "This was clicked a moment ago. Wait a few seconds."},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        run = click(rule, record, request.profile, answer)
+        if run.status == DONE:
+            return Response({"status": run.status})
+        cache.delete(pause)
+        if run.status == SKIPPED:
+            return Response(
+                {"detail": "Your organization reached its hourly limit. Try later."},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        return Response({"detail": refusal(run)}, status=status.HTTP_409_CONFLICT)

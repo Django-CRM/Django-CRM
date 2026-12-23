@@ -167,6 +167,18 @@ class TaskRow extends StatelessWidget {
                       ],
                     ),
 
+                    if (_subtaskLine() case final line?) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        line,
+                        style: AppTypography.caption.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+
                     // Status chip + tag chips, only rendered when there's
                     // something to show. Keeps the row visually unchanged for
                     // tasks that have nothing tagged.
@@ -201,6 +213,12 @@ class TaskRow extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String? _subtaskLine() {
+    if (task.parentId != null) return 'Part of ${task.parentTitle}';
+    if (task.subtasksTotal == 0) return null;
+    return '${task.subtasksDone} of ${task.subtasksTotal} subtasks done';
   }
 
   bool _shouldShowMetaRow() {

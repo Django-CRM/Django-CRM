@@ -67,6 +67,15 @@ class AutomationRun(BaseOrgModel):
     # [{"action": int, "type": str, "status": "done" | "undone" | "failed" | "skipped",
     #   "text": str}]; "undone" was applied, then rolled back with its failed rule.
     steps = models.JSONField(default=list)
+    # Set on a run a button started: who clicked it and what they answered.
+    clicked_by = models.ForeignKey(
+        "common.Profile",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    answer = models.CharField(max_length=500, blank=True, default="", db_default="")
     skipped_count = models.PositiveIntegerField(default=0)
     window_start = models.DateTimeField(null=True, blank=True)
 

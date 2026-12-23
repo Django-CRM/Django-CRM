@@ -49,6 +49,7 @@ from tasks.access import (
     assert_task_access,
     assert_task_delete_access,
     get_task_or_404,
+    has_task_access,
     is_org_admin,
     visible_tasks_qs,
 )
@@ -64,6 +65,7 @@ from tasks.serializer import (
 from tasks.updates import (
     _model_errors,
     create_task,
+    delete_task,
     notify_newly_assigned,
     update_task,
 )
@@ -86,7 +88,27 @@ _PROFILE_EMAILS = inline_serializer(
 def task_list_queryset(profile, params):
     """The tasks ``GET /api/tasks/`` lists for this caller and query. "Select
     all" starts here too, so it picks exactly the tasks the list pages through.
+
+    A subtask is left out where its main task is listed, since it shows there.
+    An open one under a finished main task stays, or the work would drop out of
+    sight. A due date filter lists every task due then.
     """
+    matching = matching_tasks(profile, params)
+    if (
+        params.get("subtasks") == "all"
+        or params.get("due_date__gte")
+        or params.get("due_date__lte")
+    ):
+        return matching
+    return matching.filter(
+        Q(parent__isnull=True)
+        | ~Q(parent__in=matching.order_by().values("pk"))
+        | (Q(parent__status="Completed") & ~Q(status="Completed"))
+    )
+
+
+def matching_tasks(profile, params):
+    """Every task the caller may open that matches the query, subtasks too."""
     queryset = visible_tasks_qs(profile).order_by("-id")
     if params.get("title"):
         queryset = queryset.filter(title__icontains=params.get("title"))
@@ -134,11 +156,8 @@ class TaskListView(APIView, CappedLimitOffsetPagination):
     permission_classes = (IsAuthenticated, HasOrgContext)
 
     def get_context_data(self, **kwargs):
-        queryset = (
-            task_list_queryset(self.request.profile, self.request.query_params)
-            .select_related("account", "opportunity", "case", "lead", "project")
-            .prefetch_related("assigned_to__user", "tags")
-        )
+        profile, params = self.request.profile, self.request.query_params
+        queryset = TaskListSerializer.with_related(task_list_queryset(profile, params))
         context = {}
 
         # Totals over the whole filtered queryset, not the page, so a header
@@ -148,7 +167,7 @@ class TaskListView(APIView, CappedLimitOffsetPagination):
         # the same line the mock's `taskTotals` drew and the right one.
         today = timezone.localdate()
         week_out = today + timedelta(days=7)
-        # One aggregate, not seven `.count()` calls: written the obvious way
+        # Two aggregates, not seven `.count()` calls: written the obvious way
         # this was eight COUNT(*) round trips per page load, all scanning the
         # same rows. `distinct=True` because a non-admin's queryset joins the
         # assignee many-to-many and would otherwise count a task once per
@@ -157,6 +176,13 @@ class TaskListView(APIView, CappedLimitOffsetPagination):
         totals = queryset.aggregate(
             count=Count("id", distinct=True),
             open=Count("id", distinct=True, filter=still_open),
+            unassigned=Count(
+                "id", distinct=True, filter=still_open & Q(assigned_to__isnull=True)
+            ),
+        )
+        # Dates count every subtask, as the due date filters list them: a late
+        # one is late whether or not its main task is.
+        totals |= matching_tasks(profile, params).aggregate(
             overdue=Count(
                 "id", distinct=True, filter=still_open & Q(due_date__lt=today)
             ),
@@ -171,9 +197,6 @@ class TaskListView(APIView, CappedLimitOffsetPagination):
             # attention. That is the one worth counting on its own.
             no_due_date=Count(
                 "id", distinct=True, filter=still_open & Q(due_date__isnull=True)
-            ),
-            unassigned=Count(
-                "id", distinct=True, filter=still_open & Q(assigned_to__isnull=True)
             ),
         )
         context["totals"] = totals
@@ -370,6 +393,14 @@ class TaskDetailView(APIView):
         context.update(
             {
                 "task_obj": TaskSerializer(self.task_obj).data,
+                "subtasks": TaskListSerializer(
+                    TaskListSerializer.with_related(
+                        self.task_obj.subtasks.order_by("created_at", "id")
+                    ),
+                    many=True,
+                ).data,
+                "can_open_parent": bool(self.task_obj.parent_id)
+                and has_task_access(self.request.profile, self.task_obj.parent),
                 "attachments": AttachmentsSerializer(attachments, many=True).data,
                 "comments": CommentSerializer(comments, many=True).data,
                 "users_mention": users_mention,
@@ -397,6 +428,8 @@ class TaskDetailView(APIView):
                 name="TaskDetailResponse",
                 fields={
                     "task_obj": TaskSerializer(),
+                    "subtasks": TaskListSerializer(many=True),
+                    "can_open_parent": serializers.BooleanField(),
                     "attachments": AttachmentsSerializer(many=True),
                     "comments": CommentSerializer(many=True),
                     # An admin, or the task's creator, gets `user__email` rows;
@@ -624,7 +657,7 @@ class TaskDetailView(APIView):
     @extend_schema(
         tags=["Tasks"],
         operation_id="tasks_destroy",
-        parameters=swagger_params.organization_params,
+        parameters=swagger_params.task_delete_params,
         responses={
             200: inline_serializer(
                 name="TaskDeleteResponse",
@@ -639,7 +672,10 @@ class TaskDetailView(APIView):
         self.object = self.get_object(pk)
         # Narrower than `access`: an assignee may work the task, not erase it.
         assert_task_delete_access(request.profile, self.object)
-        self.object.delete()
+        subtasks = request.query_params.get("subtasks", "keep")
+        if subtasks not in ("keep", "delete"):
+            raise serializers.ValidationError({"subtasks": ["Choose keep or delete."]})
+        delete_task(self.object, with_subtasks=subtasks == "delete")
         return Response(
             {"error": False, "message": "Task deleted Successfully"},
             status=status.HTTP_200_OK,

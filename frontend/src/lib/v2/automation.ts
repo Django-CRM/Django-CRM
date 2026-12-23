@@ -29,7 +29,16 @@ export type Option = {
  * id, or a list of them; null on a trigger or condition means none.
  */
 export type RuleValue = string | number | boolean | null | Array<string | number | boolean>;
-type RuleTrigger = { event: string; field?: string | null; to?: RuleValue };
+type RuleTrigger = {
+  event: string;
+  field?: string | null;
+  to?: RuleValue;
+  // Only on a button trigger.
+  label?: string;
+  who?: string;
+  confirm?: boolean;
+  ask?: string | null;
+};
 export type RuleCondition = { field: string; op: string; value: RuleValue };
 
 /**
@@ -118,6 +127,7 @@ export function eventOptions(object: CatalogueObject | null | undefined, stored 
     [
       { value: 'created', label: 'is created' },
       { value: 'updated', label: 'is updated' },
+      { value: 'button', label: 'button is clicked' },
       ...(object?.events ?? []).map((e) => ({ value: e.key, label: e.label }))
     ],
     stored
@@ -449,12 +459,20 @@ export function replacePerson(action: { people?: string[] }): { id: string; seve
   return { id: people.length === 1 ? people[0] : '', several: people.length > 1 };
 }
 
+/** The trigger an event starts with when it is chosen. */
+export function blankTrigger(event: string): RuleTrigger {
+  return event === 'button'
+    ? { event, label: '', who: 'everyone', confirm: false, ask: null }
+    : { event };
+}
+
 export function triggerSentence(
   rule: { object_key?: string; trigger?: unknown } | null | undefined,
   catalogue: Catalogue | null | undefined
 ) {
   const trigger = asObject(rule?.trigger) ?? {};
   if (trigger.event === 'created') return 'Created';
+  if (trigger.event === 'button') return `Button "${textOr(trigger.label, '')}"`;
   if (trigger.event !== 'updated') {
     const events = objectOf(catalogue, rule?.object_key ?? '')?.events ?? [];
     const label = events.find((e) => e.key === trigger.event)?.label;
@@ -535,11 +553,22 @@ export function statusNote(
 
 /** What a run's card head says beside its time and record. */
 export function runNotes(
-  run: { reason?: unknown; triggered_by?: { rule_name?: unknown } | null } | null | undefined
-): { reason: string | null; by: string | null } {
-  const reason = typeof run?.reason === 'string' && run.reason ? run.reason : null;
-  const rule = run?.triggered_by?.rule_name;
-  return { reason, by: typeof rule === 'string' && rule ? `Set off by "${rule}"` : null };
+  run:
+    | {
+        reason?: unknown;
+        triggered_by?: { rule_name?: unknown } | null;
+        clicked_by?: { name?: unknown } | null;
+        answer?: unknown;
+      }
+    | null
+    | undefined
+): { reason: string | null; by: string | null; answer: string | null } {
+  const text = (value: unknown) => (typeof value === 'string' && value ? value : null);
+  const rule = text(run?.triggered_by?.rule_name);
+  const person = text(run?.clicked_by?.name);
+  let by = rule ? `Set off by "${rule}"` : null;
+  if (run?.clicked_by) by = `Clicked by ${person ?? 'a member'}`;
+  return { reason: text(run?.reason), by, answer: text(run?.answer) };
 }
 
 export { recordHref as recordRoute } from '#lib/v2/custom-objects.js';
@@ -586,6 +615,12 @@ function readTrigger(raw: unknown): RuleTrigger {
     if (typeof field === 'string' || field === null) t.field = field;
   }
   if (Object.hasOwn(trigger, 'to') && isRuleValue(trigger.to)) t.to = trigger.to;
+  if (t.event === 'button') {
+    t.label = textOr(trigger.label, '');
+    t.who = textOr(trigger.who, '');
+    t.confirm = trigger.confirm === true;
+    t.ask = typeof trigger.ask === 'string' && trigger.ask ? trigger.ask : null;
+  }
   return t;
 }
 
@@ -723,7 +758,8 @@ export function switchObject(
   return {
     ...copy,
     object_key: key,
-    trigger: { event: offeredEvents.has(event) ? event : 'created' },
+    trigger:
+      event === 'button' ? copy.trigger : { event: offeredEvents.has(event) ? event : 'created' },
     conditions: [],
     actions: (copy.actions ?? [])
       .filter((a) => offeredTypes.includes(a.type))

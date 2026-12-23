@@ -1,6 +1,7 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from automation.limits import MAX_ANSWER
 from automation.models import AutomationRule, AutomationRun
 from automation.objects import switched_off_module
 from automation.validation import new_task_step_errors, validate_rule
@@ -35,6 +36,27 @@ class RunTriggeredBySerializer(serializers.Serializer):
 
     id = serializers.CharField()
     rule_name = serializers.CharField()
+
+
+class ButtonQuerySerializer(serializers.Serializer):
+    object = serializers.CharField(max_length=64)
+    record = serializers.UUIDField()
+
+
+class ClickSerializer(serializers.Serializer):
+    record_id = serializers.UUIDField()
+    answer = serializers.CharField(
+        max_length=MAX_ANSWER, required=False, allow_blank=True, default=""
+    )
+
+
+class ButtonSerializer(serializers.Serializer):
+    """Response-only: one button of a record (`views._button`)."""
+
+    id = serializers.CharField()
+    label = serializers.CharField()
+    confirm = serializers.BooleanField()
+    ask = serializers.CharField(allow_null=True)
 
 
 class RuleSerializer(serializers.ModelSerializer):
@@ -143,6 +165,7 @@ class RunSerializer(serializers.ModelSerializer):
     """One run as the rule's history shows it. Read only."""
 
     triggered_by = serializers.SerializerMethodField()
+    clicked_by = serializers.SerializerMethodField()
     steps = _StepsField(read_only=True, style={"base_template": "textarea.html"})
 
     class Meta:
@@ -158,9 +181,11 @@ class RunSerializer(serializers.ModelSerializer):
             "steps",
             "skipped_count",
             "depth",
+            "answer",
             "triggered_by",
+            "clicked_by",
         )
-        read_only_fields = fields[:-1]
+        read_only_fields = fields[:-2]
 
     @extend_schema_field(RunTriggeredBySerializer(allow_null=True))
     def get_triggered_by(self, run) -> dict | None:
@@ -168,3 +193,10 @@ class RunSerializer(serializers.ModelSerializer):
         if cause is None:
             return None
         return {"id": str(cause.id), "rule_name": cause.rule.name}
+
+    @extend_schema_field(RuleOwnerSerializer(allow_null=True))
+    def get_clicked_by(self, run) -> dict | None:
+        person = run.clicked_by
+        if person is None:
+            return None
+        return {"id": str(person.id), "name": person.user.name}

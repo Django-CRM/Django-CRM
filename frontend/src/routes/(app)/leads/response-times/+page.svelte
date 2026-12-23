@@ -13,6 +13,9 @@
 
   let plural = $derived(t(data.org?.terminology, 'lead.plural', 'Leads'));
 
+  const view = (days: number, business: boolean) =>
+    asInternalPath(`/leads/response-times?days=${days}${business ? '&hours=business' : ''}`);
+
   const share = (row: { answered: number }, n: number) => (row.answered ? `${n}%` : '—');
 </script>
 
@@ -29,10 +32,26 @@
   {/snippet}
   {#snippet actions()}
     <a class="v2-btn" href={resolve('leads/outcomes')}><Trophy />Outcomes</a>
+    {#if data.businessTimezone}
+      <nav class="periods" aria-label="Hours counted">
+        <a
+          href={resolve(view(data.days, false))}
+          aria-current={data.businessHours ? undefined : 'page'}
+        >
+          All hours
+        </a>
+        <a
+          href={resolve(view(data.days, true))}
+          aria-current={data.businessHours ? 'page' : undefined}
+        >
+          Business hours
+        </a>
+      </nav>
+    {/if}
     <nav class="periods" aria-label="Period">
       {#each data.periods as n (n)}
         <a
-          href={resolve(asInternalPath(`/leads/response-times?days=${n}`))}
+          href={resolve(view(n, data.businessHours))}
           aria-current={n === data.days ? 'page' : undefined}
         >
           {n} days
@@ -100,7 +119,16 @@
     <p>
       A lead's response time runs from when it was created to the first outgoing call, meeting,
       email, WhatsApp or text logged on it, and counts for whoever logged that. A call nobody
-      answered still counts. Times run on the clock, nights and weekends included.
+      answered still counts.
+      {#if data.businessHours}
+        Only your business hours count, in the {data.businessTimezone} time zone, so a reply while you
+        are closed took no time.
+        {#if data.isAdmin}
+          <a href={resolve('settings/business-hours')}>Change business hours</a>
+        {/if}
+      {:else}
+        Times run on the clock, nights and weekends included.
+      {/if}
     </p>
     <p>
       Waiting now is the {plural.toLowerCase()} assigned to them that are still waiting for a first reply.
@@ -147,6 +175,9 @@
     font-size: 12px;
     line-height: 1.55;
     color: var(--v2-slate);
+  }
+  .notes a {
+    text-decoration: underline;
   }
   @media (max-width: 767px) {
     .periods a {
