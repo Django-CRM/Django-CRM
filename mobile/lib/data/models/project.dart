@@ -136,6 +136,18 @@ String hoursLabel(double hours) {
   return fixed.replaceFirst(RegExp(r'\.?0+$'), '');
 }
 
+/// Decimal hours as the web writes time (`hoursText` in
+/// `frontend/src/lib/v2/projects.ts`): 40 reads "40h", 12.5 "12h 30m",
+/// 0.75 "45m", and nothing "0h".
+String hoursText(double hours) {
+  if (!hours.isFinite || hours <= 0) return '0h';
+  final minutes = (hours * 60).round();
+  final h = minutes ~/ 60;
+  final m = minutes % 60;
+  if (h == 0) return '${m}m';
+  return m == 0 ? '${h}h' : '${h}h ${m}m';
+}
+
 /// A `Profile` map's display name: the name, else the email's local part.
 String profileName(Map<String, dynamic> profile) {
   final details = api.Profile.fromJson(profile).userDetails;

@@ -306,6 +306,14 @@ void main() {
       expect(hoursLabel(0.25), '0.25');
       expect(hoursLabel(0), '0');
     });
+
+    test('hours read as the web writes them', () {
+      expect(hoursText(40), '40h');
+      expect(hoursText(12.5), '12h 30m');
+      expect(hoursText(0.75), '45m');
+      expect(hoursText(0), '0h');
+      expect(hoursText(1.999), '2h');
+    });
   });
 
   group('the draft from a deal', () {

@@ -380,7 +380,7 @@ void main() {
 
         await tester.tap(find.text('Bill time'));
         await tester.pumpAndSettle();
-        expect(find.text('3 entries, 4.5h, worth €450.00'), findsOneWidget);
+        expect(find.text('3 entries, 4h 30m, worth €450.00'), findsOneWidget);
         expect(
           server
               .sent('GET', ApiConfig.projectUnbilled(_pid, 'x'))
