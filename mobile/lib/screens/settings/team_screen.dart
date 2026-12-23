@@ -232,6 +232,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
             ),
           ),
           IconButton(
+            tooltip: 'More for ${member.name}',
             icon: Icon(
               LucideIcons.ellipsisVertical,
               size: 18,

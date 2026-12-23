@@ -231,6 +231,7 @@ class _ContactFormScreenState extends ConsumerState<ContactFormScreen> {
           scrolledUnderElevation: 1,
           leading: IconButton(
             icon: const Icon(LucideIcons.chevronLeft),
+            tooltip: 'Back',
             onPressed: _saving
                 ? null
                 : () =>

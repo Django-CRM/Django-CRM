@@ -300,6 +300,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
           scrolledUnderElevation: 1,
           leading: IconButton(
             icon: const Icon(LucideIcons.arrowLeft),
+            tooltip: 'Back',
             onPressed: _saving
                 ? null
                 : () => leaveForm(context, hasUnsavedChanges: _dirty),

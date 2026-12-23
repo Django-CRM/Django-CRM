@@ -741,6 +741,7 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
           scrolledUnderElevation: 1,
           leading: IconButton(
             icon: const Icon(LucideIcons.chevronLeft),
+            tooltip: 'Back',
             onPressed: _isLoading
                 ? null
                 : () =>

@@ -300,6 +300,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
           scrolledUnderElevation: 1,
           leading: IconButton(
             icon: const Icon(LucideIcons.chevronLeft),
+            tooltip: 'Back',
             onPressed: _isLoading
                 ? null
                 : () =>
