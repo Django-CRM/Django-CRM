@@ -721,6 +721,7 @@ void main() {
       expect(ruleBody(draft(), create: false), {
         'name': 'A',
         'match': 'all',
+        'stop_processing': false,
         'trigger': {'event': 'updated', 'field': 'stage_kind', 'to': 'won'},
         'conditions': [
           {'field': 'amount', 'op': 'gt', 'value': '0'},

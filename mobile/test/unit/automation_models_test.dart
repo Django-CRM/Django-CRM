@@ -345,6 +345,26 @@ void main() {
     expect(blank.actions, isEmpty);
   });
 
+  test('reads stop_processing, off when missing, and copies keep it', () {
+    final on = AutomationRule.fromJson({
+      ...ruleJson(),
+      'stop_processing': true,
+    });
+    expect(RuleDraft.from(on).copy().stopProcessing, isTrue);
+    expect(
+      AutomationRuleRow.fromJson({
+        ...ruleJson(),
+        'stop_processing': true,
+      }).stopProcessing,
+      isTrue,
+    );
+    final missing = AutomationRule.fromJson(
+      ruleJson()..remove('stop_processing'),
+    );
+    expect(RuleDraft.from(missing).stopProcessing, isFalse);
+    expect(RuleDraft.blank('lead').stopProcessing, isFalse);
+  });
+
   test('refuses a non-UUID rule id in every URL builder', () {
     expect(ApiConfig.automationCatalogue, endsWith('/automation/catalogue/'));
     expect(ApiConfig.automationRules, endsWith('/automation/rules/'));
