@@ -200,6 +200,7 @@ class _TicketFormScreenState extends ConsumerState<TicketFormScreen> {
           scrolledUnderElevation: 1,
           leading: IconButton(
             icon: const Icon(LucideIcons.chevronLeft),
+            tooltip: 'Back',
             onPressed: _isLoading
                 ? null
                 : () =>
