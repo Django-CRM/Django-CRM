@@ -15,6 +15,7 @@ import '../../providers/interactions_provider.dart';
 import '../../providers/lead_sources_provider.dart';
 import '../../routes/app_router.dart';
 import '../../services/after_tap.dart';
+import '../../widgets/common/record_buttons.dart';
 import '../../widgets/common/custom_fields_display.dart';
 import '../../widgets/common/round_action_button.dart';
 import '../../widgets/duplicates/duplicates_panel.dart';
@@ -183,6 +184,12 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen>
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 48),
         children: [
           if (contact.doNotCall) _doNotCallBanner(),
+          RecordButtons(
+            object: 'contact',
+            recordId: contact.id,
+            record: contact,
+            onDone: _load,
+          ),
           _reach(contact),
           DuplicatesPanel(
             module: DuplicateModule.contacts,

@@ -240,9 +240,11 @@ class ProjectsNotifier extends AsyncNotifier<ProjectsListData> {
 
   /// The tasks on a project, open ones first as the API orders them.
   Future<List<Task>?> fetchTasks(String id) async {
-    final url = Uri.parse(
-      ApiConfig.tasks,
-    ).replace(queryParameters: {'project': id, 'limit': '200'}).toString();
+    final url = Uri.parse(ApiConfig.tasks)
+        .replace(
+          queryParameters: {'project': id, 'subtasks': 'all', 'limit': '200'},
+        )
+        .toString();
     final response = await _api.get(url);
     final data = response.data;
     if (!response.success || data == null) return null;

@@ -20,6 +20,7 @@ import '../../config/api_config.dart';
 import '../../services/after_tap.dart';
 import '../../services/attachment_upload.dart';
 import '../../services/org_date.dart';
+import '../../widgets/common/record_buttons.dart';
 import '../../widgets/common/common.dart';
 import '../../widgets/duplicates/duplicates_panel.dart';
 import '../../widgets/interactions/after_tap_logging.dart';
@@ -461,6 +462,12 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          RecordButtons(
+            object: 'lead',
+            recordId: lead.id,
+            record: lead,
+            onDone: _fetchLead,
+          ),
           DuplicatesPanel(module: DuplicateModule.leads, recordId: lead.id),
           // Deal card, most valuable info on a lead. Shown first when present.
           if (hasDeal) ...[

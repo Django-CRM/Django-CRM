@@ -72,7 +72,7 @@ a new subscription.
   module, the catalogue leaves its events out, and an endpoint keeps the events it already
   subscribed to; subscribing to a new event of an off module is a `400` under `events`. Deliveries
   already queued are still sent. A task event still carries the bare ids of the task's deal,
-  ticket or lead.
+  ticket or lead, and `parent_id`, the main task of a [subtask](../api/tasks.md#subtasks).
 - `ping` is sent only by **Send test** and cannot be subscribed to.
 
 Events are collected per request and sent once the request has finished, so creating a record and

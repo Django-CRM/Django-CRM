@@ -186,11 +186,13 @@
             bind:actions={draft.actions}
             errors={{ list: errors.rows.actions ?? null, rows: errors.actions }}
           />
-          <label class="au-stop">
-            <input type="checkbox" bind:checked={draft.stop_processing} />
-            <span>Stop processing later rules</span>
-          </label>
-          <p class="v2-hint">Rules after this one in the list skip any change it matches.</p>
+          {#if draft.trigger.event !== 'button'}
+            <label class="au-stop">
+              <input type="checkbox" bind:checked={draft.stop_processing} />
+              <span>Stop processing later rules</span>
+            </label>
+            <p class="v2-hint">Rules after this one in the list skip any change it matches.</p>
+          {/if}
         </section>
       </fieldset>
 

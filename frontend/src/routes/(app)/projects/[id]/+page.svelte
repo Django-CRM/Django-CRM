@@ -545,6 +545,9 @@
                       <a class="v2-row-link" href={resolve(`tasks/${t.id}`)}>
                         <span class="v2-table-primary">{t.title}</span>
                       </a>
+                      {#if t.parent}
+                        <span class="v2-table-secondary">Part of {t.parent.title}</span>
+                      {/if}
                     </td>
                     <td data-m="tag"><Pill tone={TASK_STATUS_TONE[t.status]}>{t.status}</Pill></td>
                     <td data-m="meta">{t.due_date ? `Due ${shortDate(t.due_date)}` : ''}</td>
@@ -578,6 +581,9 @@
               {#each lane as t (t.id)}
                 <a class="v2-deal-card" href={resolve(`tasks/${t.id}`)}>
                   <div style="font-weight:600">{t.title}</div>
+                  {#if t.parent}
+                    <div class="v2-sub" style="font-size:11.5px">Part of {t.parent.title}</div>
+                  {/if}
                   {#if t.due_date}
                     <div class="v2-sub" style="font-size:11.5px">Due {shortDate(t.due_date)}</div>
                   {/if}

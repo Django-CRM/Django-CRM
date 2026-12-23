@@ -51,7 +51,7 @@ export const load: PageServerLoad = async (event) => {
     getProject(event, params.id),
     timesheetOn ? listProjectTime(event, params.id) : Promise.resolve(null),
     tasksOn
-      ? listTasks(event, new URLSearchParams({ project: params.id, limit: '100' }))
+      ? listTasks(event, new URLSearchParams({ project: params.id, subtasks: 'all', limit: '100' }))
           .then(({ results }) =>
             results.filter((t) => t.related?.kind === 'project' && t.related.id === params.id)
           )

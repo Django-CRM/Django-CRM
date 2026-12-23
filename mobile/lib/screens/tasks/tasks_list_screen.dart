@@ -15,6 +15,7 @@ import '../../routes/app_router.dart';
 import '../../widgets/cards/task_row.dart';
 import '../../widgets/common/bulk_select.dart';
 import '../../widgets/common/common.dart';
+import '../../widgets/tasks/delete_task_dialog.dart';
 
 enum TaskViewMode { calendar, list }
 
@@ -927,28 +928,19 @@ class _TasksListScreenState extends ConsumerState<TasksListScreen>
   }
 
   Future<void> _deleteTask(Task task) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Task?'),
-        content: Text('Are you sure you want to delete "${task.title}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text('Delete', style: TextStyle(color: AppColors.danger600)),
-          ),
-        ],
-      ),
+    final choice = await askDeleteTask(
+      context,
+      title: task.title,
+      subtasks: task.subtasksTotal,
     );
 
-    if (confirmed == true && mounted) {
+    if (choice != null && mounted) {
       final response = await ref
           .read(tasksProvider.notifier)
-          .deleteTask(task.id);
+          .deleteTask(
+            task.id,
+            withSubtasks: choice == DeleteTaskChoice.withSubtasks,
+          );
 
       if (mounted) {
         if (response.success) {

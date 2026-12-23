@@ -197,7 +197,8 @@ CREDENTIAL_PATHS = (
     # managed from a signed-in session only.
     "/api/webhooks/",
     # A rule keeps acting on the org's records after the token that wrote it
-    # is revoked. Managed from a signed-in admin session only.
+    # is revoked. Managed from a signed-in admin session only; the buttons
+    # under it are clicked by a person in the app.
     "/api/automation/",
     # The security audit log records who signed in from where and what was
     # refused. Read from a signed-in admin session only, like webhooks: a

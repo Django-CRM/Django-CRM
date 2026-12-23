@@ -168,6 +168,7 @@ def task_data(task):
         "opportunity_id": task.opportunity_id,
         "ticket_id": task.case_id,
         "lead_id": task.lead_id,
+        "parent_id": task.parent_id,
         "assigned_to": _assigned(task),
         **_stamps(task),
     }

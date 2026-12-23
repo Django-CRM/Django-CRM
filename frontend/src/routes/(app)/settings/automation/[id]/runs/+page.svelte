@@ -81,10 +81,11 @@
             <Pill tone={pill.tone}>{pill.label}</Pill>
           {/snippet}
           {#snippet notes()}
-            {#if said.reason || said.by}
+            {#if said.reason || said.by || said.answer}
               <span class="rn-notes">
                 {#if said.reason}<span class="rn-reason">{said.reason}</span>{/if}
                 {#if said.by}<span class="rn-by">{said.by}</span>{/if}
+                {#if said.answer}<span class="rn-by rn-answer">{said.answer}</span>{/if}
               </span>
             {/if}
           {/snippet}

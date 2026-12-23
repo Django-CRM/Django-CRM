@@ -20,6 +20,7 @@ import {
   recipientsFor,
   withStored,
   triggerSentence,
+  blankTrigger,
   runsLabel,
   STATUS,
   recordRoute,
@@ -279,10 +280,11 @@ describe('reply triggers and tags', () => {
     expect(eventOptions(ticket).map((o) => o.value)).toEqual([
       'created',
       'updated',
+      'button',
       'customer_replied'
     ]);
-    expect(eventOptions(deal).map((o) => o.value)).toEqual(['created', 'updated']);
-    expect(eventOptions(deal, 'customer_replied')[2]).toMatchObject({
+    expect(eventOptions(deal).map((o) => o.value)).toEqual(['created', 'updated', 'button']);
+    expect(eventOptions(deal, 'customer_replied')[3]).toMatchObject({
       label: 'customer_replied (no longer available)',
       gone: true
     });
@@ -290,7 +292,7 @@ describe('reply triggers and tags', () => {
 
   it('still offers created and updated when the API sends no events', () => {
     const { events: _events, ...older } = ticket;
-    expect(eventOptions(older as unknown as typeof ticket)).toHaveLength(2);
+    expect(eventOptions(older as unknown as typeof ticket)).toHaveLength(3);
   });
 
   it('says a reply trigger in words', () => {
@@ -435,6 +437,39 @@ describe('triggerSentence', () => {
   });
 });
 
+describe('a button trigger', () => {
+  const button = { event: 'button', label: 'Qualify', who: 'admins', confirm: true, ask: 'Reason' };
+  const rule = { object_key: 'deal', name: 'R', trigger: button };
+
+  it('is named by its label', () => {
+    expect(triggerSentence(rule, catalogue)).toBe('Button "Qualify"');
+  });
+
+  it('starts open to everyone, asking nothing', () => {
+    expect(blankTrigger('button')).toEqual({
+      event: 'button',
+      label: '',
+      who: 'everyone',
+      confirm: false,
+      ask: null
+    });
+    expect(blankTrigger('updated')).toEqual({ event: 'updated' });
+  });
+
+  it('survives being read back and a change of object', () => {
+    const draft = editorState(rule, 'deal');
+    expect(draft.trigger).toEqual(button);
+    expect(switchObject(draft, catalogue, 'ticket').trigger).toEqual(button);
+  });
+
+  it('counts an emptied question as none, so the draft is not left dirty', () => {
+    const stored = { ...rule, trigger: { event: 'button', label: 'Qualify', who: 'everyone' } };
+    const draft = editorState(stored, 'deal');
+    draft.trigger.ask = '';
+    expect(isDirty(draft, stored)).toBe(false);
+  });
+});
+
 describe('runs and status', () => {
   it('counts runs in words', () => {
     expect(runsLabel({ runs_7d: 0, failures_7d: 0 })).toBe('No runs');
@@ -486,13 +521,24 @@ describe('runNotes', () => {
   it('gives the reason and the rule that set the run off', () => {
     expect(
       runNotes({ reason: 'The endpoint answered 500.', triggered_by: { rule_name: 'Close it' } })
-    ).toEqual({ reason: 'The endpoint answered 500.', by: 'Set off by "Close it"' });
-    expect(runNotes({ reason: '', triggered_by: null })).toEqual({ reason: null, by: null });
+    ).toEqual({ reason: 'The endpoint answered 500.', by: 'Set off by "Close it"', answer: null });
+    expect(runNotes({ reason: '', triggered_by: null, answer: null })).toEqual({
+      reason: null,
+      by: null,
+      answer: null
+    });
     expect(runNotes({ reason: 5, triggered_by: { rule_name: ['x'] } })).toEqual({
       reason: null,
-      by: null
+      by: null,
+      answer: null
     });
-    expect(runNotes(null)).toEqual({ reason: null, by: null });
+    expect(runNotes(null)).toEqual({ reason: null, by: null, answer: null });
+  });
+
+  it('says who clicked a button and what they answered', () => {
+    const run = { reason: '', triggered_by: null, clicked_by: { name: 'Meera' }, answer: 'Budget' };
+    expect(runNotes(run)).toEqual({ reason: null, by: 'Clicked by Meera', answer: 'Budget' });
+    expect(runNotes({ ...run, clicked_by: { name: '' } }).by).toBe('Clicked by a member');
   });
 });
 

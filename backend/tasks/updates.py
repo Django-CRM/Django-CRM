@@ -13,6 +13,7 @@ import json
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.utils import timezone
 
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.models import Profile, Tags, Teams
@@ -107,6 +108,21 @@ def create_task(request, data):
 
     notify_newly_assigned(request, task)
     return task, None
+
+
+@transaction.atomic
+def delete_task(task, with_subtasks=False):
+    """Delete ``task``. Its subtasks go too, or stay as tasks of their own.
+
+    Whoever may delete a task may delete its subtasks
+    (`tasks.access.has_task_delete_access`), so the caller checks only the task.
+    """
+    if with_subtasks:
+        for subtask in task.subtasks.all():
+            subtask.delete()
+    else:
+        task.subtasks.update(parent=None, updated_at=timezone.now())
+    task.delete()
 
 
 def update_task(request, task, data):

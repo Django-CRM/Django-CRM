@@ -29,6 +29,8 @@ CREATED = "created"
 UPDATED = "updated"
 CUSTOMER_REPLIED = "customer_replied"
 AGENT_REPLIED = "agent_replied"
+# A click on a record's button (`automation.buttons`). Never captured from a save.
+BUTTON = "button"
 
 _BUFFER_ATTR = "_automation_changes"
 _ACTIVE_ATTR = "_automation_active"

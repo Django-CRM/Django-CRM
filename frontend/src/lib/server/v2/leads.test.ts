@@ -252,6 +252,22 @@ describe('unanswered leads and response times', () => {
     expect(rows[1]).toMatchObject({ name: 'Unknown', median_seconds: null, unanswered_now: 0 });
   });
 
+  it('counts business hours only when asked, and says what was counted', async () => {
+    apiRequest.mockResolvedValue({
+      business_hours: true,
+      business_timezone: 'Asia/Kolkata',
+      rows: []
+    });
+    const report = await getResponseTimes(event, 7, true);
+    expect(apiRequest.mock.calls[0][0]).toBe('/leads/response-times/?days=7&business_hours=true');
+    expect(report).toMatchObject({ businessHours: true, businessTimezone: 'Asia/Kolkata' });
+    apiRequest.mockResolvedValue({ since: null, rows: [] });
+    expect(await getResponseTimes(event, 7)).toMatchObject({
+      businessHours: false,
+      businessTimezone: null
+    });
+  });
+
   it('asks only for a period the API takes', async () => {
     expect([responseDays('7'), responseDays('90'), responseDays('30')]).toEqual([7, 90, 30]);
     expect([responseDays('6'), responseDays('91'), responseDays('x'), responseDays(null)]).toEqual([

@@ -3,6 +3,10 @@
     access    admin · creator · assignee     read it, edit it, comment on it
     delete    admin · creator                destroy it
 
+A subtask adds the people of its main task: whoever has `access` to the main
+task has it to every subtask, and the main task's creator may delete them.
+It does not work upwards: an assignee of one subtask opens that one alone.
+
 Two, not three, and that is the point of writing them down. A case splits
 reading from writing because a *watcher* can follow a ticket without being
 handed it; a task has no watcher, so everyone who may open one may also work
@@ -45,7 +49,12 @@ def visible_tasks_qs(profile):
     qs = Task.objects.filter(org=profile.org)
     if is_org_admin(profile):
         return qs
-    return qs.filter(Q(created_by=profile.user) | Q(assigned_to=profile)).distinct()
+    return qs.filter(
+        Q(created_by=profile.user)
+        | Q(assigned_to=profile)
+        | Q(parent__created_by=profile.user)
+        | Q(parent__assigned_to=profile)
+    ).distinct()
 
 
 def get_task_or_404(profile, pk):
@@ -71,7 +80,9 @@ def has_task_access(profile, task):
         return True
     if profile.user_id == task.created_by_id:
         return True
-    return profile.id in {p.id for p in task.assigned_to.all()}
+    if profile.id in {p.id for p in task.assigned_to.all()}:
+        return True
+    return bool(task.parent_id) and has_task_access(profile, task.parent)
 
 
 def assert_task_access(profile, task):
@@ -84,7 +95,9 @@ def has_task_delete_access(profile, task):
     """Non-raising form of `delete`."""
     if is_org_admin(profile):
         return True
-    return profile.user_id == task.created_by_id
+    if profile.user_id == task.created_by_id:
+        return True
+    return bool(task.parent_id) and has_task_delete_access(profile, task.parent)
 
 
 def assert_task_delete_access(profile, task):

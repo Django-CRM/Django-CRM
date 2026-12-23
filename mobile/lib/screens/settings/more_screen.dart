@@ -71,6 +71,13 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               description: 'Mentions and comments on your tickets',
               onTap: () => context.push(AppRoutes.notifications),
             ),
+            if (ref.watch(shownModulesProvider)?.isOn('deals') ?? true)
+              MenuRow(
+                icon: LucideIcons.trendingUp,
+                label: 'Forecast',
+                description: 'Sales expected each month, and what was won',
+                onTap: () => context.push(AppRoutes.dealForecast),
+              ),
             for (final key in _workspaceModuleKeys(
               ref.watch(shownModulesProvider),
             ))

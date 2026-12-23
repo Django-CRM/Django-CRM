@@ -394,8 +394,7 @@ void main() {
       await _open(tester, AppRoutes.settingsAutomationNew);
       await _choose(tester, 'Object', 'Deal');
       await _tap(tester, find.text('Deal created'));
-      expect(find.text('is created'), findsOneWidget);
-      await _tap(tester, find.text('is updated'));
+      await _choose(tester, 'When it runs', 'is updated');
 
       await _openDropdown(tester, 'Field');
       expect(find.text('Any field'), findsWidgets);
@@ -431,6 +430,35 @@ void main() {
     },
   );
 
+  testWidgets('a button trigger takes a label, an audience and a question', (
+    tester,
+  ) async {
+    await _open(tester, AppRoutes.settingsAutomationNew);
+    await _choose(tester, 'Object', 'Deal');
+    await _tap(tester, find.text('Deal created'));
+    await _choose(tester, 'When it runs', 'button is tapped');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Button label'),
+      'Qualify',
+    );
+    await _choose(tester, 'Who sees it', 'Admins only');
+    await _tap(tester, find.text('Ask a question first'));
+    await tester.enterText(find.widgetWithText(TextField, 'Question'), 'Why');
+    await _tap(tester, find.text('Done'));
+    expect(find.text('Deal button "Qualify"'), findsOneWidget);
+    // It is never one of several rules on a change, so there is none to stop.
+    expect(find.text('Stop processing later rules'), findsNothing);
+
+    await _tap(tester, find.text('Save'));
+    expect(_h.api.calls.single.body['trigger'], {
+      'event': 'button',
+      'label': 'Qualify',
+      'who': 'admins',
+      'confirm': false,
+      'ask': 'Why',
+    });
+  });
+
   testWidgets('the condition sheet offers was only on an updated trigger', (
     tester,
   ) async {
@@ -448,7 +476,7 @@ void main() {
     expect(find.textContaining('Amount is'), findsNothing);
 
     await _tap(tester, find.text('Deal created'));
-    await _tap(tester, find.text('is updated'));
+    await _choose(tester, 'When it runs', 'is updated');
     await _tap(tester, find.text('Done'));
     await _tap(tester, find.text('Add condition'));
     await _choose(tester, 'Field', 'Amount');
@@ -915,7 +943,7 @@ void main() {
       await _open(tester, AppRoutes.settingsAutomationNew);
       await _choose(tester, 'Object', 'Deal');
       await _tap(tester, find.text('Deal created'));
-      await _tap(tester, find.text('is updated'));
+      await _choose(tester, 'When it runs', 'is updated');
       await _choose(tester, 'Field', 'Stage');
       await _tap(tester, find.text('Done'));
       expect(find.text('Deal updated: Stage changes'), findsOneWidget);

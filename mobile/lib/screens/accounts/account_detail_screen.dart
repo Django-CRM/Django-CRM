@@ -12,6 +12,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/duplicates_provider.dart';
 import '../../providers/org_modules_provider.dart';
 import '../../routes/app_router.dart';
+import '../../widgets/common/record_buttons.dart';
 import '../../widgets/common/custom_fields_display.dart';
 import '../../widgets/duplicates/duplicates_panel.dart';
 import '../../widgets/objects/related_objects_section.dart';
@@ -186,6 +187,12 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 48),
         children: [
+          RecordButtons(
+            object: 'account',
+            recordId: account.id,
+            record: account,
+            onDone: _load,
+          ),
           DuplicatesPanel(
             module: DuplicateModule.accounts,
             recordId: account.id,

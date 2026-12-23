@@ -162,6 +162,36 @@ class AutomationApi {
     return r.success ? null : (r.message ?? 'Could not delete the rule.');
   }
 
+  /// The buttons the person may tap on a record. Empty when they cannot be
+  /// read: the record screen must still work, and an older API has none.
+  Future<List<RecordButton>> recordButtons(String object, String id) async {
+    final r = await _api.get(
+      ApiConfig.automationButtons,
+      queryParams: {'object': object, 'record': id},
+    );
+    final data = r.data;
+    if (!r.success || data == null) return const [];
+    return [
+      for (final b
+          in api.AutomationButtonListResponse.fromJson(data).results ??
+              const <api.Button>[])
+        RecordButton.fromJson(b.json),
+    ];
+  }
+
+  /// Null when it ran, else what to tell the person.
+  Future<String?> clickButton(String id, String recordId, String answer) async {
+    final r = await _api.post(ApiConfig.automationClick(id), {
+      'record_id': recordId,
+      'answer': answer,
+    });
+    if (r.success) return null;
+    if (r.statusCode == 404) {
+      return 'This button is no longer available on this record.';
+    }
+    return r.message ?? 'Could not run this. Try again.';
+  }
+
   Future<({List<RunStep> steps, String? error})> tryRule(
     String id,
     String recordId,

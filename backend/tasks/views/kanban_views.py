@@ -146,9 +146,15 @@ class TaskKanbanView(APIView):
         queryset = (
             Task.objects.filter(org=org)
             .select_related(
-                "created_by", "stage", "account", "lead", "opportunity", "case"
+                "created_by",
+                "stage",
+                "account",
+                "lead",
+                "opportunity",
+                "case",
+                "parent",
             )
-            .prefetch_related("assigned_to", "tags")
+            .prefetch_related("assigned_to", "tags", "parent__assigned_to")
         )
 
         # The task read rule itself, as the list and the detail view apply it:

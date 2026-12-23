@@ -229,6 +229,7 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/opportunities/bulk/update/` | POST |
 | `/api/opportunities/comment/{id}/` | DELETE, PATCH, PUT |
 | `/api/opportunities/export/` | GET |
+| `/api/opportunities/forecast/` | GET |
 | `/api/opportunities/goals/` | GET, POST |
 | `/api/opportunities/goals/history/` | GET |
 | `/api/opportunities/goals/leaderboard/` | GET |

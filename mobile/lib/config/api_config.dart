@@ -398,6 +398,11 @@ class ApiConfig {
   static String get goalsLeaderboard =>
       '$apiBaseUrl/opportunities/goals/leaderboard/';
 
+  /// Sales expected by month, with one month split by person for an admin.
+  static String opportunitiesForecast([String? month]) =>
+      '$apiBaseUrl/opportunities/forecast/'
+      '${month == null ? '' : '?month=${Uri.encodeQueryComponent(month)}'}';
+
   /// Finished goal periods with what each one attained, newest first. Grouped
   /// by period and goal type, and narrowed server-side to the goals the caller
   /// may see, the same rule the list and the leaderboard use.
@@ -498,6 +503,11 @@ class ApiConfig {
   static String get automationRules => '$apiBaseUrl/automation/rules/';
 
   static String get automationReorder => '${automationRules}reorder/';
+
+  static String get automationButtons => '$apiBaseUrl/automation/buttons/';
+
+  static String automationClick(String id) =>
+      '$automationButtons${_checked(_uuid, id, 'id')}/click/';
 
   static String automationRule(String id) =>
       '$automationRules${_checked(_uuid, id, 'id')}/';

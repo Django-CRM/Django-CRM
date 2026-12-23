@@ -159,7 +159,11 @@ class _AutomationRuleScreenState extends ConsumerState<AutomationRuleScreen> {
     ).any((e) => e.value == d.trigger.event);
     setState(() {
       d.objectKey = key;
-      d.trigger = TriggerDraft(event: keepsEvent ? d.trigger.event : 'created');
+      if (d.trigger.event != 'button') {
+        d.trigger = TriggerDraft(
+          event: keepsEvent ? d.trigger.event : 'created',
+        );
+      }
       d.conditions = [];
       d.actions = [
         for (final a in d.actions)
@@ -615,6 +619,10 @@ class _AutomationRuleScreenState extends ConsumerState<AutomationRuleScreen> {
     final String text;
     if (t.event == 'created') {
       text = '${object.label} created';
+    } else if (t.event == 'button') {
+      text = t.label.isEmpty
+          ? 'Set the button label'
+          : '${object.label} button "${t.label}"';
     } else if (t.event != 'updated') {
       final label = eventOptions(
         object,
@@ -807,24 +815,25 @@ class _AutomationRuleScreenState extends ConsumerState<AutomationRuleScreen> {
             ),
           ),
         // The section paints its own background, which would hide the ink.
-        Material(
-          type: MaterialType.transparency,
-          child: SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: d.stopProcessing,
-            onChanged: (v) => setState(() => d.stopProcessing = v),
-            title: Text(
-              'Stop processing later rules',
-              style: AppTypography.body,
-            ),
-            subtitle: Text(
-              'Rules after this one in the list skip any change it matches.',
-              style: AppTypography.caption.copyWith(
-                color: AppColors.textSecondary,
+        if (d.trigger.event != 'button')
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: d.stopProcessing,
+              onChanged: (v) => setState(() => d.stopProcessing = v),
+              title: Text(
+                'Stop processing later rules',
+                style: AppTypography.body,
+              ),
+              subtitle: Text(
+                'Rules after this one in the list skip any change it matches.',
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

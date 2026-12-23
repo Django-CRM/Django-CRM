@@ -12,7 +12,7 @@ from collections import Counter
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from automation.capture import CREATED, UPDATED
+from automation.capture import BUTTON, CREATED, UPDATED
 from automation.conditions import OPERATORS, UPDATE_ONLY
 from automation.limits import MAX_ACTIONS, MAX_CONDITIONS
 from automation.links import link_specs
@@ -34,7 +34,12 @@ MAX_DUE_IN_DAYS = 365
 ROTATE_MIN, ROTATE_MAX = 2, 20
 MAX_TAGS = 20
 
+MAX_LABEL = 40
+MAX_ASK = 120
+EVERYONE, ADMINS = "everyone", "admins"
+
 TRIGGER_KEYS = {"event", "field", "to"}
+BUTTON_KEYS = {"label", "who", "confirm", "ask"}
 CONDITION_KEYS = {"field", "op", "value"}
 ACTION_KEYS = {
     "set_field": {"type", "target", "field", "value"},
@@ -256,23 +261,21 @@ class _Check:
         if not isinstance(trigger, dict):
             self.add("trigger", "Choose what sets the rule off.")
             return None
-        self.unknown_keys("trigger", trigger, TRIGGER_KEYS)
         event, field, to = trigger.get("event"), trigger.get("field"), trigger.get("to")
-        events = (CREATED, UPDATED, *self.adapter.EVENTS)
+        extra = BUTTON_KEYS if event == BUTTON else set()
+        self.unknown_keys("trigger", trigger, TRIGGER_KEYS | extra)
+        events = (CREATED, UPDATED, BUTTON, *self.adapter.EVENTS)
         if event not in events:
-            message = (
-                "Choose what sets the rule off."
-                if self.adapter.EVENTS
-                else "Choose created or updated."
-            )
-            self.add("trigger.event", message)
+            self.add("trigger.event", "Choose what sets the rule off.")
             return None
         if event != UPDATED:
-            name = "created" if event == CREATED else "reply"
+            name = {CREATED: "created", BUTTON: "button"}.get(event, "reply")
             if field is not None:
                 self.add("trigger.field", f"A {name} trigger takes no field.")
             if to is not None:
                 self.add("trigger.to", f"A {name} trigger takes no value.")
+            if event == BUTTON:
+                self.button(trigger)
             return event
         if field is None:
             if to is not None:
@@ -288,6 +291,19 @@ class _Check:
             if error:
                 self.add("trigger.to", error)
         return event
+
+    def button(self, trigger):
+        if not _is_text(trigger.get("label"), MAX_LABEL):
+            self.add(
+                "trigger.label", f"Enter a button label of 1 to {MAX_LABEL} characters."
+            )
+        if trigger.get("who") not in (EVERYONE, ADMINS):
+            self.add("trigger.who", "Choose who sees the button.")
+        if not isinstance(trigger.get("confirm", False), bool):
+            self.add("trigger.confirm", "Enter true or false.")
+        ask = trigger.get("ask")
+        if ask is not None and not _is_text(ask, MAX_ASK):
+            self.add("trigger.ask", f"Enter a question of 1 to {MAX_ASK} characters.")
 
     def conditions(self, conditions, event):
         if not isinstance(conditions, list):

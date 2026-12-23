@@ -7,6 +7,7 @@ from opportunity.views.bulk_views import (
     OpportunityBulkUpdateView,
 )
 from opportunity.views.export_views import DealExportView
+from opportunity.views.forecast_views import DealForecastView
 from opportunity.views.goal_views import (
     SalesGoalDetailView,
     SalesGoalHistoryView,
@@ -57,6 +58,7 @@ urlpatterns = [
         name="opportunities_bulk_delete",
     ),
     path("export/", DealExportView.as_view(), name="opportunities_export"),
+    path("forecast/", DealForecastView.as_view()),
     path("kanban/", OpportunityKanbanView.as_view()),
     path("aging-config/", StageAgingConfigView.as_view()),
     path("pipelines/", DealPipelineListView.as_view()),

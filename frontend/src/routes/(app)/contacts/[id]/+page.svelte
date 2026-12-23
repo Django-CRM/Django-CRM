@@ -23,6 +23,7 @@
    */
   import CustomFieldsCard from '#lib/v2/components/CustomFieldsCard.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
+  import RecordButtons from '#lib/v2/components/RecordButtons.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import Avatar from '#lib/v2/components/Avatar.svelte';
@@ -277,6 +278,7 @@
     {/if}
   {/snippet}
 </PageHeader>
+<RecordButtons object="contact" record={contact} />
 
 <div style="display:flex;flex:1;min-height:0;overflow:hidden">
   <div class="v2-main">

@@ -7,6 +7,8 @@ transaction as its owner and is recorded as an `AutomationRun`. A rule's own
 writes are changes of the same chain, processed after it one level deeper,
 up to `MAX_DEPTH`; a rule acts on a record once per chain and never on its own
 run's writes, and an org runs at most `RUNS_PER_HOUR` rules an hour.
+
+`click` runs one rule whose trigger is a button, as the person who clicked.
 """
 
 import logging
@@ -89,6 +91,46 @@ def process(changes) -> None:
         except Exception:
             # Logged without the record's data.
             logger.exception("Automation rules could not run for a change")
+
+
+def click(rule, record, person, answer) -> AutomationRun:
+    """Run `rule`'s actions on `record` as `person`, and answer the run.
+
+    The caller has checked that `person` may click it here
+    (`automation.buttons`). A click past the org's hourly limit is counted on
+    the rule's skipped run, which is what it answers then.
+    """
+    org = rule.org
+    adapter = adapter_for(org, rule.object_key)
+    chain = Chain()
+    token = _chain.set(chain)
+    try:
+        window = timezone.now().replace(minute=0, second=0, microsecond=0)
+        if _runs_since(org, window) >= RUNS_PER_HOUR:
+            _skip(org, chain, rule, adapter, record, 1, None, window)
+            return AutomationRun.objects.get(
+                org=org, rule=rule, status=SKIPPED, window_start=window
+            )
+        chain.seen.add((rule.pk, str(record.pk)))
+        ran = _run(org, chain, rule, adapter, record, 1, None, person, answer)
+        run = AutomationRun.objects.get(org=org, rule=rule, chain_id=chain.id)
+        if ran is not None:
+            _follow(org, chain, rule, ran, 1)
+        return run
+    finally:
+        _chain.reset(token)
+        if chain.wrote:
+            _prune(org)
+
+
+def _follow(org, chain, rule, ran, depth):
+    """Run the rules set off by what `ran` wrote. The run stands whatever they do."""
+    run_id, produced = ran
+    for later in produced.values():
+        try:
+            _handle(org, chain, later, depth + 1, run_id, rule.pk)
+        except Exception:
+            logger.exception("Rules set off by a click could not run")
 
 
 def try_rule(rule, record, owner=None) -> list[dict]:
@@ -360,14 +402,14 @@ def _skipped(count):
     return f"{count} runs skipped: the org reached its hourly limit"
 
 
-def _run(org, chain, rule, adapter, record, depth, cause):
-    """Run `rule` on `record` and record it.
+def _run(org, chain, rule, adapter, record, depth, cause, clicked_by=None, answer=None):
+    """Run `rule` on `record` and record it, as its owner or as `clicked_by`.
 
     Answers `(run id, the changes its writes made)` when it is done, or None
     when it failed: then nothing it wrote is kept and its owner is told.
     """
     run_id = uuid.uuid4()
-    owner = rule.owner
+    owner = clicked_by or rule.owner
 
     def write(status, steps, reason=""):
         AutomationRun.objects.create(
@@ -383,6 +425,8 @@ def _run(org, chain, rule, adapter, record, depth, cause):
             depth=depth,
             triggered_by_id=cause,
             steps=steps,
+            clicked_by=clicked_by,
+            answer=answer or "",
         )
         chain.wrote = True
 
@@ -394,7 +438,7 @@ def _run(org, chain, rule, adapter, record, depth, cause):
     if errors:
         fail([], _first_error(errors))
         return None
-    ctx = RunContext(org, rule, record, adapter, owner, run_id)
+    ctx = RunContext(org, rule, record, adapter, owner, run_id, answer)
     planned = []
     for index, action in enumerate(rule.actions):
         try:

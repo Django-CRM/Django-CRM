@@ -839,6 +839,8 @@ def test_runs_are_paginated_newest_first(admin_client, org_a, rule):
         "skipped_count": 0,
         "depth": 2,
         "triggered_by": {"id": str(cause.id), "rule_name": "Upstream"},
+        "clicked_by": None,
+        "answer": "",
     }
     page = admin_client.get(url, {"limit": 5, "offset": 20}).json()
     assert [r["record_name"] for r in page["results"]] == [

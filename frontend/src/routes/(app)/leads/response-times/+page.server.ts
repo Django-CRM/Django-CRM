@@ -9,6 +9,10 @@ import type { PageServerLoad } from './$types';
  */
 export const load: PageServerLoad = async ({ cookies, url }) => {
   const days = responseDays(url.searchParams.get('days'));
-  const { since, rows } = await getResponseTimes({ cookies }, days);
-  return { days, periods: RESPONSE_DAYS, since, rows, isAdmin: viewerIsAdmin(cookies) };
+  const report = await getResponseTimes(
+    { cookies },
+    days,
+    url.searchParams.get('hours') === 'business'
+  );
+  return { days, periods: RESPONSE_DAYS, ...report, isAdmin: viewerIsAdmin(cookies) };
 };

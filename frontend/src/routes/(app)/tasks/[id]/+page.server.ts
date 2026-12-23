@@ -1,5 +1,12 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { getTask, setTaskDone, updateTask, deleteTask, addTaskNote } from '#lib/server/v2/tasks.js';
+import {
+  addTaskNote,
+  createTask,
+  deleteTask,
+  getTask,
+  setTaskDone,
+  updateTask
+} from '#lib/server/v2/tasks.js';
 import { readableError } from '#lib/server/v2/form-errors.js';
 import { loadRelated, relatedActions } from '#lib/server/v2/related-records.js';
 import { isOrgAdmin } from '#lib/admin.js';
@@ -35,6 +42,44 @@ export const actions: Actions = {
     const done = form.get('done')?.toString() === 'true';
     try {
       await setTaskDone({ cookies }, params.id, done);
+    } catch (err) {
+      return fail(400, { error: readableError(err, 'Could not change the status.') });
+    }
+    return { done };
+  },
+
+  /**
+   * Add a subtask. The API gives it this task's linked record, and refuses one
+   * under a task that is itself a subtask.
+   */
+  addSubtask: async ({ cookies, params, request }) => {
+    const form = await request.formData();
+    const values = {
+      title: form.get('title')?.toString().trim() ?? '',
+      due_date: form.get('due_date')?.toString() || null,
+      assigned_to: [form.get('assigned_to')?.toString() ?? ''].filter(Boolean)
+    };
+    const refuse = (error: string) => fail(400, { subtask: { error, values } });
+    if (!values.title) return refuse('Give the subtask a name.');
+    try {
+      await createTask(
+        { cookies },
+        { ...values, status: 'New', priority: 'Medium', parent: params.id }
+      );
+    } catch (err) {
+      return refuse(readableError(err, 'Could not add that subtask.'));
+    }
+    return { subtaskAdded: true };
+  },
+
+  /** Tick a subtask off from its main task's page. */
+  toggleSubtask: async ({ cookies, request }) => {
+    const form = await request.formData();
+    const id = form.get('id')?.toString();
+    if (!id) return fail(400, { error: 'Which subtask?' });
+    const done = form.get('done')?.toString() === 'true';
+    try {
+      await setTaskDone({ cookies }, id, done);
     } catch (err) {
       return fail(400, { error: readableError(err, 'Could not change the status.') });
     }
@@ -100,9 +145,9 @@ export const actions: Actions = {
    * here rather than a button that quietly does nothing.
    */
   delete: async ({ cookies, params, request }) => {
-    await request.formData();
+    const form = await request.formData();
     try {
-      await deleteTask({ cookies }, params.id);
+      await deleteTask({ cookies }, params.id, form.get('subtasks')?.toString() === 'delete');
     } catch (err) {
       return fail(apiStatus(err) === 403 ? 403 : 400, {
         error:

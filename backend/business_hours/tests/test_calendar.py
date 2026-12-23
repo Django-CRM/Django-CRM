@@ -1,11 +1,11 @@
 """Tests for the add_business_hours walker."""
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
 
-from business_hours.calendar import add_business_hours
+from business_hours.calendar import add_business_hours, business_clock
 
 _UTC = ZoneInfo("UTC")
 _NY = ZoneInfo("America/New_York")
@@ -157,3 +157,50 @@ class TestAddBusinessHours:
         start_ny = datetime(2026, 5, 11, 10, 0, tzinfo=_NY)
         result = add_business_hours(start_ny, 2, calendar_a)
         assert result.tzinfo == _NY
+
+
+@pytest.mark.django_db
+class TestBusinessClock:
+    def test_no_calendar_or_no_open_day_is_no_clock(self, calendar_a):
+        assert business_clock(None) is None
+        for day in ("monday", "tuesday", "wednesday", "thursday", "friday"):
+            setattr(calendar_a, f"{day}_open", None)
+        assert business_clock(calendar_a) is None
+
+    @pytest.mark.parametrize(
+        "start, end, minutes",
+        [
+            ((11, 10, 0), (11, 10, 30), 30),  # inside Monday
+            ((8, 16, 0), (11, 10, 0), 120),  # over the weekend
+            ((11, 5, 0), (11, 9, 5), 5),  # before opening
+            ((9, 10, 0), (10, 10, 0), 0),  # all on the weekend
+            ((11, 16, 0), (13, 10, 0), 600),  # a whole day between
+            ((11, 12, 0), (11, 11, 0), 0),  # answered before it arrived
+        ],
+    )
+    def test_working_time_between(self, calendar_a, start, end, minutes):
+        clock = business_clock(calendar_a)
+        moments = (datetime(2026, 5, *at, tzinfo=_UTC) for at in (start, end))
+        assert clock(*moments) == timedelta(minutes=minutes)
+
+    def test_a_holiday_does_not_count(self, calendar_a, org_a):
+        calendar_a.holidays.create(date=date(2026, 5, 12), name="Off", org=org_a)
+        clock = business_clock(calendar_a)
+        start = datetime(2026, 5, 11, 16, 0, tzinfo=_UTC)
+        assert clock(start, start + timedelta(days=2)) == timedelta(hours=8)
+
+    def test_hours_are_in_the_calendars_zone(self, ny_calendar):
+        # 12:00 to 14:00 UTC is 08:00 to 10:00 in New York.
+        start = datetime(2026, 5, 11, 12, 0, tzinfo=_UTC)
+        assert business_clock(ny_calendar)(start, start + timedelta(hours=2)) == (
+            timedelta(hours=1)
+        )
+
+    def test_a_clock_change_keeps_the_days_real_length(self, ny_calendar):
+        ny_calendar.sunday_open, ny_calendar.sunday_close = time(0), time(12)
+        # 8 March 2026 skips 02:00 to 03:00 in New York.
+        start = datetime(2026, 3, 8, 0, 0, tzinfo=_NY)
+        end = datetime(2026, 3, 8, 12, 0, tzinfo=_NY)
+        assert business_clock(ny_calendar)(
+            start.astimezone(_UTC), end.astimezone(_UTC)
+        ) == timedelta(hours=11)

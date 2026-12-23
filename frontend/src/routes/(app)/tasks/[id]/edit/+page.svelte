@@ -59,9 +59,6 @@
       <p style="color:var(--v2-rust);font-size:12.5px;margin:0 0 14px" role="alert">{form.error}</p>
     {/if}
 
-    <input type="hidden" name="parent_kind_original" value={data.form.parent_kind} />
-    <input type="hidden" name="parent_id_original" value={data.form.parent_id} />
-
     <label class="v2-field">
       <span class="v2-label">Task</span>
       <input class="v2-input" name="title" required maxlength="200" value={values.title ?? ''} />
@@ -90,25 +87,33 @@
       </label>
     </div>
 
-    <label class="v2-field">
-      <span class="v2-label">Attached to</span>
-      <select class="v2-input" name="parent_kind" bind:value={kind}>
-        {#each kinds as k (k.key)}
-          <option value={k.key}>{k.label}</option>
-        {/each}
-      </select>
-    </label>
-
-    {#if kind}
+    {#if data.task.parent}
+      <p class="v2-sub" style="font-size:12px;margin:0 0 16px">
+        Part of {data.task.parent.title}, and attached to the same record as that task.
+      </p>
+    {:else}
+      <input type="hidden" name="parent_kind_original" value={data.form.parent_kind} />
+      <input type="hidden" name="parent_id_original" value={data.form.parent_id} />
       <label class="v2-field">
-        <span class="v2-label">Which one</span>
-        <select class="v2-input" name="parent_{kind}" required>
-          <option value="">Choose…</option>
-          {#each options as option (option.id)}
-            <option value={option.id} selected={currentId === option.id}>{option.name}</option>
+        <span class="v2-label">Attached to</span>
+        <select class="v2-input" name="parent_kind" bind:value={kind}>
+          {#each kinds as k (k.key)}
+            <option value={k.key}>{k.label}</option>
           {/each}
         </select>
       </label>
+
+      {#if kind}
+        <label class="v2-field">
+          <span class="v2-label">Which one</span>
+          <select class="v2-input" name="parent_{kind}" required>
+            <option value="">Choose…</option>
+            {#each options as option (option.id)}
+              <option value={option.id} selected={currentId === option.id}>{option.name}</option>
+            {/each}
+          </select>
+        </label>
+      {/if}
     {/if}
 
     <label class="v2-field">

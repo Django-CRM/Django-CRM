@@ -192,6 +192,14 @@
                 >
                   {t.title}
                 </a>
+                {#if t.parent}
+                  <span class="v2-table-secondary v2-task-part">Part of {t.parent.title}</span>
+                {/if}
+                {#if t.subtasks}
+                  <span class="v2-table-secondary v2-task-part">
+                    {t.subtasks.done} of {t.subtasks.total} subtasks done
+                  </span>
+                {/if}
                 {#if t.description}
                   <span class="v2-table-secondary v2-task-note">{t.description}</span>
                 {/if}
@@ -264,6 +272,7 @@
 
 <style>
   .v2-task-note,
+  .v2-task-part,
   .v2-task-kind {
     display: block;
   }

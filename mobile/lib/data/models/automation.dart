@@ -278,7 +278,21 @@ class TriggerDraft {
   String? field;
   dynamic to;
 
-  TriggerDraft({this.event = 'created', this.field, this.to});
+  /// The rest is only on a button trigger.
+  String label;
+  String who;
+  bool confirm;
+  String? ask;
+
+  TriggerDraft({
+    this.event = 'created',
+    this.field,
+    this.to,
+    this.label = '',
+    this.who = 'everyone',
+    this.confirm = false,
+    this.ask,
+  });
 
   factory TriggerDraft.fromJson(dynamic json) {
     final m = _map(json);
@@ -287,11 +301,22 @@ class TriggerDraft {
       event: _str(m['event'], 'created'),
       field: field is String ? field : null,
       to: _clone(m['to']),
+      label: _str(m['label']),
+      who: _str(m['who'], 'everyone'),
+      confirm: m['confirm'] == true,
+      ask: m['ask'] is String ? m['ask'] as String : null,
     );
   }
 
-  TriggerDraft copy() =>
-      TriggerDraft(event: event, field: field, to: _clone(to));
+  TriggerDraft copy() => TriggerDraft(
+    event: event,
+    field: field,
+    to: _clone(to),
+    label: label,
+    who: who,
+    confirm: confirm,
+    ask: ask,
+  );
 }
 
 class ConditionDraft {
@@ -488,6 +513,10 @@ class AutomationRun {
   final int skippedCount;
   final String? triggeredByRuleName;
 
+  /// Who clicked the button that started the run, null for any other run.
+  final String? clickedByName;
+  final String answer;
+
   const AutomationRun({
     required this.id,
     this.createdAt,
@@ -499,6 +528,8 @@ class AutomationRun {
     this.steps = const [],
     this.skippedCount = 0,
     this.triggeredByRuleName,
+    this.clickedByName,
+    this.answer = '',
   });
 
   /// Reads a `Run`.
@@ -519,6 +550,40 @@ class AutomationRun {
       ],
       skippedCount: w.skippedCount ?? 0,
       triggeredByRuleName: byName.isEmpty ? null : byName,
+      clickedByName: w.clickedBy == null
+          ? null
+          : (w.clickedBy!.name ?? '').isEmpty
+          ? 'a member'
+          : w.clickedBy!.name,
+      answer: w.answer ?? '',
+    );
+  }
+}
+
+/// One button of a record the person may tap.
+class RecordButton {
+  final String id;
+  final String label;
+  final bool confirm;
+
+  /// The question to ask first, null for none.
+  final String? ask;
+
+  const RecordButton({
+    required this.id,
+    required this.label,
+    this.confirm = false,
+    this.ask,
+  });
+
+  factory RecordButton.fromJson(Map<String, dynamic> json) {
+    final w = api.Button.fromJson(json);
+    final ask = w.ask ?? '';
+    return RecordButton(
+      id: w.id ?? '',
+      label: w.label ?? '',
+      confirm: w.confirm ?? false,
+      ask: ask.isEmpty ? null : ask,
     );
   }
 }

@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import { enhance } from '#lib/enhance.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
+  import RecordButtons from '#lib/v2/components/RecordButtons.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
   import Timeline from '#lib/v2/components/Timeline.svelte';
   import LogActivity from '#lib/v2/components/LogActivity.svelte';
@@ -103,6 +104,7 @@
     {/if}
   {/snippet}
 </PageHeader>
+<RecordButtons object="deal" record={deal} />
 
 {#if form?.error}
   <div class="v2-pad" style="padding-top:12px;flex:none">

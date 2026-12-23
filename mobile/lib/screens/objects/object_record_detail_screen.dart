@@ -15,6 +15,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/custom_objects_provider.dart';
 import '../../routes/app_router.dart';
 import '../../services/attachment_upload.dart';
+import '../../widgets/common/record_buttons.dart';
 import '../../widgets/common/common.dart';
 import '../../widgets/interactions/record_timeline.dart';
 import '../../widgets/objects/photo_gallery.dart';
@@ -350,6 +351,12 @@ class _ObjectRecordDetailScreenState
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
+                RecordButtons(
+                  object: 'obj:${widget.objectKey}',
+                  recordId: widget.recordId,
+                  record: record,
+                  onDone: () => _load(quiet: true),
+                ),
                 _card('Details', [
                   _field(def.summary.nameLabel, record.name),
                   for (final f in def.customFields)

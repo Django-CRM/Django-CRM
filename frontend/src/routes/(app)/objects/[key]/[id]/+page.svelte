@@ -4,6 +4,7 @@
   import { resolve } from '$app/paths';
   import { asInternalPath } from '#lib/utils/paths.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
+  import RecordButtons from '#lib/v2/components/RecordButtons.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import CustomFieldsCard from '#lib/v2/components/CustomFieldsCard.svelte';
@@ -97,6 +98,7 @@
     {/if}
   {/snippet}
 </PageHeader>
+<RecordButtons object="obj:{def.key}" {record} />
 
 <div class="v2-main">
   <div class="v2-scroll">

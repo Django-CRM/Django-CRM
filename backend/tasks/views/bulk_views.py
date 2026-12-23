@@ -14,7 +14,7 @@ from common.bulk import (
 from tasks import swagger_params
 from tasks.access import has_task_delete_access, visible_tasks_qs
 from tasks.models import Task
-from tasks.updates import update_task
+from tasks.updates import delete_task, update_task
 from tasks.views.task_views import task_list_queryset
 
 
@@ -35,6 +35,7 @@ class TaskBulkUpdateView(BulkUpdateView):
 class TaskBulkDeleteView(BulkDeleteView):
     visible = staticmethod(visible_tasks_qs)
     may_delete = staticmethod(has_task_delete_access)
+    remove = staticmethod(delete_task)
 
     @bulk_delete_schema("Tasks")
     def post(self, request):

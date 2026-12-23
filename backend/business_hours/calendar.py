@@ -10,6 +10,7 @@ helper is backward compatible with code that hasn't been migrated yet.
 from __future__ import annotations
 
 from datetime import datetime, time, timedelta
+from functools import cache
 from typing import Optional
 from zoneinfo import ZoneInfo
 
@@ -112,6 +113,43 @@ def add_business_hours(start_dt: datetime, hours: float, calendar) -> datetime:
     # closed, slipping past _has_any_open_window), return what we've got
     # rather than spinning forever.
     return cur.astimezone(out_tz)
+
+
+def business_clock(calendar):
+    """A function giving the working time between two moments, or ``None`` when
+    ``calendar`` is missing or never open, which means 24/7.
+
+    It remembers each day's opening hours, so measure a batch with one clock.
+    """
+    if calendar is None:
+        return None
+    windows = calendar.windows_by_weekday()
+    if not _has_any_open_window(windows):
+        return None
+    tz = _resolve_tz(calendar.timezone or "UTC")
+    holidays = {holiday.date for holiday in calendar.holidays.all()}
+
+    @cache
+    def opening(day):
+        open_t, close_t = windows[day.weekday()]
+        if open_t is None or close_t is None or close_t <= open_t or day in holidays:
+            return None
+        # In UTC, so a day with a clock change keeps its real length.
+        return tuple(
+            datetime.combine(day, at, tzinfo=tz).astimezone(_UTC)
+            for at in (open_t, close_t)
+        )
+
+    def elapsed(start, end):
+        total = timedelta(0)
+        day, last = start.astimezone(tz).date(), end.astimezone(tz).date()
+        while day <= last:
+            if hours := opening(day):
+                total += max(min(end, hours[1]) - max(start, hours[0]), timedelta(0))
+            day += timedelta(days=1)
+        return total
+
+    return elapsed
 
 
 def get_default_calendar(org_id) -> Optional["BusinessCalendar"]:  # noqa: F821

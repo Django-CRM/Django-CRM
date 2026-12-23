@@ -207,6 +207,42 @@ into a won or lost stage stamps `closed_by` (and `closed_on` if the deal had non
 deal back to an open stage clears `closed_by`. Dragging into a won stage without an amount is a
 `400`.
 
+### Forecast
+
+`GET /api/opportunities/forecast/?month={date}` (`DealForecastView`) returns what the deals you can
+open should bring in, for nine months from three back:
+
+```json
+{
+  "this_month": "2026-12-01",
+  "months": [
+    {
+      "month": "2026-12-01",
+      "figures": {
+        "won_deals": 1,
+        "open_deals": 2,
+        "by_currency": [
+          {"currency": "USD", "won": "300.00", "expected": "950.00", "best_case": "1500.00"}
+        ]
+      }
+    }
+  ],
+  "overdue": {"won_deals": 0, "open_deals": 0, "by_currency": []},
+  "no_date": {"won_deals": 0, "open_deals": 0, "by_currency": []},
+  "people_month": "2026-12-01",
+  "people": [{"user": {"id": "...", "name": "Asha"}, "figures": {}}]
+}
+```
+
+A deal is in the month of its `closed_on`. `expected` is `won` plus each open deal's
+`amount * probability / 100`; `best_case` is `won` plus the open deals in full. `overdue` holds open
+deals from before this month and `no_date` those without a `closed_on`; neither is in any month.
+Currencies are never added together, and a deal with no amount is counted without adding money.
+
+`people` splits one month by assignee and is empty unless you are an org admin. `month` is any day of
+the month to split (this month by default); one outside the nine is a `400`. A shared deal is whole in
+each assignee's row, and `user` is `null` for deals nobody is assigned to.
+
 ## Fields
 
 `OpportunityCreateSerializer.Meta.fields` (`opportunity/serializer.py:270-289`) is what

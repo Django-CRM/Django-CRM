@@ -44,6 +44,11 @@ class _TriggerSheetState extends State<_TriggerSheet> {
   late String _field;
   late bool _onlyWhen;
   Object? _to;
+  late final TextEditingController _label;
+  late final TextEditingController _ask;
+  late String _who;
+  late bool _confirm;
+  late bool _asking;
 
   @override
   void initState() {
@@ -53,9 +58,34 @@ class _TriggerSheetState extends State<_TriggerSheet> {
     _field = d.field ?? '';
     _to = d.to;
     _onlyWhen = d.to != null && d.to != '';
+    _label = TextEditingController(text: d.label);
+    _ask = TextEditingController(text: d.ask ?? '');
+    _who = d.who;
+    _confirm = d.confirm;
+    _asking = d.ask != null;
+  }
+
+  @override
+  void dispose() {
+    _label.dispose();
+    _ask.dispose();
+    super.dispose();
   }
 
   void _done() {
+    if (_event == 'button') {
+      final ask = _ask.text.trim();
+      Navigator.of(context).pop(
+        TriggerDraft(
+          event: _event,
+          label: _label.text.trim(),
+          who: _who,
+          confirm: _confirm,
+          ask: _asking ? ask : null,
+        ),
+      );
+      return;
+    }
     final watching = _event == 'updated' && _field.isNotEmpty;
     Navigator.of(context).pop(
       TriggerDraft(
@@ -65,6 +95,68 @@ class _TriggerSheetState extends State<_TriggerSheet> {
       ),
     );
   }
+
+  List<Widget> _buttonFields() => [
+    const SizedBox(height: 16),
+    TextField(
+      controller: _label,
+      maxLength: 40,
+      decoration: const InputDecoration(
+        labelText: 'Button label',
+        hintText: 'Send for approval',
+        border: OutlineInputBorder(),
+      ),
+    ),
+    const SizedBox(height: 8),
+    DropdownButtonFormField<String>(
+      initialValue: _who,
+      isExpanded: true,
+      decoration: const InputDecoration(
+        labelText: 'Who sees it',
+        border: OutlineInputBorder(),
+      ),
+      items: const [
+        DropdownMenuItem(
+          value: 'everyone',
+          child: Text('Everyone who can edit the record'),
+        ),
+        DropdownMenuItem(value: 'admins', child: Text('Admins only')),
+      ],
+      onChanged: (v) => setState(() => _who = v ?? _who),
+    ),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const Text('Ask to confirm before it runs'),
+      value: _confirm,
+      onChanged: (v) => setState(() => _confirm = v),
+    ),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const Text('Ask a question first'),
+      value: _asking,
+      onChanged: (v) => setState(() => _asking = v),
+    ),
+    if (_asking)
+      TextField(
+        controller: _ask,
+        maxLength: 120,
+        decoration: const InputDecoration(
+          labelText: 'Question',
+          hintText: 'Reason',
+          helperText:
+              'An answer is required. Write {answer} in a message, a task '
+              'title or a text field to use it.',
+          helperMaxLines: 3,
+          border: OutlineInputBorder(),
+        ),
+      ),
+    const SizedBox(height: 8),
+    Text(
+      'The button shows on the record while "Only if" holds. It acts as the '
+      'person who taps it, so it cannot change what they cannot.',
+      style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -85,30 +177,23 @@ class _TriggerSheetState extends State<_TriggerSheet> {
           style: AppTypography.label.copyWith(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 8),
-        if (events.length == 2)
-          SegmentedButton<String>(
-            showSelectedIcon: false,
-            segments: [
-              for (final o in events)
-                ButtonSegment(value: o.value, label: Text(o.label)),
-            ],
-            selected: {_event},
-            onSelectionChanged: (s) => setState(() => _event = s.first),
-          )
-        else
-          DropdownButtonFormField<String>(
-            initialValue: _event,
-            isExpanded: true,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
-            items: [
-              for (final o in events)
-                DropdownMenuItem(
-                  value: o.value,
-                  child: Text(o.label, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: (v) => setState(() => _event = v ?? _event),
+        DropdownButtonFormField<String>(
+          initialValue: _event,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            labelText: 'When it runs',
+            border: OutlineInputBorder(),
           ),
+          items: [
+            for (final o in events)
+              DropdownMenuItem(
+                value: o.value,
+                child: Text(o.label, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: (v) => setState(() => _event = v ?? _event),
+        ),
+        if (_event == 'button') ..._buttonFields(),
         if (_event == 'updated') ...[
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(

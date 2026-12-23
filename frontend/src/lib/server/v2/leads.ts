@@ -162,11 +162,15 @@ export function responseDays(raw: string | null): number {
  * active member and a member with their own row; this passes on what it got.
  * An API without response tracking answers 404, which is the page's answer.
  */
-export async function getResponseTimes({ cookies }: { cookies: Cookies }, days: number) {
+export async function getResponseTimes(
+  { cookies }: { cookies: Cookies },
+  days: number,
+  businessHours = false
+) {
   let resp: Schemas['LeadResponseTimesResponse'];
   try {
     resp = await apiRequest(
-      `/leads/response-times/?days=${responseDays(String(days))}`,
+      `/leads/response-times/?days=${responseDays(String(days))}${businessHours ? '&business_hours=true' : ''}`,
       { expectedStatuses: [404] },
       { cookies }
     );
@@ -179,6 +183,9 @@ export async function getResponseTimes({ cookies }: { cookies: Cookies }, days: 
     typeof n === 'number' && Number.isFinite(n) ? n : 0;
   return {
     since: typeof resp?.since === 'string' ? resp.since : null,
+    businessHours: resp?.business_hours === true,
+    /** The business hours' zone; null when there are none to count on. */
+    businessTimezone: resp?.business_timezone || null,
     rows: (Array.isArray(resp?.rows) ? resp.rows : []).map((r) => ({
       profile: typeof r?.profile === 'string' ? r.profile : '',
       name: typeof r?.name === 'string' && r.name ? r.name : 'Unknown',

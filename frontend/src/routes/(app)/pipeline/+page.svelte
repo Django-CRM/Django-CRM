@@ -19,7 +19,15 @@
   import { AGING_TONE, AGING_LABEL } from '#lib/v2/enums.js';
   import { activeChips, activePresetKey, withoutParam } from '#lib/v2/filters.js';
   import { sourceFilterOptions } from '#lib/v2/lead-sources.js';
-  import { CalendarClock, Columns3, Download, List, Plus, TriangleAlert } from '@lucide/svelte';
+  import {
+    CalendarClock,
+    Columns3,
+    Download,
+    List,
+    Plus,
+    TrendingUp,
+    TriangleAlert
+  } from '@lucide/svelte';
   import { flip } from 'svelte/animate';
   import { dndzone, type DndEvent } from 'svelte-dnd-action';
   import { refreshAll } from '$app/navigation';
@@ -217,6 +225,7 @@
       <span class="v2-btn" aria-current="true"><List />List</span>
       <a class="v2-btn v2-btn-quiet" href={resolve(asInternalPath(boardHref))}><Columns3 />Board</a>
     {/if}
+    <a class="v2-btn" href={resolve('pipeline/forecast')}><TrendingUp />Forecast</a>
     <!-- The page's own query string: the export rebuilds the same API query
          from it, so the file holds every row this list would page through. -->
     <a

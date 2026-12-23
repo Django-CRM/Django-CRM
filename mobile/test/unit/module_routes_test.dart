@@ -83,6 +83,7 @@ void main() {
     List<String>? keys(String path) => needFor(path)?.keys;
     expect(keys('/leads'), ['leads']);
     expect(keys('/leads/board'), ['leads']);
+    expect(keys('/deals/forecast'), ['deals']);
     expect(keys('/more/settings/lead-pipelines/:pipelineId'), ['leads']);
     expect(keys('/more/settings/deal-pipelines'), ['deals']);
     expect(keys('/deals/abc/edit'), ['deals']);
