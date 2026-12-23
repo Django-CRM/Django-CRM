@@ -68,6 +68,7 @@ class _MagicLinkEmailScreenState extends ConsumerState<MagicLinkEmailScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(LucideIcons.chevronLeft),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
       ),
