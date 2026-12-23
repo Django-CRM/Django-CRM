@@ -40,6 +40,7 @@ import {
   industryLabel,
   invoiceStatusLabel
 } from './enums.js';
+import { CONSENT_FILTERS, consentLabel } from './marketing-consent.js';
 import { PROJECT_STATUSES, PROJECT_STATUS_LABEL } from './projects.js';
 import type { ReadonlyURL } from '$app/state';
 
@@ -102,6 +103,14 @@ export const FILTERS: Record<string, Descriptor> = {
       // The org edits its sources, so the options arrive from the API
       // (FilterBar's `sources` prop), as stages do on the pipeline.
       { key: 'source', label: 'Source', type: 'source' },
+      { key: 'campaign', label: 'Campaign', type: 'text' },
+      {
+        key: 'marketing_consent',
+        label: 'Marketing consent',
+        type: 'select',
+        options: CONSENT_FILTERS,
+        labelFor: consentLabel
+      },
       { key: 'tags', label: 'Tag', type: 'tag', multi: true }
     ]
   },
@@ -115,7 +124,14 @@ export const FILTERS: Record<string, Descriptor> = {
     fields: [
       { key: 'assigned_to', label: 'Owner', type: 'person', multi: true },
       { key: 'tags', label: 'Tag', type: 'tag', multi: true },
-      { key: 'city', label: 'City', type: 'text' }
+      { key: 'city', label: 'City', type: 'text' },
+      {
+        key: 'marketing_consent',
+        label: 'Marketing consent',
+        type: 'select',
+        options: CONSENT_FILTERS,
+        labelFor: consentLabel
+      }
     ]
   },
 

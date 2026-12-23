@@ -40,8 +40,13 @@ from common.org_time import activate_org_timezone
 from common.request_meta import client_ip, referer
 from common.tasks import set_rls_context
 from common.throttles import FirstRefusalThrottleMixin
+from leads.campaigns import TAGS, read_tags
 from webforms import captcha
-from webforms.dynamic_serializer import HONEYPOT_FIELD, build_serializer
+from webforms.dynamic_serializer import (
+    CONSENT_FIELD,
+    HONEYPOT_FIELD,
+    build_serializer,
+)
 from webforms.models import WebForm, WebFormDailyStat, WebFormSubmission
 from webforms.service import submit_form
 from webforms.tasks import send_webform_submission_email
@@ -223,6 +228,8 @@ class WebFormSubmitView(FirstRefusalThrottleMixin, PublicWebFormMixin, APIView):
             form,
             serializer.field_values(),
             custom_fields=serializer.custom_values(),
+            campaign_tags=read_tags(request.data),
+            consent=request.data.get(CONSENT_FIELD) == "yes",
             ip=ip,
             referer=ref,
         )
@@ -267,6 +274,8 @@ class EmbedViewMixin(PublicWebFormMixin):
             # `http://` form action on an `https://` page is mixed content.
             "submit_url": api_url(f"/api/public/forms/{form.org_id}/{form.id}/submit/"),
             "honeypot": HONEYPOT_FIELD,
+            "campaign_tags": TAGS,
+            "consent_field": CONSENT_FIELD,
         }
 
 
@@ -344,6 +353,9 @@ class WebFormEmbedJsView(EmbedViewMixin, APIView):
         payload = {
             "submitUrl": context["submit_url"],
             "honeypot": context["honeypot"],
+            "campaignTags": context["campaign_tags"],
+            "consentField": context["consent_field"],
+            "consentText": form.consent_text if form.asks_consent else "",
             "buttonLabel": form.submit_button_label,
             # Only the SITE key. `captcha_secret` must never appear here, and
             # `test_the_script_embed_sends_the_site_key_but_not_the_secret`

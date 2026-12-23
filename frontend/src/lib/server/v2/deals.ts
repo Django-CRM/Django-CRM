@@ -69,7 +69,10 @@ type DealFields = Pick<
   | 'created_at'
 > &
   Partial<
-    Pick<Schemas['Opportunity'], 'opportunity_type' | 'lead_source' | 'description' | 'created_by'>
+    Pick<
+      Schemas['Opportunity'],
+      'opportunity_type' | 'lead_source' | 'campaign_tags' | 'description' | 'created_by'
+    >
   > & { next_activity?: Schemas['NextActivity'] | null };
 
 /** DRF decimals are strings. `null` stays `null`. It means "not priced". */
@@ -130,6 +133,7 @@ function toRow(deal: DealFields) {
     closed_on: deal.closed_on ?? null,
     opportunity_type: deal.opportunity_type ?? 'NEW_BUSINESS',
     lead_source: deal.lead_source ?? '',
+    campaign_tags: deal.campaign_tags ?? {},
     description: deal.description ?? '',
     assigned_to: ownerName(deal),
     stage_changed_at: deal.stage_changed_at ?? null,

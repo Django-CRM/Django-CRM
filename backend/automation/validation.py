@@ -20,6 +20,7 @@ from automation.models import ALL, ANY
 from automation.objects import adapter_for, switched_off_module
 from common.models import Profile, Tags
 from common.modules import module_is_available, module_off_message
+from common.object_registry import BUILT_IN
 from tasks.models import Task
 from webhooks.models import JSON, WebhookEndpoint
 
@@ -148,6 +149,11 @@ def _blank(value):
     return value is None or value == ""
 
 
+def validate_save_rule(org, data: dict) -> dict[str, list[str]]:
+    """Errors for a validation rule (`automation.save_rules`), keyed by path."""
+    return _Check(org).save_rule(data)
+
+
 class _Check:
     def __init__(self, org):
         self.org = org
@@ -159,8 +165,8 @@ class _Check:
     def add(self, path, message):
         self.errors.setdefault(path, []).append(message)
 
-    def rule(self, data):
-        key = data.get("object_key")
+    def open_object(self, key):
+        """Read the catalogue of the object `key`, or answer False after an error."""
         adapter = adapter_for(self.org, key) if isinstance(key, str) else None
         if adapter is None:
             module = switched_off_module(self.org, key)
@@ -168,11 +174,35 @@ class _Check:
                 self.add("object_key", module_off_message(self.org, module))
             else:
                 self.add("object_key", "Rules cannot be built on this object.")
-            return self.errors
+            return False
         self.key, self.adapter = key, adapter
         self._catalogues[key] = {spec.key: spec for spec in adapter.fields(self.org)}
         self.fields = self._catalogues[key]
+        return True
 
+    def save_rule(self, data):
+        key = data.get("object_key")
+        if not self.open_object(key):
+            return self.errors
+        if key not in {entry.key for entry in BUILT_IN}:
+            self.add("object_key", "Rules cannot be built on this object.")
+            return self.errors
+        # People are stored after the record is, so a save cannot be judged on them.
+        self.fields = {k: s for k, s in self.fields.items() if s.type != "people"}
+        if data.get("match", ALL) not in (ALL, ANY):
+            self.add("match", "Choose all or any.")
+        conditions = data.get("conditions")
+        if conditions == []:
+            self.add("conditions", "Add at least one condition.")
+        else:
+            self.conditions(conditions, None)
+        if data.get("field") and data["field"] not in self.fields:
+            self.add("field", UNKNOWN_FIELD)
+        return self.errors
+
+    def rule(self, data):
+        if not self.open_object(data.get("object_key")):
+            return self.errors
         if data.get("match", ALL) not in (ALL, ANY):
             self.add("match", "Choose all or any.")
         event = self.trigger(data.get("trigger"))

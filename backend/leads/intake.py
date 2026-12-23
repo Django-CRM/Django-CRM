@@ -18,7 +18,7 @@ lead, or on the contact a converted lead became.
 """
 
 from contextlib import ExitStack
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 
 from django.db import IntegrityError, transaction
@@ -26,7 +26,9 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 
 from automation.capture import suppress_rules
+from automation.save_rules import without_rules
 from common.kanban import place_in_column
+from common.marketing_consent import record_given
 from common.models import Profile
 from common.phones import to_e164
 from contacts.models import Contact
@@ -74,6 +76,9 @@ class IncomingLead:
     source: str  # an org source key; unknown falls back to "other"
     source_detail: str = ""
     source_ref: str = ""
+    campaign_tags: dict = field(default_factory=dict)  # `leads.campaigns`
+    # Where marketing consent was given, or empty when it was not.
+    consent_source: str = ""
     external_source: str = ""  # "intake:<id>", "email:<mailbox id>", "webform:<id>"
     external_id: str = ""
     tags: tuple = ()
@@ -90,6 +95,7 @@ class IntakeResult:
     contact: "Contact | None" = None  # set when the match was a converted lead
 
 
+@without_rules()
 def receive_lead(org, incoming: IncomingLead, *, notify=True) -> IntakeResult:
     """Create or merge one arrival in `org`.
 
@@ -181,6 +187,7 @@ def _create(org, data, when):
         source=_source_key(org, data.source),
         source_detail=(data.source_detail or "")[:100],
         source_ref=(data.source_ref or "")[:255],
+        campaign_tags=dict(data.campaign_tags),
         external_source=data.external_source,
         external_id=data.external_id,
         last_enquiry_at=when,
@@ -193,6 +200,7 @@ def _create(org, data, when):
     text = _text(data)
     if not lead.description:
         lead.description = text[:DESCRIPTION_MAX] or None
+    _consent(lead, data)
     lead.save()
 
     if assignee is not None:
@@ -212,6 +220,8 @@ def _merge(org, lead, data, when, how):
     if lead.status == "converted":
         contact = converted_contact(lead)
         changed |= _stamp(lead, data, when)
+        if contact is not None and (given := _consent(contact, data)):
+            contact.save(update_fields=[*sorted(given), "updated_at"])
         _save(lead, changed, claimed)
         _enquiry(org, lead, data, when, _differing(org, lead, values), contact)
         return IntakeResult("merged", lead, contact)
@@ -244,7 +254,7 @@ def _merge(org, lead, data, when, how):
                 Lead.objects.filter(org=org, stage=stage), exclude_pk=lead.pk
             )
             changed |= {"stage", "kanban_order"}
-    changed |= _stamp(lead, data, when)
+    changed |= _stamp(lead, data, when) | _consent(lead, data)
     _save(lead, changed, claimed)
 
     tags = [tag for tag in data.tags if tag.org_id == org.id]
@@ -252,6 +262,16 @@ def _merge(org, lead, data, when, how):
         lead.tags.add(*tags)
     _enquiry(org, lead, data, when, _differing(org, lead, values))
     return IntakeResult("merged", lead)
+
+
+def _consent(record, data):
+    """Record the sender's marketing consent and return the changed fields.
+    It is for the address they typed, so a record of another address, matched
+    by its number, does not take it."""
+    email = _email(data).lower()
+    if not data.consent_source or email != (record.email or "").strip().lower():
+        return set()
+    return record_given(record, data.consent_source)
 
 
 def _stamp(lead, data, when):

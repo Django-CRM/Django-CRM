@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from common.base import SAMPLE_DATA_HELP_TEXT, AssignableMixin, BaseModel, BaseOrgModel
+from common.marketing_consent import MarketingConsentModel
 from common.models import Org, Profile, Tags, Teams
 from common.phones import set_phone_e164
 from common.utils import (
@@ -26,7 +27,7 @@ from contacts.models import Contact
 # - Removed 'created_on_arrow' property (frontend computes its own timestamps)
 
 
-class Lead(AssignableMixin, BaseModel):
+class Lead(AssignableMixin, BaseModel, MarketingConsentModel):
     """
     Lead model for CRM - Streamlined for modern sales workflow
     Based on Twenty CRM and Salesforce patterns
@@ -82,6 +83,8 @@ class Lead(AssignableMixin, BaseModel):
     source_ref = models.CharField(
         _("Reference"), max_length=255, blank=True, default=""
     )
+    # The tags on the link that brought the person (`leads.campaigns`).
+    campaign_tags = models.JSONField(default=dict, blank=True, editable=False)
     industry = models.CharField(
         _("Industry"), max_length=255, choices=INDCHOICES, blank=True, null=True
     )
@@ -530,3 +533,29 @@ class LeadIntakeEvent(BaseOrgModel):
 
     def __str__(self):
         return f"{self.result} at {self.received_at}"
+
+
+class AdSpend(BaseOrgModel):
+    """What one campaign cost on one day (`leads.ad_spend`)."""
+
+    campaign = models.CharField(max_length=500)
+    day = models.DateField()
+    currency = models.CharField(max_length=3)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+
+    class Meta:
+        db_table = "ad_spend"
+        ordering = ("-day", "campaign")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["org", "campaign", "day", "currency"],
+                name="unique_ad_spend_per_campaign_day",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["org", "-created_at"]),
+            models.Index(fields=["org", "day"]),
+        ]
+
+    def __str__(self):
+        return f"{self.campaign} on {self.day}"

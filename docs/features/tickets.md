@@ -149,11 +149,10 @@ against an existing ticket without mutating state via `POST /api/cases/routing-r
   `cases.updates.update_case` in its own savepoint (with tags appended rather than replaced, and
   assignees replaced), reporting per-ticket outcomes (`updated`, `no_access`, `merged`,
   `approval_required`, `invalid`).
-- **Hard delete vs. soft delete**: deleting a single ticket via `DELETE /api/cases/<id>/`
-  (`CaseDetailView.delete` in `backend/cases/views.py`) **hard-deletes** the row (unless blocked
-  by a module-off guard). Deleting via `POST /api/cases/bulk/delete/` (`BulkDeleteCasesView.post`
-  in `backend/cases/bulk_views.py`) **soft-deletes** (`is_active=False`) and writes `DELETE`
-  activity rows directly.
+- **Deleting**: one ticket (`DELETE /api/cases/<id>/`) or many (`POST /api/cases/bulk/delete/`) go
+  to the [recycle bin](recycle-bin.md) for 30 days. A ticket whose records in a switched-off module
+  would go too is refused; in a bulk delete that ticket answers `blocked`. Tickets that a bulk
+  delete hid before 1.52.0 (`is_active=False`) stay hidden, and are not in the bin.
 
 ### Replies, mentions, watchers, and saved replies
 

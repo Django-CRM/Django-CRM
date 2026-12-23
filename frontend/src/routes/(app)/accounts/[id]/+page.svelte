@@ -12,6 +12,7 @@
    * returned them, so this costs no extra round trips.
    */
   import CustomFieldsCard from '#lib/v2/components/CustomFieldsCard.svelte';
+  import RecordHistory from '#lib/v2/components/RecordHistory.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import RecordButtons from '#lib/v2/components/RecordButtons.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
@@ -96,8 +97,8 @@
       <ConfirmAction
         action="?/delete"
         label="Delete"
-        confirmLabel="Delete for good"
-        explain="Deletes {account.name} permanently. This cannot be undone."
+        confirmLabel="Delete"
+        explain="Moves {account.name} to the recycle bin for 30 days. Its deals and tickets go with it."
       />
     {/if}
   {/snippet}
@@ -333,6 +334,7 @@
         </section>
       {/if}
       <RelatedRecords {related} error={form?.related?.error} flush />
+      <RecordHistory object="account" record={account} />
     </div>
   </div>
 </div>

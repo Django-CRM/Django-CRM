@@ -430,6 +430,24 @@ def purge_read_notifications(days=NOTIFICATION_PURGE_DAYS):
 
 
 @shared_task
+def purge_recycle_bin():
+    """Delete for good what has been in an org's recycle bin too long."""
+    from common.recycle_bin import sweep
+
+    purged = 0
+    try:
+        for org_id in Org.objects.values_list("id", flat=True).iterator():
+            set_rls_context(org_id)
+            try:
+                purged += sweep(org_id)
+            except Exception:
+                logger.exception("Could not empty the recycle bin of org %s", org_id)
+    finally:
+        clear_rls_context()
+    return purged
+
+
+@shared_task
 def flush_expired_refresh_tokens():
     """Delete refresh-token bookkeeping rows whose tokens have already expired.
 

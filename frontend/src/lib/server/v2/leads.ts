@@ -45,7 +45,14 @@ export type LeadFormValues = {
 };
 
 /** See the note on FILTER_FIELDS in tickets.js. */
-export const FILTER_FIELDS = ['assigned_to', 'status', 'source', 'tags'];
+export const FILTER_FIELDS = [
+  'assigned_to',
+  'status',
+  'source',
+  'campaign',
+  'marketing_consent',
+  'tags'
+];
 
 /**
  * Django serialises `assigned_to` as a list of Profiles. The v2 list and rail
@@ -77,6 +84,10 @@ function toRow(lead: ApiLead) {
     source: lead.source ?? '',
     source_detail: lead.source_detail ?? '',
     source_ref: lead.source_ref ?? '',
+    campaign_tags: lead.campaign_tags ?? {},
+    marketing_consent: lead.marketing_consent ?? '',
+    marketing_consent_at: lead.marketing_consent_at ?? null,
+    marketing_consent_source: lead.marketing_consent_source ?? '',
     last_enquiry_at: lead.last_enquiry_at ?? null,
     first_response_at: lead.first_response_at ?? null,
     first_response_by: lead.first_response_by_details?.name || null,
@@ -238,8 +249,27 @@ export async function getOutcomes({ cookies }: { cookies: Cookies }, days: numbe
       name: typeof r?.name === 'string' && r.name ? r.name : 'Unknown',
       ...figures(r)
     })),
-    totals: resp?.totals ? figures(resp.totals) : null
+    totals: resp?.totals ? figures(resp.totals) : null,
+    // Null for a member, and from an API without campaigns.
+    campaigns: resp?.campaigns ?? null,
+    currency: resp?.currency ?? null
   };
+}
+
+/** Load an ad network's report. An admin's; the API reads and checks the file. */
+export async function importAdSpend({ cookies }: { cookies: Cookies }, file: File) {
+  const body = new FormData();
+  body.set('file', file, file.name);
+  const resp: Schemas['AdSpendImportResponse'] = await apiRequest(
+    '/leads/ad-spend/',
+    { method: 'POST', body },
+    { cookies }
+  );
+  return resp.loaded;
+}
+
+export async function clearAdSpend({ cookies }: { cookies: Cookies }): Promise<void> {
+  await apiRequest('/leads/ad-spend/', { method: 'DELETE' }, { cookies });
 }
 
 /**
@@ -369,6 +399,7 @@ export const EDITABLE_FIELDS: Exclude<
   'source',
   'source_detail',
   'source_ref',
+  'marketing_consent',
   'industry',
   'opportunity_amount',
   'description'
@@ -378,7 +409,7 @@ export const EDITABLE_FIELDS: Exclude<
  * Fields whose "no value" is '' rather than null: the source columns are
  * blank-only strings, and a null there is refused.
  */
-const BLANK_NOT_NULL = ['source', 'source_detail', 'source_ref'];
+const BLANK_NOT_NULL = ['source', 'source_detail', 'source_ref', 'marketing_consent'];
 
 function emptyAs(field: string, value: unknown) {
   if (value !== '' && value !== undefined && value !== null) return value;
@@ -434,6 +465,7 @@ export async function getLeadForEdit({ cookies }: { cookies: Cookies }, id: stri
     source: lead.source,
     source_detail: lead.source_detail,
     source_ref: lead.source_ref,
+    marketing_consent: lead.marketing_consent,
     industry: lead.industry,
     opportunity_amount: lead.opportunity_amount ?? '',
     description: response.lead_obj.description ?? '',

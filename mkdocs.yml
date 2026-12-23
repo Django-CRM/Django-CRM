@@ -67,6 +67,7 @@ nav:
       - Proposals: features/proposals.md
       - Knowledge base: features/knowledge-base.md
       - Tickets: features/tickets.md
+      - Recycle bin: features/recycle-bin.md
       - Invoices: features/invoices.md
       - Timesheet: features/timesheet.md
   - Self-hosting:
@@ -96,6 +97,8 @@ nav:
       - Modules: api/modules.md
       - Leads: api/leads.md
       - Interactions: api/interactions.md
+      - Change history: api/change-history.md
+      - Personal data: api/personal-data.md
       - Accounts: api/accounts.md
       - Contacts: api/contacts.md
       - Opportunities: api/opportunities.md
@@ -117,6 +120,7 @@ nav:
       - Inbound email: integrations/inbound-email.md
       - Webhooks: integrations/webhooks.md
       - Automation rules: integrations/automation.md
+      - Validation rules: integrations/validation-rules.md
       - CSV import: integrations/csv-import.md
       - Python sample: integrations/python-sample.md
       - JavaScript sample: integrations/javascript-sample.md

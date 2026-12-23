@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConsentSelect from '#lib/v2/components/ConsentSelect.svelte';
   import { resolve } from '$app/paths';
   /**
    * Editing a contact.
@@ -328,6 +329,8 @@
         rows="4"
         bind:value={form.description}></textarea>
     </div>
+
+    <ConsentSelect bind:value={form.marketing_consent} original={data.form.marketing_consent} />
 
     <!--
       A cleared checkbox submits nothing, which is indistinguishable from a

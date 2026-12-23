@@ -29,6 +29,12 @@ contact_create_post_params = [
     OpenApiParameter("department", OpenApiTypes.STR, OpenApiParameter.QUERY),
     OpenApiParameter("language", OpenApiTypes.STR, OpenApiParameter.QUERY),
     OpenApiParameter("do_not_call", OpenApiTypes.BOOL, OpenApiParameter.QUERY),
+    OpenApiParameter(
+        "marketing_consent",
+        OpenApiTypes.STR,
+        OpenApiParameter.QUERY,
+        enum=["given", "withdrawn", "none"],
+    ),
     OpenApiParameter("address_line", OpenApiTypes.STR, OpenApiParameter.QUERY),
     OpenApiParameter("street", OpenApiTypes.STR, OpenApiParameter.QUERY),
     OpenApiParameter("city", OpenApiTypes.STR, OpenApiParameter.QUERY),

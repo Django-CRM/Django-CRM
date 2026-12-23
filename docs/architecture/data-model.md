@@ -37,6 +37,9 @@ which is exactly why they're written down here with the file and line that makes
   unlinks it. A merge moves it to the surviving record. The lead's `first_response_at`,
   `first_response_by` and `last_outbound_at` are derived from its outbound interactions, and
   `Org.lead_response_since` marks when the org started measuring responses.
+- **RecordChange** (`backend/common/models.py`): one entry of a record's
+  [change history](../api/change-history.md), written by `backend/common/history.py`. It names its
+  record by object key and id, not a foreign key, and is deleted with it.
 
 ## Relationships
 

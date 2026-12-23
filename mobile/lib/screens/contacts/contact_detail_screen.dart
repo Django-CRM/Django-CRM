@@ -15,7 +15,10 @@ import '../../providers/interactions_provider.dart';
 import '../../providers/lead_sources_provider.dart';
 import '../../routes/app_router.dart';
 import '../../services/after_tap.dart';
+import '../../services/campaign_text.dart';
 import '../../widgets/common/record_buttons.dart';
+import '../../widgets/common/personal_data_export.dart';
+import '../../widgets/common/record_history.dart';
 import '../../widgets/common/custom_fields_display.dart';
 import '../../widgets/common/round_action_button.dart';
 import '../../widgets/duplicates/duplicates_panel.dart';
@@ -89,7 +92,10 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen>
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete this contact?'),
-        content: Text('Deleting ${contact.fullName} cannot be undone.'),
+        content: Text(
+          'You can restore ${contact.fullName} from the recycle bin within '
+          '30 days.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -200,6 +206,12 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen>
           _accounts(contact),
           _activity(),
           RelatedObjectsSection(to: 'contact', recordId: contact.id),
+          RecordHistory(
+            object: 'contact',
+            recordId: contact.id,
+            record: contact,
+          ),
+          PersonalDataExport(object: 'contact', recordId: contact.id),
         ],
       ),
     );
@@ -386,6 +398,8 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen>
       ),
       ('Sub-source', contact.sourceDetail),
       ('Reference', contact.sourceRef),
+      ...campaignRows(contact.campaignTags),
+      ('Marketing', contact.consent?.text),
       ('Notes', contact.description),
     ].where((row) => row.$2 != null && row.$2!.trim().isNotEmpty).toList();
 

@@ -1,7 +1,6 @@
 """Bulk update / bulk delete endpoints for the Cases module."""
 
 from django.db import transaction
-from django.utils import timezone
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
@@ -13,8 +12,9 @@ from cases.access import has_case_write_access, is_org_admin, visible_cases_qs
 from cases.models import Case
 from cases.updates import update_case
 from cases.workflow import DUPLICATE_BY_MERGE_ONLY, merged_status_refusal
+from common import recycle_bin
 from common.bulk import MAX_BULK_IDS, BulkDetailField, valid_ids
-from common.models import Activity
+from common.module_deletes import delete_refusal
 from common.permissions import HasOrgContext
 from common.validators import payload_id_list
 
@@ -66,8 +66,8 @@ def _refusal_outcome(case_id, errors):
 
 class BulkCaseOutcomeSerializer(serializers.Serializer):
     """Schema only: one ticket's row in a bulk reply. `status` is `updated`,
-    `deleted`, `no_access`, `merged`, `approval_required` or `invalid`; the
-    last three carry a `detail`."""
+    `deleted`, `no_access`, `merged`, `approval_required`, `invalid` or
+    `blocked`; the last four carry a `detail`."""
 
     id = serializers.CharField()
     status = serializers.CharField()
@@ -251,42 +251,25 @@ class BulkDeleteCasesView(APIView):
         org = request.profile.org
         admin = is_org_admin(request.profile)
         results = []
-        deletable = []
+        deleted_count = 0
         # Deleting is admin-or-creator only (`assert_case_delete_access`); an
         # assignee may work a ticket but not erase it. A ticket the caller may
         # not open is left out of `results`, as a missing id is.
-        for row in Case.objects.filter(
+        for case in Case.objects.filter(
             org=org,
             pk__in=visible_cases_qs(request.profile).filter(pk__in=ids).values("pk"),
             is_active=True,
-        ).values("id", "name", "created_by_id"):
-            if admin or row["created_by_id"] == request.profile.user_id:
-                deletable.append(row)
+        ):
+            # Read first: deleting clears the instance's pk.
+            row = {"id": str(case.pk), "status": "deleted"}
+            if not (admin or case.created_by_id == request.profile.user_id):
+                row["status"] = "no_access"
+            elif refusal := delete_refusal(case, "This ticket"):
+                row.update(status="blocked", detail=refusal["errors"])
             else:
-                results.append({"id": str(row["id"]), "status": "no_access"})
-
-        deleted_count = 0
-        if deletable:
-            deleted_count = Case.objects.filter(
-                id__in=[row["id"] for row in deletable]
-            ).update(is_active=False, updated_at=timezone.now())
-            # queryset.update() bypasses signals, so emit Activity rows here.
-            Activity.objects.bulk_create(
-                [
-                    Activity(
-                        user=request.profile,
-                        action="DELETE",
-                        entity_type="Case",
-                        entity_id=row["id"],
-                        entity_name=(row["name"] or "")[:255],
-                        metadata={"bulk": True},
-                        org_id=org.id,
-                    )
-                    for row in deletable
-                ]
-            )
-            for row in deletable:
-                results.append({"id": str(row["id"]), "status": "deleted"})
+                recycle_bin.delete(case)
+                deleted_count += 1
+            results.append(row)
 
         return Response(
             {"error": False, "deleted": deleted_count, "results": results},

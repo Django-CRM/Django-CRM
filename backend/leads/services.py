@@ -8,6 +8,7 @@ from rest_framework.exceptions import ValidationError
 
 from accounts.access import has_account_access
 from accounts.models import Account
+from common import marketing_consent
 from common.models import Attachments, Comment
 from common.modules import module_is_available
 from contacts.access import has_contact_access, visible_contacts_qs
@@ -162,6 +163,8 @@ def convert_lead_to_account(lead_obj, request, create_opportunity=True):
                 "source": lead_obj.source or "",
                 "source_detail": lead_obj.source_detail,
                 "source_ref": lead_obj.source_ref,
+                "campaign_tags": lead_obj.campaign_tags,
+                **{name: getattr(lead_obj, name) for name in marketing_consent.FIELDS},
                 "organization": lead_obj.company_name or "",
                 "title": lead_obj.job_title,
                 "description": lead_obj.description,
@@ -181,10 +184,14 @@ def convert_lead_to_account(lead_obj, request, create_opportunity=True):
             # it to this account, which the lead's assignees now hold, would
             # make it theirs to read, so it is left exactly as it was.
             contact = None
-        elif not contact.account:
-            # Link existing contact to the account if not already linked
-            contact.account = account
-            contact.save(update_fields=["account"])
+        else:
+            changed = marketing_consent.take_over(contact, lead_obj)
+            if not contact.account:
+                # Link existing contact to the account if not already linked
+                contact.account = account
+                changed.add("account")
+            if changed:
+                contact.save(update_fields=sorted(changed))
 
         # Also link contact to account via M2M (for backwards compatibility)
         if contact is not None:
@@ -230,6 +237,7 @@ def convert_lead_to_account(lead_obj, request, create_opportunity=True):
             lead_source=lead_obj.source,
             source_detail=lead_obj.source_detail,
             source_ref=lead_obj.source_ref,
+            campaign_tags=lead_obj.campaign_tags,
             description=lead_obj.description,
             stage="QUALIFICATION",  # Initial stage after lead conversion
             created_by=request.profile.user,

@@ -29,6 +29,7 @@ from django.db.models.functions import Lower
 
 from accounts.access import visible_accounts_qs
 from automation.capture import suppress_rules
+from automation.save_rules import row_problem
 from cases.access import visible_cases_qs
 from cases.models import Case
 from cases.signals import route_after_relations
@@ -253,6 +254,10 @@ def parse_and_validate(file_bytes: bytes, org, profile) -> ImportResult:
         row_errors, validated = _validate_and_build(idx, record, ref_maps, seen_names)
         if row_errors:
             errors.extend(row_errors)
+            continue
+        refused = row_problem(Case, org, vars(validated))
+        if refused:
+            errors.append(RowError(idx, *refused))
             continue
         valid.append(validated)
         seen_names[validated.name.lower()] = idx

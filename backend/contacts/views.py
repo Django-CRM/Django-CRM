@@ -13,9 +13,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from cases.access import visible_cases_qs
+from common import recycle_bin
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.lookups import get_on_visible_record_or_404
+from common.marketing_consent import with_consent
 from common.models import (
     Attachments,
     Comment,
@@ -96,6 +98,7 @@ def contact_list_queryset(profile, params):
     tags = uuid_list_param(params, "tags")
     if tags:
         queryset = queryset.filter(tags__id__in=tags)
+    queryset = with_consent(queryset, params)
     if params.get("search"):
         search = params.get("search")
         queryset = queryset.filter(
@@ -751,7 +754,7 @@ class ContactDetailView(APIView):
                 },
                 status=status.HTTP_403_FORBIDDEN,
             )
-        self.object.delete()
+        recycle_bin.delete(self.object)
         return Response(
             {"error": False, "message": "Contact Deleted Successfully."},
             status=status.HTTP_200_OK,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../widgets/common/marketing_consent_field.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/contact.dart';
 import '../../data/models/custom_field_definition.dart';
@@ -45,6 +46,7 @@ class _ContactFormScreenState extends ConsumerState<ContactFormScreen> {
   final _description = TextEditingController();
 
   bool _doNotCall = false;
+  String _consent = '';
   String? _accountId;
   Map<String, dynamic> _customFields = {};
   Map<String, String> _customFieldErrors = const {};
@@ -125,6 +127,7 @@ class _ContactFormScreenState extends ConsumerState<ContactFormScreen> {
     _country.text = contact.country ?? '';
     _description.text = contact.description ?? '';
     _doNotCall = contact.doNotCall;
+    _consent = contact.consent?.value ?? '';
     _accountId = contact.accountId;
     _customFields = Map<String, dynamic>.from(contact.customFields);
   }
@@ -139,7 +142,7 @@ class _ContactFormScreenState extends ConsumerState<ContactFormScreen> {
   Map<String, dynamic> _buildPayload() {
     final base =
         _existing ?? const Contact(id: '', firstName: '', lastName: '');
-    return base
+    final payload = base
         .copyWith(
           firstName: _firstName.text,
           lastName: _lastName.text,
@@ -161,6 +164,12 @@ class _ContactFormScreenState extends ConsumerState<ContactFormScreen> {
           customFields: _customFields,
         )
         .toPayload();
+    // Only a changed answer, so an old copy of the record cannot undo a newer
+    // one.
+    if (_consent != (base.consent?.value ?? '')) {
+      payload['marketing_consent'] = _consent;
+    }
+    return payload;
   }
 
   String _snapshot() => _buildPayload().toString();
@@ -320,6 +329,15 @@ class _ContactFormScreenState extends ConsumerState<ContactFormScreen> {
               ),
             ),
             const SizedBox(height: 8),
+            if (!widget.isEditMode || _existing?.consent != null) ...[
+              MarketingConsentField(
+                value: _consent,
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() => _consent = value),
+              ),
+              const SizedBox(height: 16),
+            ],
             Text(
               'Address',
               style: AppTypography.label.copyWith(

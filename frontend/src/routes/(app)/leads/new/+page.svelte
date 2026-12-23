@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConsentSelect from '#lib/v2/components/ConsentSelect.svelte';
   import { resolve } from '$app/paths';
   /**
    * Adding a lead.
@@ -45,6 +46,7 @@
       source: '',
       source_detail: '',
       source_ref: '',
+      marketing_consent: '',
       industry: '',
       opportunity_amount: '',
       description: '',
@@ -276,6 +278,7 @@
       />
       <p class="v2-hint">An ad, listing or campaign id, if the lead came with one.</p>
     </div>
+    <ConsentSelect bind:value={form.marketing_consent} />
     <div class="v2-field">
       <label for="f-industry">Industry</label>
       <select id="f-industry" name="industry" class="v2-input" bind:value={form.industry}>

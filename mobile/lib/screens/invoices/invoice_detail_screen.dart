@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/invoice.dart';
 import '../../providers/invoices_provider.dart';
+import '../../widgets/common/record_history.dart';
 import '../../widgets/common/badge.dart';
 import '../../widgets/common/custom_fields_display.dart';
 import 'invoice_fields_sheet.dart';
@@ -84,6 +85,14 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
                   if (CustomFieldsDisplay.shows(invoice.customFieldDefinitions))
                     _customFields(invoice),
                   _actions(invoice),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: RecordHistory(
+                      object: 'invoice',
+                      recordId: invoice.id,
+                      record: invoice,
+                    ),
+                  ),
                 ],
               ),
             ),

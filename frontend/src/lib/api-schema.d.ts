@@ -287,6 +287,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activities/history/{object_key}/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Who changed which field, newest first. Whoever may open the record may
+         *     read it. A link to a record of an off module is left out.
+         */
+        get: operations["activities_history_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/api-settings/": {
         parameters: {
             query?: never;
@@ -731,6 +751,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/automation/validation-rules/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["validation_rules_list"];
+        put?: never;
+        post: operations["automation_validation_rules_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/automation/validation-rules/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["automation_validation_rules_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["automation_validation_rules_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["automation_validation_rules_partial_update"];
         trace?: never;
     };
     "/api/boards/": {
@@ -2137,6 +2189,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/contacts/{id}/personal-data/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["contacts_personal_data_retrieve"];
+        put?: never;
+        post: operations["contacts_personal_data_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contacts/attachment/{id}/": {
         parameters: {
             query?: never;
@@ -3324,6 +3392,40 @@ export interface paths {
         head?: never;
         /** @description Move lead to different column and/or position. */
         patch: operations["lead_move"];
+        trace?: never;
+    };
+    "/api/leads/{id}/personal-data/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["leads_personal_data_retrieve"];
+        put?: never;
+        post: operations["leads_personal_data_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leads/ad-spend/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description What was paid for ads, for the cost per lead on the Outcomes view. */
+        post: operations["leads_ad_spend_import"];
+        /** @description What was paid for ads, for the cost per lead on the Outcomes view. */
+        delete: operations["leads_ad_spend_clear"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/leads/attachment/{id}/": {
@@ -5437,6 +5539,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recycle-bin/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Newest first. An admin sees everything, a member what they deleted. */
+        get: operations["recycle_bin_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recycle-bin/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Delete it for good, with its comments and files. Admins only. */
+        delete: operations["recycle_bin_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recycle-bin/{id}/restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recycle_bin_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/saved-views/": {
         parameters: {
             query?: never;
@@ -6620,9 +6772,10 @@ export interface components {
          *     * `UNLINKED_PARENT` - Unlinked Parent
          *     * `PARENT_CLOSED_CASCADE` - Parent Closed Cascade
          *     * `TIME_LOGGED` - Time Logged
+         *     * `RESTORED` - Restored
          * @enum {string}
          */
-        ActionEnum: "CREATE" | "UPDATE" | "DELETE" | "VIEW" | "COMMENT" | "ASSIGN" | "STATUS_CHANGED" | "PRIORITY_CHANGED" | "ROUTED" | "ESCALATED" | "REOPENED" | "MERGED" | "MERGE_TARGET" | "UNMERGED" | "UNMERGE_TARGET" | "LINKED_SOLUTION" | "UNLINKED_SOLUTION" | "WATCHED" | "UNWATCHED" | "MENTIONED" | "APPROVAL_REQUESTED" | "APPROVED" | "REJECTED" | "APPROVAL_CANCELLED" | "LINKED_ASSET" | "UNLINKED_ASSET" | "LINKED_JIRA" | "LINKED_PARENT" | "UNLINKED_PARENT" | "PARENT_CLOSED_CASCADE" | "TIME_LOGGED";
+        ActionEnum: "CREATE" | "UPDATE" | "DELETE" | "VIEW" | "COMMENT" | "ASSIGN" | "STATUS_CHANGED" | "PRIORITY_CHANGED" | "ROUTED" | "ESCALATED" | "REOPENED" | "MERGED" | "MERGE_TARGET" | "UNMERGED" | "UNMERGE_TARGET" | "LINKED_SOLUTION" | "UNLINKED_SOLUTION" | "WATCHED" | "UNWATCHED" | "MENTIONED" | "APPROVAL_REQUESTED" | "APPROVED" | "REJECTED" | "APPROVAL_CANCELLED" | "LINKED_ASSET" | "UNLINKED_ASSET" | "LINKED_JIRA" | "LINKED_PARENT" | "UNLINKED_PARENT" | "PARENT_CLOSED_CASCADE" | "TIME_LOGGED" | "RESTORED";
         /** @description Activity timeline row, used by audit-log feeds (Cases first). */
         Activity: {
             /** Format: uuid */
@@ -6653,6 +6806,14 @@ export interface components {
             /** @description An app member's name, else the email's local part. */
             readonly name: string;
             profile_pic: string | null;
+        };
+        AdSpendImportRequestRequest: {
+            /** Format: binary */
+            file: string;
+        };
+        AdSpendImportResponse: {
+            error: boolean;
+            loaded: number;
         };
         AgingAccount: {
             /** Format: uuid */
@@ -7824,8 +7985,8 @@ export interface components {
         };
         /**
          * @description Schema only: one ticket's row in a bulk reply. `status` is `updated`,
-         *     `deleted`, `no_access`, `merged`, `approval_required` or `invalid`; the
-         *     last three carry a `detail`.
+         *     `deleted`, `no_access`, `merged`, `approval_required`, `invalid` or
+         *     `blocked`; the last four carry a `detail`.
          */
         BulkCaseOutcome: {
             id: string;
@@ -8960,12 +9121,19 @@ export interface components {
             source_detail: string;
             /** Reference */
             source_ref: string;
+            readonly campaign_tags: {
+                [key: string]: string;
+            };
             /** Company */
             organization: string | null;
             /** Job Title */
             title: string | null;
             department: string | null;
             do_not_call: boolean;
+            marketing_consent: components["schemas"]["MarketingConsentEnum"] | components["schemas"]["BlankEnum"];
+            /** Format: date-time */
+            readonly marketing_consent_at: string | null;
+            readonly marketing_consent_source: string;
             linkedin_url: (string) | null;
             /** Address */
             address_line: string | null;
@@ -9262,6 +9430,7 @@ export interface components {
             title?: string | null;
             department?: string | null;
             do_not_call?: boolean;
+            marketing_consent?: components["schemas"]["MarketingConsentEnum"] | components["schemas"]["BlankEnum"];
             linkedin_url?: (string) | null;
             /** Address */
             address_line?: string | null;
@@ -10050,6 +10219,27 @@ export interface components {
          * @enum {string}
          */
         DefaultCurrencyEnum: "USD" | "EUR" | "GBP" | "INR" | "CAD" | "AUD" | "JPY" | "CNY" | "CHF" | "SGD" | "AED" | "BRL" | "MXN" | "ZAR";
+        DeletedRecord: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly object_key: string;
+            readonly label: string;
+            /** Format: uuid */
+            readonly record_id: string;
+            readonly name: string;
+            /** Format: date-time */
+            readonly deleted_at: string;
+            /** Format: date-time */
+            readonly expires_at: string;
+            /** @description The member's name; null when they are gone */
+            readonly deleted_by: string | null;
+            /** @description The records that were deleted with it */
+            readonly also: components["schemas"]["DeletedWith"][];
+        };
+        DeletedWith: {
+            label: string;
+            count: number;
+        };
         /**
          * @description * `link` - link
          *     * `code` - code
@@ -10786,6 +10976,49 @@ export interface components {
             help_center_slug: string | null;
             readonly public_url: string | null;
             readonly can_edit: boolean;
+        };
+        HistoryChange: {
+            field: string;
+            label: string;
+            type: components["schemas"]["HistoryChangeTypeEnum"];
+            old: unknown;
+            new: unknown;
+        };
+        /**
+         * @description * `text` - text
+         *     * `number` - number
+         *     * `date` - date
+         *     * `datetime` - datetime
+         *     * `boolean` - boolean
+         *     * `list` - list
+         * @enum {string}
+         */
+        HistoryChangeTypeEnum: "text" | "number" | "date" | "datetime" | "boolean" | "list";
+        HistoryEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description The member's name; null for the system */
+            actor: string | null;
+            source: components["schemas"]["HistoryEntrySourceEnum"];
+            /** @description The rule's name, else empty */
+            source_name: string;
+            changes: components["schemas"]["HistoryChange"][];
+        };
+        /**
+         * @description * `person` - Person
+         *     * `automation` - Automation
+         *     * `import` - Import
+         *     * `bulk` - Bulk edit
+         *     * `api` - API
+         *     * `system` - System
+         * @enum {string}
+         */
+        HistoryEntrySourceEnum: "person" | "automation" | "import" | "bulk" | "api" | "system";
+        HistoryField: {
+            field: string;
+            label: string;
         };
         ImportColumn: {
             index: number;
@@ -11671,8 +11904,16 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
-            type: components["schemas"]["TypeEnum"];
+            type: components["schemas"]["KanbanRelatedEntityTypeEnum"];
         };
+        /**
+         * @description * `account` - account
+         *     * `lead` - lead
+         *     * `opportunity` - opportunity
+         *     * `case` - case
+         * @enum {string}
+         */
+        KanbanRelatedEntityTypeEnum: "account" | "lead" | "opportunity" | "case";
         /**
          * @description * `call` - Call
          *     * `meeting` - Meeting
@@ -11704,6 +11945,13 @@ export interface components {
             source_detail: string;
             /** Reference */
             source_ref: string;
+            readonly campaign_tags: {
+                [key: string]: string;
+            };
+            marketing_consent: components["schemas"]["MarketingConsentEnum"] | components["schemas"]["BlankEnum"];
+            /** Format: date-time */
+            readonly marketing_consent_at: string | null;
+            readonly marketing_consent_source: string;
             industry: (components["schemas"]["IndustryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
             rating: (components["schemas"]["RatingEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
             /**
@@ -11842,6 +12090,7 @@ export interface components {
             job_title?: string | null;
             website?: string | null;
             linkedin_url?: (string) | null;
+            marketing_consent?: components["schemas"]["MarketingConsentEnum"] | components["schemas"]["BlankEnum"];
             status?: (components["schemas"]["LeadStatusEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
             source?: string | null;
             /** Sub-source */
@@ -12199,6 +12448,19 @@ export interface components {
             message: string;
             lead: components["schemas"]["LeadKanbanCard"];
         };
+        LeadOutcomesCampaign: {
+            campaign: string;
+            new_leads: number;
+            won: number;
+            lost: number;
+            win_rate: number | null;
+            /** Format: decimal */
+            spend: string | null;
+            /** Format: decimal */
+            cost_per_lead: string | null;
+            /** Format: decimal */
+            cost_per_win: string | null;
+        };
         LeadOutcomesResponse: {
             /** Format: date */
             since: string;
@@ -12206,6 +12468,8 @@ export interface components {
             measured_since: string;
             rows: components["schemas"]["LeadOutcomesRow"][];
             totals: components["schemas"]["LeadOutcomesTotals"] | null;
+            campaigns: components["schemas"]["LeadOutcomesCampaign"][] | null;
+            currency: string;
         };
         LeadOutcomesRow: {
             /** Format: uuid */
@@ -12634,6 +12898,12 @@ export interface components {
             title: string;
         };
         /**
+         * @description * `given` - Given
+         *     * `withdrawn` - Withdrawn
+         * @enum {string}
+         */
+        MarketingConsentEnum: "given" | "withdrawn";
+        /**
          * @description * `Question` - Question
          *     * `Incident` - Incident
          *     * `Problem` - Problem
@@ -12737,6 +13007,9 @@ export interface components {
             source_detail: string;
             /** Reference */
             source_ref: string;
+            readonly campaign_tags: {
+                [key: string]: string;
+            };
             readonly contacts: components["schemas"]["ContactLink"][];
             readonly line_items: components["schemas"]["OpportunityLineItem"][];
             /**
@@ -13050,6 +13323,9 @@ export interface components {
             source_detail: string;
             /** Reference */
             source_ref: string;
+            readonly campaign_tags: {
+                [key: string]: string;
+            };
             readonly contacts: components["schemas"]["ContactLink"][];
             readonly line_items: components["schemas"]["OpportunityLineItem"][];
             /**
@@ -13675,6 +13951,7 @@ export interface components {
             title?: string | null;
             department?: string | null;
             do_not_call?: boolean;
+            marketing_consent?: components["schemas"]["MarketingConsentEnum"] | components["schemas"]["BlankEnum"];
             linkedin_url?: (string) | null;
             /** Address */
             address_line?: string | null;
@@ -14029,6 +14306,7 @@ export interface components {
             job_title?: string | null;
             website?: string | null;
             linkedin_url?: (string) | null;
+            marketing_consent?: components["schemas"]["MarketingConsentEnum"] | components["schemas"]["BlankEnum"];
             status?: (components["schemas"]["LeadStatusEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
             source?: string | null;
             /** Sub-source */
@@ -14654,6 +14932,16 @@ export interface components {
             pincode?: string;
             country?: string;
         };
+        /** @description A validation rule as an admin edits it. Takes the org as `context["org"]`. */
+        PatchedValidationRuleRequest: {
+            name?: string;
+            object_key?: string;
+            match?: components["schemas"]["MatchEnum"];
+            conditions?: unknown;
+            message?: string;
+            field?: string;
+            is_active?: boolean;
+        };
         PatchedWebFormDetailRequest: {
             name?: string;
             /**
@@ -14679,6 +14967,7 @@ export interface components {
             tags?: string[];
             ticket_priority?: components["schemas"]["CasePriorityEnum"];
             ticket_type?: components["schemas"]["TicketTypeEnum"] | components["schemas"]["BlankEnum"];
+            consent_text?: string;
             captcha_provider?: components["schemas"]["CaptchaProviderEnum"] | components["schemas"]["BlankEnum"];
             captcha_site_key?: string;
             captcha_secret?: string;
@@ -14766,6 +15055,23 @@ export interface components {
          * @enum {string}
          */
         PeriodTypeEnum: "MONTHLY" | "QUARTERLY" | "YEARLY" | "CUSTOM";
+        PersonErasureKept: {
+            tickets: number;
+            shared_tickets: number;
+            deals: number;
+            tasks: number;
+            invoices: number;
+            estimates: number;
+            recurring_invoices: number;
+            orders: number;
+        };
+        PersonErasureRequest: {
+            confirm: string;
+        };
+        PersonErasureResponse: {
+            error: boolean;
+            kept: components["schemas"]["PersonErasureKept"];
+        };
         PersonalAccessTokenCreateRequest: {
             name: string;
             scopes?: unknown;
@@ -15618,6 +15924,12 @@ export interface components {
             duplicates: components["schemas"]["DuplicateHit"][];
             can_delete: boolean;
         };
+        RecordHistoryResponse: {
+            results: components["schemas"]["HistoryEntry"][];
+            /** @description Offset of the next page */
+            next: number | null;
+            fields: components["schemas"]["HistoryField"][];
+        };
         /** @description Full Recurring Invoice serializer */
         RecurringInvoice: {
             /** Format: uuid */
@@ -15826,6 +16138,23 @@ export interface components {
             recurring_invoice: components["schemas"]["RecurringInvoiceList"];
             error: boolean;
             message: string;
+        };
+        RecycleBinListResponse: {
+            count: number;
+            /** @description How long a record stays in the bin */
+            days: number;
+            results: components["schemas"]["DeletedRecord"][];
+        };
+        RecycleBinRefusal: {
+            error: boolean;
+            errors: string;
+        };
+        RecycleBinRestoreResponse: {
+            object_key: string;
+            /** Format: uuid */
+            record_id: string;
+            /** @description Something it was linked to no longer exists */
+            links_lost: boolean;
         };
         /** @description A linked record as `{id, name}`, on task rows, board cards and kanban cards. */
         RelatedEntity: {
@@ -16538,13 +16867,6 @@ export interface components {
         SourceCreateRequest: {
             label: string;
         };
-        /**
-         * @description * `lead` - Lead field
-         *     * `ticket` - Ticket field
-         *     * `custom` - Custom field
-         * @enum {string}
-         */
-        SourceEnum: "lead" | "ticket" | "custom";
         SourceOrderRequest: {
             keys: string[];
         };
@@ -17382,14 +17704,6 @@ export interface components {
          * @enum {string}
          */
         TriggerEventEnum: "pre_close";
-        /**
-         * @description * `account` - account
-         *     * `lead` - lead
-         *     * `opportunity` - opportunity
-         *     * `case` - case
-         * @enum {string}
-         */
-        TypeEnum: "account" | "lead" | "opportunity" | "case";
         UnansweredLeads: {
             count: number;
             /** Format: date-time */
@@ -17527,6 +17841,40 @@ export interface components {
             roles: string[][];
             status: string[][];
         };
+        /** @description A validation rule as an admin edits it. Takes the org as `context["org"]`. */
+        ValidationRule: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            object_key: string;
+            match: components["schemas"]["MatchEnum"];
+            conditions: unknown;
+            message: string;
+            field: string;
+            is_active: boolean;
+            /** @description Why the rule is skipped while switched on, or null */
+            readonly problem: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /**
+             * Last Modified At
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        ValidationRuleListResponse: {
+            results: components["schemas"]["ValidationRule"][];
+        };
+        /** @description A validation rule as an admin edits it. Takes the org as `context["org"]`. */
+        ValidationRuleRequest: {
+            name: string;
+            object_key: string;
+            match?: components["schemas"]["MatchEnum"];
+            conditions?: unknown;
+            message: string;
+            field?: string;
+            is_active?: boolean;
+        };
         WebFormAnalyticsDay: {
             /** Format: date */
             date: string;
@@ -17581,6 +17929,7 @@ export interface components {
             tags: string[];
             ticket_priority: components["schemas"]["CasePriorityEnum"];
             ticket_type: components["schemas"]["TicketTypeEnum"] | components["schemas"]["BlankEnum"];
+            consent_text: string;
             captcha_provider: components["schemas"]["CaptchaProviderEnum"] | components["schemas"]["BlankEnum"];
             captcha_site_key: string;
             reject_disposable_email: boolean;
@@ -17619,6 +17968,7 @@ export interface components {
             tags?: string[];
             ticket_priority?: components["schemas"]["CasePriorityEnum"];
             ticket_type?: components["schemas"]["TicketTypeEnum"] | components["schemas"]["BlankEnum"];
+            consent_text?: string;
             captcha_provider?: components["schemas"]["CaptchaProviderEnum"] | components["schemas"]["BlankEnum"];
             captcha_site_key?: string;
             captcha_secret?: string;
@@ -17631,7 +17981,7 @@ export interface components {
         WebFormField: {
             /** Format: uuid */
             readonly id: string;
-            source: components["schemas"]["SourceEnum"];
+            source: components["schemas"]["WebFormFieldSourceEnum"];
             lead_field: components["schemas"]["LeadFieldEnum"] | components["schemas"]["BlankEnum"];
             ticket_field: components["schemas"]["TicketFieldEnum"] | components["schemas"]["BlankEnum"];
             /** Format: uuid */
@@ -17641,7 +17991,7 @@ export interface components {
             is_required: boolean;
         };
         WebFormFieldRequest: {
-            source: components["schemas"]["SourceEnum"];
+            source: components["schemas"]["WebFormFieldSourceEnum"];
             lead_field?: components["schemas"]["LeadFieldEnum"] | components["schemas"]["BlankEnum"];
             ticket_field?: components["schemas"]["TicketFieldEnum"] | components["schemas"]["BlankEnum"];
             /** Format: uuid */
@@ -17650,6 +18000,13 @@ export interface components {
             placeholder?: string;
             is_required?: boolean;
         };
+        /**
+         * @description * `lead` - Lead field
+         *     * `ticket` - Ticket field
+         *     * `custom` - Custom field
+         * @enum {string}
+         */
+        WebFormFieldSourceEnum: "lead" | "ticket" | "custom";
         WebFormList: {
             /** Format: uuid */
             readonly id: string;
@@ -18354,6 +18711,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivityListResponse"];
+                };
+            };
+        };
+    };
+    activities_history_list: {
+        parameters: {
+            query?: {
+                /** @description Only changes of this field */
+                field?: string;
+                /** @description The `next` of the last page */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                object_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordHistoryResponse"];
                 };
             };
         };
@@ -19183,6 +19567,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutomationRuleReorderResponse"];
+                };
+            };
+        };
+    };
+    validation_rules_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationRuleListResponse"];
+                };
+            };
+        };
+    };
+    automation_validation_rules_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidationRuleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ValidationRuleRequest"];
+                "multipart/form-data": components["schemas"]["ValidationRuleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationRule"];
+                };
+            };
+        };
+    };
+    automation_validation_rules_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationRule"];
+                };
+            };
+        };
+    };
+    automation_validation_rules_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    automation_validation_rules_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedValidationRuleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedValidationRuleRequest"];
+                "multipart/form-data": components["schemas"]["PatchedValidationRuleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationRule"];
                 };
             };
         };
@@ -22022,6 +22518,7 @@ export interface operations {
                 language?: string;
                 last_name?: string;
                 linkedin_url?: string;
+                marketing_consent?: "given" | "none" | "withdrawn";
                 organization?: string;
                 phone?: string;
                 pincode?: string;
@@ -22177,6 +22674,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MergeResponse"];
+                };
+            };
+        };
+    };
+    contacts_personal_data_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+        };
+    };
+    contacts_personal_data_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonErasureRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PersonErasureRequest"];
+                "multipart/form-data": components["schemas"]["PersonErasureRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonErasureResponse"];
                 };
             };
         };
@@ -24140,6 +24685,8 @@ export interface operations {
         parameters: {
             query?: {
                 assigned_to?: string;
+                campaign?: string;
+                marketing_consent?: "given" | "none" | "withdrawn";
                 source?: string;
                 status?: "assigned" | "closed" | "converted" | "in process" | "recycled";
                 tags?: string;
@@ -24386,6 +24933,95 @@ export interface operations {
             };
         };
     };
+    leads_personal_data_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+        };
+    };
+    leads_personal_data_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonErasureRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PersonErasureRequest"];
+                "multipart/form-data": components["schemas"]["PersonErasureRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonErasureResponse"];
+                };
+            };
+        };
+    };
+    leads_ad_spend_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AdSpendImportRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdSpendImportResponse"];
+                };
+            };
+        };
+    };
+    leads_ad_spend_clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     leads_attachment_destroy: {
         parameters: {
             query?: never;
@@ -24436,6 +25072,8 @@ export interface operations {
         parameters: {
             query?: {
                 assigned_to?: string;
+                campaign?: string;
+                marketing_consent?: "given" | "none" | "withdrawn";
                 source?: string;
                 status?: "assigned" | "closed" | "converted" | "in process" | "recycled";
                 tags?: string;
@@ -27994,6 +28632,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeadIntakeCreatedResponse"];
+                };
+            };
+        };
+    };
+    recycle_bin_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecycleBinListResponse"];
+                };
+            };
+        };
+    };
+    recycle_bin_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recycle_bin_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecycleBinRestoreResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecycleBinRefusal"];
                 };
             };
         };

@@ -34,6 +34,11 @@ class LeadExportView(RecordExportView):
             ("Phone", lambda lead: lead.phone),
             ("Status", Lead.get_status_display),
             ("Source", lambda lead: labels.get(lead.source, lead.source)),
+            ("Marketing consent", Lead.get_marketing_consent_display),
+            (
+                "Marketing consent date",
+                lambda lead: local_iso(lead.marketing_consent_at),
+            ),
             ("Rating", Lead.get_rating_display),
             ("Industry", Lead.get_industry_display),
             ("Amount", lambda lead: lead.opportunity_amount),

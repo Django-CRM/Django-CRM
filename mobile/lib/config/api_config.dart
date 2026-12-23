@@ -429,6 +429,11 @@ class ApiConfig {
   static String attachmentDownload(String id) =>
       '$apiBaseUrl/attachments/$id/download/';
 
+  /// Everything held about one person, as a ZIP. Admins only. [object] is
+  /// `contact` or `lead`.
+  static String personalData(String object, String id) =>
+      '$apiBaseUrl/${object}s/$id/personal-data/';
+
   // Custom objects. Keys and ids are checked here because they go into the
   // path; a malformed one throws instead of reaching another route.
   static final _objectKey = RegExp(r'^[a-z][a-z0-9_]{1,27}$');
@@ -503,6 +508,21 @@ class ApiConfig {
   static String get automationRules => '$apiBaseUrl/automation/rules/';
 
   static String get automationReorder => '${automationRules}reorder/';
+
+  static String get recycleBin => '$apiBaseUrl/recycle-bin/';
+
+  static String recycleBinEntry(String id) =>
+      '$recycleBin${_checked(_uuid, id, 'id')}/';
+
+  static String get validationRules =>
+      '$apiBaseUrl/automation/validation-rules/';
+
+  static String validationRule(String id) =>
+      '$validationRules${_checked(_uuid, id, 'id')}/';
+
+  static String recordHistory(String object, String id) =>
+      '$apiBaseUrl/activities/history/${_checked(_objectKey, object, 'object')}/'
+      '${_checked(_uuid, id, 'id')}/';
 
   static String get automationButtons => '$apiBaseUrl/automation/buttons/';
 

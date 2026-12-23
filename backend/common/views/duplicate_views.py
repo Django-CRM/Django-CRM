@@ -29,6 +29,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
+from common import history
 from common.audit_log import audit_log
 from common.duplicate_detection import find_duplicates, merge_records
 from common.permissions import HasOrgContext
@@ -257,7 +258,9 @@ class MergeView(APIView):
             kept = {"id": str(keeper.pk), "name": spec.display_name(keeper)}
             merged = {"id": loser_id, "name": spec.display_name(loser)}
             with quiet():
-                merge_records(keeper, loser)
+                # Tags, people and links move without a signal.
+                with history.tracking([keeper]):
+                    merge_records(keeper, loser)
 
         # After the commit, not inside it. `audit_log` swallows its own write
         # errors, and a failed insert inside the transaction would leave it

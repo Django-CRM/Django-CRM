@@ -15,6 +15,7 @@ from django.db.models.deletion import ProtectedError
 
 from accounts.serializer import AccountCreateSerializer
 from accounts.tasks import send_email_to_assigned_user
+from common import recycle_bin
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.models import Profile, Tags, Teams
 from common.module_deletes import delete_refusal
@@ -111,7 +112,7 @@ def delete_account(account):
     if refusal:
         return refusal
     try:
-        account.delete()
+        recycle_bin.delete(account)
     except ProtectedError:
         # Project, Invoice, Estimate and RecurringInvoice point here with
         # on_delete=PROTECT, so all four must be named.

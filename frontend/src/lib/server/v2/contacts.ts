@@ -50,7 +50,7 @@ import type { components } from '#lib/api-schema.js';
 type Schemas = components['schemas'];
 
 /** See the note on FILTER_FIELDS in tickets.js. */
-export const FILTER_FIELDS = ['assigned_to', 'tags', 'city'];
+export const FILTER_FIELDS = ['assigned_to', 'tags', 'city', 'marketing_consent'];
 
 /** DRF decimals arrive as strings. `null` stays `null`. It means "not recorded". */
 function num(value: unknown) {
@@ -109,6 +109,10 @@ function toRow(contact: Schemas['Contact']) {
     source: contact.source ?? '',
     source_detail: contact.source_detail ?? '',
     source_ref: contact.source_ref ?? '',
+    campaign_tags: contact.campaign_tags ?? {},
+    marketing_consent: contact.marketing_consent ?? '',
+    marketing_consent_at: contact.marketing_consent_at ?? null,
+    marketing_consent_source: contact.marketing_consent_source ?? '',
     is_active: contact.is_active !== false,
     owner: owners.length ? profileName(owners[0]) : null,
     owner_count: owners.length,
@@ -318,6 +322,7 @@ export const EDITABLE_FIELDS: Exclude<keyof Schemas['ContactWriteRequest'], 'cus
   'organization',
   'linkedin_url',
   'do_not_call',
+  'marketing_consent',
   'address_line',
   'city',
   'state',
@@ -429,6 +434,7 @@ export async function getContactForEdit({ cookies }: { cookies: Cookies }, id: s
       organization: contact.organization,
       linkedin_url: contact.linkedin_url,
       do_not_call: contact.do_not_call,
+      marketing_consent: contact.marketing_consent,
       address_line: contact.address_line,
       city: contact.city,
       state: contact.state,
@@ -468,6 +474,8 @@ function toBody(values: Record<string, unknown>) {
     const value = values[field];
     body[field] = value === '' ? null : value;
   }
+  // Blank is a value here: nothing recorded.
+  if ('marketing_consent' in body) body.marketing_consent = values.marketing_consent;
   if ('do_not_call' in body) body.do_not_call = Boolean(values.do_not_call);
   if ('is_active' in body) body.is_active = Boolean(values.is_active);
   // Single-select owner, so the list is empty or one long. Only present when

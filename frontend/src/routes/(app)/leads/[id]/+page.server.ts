@@ -2,8 +2,10 @@ import { fail, redirect } from '@sveltejs/kit';
 import { addLeadNote, convertLead, deleteLead, getLead } from '#lib/server/v2/leads.js';
 import { readableError } from '#lib/server/v2/form-errors.js';
 import { apiStatus } from '#lib/api-errors.js';
+import { eraseAction } from '#lib/server/v2/personal-data.js';
 import { loadRelated, relatedActions } from '#lib/server/v2/related-records.js';
 import { getLeadSources } from '#lib/server/v2/lead-sources.js';
+import { viewerIsAdmin } from '#lib/server/v2/organization.js';
 import {
   interactionActions,
   listInteractions,
@@ -27,7 +29,8 @@ export const load: PageServerLoad = async ({ cookies, params }) => {
       more: Math.max(0, logged.count - logged.interactions.length)
     },
     related,
-    sources
+    sources,
+    isAdmin: viewerIsAdmin(cookies)
   };
 };
 
@@ -106,5 +109,6 @@ export const actions: Actions = {
       return fail(code, { deleteError: readableError(err, 'Could not delete this lead.') });
     }
     redirect(303, '/leads');
-  }
+  },
+  erase: (event) => eraseAction('lead', event)
 };

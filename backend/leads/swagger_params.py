@@ -12,6 +12,13 @@ organization_params = []
 lead_list_get_params = [
     OpenApiParameter("title", OpenApiTypes.STR, OpenApiParameter.QUERY),
     OpenApiParameter("source", OpenApiTypes.STR, OpenApiParameter.QUERY),
+    OpenApiParameter(
+        "marketing_consent",
+        OpenApiTypes.STR,
+        OpenApiParameter.QUERY,
+        enum=["given", "withdrawn", "none"],
+    ),
+    OpenApiParameter("campaign", OpenApiTypes.STR, OpenApiParameter.QUERY),
     OpenApiParameter("assigned_to", OpenApiTypes.STR, OpenApiParameter.QUERY),
     OpenApiParameter(
         "status",

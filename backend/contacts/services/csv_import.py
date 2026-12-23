@@ -50,6 +50,7 @@ from django.db.models.functions import Lower
 
 from accounts.access import visible_accounts_qs
 from automation.capture import suppress_rules
+from automation.save_rules import row_problem
 from common.import_mapping import (
     FULL_NAME,
     SKIP_DUPLICATE,
@@ -454,6 +455,10 @@ def parse_and_validate(file_bytes: bytes, org, profile) -> ImportResult:
         )
         if row_errors:
             errors.extend(row_errors)
+            continue
+        refused = row_problem(Contact, org, vars(validated))
+        if refused:
+            errors.append(RowError(idx, *refused))
             continue
         valid.append(validated)
         _remember(validated, seen_emails, seen_phones, seen_full_names)
@@ -1036,6 +1041,10 @@ def preview_mapped(
             reason = next((e for e in errors if e.kind != "value"), errors[0])
             kind = SKIP_DUPLICATE if reason.kind == "duplicate" else SKIP_ROW
             skipped.append(SkippedRow(row, reason.field, reason.message, cells, kind))
+            continue
+        refused = row_problem(Contact, org, vars(validated))
+        if refused:
+            skipped.append(SkippedRow(row, *refused, cells, SKIP_ROW))
             continue
         dropped.update(bad_fields)
         valid.append(validated)

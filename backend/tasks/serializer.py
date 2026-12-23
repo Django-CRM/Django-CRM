@@ -5,6 +5,7 @@ from rest_framework import serializers
 
 from accounts.access import visible_accounts_qs
 from cases.access import visible_cases_qs
+from common import history
 from common.modules import (
     available_modules,
     model_module,
@@ -489,7 +490,8 @@ class TaskCreateSerializer(serializers.ModelSerializer):
         task = super().update(instance, validated_data)
         links = {f"{name}_id": getattr(task, f"{name}_id") for name in PARENT_FIELDS}
         if list(links.values()) != before:
-            task.subtasks.update(**links, updated_at=timezone.now())
+            with history.tracking(task.subtasks.all()):
+                task.subtasks.update(**links, updated_at=timezone.now())
         return task
 
     def validate(self, attrs):

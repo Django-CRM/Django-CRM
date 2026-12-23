@@ -225,6 +225,7 @@ const WRITABLE_FIELDS: (keyof Schemas['WebFormDetailRequest'])[] = [
   'tags',
   'ticket_priority',
   'ticket_type',
+  'consent_text',
   'captcha_provider',
   'captcha_site_key',
   'captcha_secret',

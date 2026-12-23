@@ -114,9 +114,7 @@ class TestCaseSignalActivities:
         assert len(unlinked) == 1
         assert unlinked[0].metadata == {"solution_id": str(sol.pk)}
 
-    def test_soft_delete_via_bulk_emits_delete(
-        self, admin_client, case_a, case_b_same_org
-    ):
+    def test_bulk_delete_emits_delete(self, admin_client, case_a, case_b_same_org):
         response = admin_client.post(
             "/api/cases/bulk/delete/",
             {"ids": [str(case_a.pk), str(case_b_same_org.pk)]},
@@ -126,7 +124,6 @@ class TestCaseSignalActivities:
         for case in (case_a, case_b_same_org):
             rows = [r for r in _case_activities(case) if r.action == "DELETE"]
             assert len(rows) == 1
-            assert rows[0].metadata.get("bulk") is True
 
 
 @pytest.mark.django_db

@@ -157,6 +157,10 @@ class WebForm(BaseOrgModel):
         max_length=255, choices=CASE_TYPE, blank=True, default=""
     )
 
+    # The wording beside a marketing checkbox, never ticked in advance. Empty
+    # shows none. Lead forms only.
+    consent_text = models.CharField(max_length=500, blank=True, default="")
+
     captcha_provider = models.CharField(
         max_length=16, choices=CAPTCHA_CHOICES, default=CAPTCHA_NONE, blank=True
     )
@@ -186,6 +190,10 @@ class WebForm(BaseOrgModel):
     @property
     def target_module(self) -> str:
         return self.TARGET_MODULES[self.target]
+
+    @property
+    def asks_consent(self) -> bool:
+        return bool(self.consent_text) and self.target == self.TARGET_LEAD
 
     def __str__(self):
         return self.name

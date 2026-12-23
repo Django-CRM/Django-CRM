@@ -35,6 +35,7 @@ from common.views.document_views import (
     DocumentDownloadView,
     DocumentListView,
 )
+from common.views.history_views import RecordHistoryView
 from common.views.module_views import OrgModulesView
 from common.views.notification_views import (
     NotificationDetailView,
@@ -60,6 +61,11 @@ from common.views.pat_views import (
     OrgAccessTokenListView,
     PersonalAccessTokenDetailView,
     PersonalAccessTokenListCreateView,
+)
+from common.views.recycle_bin_views import (
+    RecycleBinDetailView,
+    RecycleBinListView,
+    RecycleBinRestoreView,
 )
 from common.views.saved_view_views import SavedViewDetailView, SavedViewListView
 from common.views.settings_views import DomainDetailView, DomainList
@@ -182,6 +188,22 @@ urlpatterns = [
     path("api-settings/<uid:pk>/", DomainDetailView.as_view()),
     # Activities (for dashboard recent activities)
     path("activities/", ActivityListView.as_view(), name="activities"),
+    path("recycle-bin/", RecycleBinListView.as_view(), name="recycle_bin"),
+    path(
+        "recycle-bin/<uid:pk>/",
+        RecycleBinDetailView.as_view(),
+        name="recycle_bin_detail",
+    ),
+    path(
+        "recycle-bin/<uid:pk>/restore/",
+        RecycleBinRestoreView.as_view(),
+        name="recycle_bin_restore",
+    ),
+    path(
+        "activities/history/<str:object_key>/<uid:pk>/",
+        RecordHistoryView.as_view(),
+        name="record_history",
+    ),
     # Teams (merged from teams app)
     path("teams/", TeamsListView.as_view()),
     path("teams/<uid:pk>/", TeamsDetailView.as_view()),

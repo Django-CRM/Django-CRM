@@ -16,7 +16,9 @@ import '../../providers/org_modules_provider.dart';
 import '../../routes/app_router.dart';
 import '../../config/api_config.dart';
 import '../../services/attachment_upload.dart';
+import '../../services/campaign_text.dart';
 import '../../widgets/common/record_buttons.dart';
+import '../../widgets/common/record_history.dart';
 import '../../widgets/cards/deal_aging_badge.dart';
 import '../../widgets/common/common.dart';
 import '../../widgets/interactions/after_tap_logging.dart';
@@ -563,6 +565,8 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
           _buildCard(title: 'Metadata', child: _buildMetadataContent(deal)),
           const SizedBox(height: 16),
           RelatedObjectsSection(to: 'deal', recordId: deal.id),
+          const SizedBox(height: 16),
+          RecordHistory(object: 'deal', recordId: deal.id, record: deal),
           const SizedBox(height: 8),
         ],
       ),
@@ -798,6 +802,12 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
         label: 'CREATED ON',
         value: _formatDate(deal.createdAt),
       ),
+      for (final (label, value) in campaignRows(deal.campaignTags))
+        _InfoRow(
+          icon: LucideIcons.megaphone,
+          label: label.toUpperCase(),
+          value: value,
+        ),
     ];
     if (deal.isClosed) {
       rows.add(
@@ -1502,7 +1512,9 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Deal?'),
-        content: const Text('This action cannot be undone.'),
+        content: const Text(
+          'You can restore it from the recycle bin within 30 days.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

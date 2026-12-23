@@ -22,6 +22,8 @@
    * event kind is backed by a row that exists.
    */
   import CustomFieldsCard from '#lib/v2/components/CustomFieldsCard.svelte';
+  import PersonalDataExport from '#lib/v2/components/PersonalDataExport.svelte';
+  import RecordHistory from '#lib/v2/components/RecordHistory.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import RecordButtons from '#lib/v2/components/RecordButtons.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
@@ -47,6 +49,8 @@
     TASK_PRIORITY_TONE
   } from '#lib/v2/enums.js';
   import { sourceLabel } from '#lib/v2/lead-sources.js';
+  import { campaignRows } from '#lib/v2/campaigns.js';
+  import { CONSENT_LABELS, consentProof } from '#lib/v2/marketing-consent.js';
   import { enhance } from '#lib/enhance.js';
   import {
     ChevronRight,
@@ -272,15 +276,15 @@
       <ConfirmAction
         action="?/delete"
         label="Delete"
-        confirmLabel="Delete for good"
-        explain="Deletes {contact.name} permanently. This cannot be undone."
+        confirmLabel="Delete"
+        explain="Moves {contact.name} to the recycle bin for 30 days."
       />
     {/if}
   {/snippet}
 </PageHeader>
 <RecordButtons object="contact" record={contact} />
 
-<div style="display:flex;flex:1;min-height:0;overflow:hidden">
+<div class="v2-with-rail">
   <div class="v2-main">
     <div class="v2-scroll">
       <div class="v2-pad" style="padding-top:16px;padding-bottom:32px">
@@ -607,6 +611,7 @@
             </p>
           {/if}
         </div>
+        <RecordHistory object="contact" record={contact} />
       </div>
     </div>
   </div>
@@ -624,8 +629,7 @@
           <a href={resolve(`accounts/${contact.account.id}`)} style="color:inherit">
             {contact.account.name}
           </a>
-        {:else},
-        {/if}
+        {:else}Not recorded{/if}
       </dd>
       {#if contact.other_accounts.length}
         <dt>Also at</dt>
@@ -648,15 +652,13 @@
       <dd style="font-size:12px;word-break:break-all">
         {#if contact.email}<a href="mailto:{contact.email}" style="color:inherit">
             {contact.email}
-          </a>{:else},
-        {/if}
+          </a>{:else}Not recorded{/if}
       </dd>
       <dt>Phone</dt>
       <dd class="v2-num" style="font-size:12px">
         {#if contact.phone}<a href="tel:{contact.phone}" style="color:inherit">
             {contact.phone}
-          </a>{:else},
-        {/if}
+          </a>{:else}Not recorded{/if}
       </dd>
       {#if contact.linkedin_url}
         <dt>LinkedIn</dt>
@@ -693,6 +695,17 @@
         <dt>Reference</dt>
         <dd class="v2-num" style="font-size:12px;overflow-wrap:anywhere">{contact.source_ref}</dd>
       {/if}
+      {#each campaignRows(contact.campaign_tags) as tag (tag.key)}
+        <dt>{tag.label}</dt>
+        <dd style="overflow-wrap:anywhere">{tag.value}</dd>
+      {/each}
+      <dt>Marketing</dt>
+      <dd>
+        {CONSENT_LABELS[contact.marketing_consent] ?? contact.marketing_consent}
+        {#if consentProof(contact)}
+          <div class="v2-sub" style="overflow-wrap:anywhere">{consentProof(contact)}</div>
+        {/if}
+      </dd>
       <dt>Added</dt>
       <dd>{shortDate(contact.created_at)}</dd>
       <dt>Updated</dt>
@@ -717,6 +730,7 @@
         </a>
       {/each}
     {/if}
+    {#if data.isAdmin}<PersonalDataExport object="contact" id={contact.id} />{/if}
   </aside>
 </div>
 

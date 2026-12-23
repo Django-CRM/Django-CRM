@@ -344,8 +344,9 @@ def test_a_ticket_with_time_entries_is_kept_while_the_timesheet_is_off(
     assert not TimeEntry.objects.filter(org=org_a).exists()
 
 
-def test_pin_bulk_ticket_delete_keeps_time_entries(admin_client, admin_profile, org_a):
-    """Pin: the bulk delete is a soft delete, so it reaches no time entry."""
+def test_bulk_ticket_delete_is_refused_over_hidden_time_entries(
+    admin_client, admin_profile, org_a
+):
     ticket = _ticket(org_a)
     _entry(ticket, admin_profile)
     set_modules_off(org_a, "timesheet")
@@ -357,9 +358,10 @@ def test_pin_bulk_ticket_delete_keeps_time_entries(admin_client, admin_profile, 
     )
 
     assert response.status_code == 200
-    assert response.json()["deleted"] == 1
-    ticket.refresh_from_db()
-    assert ticket.is_active is False
+    assert response.json()["deleted"] == 0
+    (row,) = response.json()["results"]
+    assert row["status"] == "blocked"
+    assert "1 time entry" in row["detail"]
     assert TimeEntry.objects.filter(case=ticket).count() == 1
 
 
@@ -584,7 +586,7 @@ def _delete_url(target, org, admin_user, admin_profile, regular_user, user_profi
 
 @pytest.mark.parametrize(
     ("target", "sqlite", "postgresql"),
-    [("account", 66, 66), ("ticket", 23, 23), ("person", 66, 72)],
+    [("account", 125, 125), ("ticket", 47, 47), ("person", 68, 74)],
 )
 def test_with_every_module_on_the_guard_adds_no_query(
     admin_client,

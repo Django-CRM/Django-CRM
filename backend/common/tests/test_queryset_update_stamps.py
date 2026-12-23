@@ -7,7 +7,6 @@ import pytest
 from django.utils import timezone
 
 from accounts.models import Account
-from cases.models import Case
 from contacts.models import Contact
 from interactions.models import Interaction
 from interactions.service import refresh_lead_response
@@ -19,22 +18,6 @@ LONG_AGO = timezone.now() - timedelta(days=30)
 
 def _age(obj):
     type(obj).objects.filter(pk=obj.pk).update(updated_at=LONG_AGO)
-
-
-def _bulk_delete_case(admin_client, org_a, admin_profile):
-    case = Case.objects.create(
-        name="Old",
-        status="New",
-        priority="Normal",
-        org=org_a,
-        created_by=admin_profile.user,
-    )
-    _age(case)
-    resp = admin_client.post(
-        "/api/cases/bulk/delete/", {"ids": [str(case.id)]}, format="json"
-    )
-    assert resp.status_code == 200
-    return case
 
 
 def _lead_response(admin_client, org_a, admin_profile):
@@ -93,7 +76,6 @@ def _merge_repoints_interactions(admin_client, org_a, admin_profile):
 @pytest.mark.parametrize(
     "trigger",
     [
-        _bulk_delete_case,
         _lead_response,
         _lead_interaction_moves,
         _merge_repoints_interactions,

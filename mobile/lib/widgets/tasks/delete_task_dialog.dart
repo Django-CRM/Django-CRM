@@ -21,7 +21,7 @@ Future<DeleteTaskChoice?> askDeleteTask(
       return AlertDialog(
         title: const Text('Delete Task?'),
         content: Text(
-          'Are you sure you want to delete "$title"? This cannot be undone.'
+          '"$title" can be restored from the recycle bin within 30 days.'
           '${subtasks == 0 ? '' : ' It has $subtasks '
                     '${subtasks == 1 ? 'subtask' : 'subtasks'}. '
                     'Kept subtasks become tasks of their own.'}',

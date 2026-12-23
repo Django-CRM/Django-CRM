@@ -399,7 +399,10 @@ mixin BulkSelect<W extends ConsumerStatefulWidget> on ConsumerState<W> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Delete $what?'),
-        content: const Text('This cannot be undone.'),
+        content: Text(
+          'Restore ${ids.length == 1 ? 'it' : 'them'} from the recycle bin '
+          'within 30 days.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

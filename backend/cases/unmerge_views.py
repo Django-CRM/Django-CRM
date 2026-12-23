@@ -21,6 +21,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from automation.save_rules import without_rules
 from cases.access import has_case_read_access
 from cases.merge_views import _can_merge
 from cases.models import Case, EmailMessage
@@ -48,6 +49,7 @@ class CaseUnmergeView(APIView):
             )
         },
     )
+    @without_rules()
     def post(self, request, pk: str, format=None):
         org = request.profile.org
 

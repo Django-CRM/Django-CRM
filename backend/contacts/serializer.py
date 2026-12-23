@@ -3,12 +3,14 @@ from rest_framework import serializers
 
 from accounts.access import has_account_access
 from common.client_version import is_legacy_phone
+from common.marketing_consent import ConsentStampMixin
 from common.serializer import (
     OrganizationSerializer,
     ProfileSerializer,
     TeamsSerializer,
 )
 from contacts.models import Contact
+from leads.campaigns import CampaignTagsField
 from leads.source_rules import check_source
 
 # Note: Removed unused serializer properties that were computed but never used by frontend:
@@ -26,6 +28,7 @@ class ContactAccountRefSerializer(serializers.Serializer):
 class ContactSerializer(serializers.ModelSerializer):
     """Serializer for reading Contact data"""
 
+    campaign_tags = CampaignTagsField()
     teams = TeamsSerializer(read_only=True, many=True)
     assigned_to = ProfileSerializer(read_only=True, many=True)
     org = OrganizationSerializer()
@@ -76,12 +79,16 @@ class ContactSerializer(serializers.ModelSerializer):
             "source",
             "source_detail",
             "source_ref",
+            "campaign_tags",
             # Professional Information
             "organization",
             "title",
             "department",
             # Communication Preferences
             "do_not_call",
+            "marketing_consent",
+            "marketing_consent_at",
+            "marketing_consent_source",
             "linkedin_url",
             # Address
             "address_line",
@@ -140,7 +147,7 @@ class ContactLinkSerializer(ContactPickerSerializer):
         fields = ContactPickerSerializer.Meta.fields + ("email",)
 
 
-class CreateContactSerializer(serializers.ModelSerializer):
+class CreateContactSerializer(ConsentStampMixin, serializers.ModelSerializer):
     """Serializer for creating/updating Contact data"""
 
     def __init__(self, *args, **kwargs):
@@ -238,6 +245,7 @@ class CreateContactSerializer(serializers.ModelSerializer):
             "department",
             # Communication Preferences
             "do_not_call",
+            "marketing_consent",
             "linkedin_url",
             # Address
             "address_line",

@@ -64,6 +64,7 @@ class _WebFormDetailScreenState extends ConsumerState<WebFormDetailScreen> {
 
   final _name = TextEditingController();
   final _submitLabel = TextEditingController();
+  final _consentText = TextEditingController();
   final _successMessage = TextEditingController();
   final _redirectUrl = TextEditingController();
   final _origins = TextEditingController();
@@ -77,6 +78,7 @@ class _WebFormDetailScreenState extends ConsumerState<WebFormDetailScreen> {
   void dispose() {
     _name.dispose();
     _submitLabel.dispose();
+    _consentText.dispose();
     _successMessage.dispose();
     _redirectUrl.dispose();
     _origins.dispose();
@@ -96,6 +98,7 @@ class _WebFormDetailScreenState extends ConsumerState<WebFormDetailScreen> {
     _draft = form;
     _name.text = form.name;
     _submitLabel.text = form.submitButtonLabel;
+    _consentText.text = form.consentText;
     _successMessage.text = form.successMessageText;
     _redirectUrl.text = form.redirectUrl;
     _origins.text = form.allowedOrigins.join('\n');
@@ -189,6 +192,7 @@ class _WebFormDetailScreenState extends ConsumerState<WebFormDetailScreen> {
           clearRotationCap: cap == null,
           name: _name.text.trim(),
           submitButtonLabel: _submitLabel.text.trim(),
+          consentText: _consentText.text.trim(),
           successMessageText: _successMessage.text,
           redirectUrl: _redirectUrl.text.trim(),
           allowedOrigins: _readOrigins(),
@@ -445,6 +449,19 @@ class _WebFormDetailScreenState extends ConsumerState<WebFormDetailScreen> {
                     enabled: isAdmin,
                     maxLength: 64,
                   ),
+                  if (!draft.isTicket)
+                    _Text(
+                      controller: _consentText,
+                      label: 'Marketing checkbox',
+                      helper:
+                          'What the visitor agrees to. The box starts '
+                          'unticked, and ticking it records marketing consent '
+                          'on the lead. Leave empty for no checkbox.',
+                      hint: 'Email me news and offers. I can stop at any time.',
+                      enabled: isAdmin,
+                      maxLines: 3,
+                      maxLength: 500,
+                    ),
                   DropdownButtonFormField<String>(
                     initialValue: draft.successMode,
                     isExpanded: true,
@@ -783,7 +800,9 @@ class _WebFormDetailScreenState extends ConsumerState<WebFormDetailScreen> {
               ),
               _Snippet(
                 title: 'script',
-                note: 'Inherits your site styling.',
+                note:
+                    'Inherits your site styling, and records the ad or '
+                    'campaign link on each lead.',
                 code: detail.form.embedJs,
                 warning: detail.form.allowedOrigins.isEmpty
                     ? 'This one will not work yet. Add the site origin under '

@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { EDITABLE_FIELDS, getContactForEdit, updateContact } from '#lib/server/v2/contacts.js';
 import { readCustomFields, saveRefusal } from '#lib/server/v2/record-custom-fields.js';
+import { keepUnchangedConsent } from '#lib/v2/marketing-consent.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Fields the form submits as checkboxes: absent means false, not "unchanged". */
@@ -32,6 +33,8 @@ export const actions: Actions = {
     for (const flag of FLAGS) {
       if (form.has(`${flag}_present`)) values[flag] = form.get(flag) === 'on';
     }
+
+    keepUnchangedConsent(form, values);
 
     /*
      * The owner is only sent when somebody actually changed it.

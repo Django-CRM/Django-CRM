@@ -5,6 +5,8 @@ that". When a deal is won, create a kick-off task for its assignees and tell the
 When a lead arrives from a web form, assign it to the next person in a rotation. Everything lives
 in `backend/automation/`, and rules are managed through the API at `/api/automation/`.
 
+To stop a save instead of acting after it, use a [validation rule](validation-rules.md).
+
 ## Who can use them
 
 Only org admins can build, read, change, try or delete rules, and that includes reading the list

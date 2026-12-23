@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConsentSelect from '#lib/v2/components/ConsentSelect.svelte';
   import { resolve } from '$app/paths';
   /**
    * Adding a person.
@@ -36,6 +37,7 @@
       account: data.defaults.account ?? '',
       assigned_to: '',
       do_not_call: false,
+      marketing_consent: '',
       ...(result?.values ?? {})
     }))
   );
@@ -235,6 +237,8 @@
         created yet.
       </p>
     </div>
+
+    <ConsentSelect bind:value={form.marketing_consent} />
 
     <label class="flag">
       <input type="checkbox" name="do_not_call" bind:checked={form.do_not_call} />

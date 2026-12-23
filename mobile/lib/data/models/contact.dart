@@ -1,3 +1,4 @@
+import '../../services/marketing_consent.dart';
 import '../api/schema.g.dart' as api;
 import 'custom_field_definition.dart';
 
@@ -35,6 +36,8 @@ class Contact {
     this.source = '',
     this.sourceDetail = '',
     this.sourceRef = '',
+    this.campaignTags = const {},
+    this.consent,
     this.customFields = const {},
     this.customFieldDefinitions = const [],
   });
@@ -93,6 +96,10 @@ class Contact {
   final String source;
   final String sourceDetail;
   final String sourceRef;
+  final Map<String, String> campaignTags;
+
+  /// Null from an API that does not keep it.
+  final MarketingConsent? consent;
 
   final Map<String, dynamic> customFields;
 
@@ -173,6 +180,12 @@ class Contact {
       source: w.source ?? '',
       sourceDetail: w.sourceDetail ?? '',
       sourceRef: w.sourceRef ?? '',
+      campaignTags: w.campaignTags ?? const {},
+      consent: MarketingConsent.read(
+        w.marketingConsent,
+        w.marketingConsentAt,
+        w.marketingConsentSource,
+      ),
       customFields: customFields is Map
           ? Map<String, dynamic>.from(customFields)
           : const {},
@@ -256,6 +269,8 @@ class Contact {
       source: source,
       sourceDetail: sourceDetail,
       sourceRef: sourceRef,
+      campaignTags: campaignTags,
+      consent: consent,
       customFields: customFields ?? this.customFields,
       customFieldDefinitions: customFieldDefinitions,
     );

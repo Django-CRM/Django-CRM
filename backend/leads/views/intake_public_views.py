@@ -56,6 +56,7 @@ from common.org_time import activate_org_timezone
 from common.portal_tokens import resolve_portal_org
 from common.request_meta import client_ip
 from common.tasks import set_rls_context
+from leads.campaigns import read_tags
 from leads.intake import IncomingLead, IntakeResult, receive_lead
 from leads.intake_presets import preset_for, read_post
 from leads.models import LeadIntake, LeadIntakeEvent
@@ -226,6 +227,7 @@ class LeadIntakePostView(APIView):
             source=intake.default_source,
             source_detail=intake.source_detail,
             source_ref=reading.source_ref,
+            campaign_tags=read_tags(body),
             external_source=f"intake:{intake.id}",
             external_id=reading.external_id,
             tags=tuple(intake.tags.all()),

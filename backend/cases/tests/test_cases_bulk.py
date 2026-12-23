@@ -297,7 +297,7 @@ class TestBulkUpdatePerRecord:
 
 @pytest.mark.django_db
 class TestBulkDeleteCases:
-    def test_bulk_delete_soft(self, admin_client, case_a, case_b_same_org):
+    def test_bulk_delete(self, admin_client, case_a, case_b_same_org):
         response = admin_client.post(
             "/api/cases/bulk/delete/",
             {"ids": [str(case_a.pk), str(case_b_same_org.pk)]},
@@ -305,10 +305,7 @@ class TestBulkDeleteCases:
         )
         assert response.status_code == 200
         assert response.json()["deleted"] == 2
-        case_a.refresh_from_db()
-        case_b_same_org.refresh_from_db()
-        assert case_a.is_active is False
-        assert case_b_same_org.is_active is False
+        assert not Case.objects.filter(pk__in=[case_a.pk, case_b_same_org.pk]).exists()
 
     def test_bulk_delete_skips_other_org(self, admin_client, case_a, case_b):
         response = admin_client.post(
@@ -373,8 +370,7 @@ class TestBulkDeleteCasesAuthz:
         )
         assert response.status_code == 200
         assert response.json()["deleted"] == 1
-        case.refresh_from_db()
-        assert case.is_active is False
+        assert not Case.objects.filter(pk=case.pk).exists()
 
 
 @pytest.mark.django_db
@@ -580,8 +576,7 @@ class TestBulkBatchCap:
     def test_delete_at_the_cap_is_accepted(self, admin_client, case_a):
         resp = self._delete(admin_client, self._ids(case_a, self.CAP))
         assert resp.status_code == 200, resp.content
-        case_a.refresh_from_db()
-        assert case_a.is_active is False
+        assert not Case.objects.filter(pk=case_a.pk).exists()
 
     def test_delete_over_the_cap_is_refused_and_writes_nothing(
         self, admin_client, case_a

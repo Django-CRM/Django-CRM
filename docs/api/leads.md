@@ -64,7 +64,8 @@ Filters beyond `source` and `status`, `name`, `salutation`, `assigned_to`, `tags
 with exact match-vs-contains semantics for each, in
 [Conventions: Filtering and search](conventions.md#filtering-and-search), which uses this exact
 endpoint as its example. `?unanswered=true` keeps the leads waiting for an answer, longest wait
-first; see [Unanswered leads](#unanswered-leads).
+first; see [Unanswered leads](#unanswered-leads). `?campaign=` keeps the leads whose
+`campaign_tags.utm_campaign` is exactly that text.
 
 ## Create a lead
 
@@ -382,6 +383,20 @@ and how long winning takes:
   and null when there are none.
 - **`totals`** counts each of the org's leads once, whether or not anyone is assigned to it.
 - **`name`** is the member's name, or their email when the name is empty. Rows are sorted by it.
+- **`campaigns`** (from 1.52.0) counts the org's leads by `campaign_tags.utm_campaign`, for an admin;
+  null for anyone else. Each row is `{"campaign", "new_leads", "won", "lost", "win_rate", "spend",
+  "cost_per_lead", "cost_per_win"}`, with the most new leads first, 50 at most. Leads with no
+  campaign are left out. The last three are amounts of the reply's `currency`, or null without ad
+  spend for that campaign or with nothing to divide it by; a campaign that cost money and brought
+  nobody has a row too.
+
+### Ad spend
+
+New in 1.52.0, for admins; anyone else gets a `403`. `POST /api/leads/ad-spend/` takes a `.csv` or
+`.xlsx` report as the multipart field `file` and answers `{"error": false, "loaded": 42}`, the
+number of campaign days stored. A file with any wrong row stores nothing and is a `400` whose
+`message` names the row. `DELETE /api/leads/ad-spend/` removes it all (`204`). The columns it reads
+and its limits are in [What the ads cost](../features/lead-capture.md#what-the-ads-cost).
 
 Like every `/api/leads/` route it is refused while the Leads module is off
 ([Modules](modules.md)).
@@ -449,6 +464,15 @@ as None and sent `NONE`). `compaign` is read as `campaign`, and a deal's upperca
 keys.
 
 ## Fields
+
+A lead also carries a read-only `campaign_tags`: the tags on the ad or campaign link the person
+followed, such as `{"utm_source": "google", "utm_campaign": "Spring sale"}`, or `{}`. Web forms and
+webhooks fill it ([Ads and campaigns](../features/lead-capture.md#ads-and-campaigns)).
+
+`marketing_consent` is `given`, `withdrawn` or empty for not recorded (from 1.52.0). Changing it stamps
+the read-only `marketing_consent_at` and `marketing_consent_source`; sending the value it already has
+changes nothing. `?marketing_consent=` takes `given`, `withdrawn` or `none`, on the list and the CSV
+export. See [Marketing consent](../features/lead-capture.md#marketing-consent).
 
 `LeadCreateSerializer.Meta.fields` (`leads/serializer.py:178-213`) is what `POST /api/leads/`,
 `PUT /api/leads/{id}/` and `PATCH /api/leads/{id}/` accept. Every field the `Lead` model itself

@@ -118,7 +118,7 @@ function readValues(form: FormData) {
    * allows blank) or would clear a stored value the page never showed.
    * `ticket_type` is the exception that allows '', meaning "no type".
    */
-  for (const key of ['lead_source', 'ticket_priority', 'ticket_type']) {
+  for (const key of ['lead_source', 'consent_text', 'ticket_priority', 'ticket_type']) {
     const value = form.get(key);
     if (value !== null) values[key] = value.toString();
   }

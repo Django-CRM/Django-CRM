@@ -113,8 +113,8 @@ void main() {
           await tester.pumpAndSettle();
           expect(
             find.text(
-              'Deleting Northwind cannot be undone. Its deals and tickets are '
-              'deleted with it, and its contacts lose the link.',
+              'The deals and tickets of Northwind are deleted with it. You '
+              'can restore them together from the recycle bin within 30 days.',
             ),
             findsOneWidget,
           );

@@ -57,6 +57,8 @@ ORG_SCOPED_TABLES = [
     "document",
     "teams",
     "activity",
+    "record_change",
+    "deleted_record",
     "tags",
     "address",
     "solution",
@@ -155,6 +157,8 @@ ORG_SCOPED_TABLES = [
     "lead_source",
     "lead_intake",
     "lead_intake_event",
+    # Stamped by leads/0029.
+    "ad_spend",
     # Calls, meetings, messages and enquiries logged on records, stamped by
     # interactions/0002.
     "interaction",
@@ -162,11 +166,12 @@ ORG_SCOPED_TABLES = [
     # context from the org it was queued for. See webhooks/tasks.py.
     "webhook_endpoint",
     "webhook_delivery",
-    # Automation rules (all three carry org_id). The engine sets the context
-    # from the rule's org before it touches them.
+    # Automation and validation rules (all carry org_id). The engine sets the
+    # context from the rule's org before it touches them.
     "automation_rule",
     "automation_run",
     "automation_rotation",
+    "validation_rule",
     # Saved list views (G29). Private to one profile as well; the views filter
     # on it, this keeps another org's rows out even if one forgets.
     "saved_view",

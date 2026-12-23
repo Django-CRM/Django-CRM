@@ -147,6 +147,34 @@ the cross-origin surface down to the single submit route.
     public. When the form lists allowed origins, the response also carries a
     `Content-Security-Policy: frame-ancestors` header naming them.
 
+### Which ad or campaign it came from
+
+From 1.52.0 a lead form keeps the tags on the link the visitor followed: `utm_source`,
+`utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, and the ad click ids `gclid` (Google),
+`fbclid` (Meta) and `msclkid` (Microsoft). They are read from the address of the page the form is
+on, so send your ads to that page. Nothing is stored in the visitor's browser and no tracking
+script is loaded. If your site has a privacy notice, list these tags among what a form collects.
+
+- **Script embed**: nothing to set up beyond the site's origin, which this embed always needs.
+- **iframe embed**: a frame cannot see the address of the page around it. Use the script embed for
+  pages you advertise, or add the tags to the frame's own `src`.
+
+What is kept, where it shows and how it is counted is in
+[Lead capture](../features/lead-capture.md#ads-and-campaigns).
+
+### Asking for marketing consent
+
+From 1.52.0 a lead form can carry a checkbox asking whether you may send the person marketing. Write
+the wording in **Marketing checkbox** on the form's settings page (`consent_text` in the API, at most
+500 characters); leave it empty for no checkbox. The box always starts unticked and is never
+required, since an answer given in advance or as a condition is not consent. Ticket forms do not
+have one.
+
+A tick records consent on the lead with the date and the form's name, and the submission keeps the
+exact wording the person agreed to. Leaving it unticked changes nothing. A form is public and anyone
+can type another person's address, so it never undoes a withdrawal and never replaces consent
+already recorded. See [Marketing consent](../features/lead-capture.md#marketing-consent).
+
 ## Spam and abuse controls
 
 Three are always on and cannot be turned off:

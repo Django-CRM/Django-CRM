@@ -10,6 +10,7 @@ stage records the moment. The rules are spelled out in `docs/api/leads.md`
 from django.db.models import Count, Q
 from django.utils import timezone
 
+from leads.campaigns import campaign_outcomes
 from leads.models import Lead, LeadStage
 from leads.response import _median_in_python, window
 
@@ -135,7 +136,7 @@ def lead_outcomes(org, profiles, days, *, totals):
         )
     rows.sort(key=lambda row: (row["name"].casefold(), row["profile"]))
 
-    summary = None
+    summary = campaigns = None
     if totals:
         leads = Lead.objects.filter(org=org)
         count = leads.order_by().aggregate(
@@ -146,5 +147,6 @@ def lead_outcomes(org, profiles, days, *, totals):
         middle = _median_in_python(
             leads.filter(won_at__gte=start), "org", "created_at", "won_at"
         ).get(org.id)
+        campaigns = campaign_outcomes(org, start, since)
         summary = _numbers(count["won"], count["lost"], count["new_leads"], middle)
-    return {"since": since, "rows": rows, "totals": summary}
+    return {"since": since, "rows": rows, "totals": summary, "campaigns": campaigns}

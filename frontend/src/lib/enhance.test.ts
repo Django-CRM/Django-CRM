@@ -36,4 +36,17 @@ describe('enhance', () => {
   it('leaves it to a callback that never updates', async () => {
     expect(await submitWith(() => async () => {})).not.toHaveBeenCalled();
   });
+
+  it('brings the message into view when the save is refused, and only then', async () => {
+    const scrollIntoView = vi.fn();
+    const querySelector = vi.fn(() => ({ scrollIntoView }));
+    const outcome = (type: string) => ({ result: { type }, update: vi.fn() });
+    enhance({ querySelector } as any);
+    const after = await kitEnhance.mock.calls[0][1]({});
+    await after(outcome('success'));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    await after(outcome('failure'));
+    expect(querySelector).toHaveBeenCalledWith('.v2-next');
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+  });
 });

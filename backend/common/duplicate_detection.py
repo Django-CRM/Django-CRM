@@ -44,6 +44,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.db.models import BooleanField, Q
 from django.utils import timezone
 
+from automation.save_rules import without_rules
+from common import marketing_consent
 from common.phones import to_e164
 from common.signals import pre_merge
 from common.validators import normalize_phone
@@ -320,7 +322,7 @@ def _generic_keyed_models():
 FIELD_GROUPS = (
     ("address_line", "city", "state", "postcode", "country"),
     ("salutation", "first_name", "last_name"),
-    ("source", "source_detail", "source_ref"),
+    ("source", "source_detail", "source_ref", "campaign_tags"),
     ("external_source", "external_id"),
 )
 
@@ -354,6 +356,10 @@ def _fill_grouped(keeper, loser, names):
         ):
             setattr(keeper, amount, getattr(loser, amount))
             setattr(keeper, currency, theirs)
+    consent = [name for name in marketing_consent.FIELDS if name in names]
+    if consent:
+        marketing_consent.take_over(keeper, loser)
+        covered.update(consent)
     return covered
 
 
@@ -370,6 +376,7 @@ def _move_through_rows(through, mine, other, keeper, loser):
     )
 
 
+@without_rules()
 def merge_records(keeper, loser):
     """Merge ``loser`` into ``keeper`` and delete ``loser``.
 
