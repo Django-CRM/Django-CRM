@@ -165,6 +165,7 @@ class _ApprovalsInboxScreenState extends ConsumerState<ApprovalsInboxScreen>
         scrolledUnderElevation: 1,
         leading: IconButton(
           icon: const Icon(LucideIcons.chevronLeft),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
         bottom: TabBar(
