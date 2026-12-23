@@ -138,6 +138,7 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen>
         scrolledUnderElevation: 1,
         leading: IconButton(
           icon: const Icon(LucideIcons.chevronLeft),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
         actions: [

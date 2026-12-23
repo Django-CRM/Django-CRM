@@ -126,6 +126,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
         scrolledUnderElevation: 1,
         leading: IconButton(
           icon: const Icon(LucideIcons.chevronLeft),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
         actions: [

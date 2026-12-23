@@ -139,6 +139,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(LucideIcons.chevronLeft),
+            tooltip: 'Back',
             onPressed: () => context.pop(),
           ),
         ),
@@ -151,6 +152,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(LucideIcons.chevronLeft),
+            tooltip: 'Back',
             onPressed: () => context.pop(),
           ),
         ),
@@ -202,6 +204,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
             backgroundColor: AppColors.primary50,
             leading: IconButton(
               icon: _headerIconBackground(LucideIcons.chevronLeft),
+              tooltip: 'Back',
               onPressed: () => context.pop(),
             ),
             actions: [
