@@ -804,8 +804,9 @@ class _TicketsListScreenState extends ConsumerState<TicketsListScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Delete tickets?'),
         content: Text(
-          'Permanently delete ${ids.length} '
-          'ticket${ids.length == 1 ? '' : 's'}. This cannot be undone.',
+          'Delete ${ids.length} ticket${ids.length == 1 ? '' : 's'}? '
+          'You can restore ${ids.length == 1 ? 'it' : 'them'} from the '
+          'recycle bin within 30 days.',
         ),
         actions: [
           TextButton(

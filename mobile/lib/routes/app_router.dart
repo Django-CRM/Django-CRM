@@ -82,9 +82,12 @@ import '../screens/settings/tags_screen.dart';
 import '../screens/settings/web_form_detail_screen.dart';
 import '../screens/settings/web_forms_screen.dart';
 import '../screens/settings/audit_log_screen.dart';
+import '../screens/settings/recycle_bin_screen.dart';
 import '../screens/settings/automation/automation_runs_screen.dart';
 import '../screens/settings/automation/automation_rule_screen.dart';
 import '../screens/settings/automation/automation_rules_screen.dart';
+import '../screens/settings/automation/validation_rule_screen.dart';
+import '../screens/settings/automation/validation_rules_screen.dart';
 import '../screens/settings/webhook_detail_screen.dart';
 import '../screens/settings/webhooks_screen.dart';
 import '../screens/settings/team_screen.dart';
@@ -782,6 +785,33 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => AutomationRunsScreen(
           key: ValueKey('automation-runs-${state.pathParameters['ruleId']}'),
+          ruleId: state.pathParameters['ruleId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.settingsRecycleBin,
+        name: 'settingsRecycleBin',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const RecycleBinScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.settingsValidationRules,
+        name: 'settingsValidationRules',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ValidationRulesScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.settingsValidationRuleNew,
+        name: 'settingsValidationRuleNew',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ValidationRuleScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.settingsValidationRuleDetail,
+        name: 'settingsValidationRuleDetail',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => ValidationRuleScreen(
+          key: ValueKey('validation-rule-${state.pathParameters['ruleId']}'),
           ruleId: state.pathParameters['ruleId'] ?? '',
         ),
       ),

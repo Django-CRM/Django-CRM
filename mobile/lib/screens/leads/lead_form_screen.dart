@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../widgets/common/marketing_consent_field.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/models.dart';
 import '../../providers/auth_provider.dart';
@@ -171,6 +172,7 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
   String _source = '';
   final _sourceDetailController = TextEditingController();
   final _sourceRefController = TextEditingController();
+  String _consent = '';
   // Nullable to mirror the backend (rating column is blank=True). Form starts
   // unset; user explicitly picks Cold/Warm/Hot or leaves it.
   LeadRating? _rating;
@@ -364,6 +366,7 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
     _source = lead.source;
     _sourceDetailController.text = lead.sourceDetail;
     _sourceRefController.text = lead.sourceRef;
+    _consent = lead.consent?.value ?? '';
     _rating = lead.rating;
     _opportunityAmountController.text = lead.opportunityAmount != null
         ? _formatAmount(lead.opportunityAmount!)
@@ -461,12 +464,16 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
       if (detail != loaded.sourceDetail) payload['source_detail'] = detail;
       final reference = _sourceRefController.text.trim();
       if (reference != loaded.sourceRef) payload['source_ref'] = reference;
+      if (_consent != (loaded.consent?.value ?? '')) {
+        payload['marketing_consent'] = _consent;
+      }
     } else if (!widget.isEditMode) {
       if (_source.isNotEmpty) payload['source'] = _source;
       final detail = _sourceDetailController.text.trim();
       if (detail.isNotEmpty) payload['source_detail'] = detail;
       final reference = _sourceRefController.text.trim();
       if (reference.isNotEmpty) payload['source_ref'] = reference;
+      if (_consent.isNotEmpty) payload['marketing_consent'] = _consent;
     }
 
     void putOptionalString(String key, String value) {
@@ -647,6 +654,7 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
       _source = '';
       _sourceDetailController.clear();
       _sourceRefController.clear();
+      _consent = '';
       _rating = null;
       _opportunityAmountController.clear();
       _probabilityController.clear();
@@ -1256,6 +1264,15 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
             controller: _sourceRefController,
             maxLength: 255,
             textInputAction: TextInputAction.next,
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (!widget.isEditMode || _existingLead?.consent != null) ...[
+          MarketingConsentField(
+            value: _consent,
+            onChanged: _isLoading
+                ? null
+                : (value) => setState(() => _consent = value),
           ),
           const SizedBox(height: 16),
         ],

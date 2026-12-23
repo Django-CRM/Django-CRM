@@ -7,6 +7,7 @@
  */
 import { isOrgAdmin } from '#lib/admin.js';
 import { hubValue, showAutomationSetting } from '#lib/v2/automation.js';
+import { validationHubValue } from '#lib/v2/validation-rules.js';
 import { BILLING_HREF } from '#lib/v2/billing.js';
 import { CONNECTED_APPS_HREF } from '#lib/v2/connected-apps.js';
 import { showObjectsSetting } from '#lib/v2/custom-objects.js';
@@ -394,6 +395,23 @@ export function hubGroups(data: HubData): {
                 title: 'Automation',
                 body: 'Rules that act when records are created or change',
                 ...hubValue(data.automation)
+              }
+            ]
+          : []),
+        {
+          href: '/settings/recycle-bin',
+          title: 'Recycle bin',
+          body: 'Restore what was deleted in the last 30 days.',
+          value: null,
+          warn: false
+        },
+        ...(data.validationRules !== false && isOrgAdmin(data)
+          ? [
+              {
+                href: '/settings/validation-rules',
+                title: 'Validation rules',
+                body: 'Stop a save until the record is right',
+                ...validationHubValue(data.validationRules ?? null)
               }
             ]
           : []),

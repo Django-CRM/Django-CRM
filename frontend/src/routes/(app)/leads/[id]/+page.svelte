@@ -19,6 +19,7 @@
    * sentence, there is no banner. The duplicate warning is a real query (see
    * `findDuplicates`) and renders only when there is a match.
    */
+  import RecordHistory from '#lib/v2/components/RecordHistory.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import RecordButtons from '#lib/v2/components/RecordButtons.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
@@ -32,6 +33,8 @@
   import { responseTimeText, secondsSince, spanText, whatsappHref } from '#lib/v2/interactions.js';
   import { LEAD_STATUS_TONE, LEAD_STATUS_LABEL, industryLabel } from '#lib/v2/enums.js';
   import { sourceLabel } from '#lib/v2/lead-sources.js';
+  import { campaignRows } from '#lib/v2/campaigns.js';
+  import { CONSENT_LABELS, consentProof } from '#lib/v2/marketing-consent.js';
   import { t } from '#lib/terminology.js';
   import { enhance } from '#lib/enhance.js';
   import {
@@ -47,6 +50,7 @@
   } from '@lucide/svelte';
   import RelatedRecords from '#lib/v2/components/RelatedRecords.svelte';
   import CustomFieldsCard from '#lib/v2/components/CustomFieldsCard.svelte';
+  import PersonalDataExport from '#lib/v2/components/PersonalDataExport.svelte';
   import { relatedView } from '#lib/v2/custom-objects.js';
   import { isOn } from '#lib/v2/modules.js';
   import type { PageData, PageProps } from './$types';
@@ -247,15 +251,15 @@
       <ConfirmAction
         action="?/delete"
         label="Delete"
-        confirmLabel="Delete for good"
-        explain="Deletes {fullName} permanently. This cannot be undone."
+        confirmLabel="Delete"
+        explain="Moves {fullName} to the recycle bin for 30 days."
       />
     {/if}
   {/snippet}
 </PageHeader>
 <RecordButtons object="lead" record={lead} />
 
-<div style="display:flex;flex:1;min-height:0;overflow:hidden">
+<div class="v2-with-rail">
   <div class="v2-main">
     <div class="v2-scroll">
       <div class="v2-pad" style="padding-top:16px;padding-bottom:32px">
@@ -546,6 +550,7 @@
             </p>
           {/if}
         </div>
+        <RecordHistory object="lead" record={lead} />
       </div>
     </div>
   </div>
@@ -557,13 +562,14 @@
     <dl class="v2-kv">
       <dt>Email</dt>
       <dd style="font-size:12px">
-        {#if lead.email}<a href="mailto:{lead.email}" style="color:inherit">{lead.email}</a>{:else},
-        {/if}
+        {#if lead.email}<a href="mailto:{lead.email}" style="color:inherit">
+            {lead.email}
+          </a>{:else}Not recorded{/if}
       </dd>
       <dt>Phone</dt>
       <dd class="v2-num" style="font-size:12px">
-        {#if lead.phone}<a href="tel:{lead.phone}" style="color:inherit">{lead.phone}</a>{:else},
-        {/if}
+        {#if lead.phone}<a href="tel:{lead.phone}" style="color:inherit">{lead.phone}</a>{:else}Not
+          recorded{/if}
       </dd>
       <dt>Website</dt>
       <dd style="font-size:12px">
@@ -608,6 +614,17 @@
         <dt>Reference</dt>
         <dd class="v2-num" style="font-size:12px;overflow-wrap:anywhere">{lead.source_ref}</dd>
       {/if}
+      {#each campaignRows(lead.campaign_tags) as tag (tag.key)}
+        <dt>{tag.label}</dt>
+        <dd style="overflow-wrap:anywhere">{tag.value}</dd>
+      {/each}
+      <dt>Marketing</dt>
+      <dd>
+        {CONSENT_LABELS[lead.marketing_consent] ?? lead.marketing_consent}
+        {#if consentProof(lead)}
+          <div class="v2-sub" style="overflow-wrap:anywhere">{consentProof(lead)}</div>
+        {/if}
+      </dd>
       <dt>Industry</dt>
       <dd>{industryLabel(lead.industry) || '—'}</dd>
       <dt>Est. value</dt>
@@ -637,6 +654,7 @@
       <dt>Created</dt>
       <dd>{relativeDays(lead.created_at)}</dd>
     </dl>
+    {#if data.isAdmin}<PersonalDataExport object="lead" id={lead.id} />{/if}
   </aside>
 </div>
 

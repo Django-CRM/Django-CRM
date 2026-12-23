@@ -1,3 +1,4 @@
+import '../../services/marketing_consent.dart';
 import '../../services/org_date.dart';
 import 'dart:async';
 
@@ -157,6 +158,8 @@ class _LeadsListScreenState extends ConsumerState<LeadsListScreen>
     'search',
     'status',
     'source',
+    'campaign',
+    'marketing_consent',
     'rating',
     'assigned_to',
     'tags',
@@ -478,6 +481,25 @@ class _LeadsListScreenState extends ConsumerState<LeadsListScreen>
               isActive: _filters.source != null,
               onTap: _showSourceFilter,
             ),
+            if (_filters.campaign != null) ...[
+              const SizedBox(width: 6),
+              _FilterChip(
+                label: 'Campaign: ${_filters.campaign}',
+                isActive: true,
+                icon: LucideIcons.megaphone,
+                onClear: () => _applyFilters(_filters.cleared(campaign: true)),
+                onTap: () => _applyFilters(_filters.cleared(campaign: true)),
+              ),
+            ],
+            if (_filters.consent case final consent?) ...[
+              const SizedBox(width: 6),
+              _FilterChip(
+                label: 'Marketing: ${MarketingConsent.filterLabel(consent)}',
+                isActive: true,
+                onClear: () => _applyFilters(_filters.cleared(consent: true)),
+                onTap: () => _applyFilters(_filters.cleared(consent: true)),
+              ),
+            ],
             if (_filters.tagId != null) ...[
               const SizedBox(width: 6),
               _FilterChip(

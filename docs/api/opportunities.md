@@ -266,6 +266,9 @@ accept. Only `name` is required at the model level (`opportunity/models.py:46`, 
 | `description` | text | optional | |
 | `is_active` | boolean | optional | Defaults `true` |
 
+A deal also carries a read-only `campaign_tags`, copied from the lead at conversion
+([Ads and campaigns](../features/lead-capture.md#ads-and-campaigns)).
+
 Not part of the serializer, but accepted in the same request and resolved by the view (see
 [Create an opportunity](#create-an-opportunity)): `contacts`, `tags`, `teams`, `assigned_to` (each a
 list of ids, org-scoped), and `opportunity_attachment` (a multipart file).

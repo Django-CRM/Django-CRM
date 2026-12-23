@@ -150,6 +150,7 @@ _LEADS = (
     "LeadStage",
     "LeadIntake",
     "LeadIntakeEvent",
+    "AdSpend",
 )
 _DEALS = ("DealPipeline", "DealStage", "Opportunity", "OpportunityLineItem")
 _TASKS = (
@@ -397,6 +398,7 @@ ROUTE_MODULES: dict[str, Requires] = {
     "api/org/": CORE,
     "api/packs/": CORE,
     "api/profile/": CORE,
+    "api/recycle-bin/": CORE,
     "api/saved-views/": CORE,
     "api/search/": CORE,
     "api/tags/": CORE,

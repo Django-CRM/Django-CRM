@@ -201,6 +201,61 @@ automation rules run and nobody is emailed. The last enquiry time is the post's 
 `duplicate`, and it keeps its own notification, one email to the form's notify list and the lead's
 owners (the contact's owners for a converted lead, from 1.42.0), instead of the emails above.
 
+## Ads and campaigns
+
+From 1.52.0 a lead remembers the ad or campaign link that brought the person. Two routes fill it:
+
+- a [web form](../integrations/web-forms.md#which-ad-or-campaign-it-came-from), from the address of
+  the page it is on;
+- a webhook, from top-level names in the post: `utm_source`, `utm_medium`, `utm_campaign`,
+  `utm_term`, `utm_content`, `gclid`, `fbclid`, `msclkid`, and Google Ads' own `gcl_id`, kept as
+  `gclid`. They also stay in the enquiry text, as any field without a mapping does.
+
+The tags show under the source on the lead's page, on the web and the phone. Converting the lead
+copies them to the contact and deal it creates. The first link counts: a repeat enquiry leaves
+them as they were, as it leaves the source. Nobody can edit them, and each is plain text cut to 500
+characters.
+
+On the web, **Leads, Filters, Campaign** lists the open leads of one campaign, by its exact name,
+and an admin sees each campaign's new, won and lost leads under **By campaign** on
+[Outcomes](../api/leads.md#outcomes). Anyone can type any tag into a link, so read the numbers as a
+guide, not as an ad account's own count.
+
+### What the ads cost
+
+An admin can upload an ad network's own report under **Ad spend** on the Outcomes page, and
+**By campaign** then shows what was spent, and the cost per lead and per win.
+
+1. In Google Ads or Meta Ads Manager, export the campaigns report **split by day**, as `.csv` or
+   `.xlsx`. It needs the campaign, the day and the cost.
+2. Upload it. Loading a day again replaces that campaign's amount for the day, so reports may
+   overlap.
+
+The campaign's name in the report must be exactly the `utm_campaign` in the ad's link. In Google
+Ads and Meta you can have the link carry the name for you, with a tracking template or URL
+parameters.
+
+Amounts must be in the organization's currency, days written like `2026-12-31`, and up to 20,000
+rows fit in a file. If any row is wrong nothing is loaded, and the message names the row. Amounts
+loaded before the organization changed its currency are not counted. **Remove all ad spend** clears
+every upload.
+
+## Marketing consent
+
+From 1.52.0 each lead and contact records whether the person agreed to marketing: **Not recorded**,
+**Given** or **Withdrawn**, with the date and where the answer came from.
+
+- **By hand**, on the lead's or contact's edit page. The change history shows who changed it.
+- **From a web form**, when its [checkbox](../integrations/web-forms.md#asking-for-marketing-consent)
+  is ticked. This also works for someone already in the CRM, if the email address matches.
+
+A withdrawal stays until a team member changes it by hand: a form cannot undo it, and it wins when
+two records are merged or a lead is converted to a contact who already exists.
+
+Leads and contacts can be filtered by it, and it is a column in their CSV exports. A spreadsheet import does
+not carry it, since the date would be the day of the import. BottleCRM records
+the answer; it does not block an email or a call to someone who withdrew.
+
 ## Limits and settings
 
 | Setting | Default | What it limits |

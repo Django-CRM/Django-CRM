@@ -4,13 +4,14 @@ from django.db.models.functions import Lower
 from django.utils.translation import gettext_lazy as _
 
 from common.base import SAMPLE_DATA_HELP_TEXT, AssignableMixin, BaseModel
+from common.marketing_consent import MarketingConsentModel
 from common.models import Org, Profile, Tags, Teams
 from common.phones import set_phone_e164
 from common.utils import COUNTRIES
 from common.validators import flexible_phone_validator
 
 
-class Contact(AssignableMixin, BaseModel):
+class Contact(AssignableMixin, BaseModel, MarketingConsentModel):
     """
     Contact model for CRM - Streamlined for modern sales workflow
     Based on Twenty CRM and Salesforce patterns
@@ -68,6 +69,8 @@ class Contact(AssignableMixin, BaseModel):
     source_ref = models.CharField(
         _("Reference"), max_length=255, blank=True, default=""
     )
+    # The tags on the link that brought the person (`leads.campaigns`).
+    campaign_tags = models.JSONField(default=dict, blank=True, editable=False)
 
     # System Fields
     is_active = models.BooleanField(default=True)

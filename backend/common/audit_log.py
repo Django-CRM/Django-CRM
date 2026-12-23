@@ -99,6 +99,8 @@ class SecurityAuditLog(BaseModel):
         ("WEBHOOK_REENABLED", "Webhook Re-enabled"),
         ("WEBHOOK_CHANGED", "Webhook Destination Changed"),
         ("RECORD_MERGED", "Record Merged"),
+        ("PERSON_EXPORTED", "Personal Data Exported"),
+        ("PERSON_ERASED", "Personal Data Erased"),
         ("CALENDAR_FEED_ENABLED", "Calendar Feed Enabled"),
         ("CALENDAR_FEED_REGENERATED", "Calendar Feed Regenerated"),
         ("CALENDAR_FEED_DISABLED", "Calendar Feed Disabled"),
@@ -445,6 +447,29 @@ class AuditLogger:
                 "merged_id": merged["id"],
                 "merged_name": merged["name"],
             },
+            request=request,
+        )
+
+    def person_exported(self, user, org, entity, record_id, request=None):
+        """Log an admin downloading all that is held about one person. By id
+        alone: this row outlives the record, so it must not keep the name."""
+        self._log(
+            "PERSON_EXPORTED",
+            user=user,
+            org=org,
+            description=f"Exported the personal data of one {entity}",
+            metadata={"entity": entity, "record_id": str(record_id)},
+            request=request,
+        )
+
+    def person_erased(self, user, org, entity, record_id, request=None):
+        """Log an admin erasing one person, by id alone."""
+        self._log(
+            "PERSON_ERASED",
+            user=user,
+            org=org,
+            description=f"Erased the personal data of one {entity}",
+            metadata={"entity": entity, "record_id": str(record_id)},
             request=request,
         )
 

@@ -526,6 +526,25 @@
             />
           </div>
 
+          {#if !isTicket}
+            <div class="v2-field">
+              <label for="consent_text">Marketing checkbox</label>
+              <input
+                id="consent_text"
+                name="consent_text"
+                class="v2-input"
+                maxlength="500"
+                placeholder="e.g. Email me news and offers. I can stop at any time."
+                disabled={!canManage}
+                value={wf.consent_text ?? ''}
+              />
+              <p class="v2-hint">
+                What the visitor agrees to. The box starts unticked, and ticking it records
+                marketing consent on the lead. Leave empty for no checkbox.
+              </p>
+            </div>
+          {/if}
+
           <div class="v2-field">
             <label for="success_mode">After a successful submission</label>
             <select
@@ -908,7 +927,9 @@
       <div class="wf-snippet">
         <div class="wf-snippet-head">
           <b>script</b>
-          <span class="v2-sub">Inherits your site's styling.</span>
+          <span class="v2-sub">
+            Inherits your site's styling, and records the ad or campaign link on each lead.
+          </span>
           <button type="button" class="v2-btn v2-btn-sm" onclick={() => copy(wf.embed_js, 'js')}>
             {#if copied === 'js'}<Check size={13} />Copied{:else}<Copy size={13} />Copy{/if}
           </button>

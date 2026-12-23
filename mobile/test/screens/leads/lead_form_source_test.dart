@@ -43,6 +43,7 @@ void main() {
     'source': source,
     'source_detail': 'Spring open day',
     'source_ref': 'ad-42',
+    'marketing_consent': 'given',
   });
 
   Future<_FakeLeads> open(
@@ -123,6 +124,7 @@ void main() {
     expect(body.containsKey('source'), isFalse);
     expect(body.containsKey('source_detail'), isFalse);
     expect(body.containsKey('source_ref'), isFalse);
+    expect(body.containsKey('marketing_consent'), isFalse);
   });
 
   testWidgets('a source the list lacks is shown, kept, and not sent', (
@@ -132,6 +134,13 @@ void main() {
     expect(find.text('trade show'), findsOneWidget);
     await save(tester, 'Update Lead');
     expect(fake.updates.single.containsKey('source'), isFalse);
+  });
+
+  testWidgets('a changed marketing consent is sent', (tester) async {
+    final fake = await open(tester, stored: lead());
+    await pickSource(tester, 'Given', 'Withdrawn');
+    await save(tester, 'Update Lead');
+    expect(fake.updates.single['marketing_consent'], 'withdrawn');
   });
 
   testWidgets('picking another source sends it', (tester) async {

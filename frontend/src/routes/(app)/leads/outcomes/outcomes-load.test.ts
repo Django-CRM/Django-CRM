@@ -1,14 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const getOutcomes = vi.fn();
+const importAdSpend = vi.fn();
+const clearAdSpend = vi.fn();
 vi.mock('#lib/server/v2/leads.js', () => ({
   getOutcomes: (...a: unknown[]) => getOutcomes(...a),
+  importAdSpend: (...a: unknown[]) => importAdSpend(...a),
+  clearAdSpend: (...a: unknown[]) => clearAdSpend(...a),
   responseDays: (raw: string | null) => ([7, 30, 90].includes(Number(raw)) ? Number(raw) : 30),
   RESPONSE_DAYS: [7, 30, 90]
 }));
 vi.mock('#lib/server/v2/organization.js', () => ({ viewerIsAdmin: () => true }));
 
-const { load } = await import('./+page.server.js');
+const { load, actions } = await import('./+page.server.js');
 
 describe('outcomes page load', () => {
   beforeEach(() => {
@@ -45,6 +49,45 @@ describe('outcomes page load', () => {
       rows,
       totals,
       isAdmin: true
+    });
+  });
+});
+
+describe('ad spend actions', () => {
+  const cookies = {} as never;
+  const send = (file?: File) => {
+    const body = new FormData();
+    if (file) body.set('file', file);
+    return { cookies, request: new Request('http://t/', { method: 'POST', body }) } as never;
+  };
+  beforeEach(() => {
+    importAdSpend.mockReset();
+    clearAdSpend.mockReset();
+  });
+
+  it('loads a report', async () => {
+    importAdSpend.mockResolvedValueOnce(4);
+    expect(await actions.spend(send(new File(['x'], 'a.csv')))).toEqual({ spendLoaded: 4 });
+  });
+
+  it('asks for a file before calling the API', async () => {
+    expect(await actions.spend(send())).toMatchObject({ status: 400 });
+    expect(importAdSpend).not.toHaveBeenCalled();
+  });
+
+  it('says why a report was refused', async () => {
+    const message = 'Row 2: write the day as 2026-12-31.';
+    importAdSpend.mockRejectedValueOnce({ status: 400, body: { error: true, message } });
+    const out = await actions.spend(send(new File(['x'], 'a.csv')));
+    expect(out).toMatchObject({ status: 400, data: { spendError: message } });
+  });
+
+  it('removes it all, or says why not', async () => {
+    expect(await actions.clearSpend(send())).toEqual({ spendCleared: true });
+    clearAdSpend.mockRejectedValueOnce({ status: 403, body: { error: true, message: 'No.' } });
+    expect(await actions.clearSpend(send())).toMatchObject({
+      status: 403,
+      data: { spendError: 'No.' }
     });
   });
 });

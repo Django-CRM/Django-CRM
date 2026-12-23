@@ -15,6 +15,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from common import recycle_bin
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.models import Profile, Tags, Teams
 from common.validators import payload_id_list
@@ -117,12 +118,13 @@ def delete_task(task, with_subtasks=False):
     Whoever may delete a task may delete its subtasks
     (`tasks.access.has_task_delete_access`), so the caller checks only the task.
     """
-    if with_subtasks:
-        for subtask in task.subtasks.all():
-            subtask.delete()
-    else:
-        task.subtasks.update(parent=None, updated_at=timezone.now())
-    task.delete()
+    subtasks = list(task.subtasks.all())
+    recycle_bin.delete(task, also=subtasks if with_subtasks else ())
+    if not with_subtasks:
+        # The delete unlinked them; a connected app polls by this date.
+        type(task).objects.filter(pk__in=[row.pk for row in subtasks]).update(
+            updated_at=timezone.now()
+        )
 
 
 def update_task(request, task, data):

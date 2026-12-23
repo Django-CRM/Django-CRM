@@ -122,7 +122,7 @@ def _created_by_user(form, assignee):
     return form.created_by
 
 
-def _receive_lead(form, values, custom_fields):
+def _receive_lead(form, values, custom_fields, campaign_tags, consent):
     """Hand a lead form's submission to `receive_lead` and return its result.
 
     Only a new lead takes a rotation turn, so the turn is taken once the
@@ -143,6 +143,8 @@ def _receive_lead(form, values, custom_fields):
             assignee=person,
             enquiry_text=values.get("description") or "",
             channel_label=f"web form {form.name}",
+            campaign_tags=campaign_tags or {},
+            consent_source=f"Web form: {form.name}" if consent else "",
         ),
         # `webforms.tasks` mails the form's notify list and the lead's owners
         # in one message, so the service sends nothing of its own.
@@ -254,6 +256,8 @@ def submit_form(
     values,
     *,
     custom_fields=None,
+    campaign_tags=None,
+    consent=False,
     ip=None,
     referer="",
     rejected=None,
@@ -265,6 +269,9 @@ def submit_form(
     name, or a ticket field), never raw request data. `custom_fields` is a
     separate map keyed by CustomFieldDefinition key, because those land in a
     JSON column rather than on an attribute.
+
+    `consent` says the visitor ticked the form's marketing checkbox; what they
+    agreed to is kept word for word with the submission.
 
     `rejected`, when set to a WebFormSubmission rejection status, records the
     attempt and writes no record at all.
@@ -291,7 +298,8 @@ def submit_form(
         case = _create_ticket(form, values, custom_fields)
         status = WebFormSubmission.ACCEPTED
     else:
-        result = _receive_lead(form, values, custom_fields)
+        consent = consent and form.asks_consent
+        result = _receive_lead(form, values, custom_fields, campaign_tags, consent)
         lead = result.lead
         status = (
             WebFormSubmission.ACCEPTED
@@ -302,6 +310,8 @@ def submit_form(
     payload = dict(values)
     if custom_fields:
         payload["custom_fields"] = dict(custom_fields)
+    if lead and consent:
+        payload["marketing_consent"] = form.consent_text
 
     return WebFormSubmission.objects.create(
         org=form.org,

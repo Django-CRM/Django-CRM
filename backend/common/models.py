@@ -937,6 +937,7 @@ class Activity(BaseModel):
         ("UNLINKED_PARENT", "Unlinked Parent"),
         ("PARENT_CLOSED_CASCADE", "Parent Closed Cascade"),
         ("TIME_LOGGED", "Time Logged"),
+        ("RESTORED", "Restored"),
     )
 
     ENTITY_TYPE_CHOICES = (
@@ -989,6 +990,67 @@ class Activity(BaseModel):
     @property
     def created_on_arrow(self):
         return timesince(self.created_at) + " ago"
+
+
+class RecordChange(BaseOrgModel):
+    """What one request, rule or job changed on one record (`common.history`)."""
+
+    PERSON, AUTOMATION, IMPORT, BULK, API, SYSTEM = (
+        "person",
+        "automation",
+        "import",
+        "bulk",
+        "api",
+        "system",
+    )
+    SOURCES = (
+        (PERSON, "Person"),
+        (AUTOMATION, "Automation"),
+        (IMPORT, "Import"),
+        (BULK, "Bulk edit"),
+        (API, "API"),
+        (SYSTEM, "System"),
+    )
+
+    object_key = models.CharField(max_length=64)
+    record_id = models.UUIDField()
+    # For a rule, the member it ran as.
+    actor = models.ForeignKey(
+        Profile, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    source = models.CharField(max_length=12, choices=SOURCES)
+    # The rule's name.
+    source_name = models.CharField(max_length=120, blank=True, default="")
+    # {field: {"old", "new"}}, a custom field under "custom.<key>".
+    changes = models.JSONField()
+
+    class Meta:
+        db_table = "record_change"
+        ordering = ("-created_at",)
+        indexes = [
+            models.Index(fields=["org", "-created_at"]),
+            models.Index(fields=["org", "record_id", "-created_at"]),
+        ]
+
+
+class DeletedRecord(BaseOrgModel):
+    """A deleted record and all that went with it, until it is restored or its
+    time runs out (`common.recycle_bin`). `created_at` is when it was deleted."""
+
+    object_key = models.CharField(max_length=64)
+    record_id = models.UUIDField()
+    name = models.CharField(max_length=255, blank=True, default="")
+    deleted_by = models.ForeignKey(
+        Profile, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    # {object key: how many went with it}
+    counts = models.JSONField(default=dict)
+    data = models.JSONField()
+
+    class Meta:
+        db_table = "deleted_record"
+        ordering = ("-created_at",)
+        indexes = [models.Index(fields=["org", "-created_at"])]
 
 
 class Notification(BaseModel):

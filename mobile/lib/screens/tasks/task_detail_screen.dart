@@ -14,6 +14,7 @@ import '../../providers/tickets_provider.dart';
 import '../../config/api_config.dart';
 import '../../services/attachment_upload.dart';
 import '../../widgets/common/record_buttons.dart';
+import '../../widgets/common/record_history.dart';
 import '../../widgets/common/common.dart';
 import '../../widgets/objects/related_objects_section.dart';
 import '../../widgets/tasks/delete_task_dialog.dart';
@@ -509,6 +510,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             ),
           ),
 
+          const SizedBox(height: 16),
+          RecordHistory(object: 'task', recordId: task.id, record: task),
           const SizedBox(height: 100),
         ],
       ),

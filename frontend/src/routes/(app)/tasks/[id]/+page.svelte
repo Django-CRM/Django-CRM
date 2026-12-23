@@ -19,6 +19,7 @@
    * invented status events beyond the record's own creation).
    */
   import CustomFieldsCard from '#lib/v2/components/CustomFieldsCard.svelte';
+  import RecordHistory from '#lib/v2/components/RecordHistory.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import RecordButtons from '#lib/v2/components/RecordButtons.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
@@ -207,7 +208,7 @@
 </PageHeader>
 <RecordButtons object="task" record={task} />
 
-<div style="display:flex;flex:1;min-height:0;overflow:hidden">
+<div class="v2-with-rail">
   <div class="v2-main">
     <div class="v2-scroll">
       <div class="v2-pad" style="padding-top:16px;padding-bottom:32px">
@@ -374,6 +375,7 @@
             </p>
           {/each}
         </div>
+        <RecordHistory object="task" record={task} />
       </div>
     </div>
   </div>

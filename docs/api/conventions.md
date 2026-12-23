@@ -271,7 +271,7 @@ its own, under the same rules as a single edit or delete, and the answer says wh
 `invalid` (`detail` has the reason) or `blocked` (a delete refused because other records depend on
 it). An id that does not exist, or that you cannot see, is left out of `results`.
 
-A bulk delete is permanent. Automation rules and webhooks run for each record, and a new assignee is
+What a bulk delete removes goes to the [recycle bin](../features/recycle-bin.md). Automation rules and webhooks run for each record, and a new assignee is
 emailed about each one. A bulk change to leads creates no in-app or push alerts. Tickets have
 their own bulk endpoints with different rules: see [Tickets](../features/tickets.md).
 

@@ -85,6 +85,11 @@ app.conf.beat_schedule = {
         "task": "webhooks.tasks.prune_webhook_deliveries",
         "schedule": crontab(hour=3, minute=45),
     },
+    # Empty recycle bins of what has been in them 30 days, daily at 3:55 AM
+    "purge-recycle-bin": {
+        "task": "common.tasks.purge_recycle_bin",
+        "schedule": crontab(hour=3, minute=55),
+    },
     # Drop automation runs older than 30 days, daily at 3:50 AM
     "prune-automation-runs": {
         "task": "automation.tasks.prune_runs",

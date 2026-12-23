@@ -35,6 +35,7 @@ from cases.approvals import closing_date
 from cases.inbound.generated import lookup_token
 from cases.models import Case, InboundMailbox, ReopenPolicy, Solution, TimeEntry
 from cases.workflow import resolve_sla_targets
+from common import history
 from common.actor import current_actor
 from common.models import Activity, Comment, PortalAccessToken
 from common.portal_tokens import register_portal_token
@@ -629,13 +630,14 @@ def _evaluate_reopen(case, comment):
     # Same for the SLA pause `case_pre_save_sla_pause` starts on Pending.
     if case.status == PENDING_STATUS:
         case.sla_paused_at = timezone.now()
-    Case.objects.filter(pk=case.pk).update(
-        status=case.status,
-        closed_on=None,
-        resolved_at=None,
-        sla_paused_at=case.sla_paused_at,
-        updated_at=timezone.now(),
-    )
+    with history.tracking([case]):
+        Case.objects.filter(pk=case.pk).update(
+            status=case.status,
+            closed_on=None,
+            resolved_at=None,
+            sla_paused_at=case.sla_paused_at,
+            updated_at=timezone.now(),
+        )
     _create_activity(
         case,
         "REOPENED",
@@ -696,13 +698,14 @@ def maybe_reopen_for_inbound_email(case, email_message):
     # Same for the SLA pause `case_pre_save_sla_pause` starts on Pending.
     if case.status == PENDING_STATUS:
         case.sla_paused_at = timezone.now()
-    Case.objects.filter(pk=case.pk).update(
-        status=case.status,
-        closed_on=None,
-        resolved_at=None,
-        sla_paused_at=case.sla_paused_at,
-        updated_at=timezone.now(),
-    )
+    with history.tracking([case]):
+        Case.objects.filter(pk=case.pk).update(
+            status=case.status,
+            closed_on=None,
+            resolved_at=None,
+            sla_paused_at=case.sla_paused_at,
+            updated_at=timezone.now(),
+        )
     _create_activity(
         case,
         "REOPENED",

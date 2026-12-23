@@ -18,6 +18,7 @@ from django.db.models import SET_NULL
 from django.utils import timezone
 
 from automation.capture import suppress_rules
+from automation.save_rules import without_rules
 from cases.models import CasePipeline, CaseStage
 from common.models import CustomFieldDefinition, Org, PackApplication, Tags
 from common.modules import model_module, module_is_available, module_off_message
@@ -512,6 +513,7 @@ def _sample_moved_to_today(pack: dict) -> dict:
 
 
 @suppress_rules()
+@without_rules()
 def _apply_sample_data(org, pack: dict, actor, report: _Report) -> None:
     from accounts.models import Account
     from cases.models import Case, CaseStage, TimeEntry

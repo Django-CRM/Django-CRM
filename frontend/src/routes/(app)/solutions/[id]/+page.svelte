@@ -120,7 +120,7 @@
   {/snippet}
 </PageHeader>
 
-<div style="display:flex;flex:1;min-height:0;overflow:hidden">
+<div class="v2-with-rail">
   <div class="v2-main">
     <div class="v2-scroll">
       <div class="v2-pad" style="padding-top:16px;padding-bottom:32px">

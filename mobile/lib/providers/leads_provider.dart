@@ -69,6 +69,10 @@ class LeadFilters {
   final Set<LeadStatus> statuses;
   // A source key. The org edits its list, so any key is taken as given.
   final String? source;
+  // `utm_campaign`, which only a saved view from the web sets.
+  final String? campaign;
+  // `given`, `withdrawn` or `none`, likewise.
+  final String? consent;
   final LeadRating? rating;
   // Assignee profile id. null = anyone (no filter).
   final String? assignedToId;
@@ -87,6 +91,8 @@ class LeadFilters {
     this.search,
     this.statuses = const {},
     this.source,
+    this.campaign,
+    this.consent,
     this.rating,
     this.assignedToId,
     this.assignedToLabel,
@@ -151,6 +157,8 @@ class LeadFilters {
           ?match(LeadStatus.values, raw, (s) => s.value),
       },
       source: source == null || source.isEmpty ? null : source,
+      campaign: one('campaign'),
+      consent: one('marketing_consent'),
       rating: match(LeadRating.values, one('rating'), (r) => r.value),
       assignedToId: assignee,
       assignedToLabel: assignee == null ? null : assignedToLabel,
@@ -165,6 +173,8 @@ class LeadFilters {
       (search == null || search!.isEmpty) &&
       statuses.isEmpty &&
       source == null &&
+      campaign == null &&
+      consent == null &&
       rating == null &&
       (assignedToId == null || assignedToId!.isEmpty) &&
       tagId == null &&
@@ -180,6 +190,8 @@ class LeadFilters {
     bool search = false,
     bool status = false,
     bool source = false,
+    bool campaign = false,
+    bool consent = false,
     bool rating = false,
     bool assignedTo = false,
     bool tag = false,
@@ -190,6 +202,8 @@ class LeadFilters {
       search: search ? null : this.search,
       statuses: status ? const {} : statuses,
       source: source ? null : this.source,
+      campaign: campaign ? null : this.campaign,
+      consent: consent ? null : this.consent,
       rating: rating ? null : this.rating,
       assignedToId: assignedTo ? null : assignedToId,
       assignedToLabel: assignedTo ? null : assignedToLabel,
@@ -204,6 +218,8 @@ class LeadFilters {
     search: (value == null || value.isEmpty) ? null : value,
     statuses: statuses,
     source: source,
+    campaign: campaign,
+    consent: consent,
     rating: rating,
     assignedToId: assignedToId,
     assignedToLabel: assignedToLabel,
@@ -220,6 +236,8 @@ class LeadFilters {
     search: search,
     statuses: value,
     source: source,
+    campaign: campaign,
+    consent: consent,
     rating: rating,
     assignedToId: assignedToId,
     assignedToLabel: assignedToLabel,
@@ -233,6 +251,8 @@ class LeadFilters {
     search: search,
     statuses: statuses,
     source: value,
+    campaign: campaign,
+    consent: consent,
     rating: rating,
     assignedToId: assignedToId,
     assignedToLabel: assignedToLabel,
@@ -246,6 +266,8 @@ class LeadFilters {
     search: search,
     statuses: statuses,
     source: source,
+    campaign: campaign,
+    consent: consent,
     rating: value,
     assignedToId: assignedToId,
     assignedToLabel: assignedToLabel,
@@ -259,6 +281,8 @@ class LeadFilters {
     search: search,
     statuses: statuses,
     source: source,
+    campaign: campaign,
+    consent: consent,
     rating: rating,
     assignedToId: id,
     assignedToLabel: label,
@@ -272,6 +296,8 @@ class LeadFilters {
     search: search,
     statuses: statuses,
     source: source,
+    campaign: campaign,
+    consent: consent,
     rating: rating,
     assignedToId: assignedToId,
     assignedToLabel: assignedToLabel,
@@ -285,6 +311,8 @@ class LeadFilters {
     search: search,
     statuses: statuses,
     source: source,
+    campaign: campaign,
+    consent: consent,
     rating: rating,
     assignedToId: assignedToId,
     assignedToLabel: assignedToLabel,
@@ -298,6 +326,8 @@ class LeadFilters {
     search: search,
     statuses: statuses,
     source: source,
+    campaign: campaign,
+    consent: consent,
     rating: rating,
     assignedToId: assignedToId,
     assignedToLabel: assignedToLabel,
@@ -389,6 +419,8 @@ class LeadsNotifier extends AsyncNotifier<LeadsListData> {
       if (f.statuses.isNotEmpty)
         'status': f.statuses.map((s) => s.value).toList(),
       if (f.source != null) 'source': f.source!,
+      if (f.campaign != null) 'campaign': f.campaign!,
+      if (f.consent != null) 'marketing_consent': f.consent!,
       if (f.rating != null) 'rating': f.rating!.value,
       if (f.assignedToId != null && f.assignedToId!.isNotEmpty)
         'assigned_to': f.assignedToId!,

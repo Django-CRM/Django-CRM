@@ -142,6 +142,20 @@ class AppRoutes {
   static String settingsAutomationRuns(String id) =>
       '/more/settings/automation/$id/runs';
 
+  /// Deleted records. Open to everyone: a member sees what they deleted.
+  static const String settingsRecycleBin = '/more/settings/recycle-bin';
+
+  /// The saves the organization refuses. Admin-only, as automation is.
+  static const String settingsValidationRules =
+      '/more/settings/validation-rules';
+  static const String settingsValidationRuleNew =
+      '/more/settings/validation-rules/new';
+  static const String settingsValidationRuleDetail =
+      '/more/settings/validation-rules/:ruleId';
+
+  static String settingsValidationRule(String id) =>
+      '/more/settings/validation-rules/$id';
+
   /// The security audit log. Admin-only to read; the screen says so to a
   /// member.
   static const String settingsAuditLog = '/more/settings/audit-log';

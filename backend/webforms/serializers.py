@@ -186,6 +186,7 @@ class WebFormDetailSerializer(serializers.ModelSerializer):
             "tags",
             "ticket_priority",
             "ticket_type",
+            "consent_text",
             "captcha_provider",
             "captcha_site_key",
             "captcha_secret",

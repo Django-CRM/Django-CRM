@@ -22,6 +22,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from automation.save_rules import RuleBroken
+from common import recycle_bin
 from common.models import Profile, Tags, Teams
 from common.permissions import HasOrgContext
 
@@ -263,13 +265,16 @@ class BulkUpdateView(_BulkView):
         results = []
         updated = 0
         for record in self.records(selection.validated_data["ids"]):
-            with transaction.atomic():
-                errors = self.update(request, record, data)
-                if errors is None:
-                    # Not through `data`, whose `tags` and `teams` replace.
-                    record.tags.remove(*remove_tags)
-                    record.tags.add(*add_tags)
-                    record.teams.add(*add_teams)
+            try:
+                with transaction.atomic():
+                    errors = self.update(request, record, data)
+                    if errors is None:
+                        # Not through `data`, whose `tags` and `teams` replace.
+                        record.tags.remove(*remove_tags)
+                        record.tags.add(*add_tags)
+                        record.teams.add(*add_teams)
+            except RuleBroken as exc:
+                errors = exc.detail
             row = {"id": str(record.pk), "status": "updated"}
             if errors is None:
                 updated += 1
@@ -280,7 +285,7 @@ class BulkUpdateView(_BulkView):
 
 
 def _delete(record):
-    record.delete()
+    recycle_bin.delete(record)
 
 
 class BulkDeleteView(_BulkView):

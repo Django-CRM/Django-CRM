@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 
 from accounts.models import Account
 from accounts.serializer import AccountPickerSerializer, TagsSerializer
+from common import recycle_bin
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.models import (
@@ -566,7 +567,7 @@ class OpportunityDetailView(APIView):
                 },
                 status=status.HTTP_403_FORBIDDEN,
             )
-        self.object.delete()
+        recycle_bin.delete(self.object)
         return Response(
             {"error": False, "message": "Opportunity Deleted Successfully."},
             status=status.HTTP_200_OK,

@@ -610,7 +610,7 @@ class RuleErrors {
   static final _row = RegExp(r'^(conditions|actions)\[(\d+)\]');
 
   static final _known = RegExp(
-    r'^(name|match|trigger|conditions|actions|(conditions|actions)\.\d+)$',
+    r'^(name|match|message|field|trigger|conditions|actions|(conditions|actions)\.\d+)$',
   );
 
   static String _rowKey(String path) {

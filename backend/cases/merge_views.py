@@ -18,6 +18,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from automation.save_rules import without_rules
 from cases.access import get_case_or_404, has_case_read_access, visible_cases_qs
 from cases.models import Case, EmailMessage
 from cases.notifications import case_link
@@ -149,6 +150,7 @@ class CaseMergeView(APIView):
             )
         },
     )
+    @without_rules()
     def post(self, request, pk: str, into_id: str, format=None):
         org = request.profile.org
 

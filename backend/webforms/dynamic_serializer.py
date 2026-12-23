@@ -26,6 +26,8 @@ from webforms.models import WebForm, WebFormField
 # A field real visitors never see and never fill. Named to look attractive to a
 # form-filling bot. Kept out of `field_values()` so it can never reach a record.
 HONEYPOT_FIELD = "company_website_url"
+# The marketing checkbox: "yes" when ticked, absent when not.
+CONSENT_FIELD = "marketing_consent"
 
 # The CustomFieldDefinition.target_model each form target writes into.
 CUSTOM_FIELD_TARGET = {

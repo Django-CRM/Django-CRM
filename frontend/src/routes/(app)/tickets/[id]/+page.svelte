@@ -3,6 +3,7 @@
   import { resolve } from '$app/paths';
   import type { SubmitFunction } from '$app/forms';
   import { enhance } from '#lib/enhance.js';
+  import RecordHistory from '#lib/v2/components/RecordHistory.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import RecordButtons from '#lib/v2/components/RecordButtons.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
@@ -471,7 +472,7 @@
 </PageHeader>
 <RecordButtons object="ticket" record={ticket} />
 
-<div style="display:flex;flex:1;min-height:0;overflow:hidden">
+<div class="v2-with-rail">
   <div class="v2-main">
     <div
       class="v2-pad"
@@ -1330,7 +1331,7 @@
 
         {#if knowledgeOn && (articles.length || canReply)}
           <!-- Knowledge-base articles filed against this ticket. In the main
-               column rather than the rail, which is hidden below 1180px, so a
+               column rather than the rail, which drops below the page under 1180px, so a
                phone sees them too. Linking and unlinking take the ticket's
                write rule (`comment_permission`), as on mobile. -->
           <section class="v2-card articles-panel" id="articles">
@@ -1638,6 +1639,7 @@
             to.
           </p>
         {/if}
+        <RecordHistory object="ticket" record={ticket} />
       </div>
     </div>
   </div>

@@ -16,8 +16,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from common import recycle_bin
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
+from common.marketing_consent import with_consent
 from common.models import (
     Attachments,
     Comment,
@@ -145,6 +147,10 @@ def lead_list_queryset(profile, params):
         queryset = queryset.filter(salutation__icontains=params.get("salutation"))
     if params.get("source"):
         queryset = queryset.filter(source=params.get("source"))
+    if params.get("campaign"):
+        queryset = queryset.filter(
+            campaign_tags__utm_campaign=params.get("campaign").replace("\x00", "")
+        )
     assigned_to = uuid_list_param(params, "assigned_to")
     if assigned_to:
         queryset = queryset.filter(assigned_to__id__in=assigned_to)
@@ -191,6 +197,7 @@ def lead_list_queryset(profile, params):
     next_follow_up = date_param(params, "next_follow_up")
     if next_follow_up:
         queryset = queryset.filter(next_follow_up=next_follow_up)
+    queryset = with_consent(queryset, params)
     queryset = queryset.filter(custom_field_filter("Lead", profile.org, params))
     if params.get("open") == "true":
         queryset = queryset.exclude(status="closed")
@@ -1179,7 +1186,7 @@ class LeadDetailView(APIView):
         # admin, a superuser or its creator may delete it. The caller can see
         # this lead by now, so the refusal below is an honest 403.
         if access.may_delete_lead(request.profile, self.object):
-            self.object.delete()
+            recycle_bin.delete(self.object)
             return Response(
                 {"error": False, "message": "Lead deleted Successfully"},
                 status=status.HTTP_200_OK,

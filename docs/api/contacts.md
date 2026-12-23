@@ -264,7 +264,13 @@ The response is `{"error": false, "message": "...", "id": "<kept id>"}`.
 ## Fields
 
 The contact payload also carries `source`, `source_detail` and `source_ref`, and a read-only
-`phone_e164` (the phone normalised for matching).
+`phone_e164` (the phone normalised for matching) and `campaign_tags` (the
+[ad or campaign](../features/lead-capture.md#ads-and-campaigns) of the lead it came from).
+
+`marketing_consent` is `given`, `withdrawn` or empty for not recorded (from 1.52.0). Changing it stamps
+the read-only `marketing_consent_at` and `marketing_consent_source`; sending the value it already has
+changes nothing. `?marketing_consent=` takes `given`, `withdrawn` or `none`, on the list and the CSV
+export. See [Marketing consent](../features/lead-capture.md#marketing-consent).
 
 `CreateContactSerializer.Meta.fields` (`contacts/serializer.py:147-174`) is what
 `POST /api/contacts/`, `PUT /api/contacts/{id}/` and `PATCH /api/contacts/{id}/` accept. Unlike

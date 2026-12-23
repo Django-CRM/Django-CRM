@@ -99,6 +99,8 @@ API_RESOURCES = frozenset(
         "profile",
         "projects",
         "public",
+        # Deleted records. Listed to match the URLconf: see CREDENTIAL_PATHS.
+        "recycle-bin",
         # A profile's own saved list filters (G29).
         "saved-views",
         "schema",
@@ -212,6 +214,9 @@ CREDENTIAL_PATHS = (
     # and keeps receiving them after the token that registered it is revoked.
     # Registered from the signed-in phone app only.
     "/api/devices/",
+    # The bin holds records of every module, which no one scope covers, and a
+    # token that deletes must not be able to empty it as well.
+    "/api/recycle-bin/",
 )
 
 # What the organization API key is worth once this module is enforcing. It reads,

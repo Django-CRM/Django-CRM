@@ -36,6 +36,8 @@ const CORE_SETTINGS = [
   'objects',
   'organization',
   'tags',
+  'recycle-bin',
+  'validation-rules',
   'web-forms',
   'webhooks'
 ];

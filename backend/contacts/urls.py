@@ -1,5 +1,6 @@
 from django.urls import path
 
+from common.views.personal_data_views import ContactPersonalDataView
 from contacts import duplicate_views, export_views, import_views, views
 from contacts.bulk_views import (
     ContactBulkDeleteView,
@@ -32,6 +33,11 @@ urlpatterns = [
         name="contacts_import_commit",
     ),
     path("<uid:pk>/", views.ContactDetailView.as_view()),
+    path(
+        "<uid:pk>/personal-data/",
+        ContactPersonalDataView.as_view(),
+        name="contact_personal_data",
+    ),
     path(
         "<uid:pk>/duplicates/",
         duplicate_views.ContactRecordDuplicatesView.as_view(),

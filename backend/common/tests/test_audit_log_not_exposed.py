@@ -34,6 +34,9 @@ ALLOWED = {
     # Serves rows to admins. Filters on `org=request.profile.org` explicitly and
     # returns an allow-list of fields; pinned by common/tests/test_audit_log_api.py.
     "common/views/audit_log_views.py",
+    # Rewrites one org's merge rows and serves none. Filters on `org=` explicitly;
+    # pinned by common/tests/test_personal_erasure.py.
+    "common/personal_erasure.py",
 }
 
 

@@ -7,6 +7,7 @@ import {
 } from '#lib/server/v2/leads.js';
 import { readCustomFields, saveRefusal } from '#lib/server/v2/record-custom-fields.js';
 import { getLeadSources } from '#lib/server/v2/lead-sources.js';
+import { keepUnchangedConsent } from '#lib/v2/marketing-consent.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ cookies, params }) => {
@@ -40,6 +41,8 @@ export const actions: Actions = {
     for (const field of EDITABLE_FIELDS) {
       if (form.has(field)) values[field] = form.get(field)?.toString().trim() ?? '';
     }
+
+    keepUnchangedConsent(form, values);
 
     /*
      * The owner is only sent when somebody actually changed it.

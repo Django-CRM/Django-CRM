@@ -237,6 +237,8 @@ class Opportunity(AssignableMixin, BaseModel):
     source_ref = models.CharField(
         _("Reference"), max_length=255, blank=True, default=""
     )
+    # The tags on the link that brought the person (`leads.campaigns`).
+    campaign_tags = models.JSONField(default=dict, blank=True, editable=False)
 
     # Relationships
     contacts = models.ManyToManyField(Contact, related_name="opportunity_contacts")
@@ -573,22 +575,21 @@ class OpportunityLineItem(BaseModel):
         if not self.org_id and self.opportunity_id:
             self.org_id = self.opportunity.org_id
 
-        super().save(*args, **kwargs)
-
-        # Recalculate opportunity amount after saving line item
-        if self.opportunity:
-            self.opportunity.recalculate_amount()
-            self.opportunity.save(update_fields=["amount", "amount_source"])
+        # Together, so a deal that refuses its new amount keeps its old lines.
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if self.opportunity:
+                self.opportunity.recalculate_amount()
+                self.opportunity.save(update_fields=["amount", "amount_source"])
 
     def delete(self, *args, **kwargs):
         """Recalculate opportunity amount after deleting line item."""
         opportunity = self.opportunity
-        super().delete(*args, **kwargs)
-
-        # Recalculate opportunity amount after deletion
-        if opportunity:
-            opportunity.recalculate_amount()
-            opportunity.save(update_fields=["amount", "amount_source"])
+        with transaction.atomic():
+            super().delete(*args, **kwargs)
+            if opportunity:
+                opportunity.recalculate_amount()
+                opportunity.save(update_fields=["amount", "amount_source"])
 
 
 class SalesGoal(BaseModel):

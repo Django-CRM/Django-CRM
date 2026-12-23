@@ -187,7 +187,11 @@ def test_a_field_that_ends_where_it_started_is_not_a_change(org_a):
         assert capture.flush(request) == []
 
 
-def test_no_active_rule_means_no_old_row_query(org_a, django_assert_num_queries):
+def test_no_active_rule_means_no_old_row_query(
+    org_a, django_assert_num_queries, monkeypatch
+):
+    # The change history reads the old row for itself; count without it.
+    monkeypatch.setattr("common.history._touch", lambda buffer, record: None)
     lead = Lead.objects.create(org=org_a, title="Quiet")
 
     with django_assert_num_queries(2) as quiet:
@@ -522,5 +526,8 @@ def test_the_middleware_never_raises(admin_client, org_a, caplog):
 
 
 def test_the_middleware_runs_before_the_webhook_flush():
-    assert settings.MIDDLEWARE[-1] == "automation.middleware.AutomationMiddleware"
-    assert settings.MIDDLEWARE[-2] == "webhooks.middleware.WebhookEventsMiddleware"
+    assert settings.MIDDLEWARE[-2:] == [
+        "automation.middleware.AutomationMiddleware",
+        "common.middleware.history.HistoryMiddleware",
+    ]
+    assert settings.MIDDLEWARE[-3] == "webhooks.middleware.WebhookEventsMiddleware"

@@ -33,6 +33,7 @@ from django.db import IntegrityError, transaction
 from django.db.models.functions import Lower
 
 from automation.capture import suppress_rules
+from automation.save_rules import row_problem
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.import_mapping import (
     FULL_NAME,
@@ -58,11 +59,12 @@ from leads.workflow import IRREVERSIBLE_STATUSES
 REQUIRED_HEADERS = ("first_name", "last_name")
 # Every field the create API accepts, bar `is_active`: an import that creates
 # leads already hidden from the list is a mistake, not a use case. The source
-# detail and reference are for intakes and the forms, not for a sheet.
+# detail and reference are for intakes and the forms, not for a sheet. Nor is
+# marketing consent: it would be stamped with the day of the import.
 FIELD_HEADERS = tuple(
     name
     for name in LeadCreateSerializer.Meta.fields
-    if name not in ("is_active", "source_detail", "source_ref")
+    if name not in ("is_active", "source_detail", "source_ref", "marketing_consent")
 )
 REFERENCE_HEADERS = ("assigned_emails", "team_names", "tags")
 KNOWN_HEADERS = FIELD_HEADERS + REFERENCE_HEADERS
@@ -334,6 +336,10 @@ def parse_and_validate(file_bytes: bytes, request, legacy=False) -> ImportResult
         )
         if row_errors:
             errors.extend(row_errors)
+            continue
+        refused = row_problem(Lead, org, validated.serializer.validated_data)
+        if refused:
+            errors.append(RowError(idx, *refused))
             continue
         valid.append(validated)
         email = validated.serializer.validated_data.get("email")
@@ -647,6 +653,10 @@ def preview_mapped(table: Table, mapping: list[str | None], request) -> MappedPr
         duplicate = _duplicate(data, seen_phones, seen_names, phones, names)
         if duplicate:
             skipped.append(SkippedRow(row, *duplicate, cells, SKIP_DUPLICATE))
+            continue
+        refused = row_problem(Lead, org, data)
+        if refused:
+            skipped.append(SkippedRow(row, *refused, cells, SKIP_ROW))
             continue
         dropped.update(removed)
         valid.append(validated)

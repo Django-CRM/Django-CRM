@@ -41,6 +41,9 @@ export function readableError(err: unknown, fallback: string): string {
    * and an empty apology beside a failed save reads as though it worked.
    */
   const body = apiErrorBody(err);
+  // A broken validation rule: the admin wrote a whole sentence, so it is shown
+  // without the field name in front of it.
+  if (body?.code === 'validation_rule' && typeof body.message === 'string') return body.message;
   const direct = body?.errors;
   if (typeof direct === 'string') return direct.trim() || fallback;
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { enhance } from '#lib/enhance.js';
+  import RecordHistory from '#lib/v2/components/RecordHistory.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import RecordButtons from '#lib/v2/components/RecordButtons.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
@@ -17,6 +18,7 @@
   import { money, longDate } from '#lib/v2/format.js';
   import { AGING_TONE, AGING_LABEL, OPPORTUNITY_TYPE_LABEL } from '#lib/v2/enums.js';
   import { sourceLabel } from '#lib/v2/lead-sources.js';
+  import { campaignRows } from '#lib/v2/campaigns.js';
   import { Check, ChevronRight } from '@lucide/svelte';
   import type { PageProps } from './$types';
 
@@ -98,8 +100,8 @@
       <ConfirmAction
         action="?/delete"
         label="Delete"
-        confirmLabel="Delete for good"
-        explain="Deletes {deal.name} permanently. This cannot be undone."
+        confirmLabel="Delete"
+        explain="Moves {deal.name} to the recycle bin for 30 days."
       />
     {/if}
   {/snippet}
@@ -112,7 +114,7 @@
   </div>
 {/if}
 
-<div style="display:flex;flex:1;min-height:0;overflow:hidden">
+<div class="v2-with-rail">
   <div class="v2-main">
     <!-- Stage stepper. Closed stages are not on the path; they end it. -->
     <div
@@ -242,6 +244,7 @@
         />
 
         <RelatedRecords {related} error={form?.related?.error} />
+        <RecordHistory object="deal" record={deal} />
       </div>
     </div>
   </div>
@@ -265,6 +268,10 @@
       <dd>{OPPORTUNITY_TYPE_LABEL[deal.opportunity_type]}</dd>
       <dt>Source</dt>
       <dd>{sourceLabel(data.sources, deal.lead_source) || 'Not recorded'}</dd>
+      {#each campaignRows(deal.campaign_tags) as tag (tag.key)}
+        <dt>{tag.label}</dt>
+        <dd style="overflow-wrap:anywhere">{tag.value}</dd>
+      {/each}
       <dt>Owner</dt>
       <dd>{deal.assigned_to || 'Unassigned'}</dd>
       <!--

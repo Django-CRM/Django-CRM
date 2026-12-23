@@ -231,6 +231,8 @@ void main() {
         search: 'ada',
         statuses: {LeadStatus.assigned, LeadStatus.inProcess},
         source: 'google ads',
+        campaign: 'Spring',
+        consent: 'none',
         rating: LeadRating.hot,
         assignedToId: 'u1',
         tagId: 't1',
@@ -245,6 +247,8 @@ void main() {
             'search',
             'status',
             'source',
+            'campaign',
+            'marketing_consent',
             'rating',
             'assigned_to',
             'tags',
@@ -259,6 +263,12 @@ void main() {
       expect(back.search, 'ada');
       expect(back.statuses, filters.statuses);
       expect(back.source, 'google ads');
+      expect(back.campaign, 'Spring');
+      expect(back.consent, 'none');
+      expect(back.cleared(consent: true).consent, isNull);
+      expect(back.withSearch('b').consent, 'none');
+      expect(back.cleared(campaign: true).campaign, isNull);
+      expect(back.withSearch('b').campaign, 'Spring');
       expect(back.rating, LeadRating.hot);
       expect(back.assignedToId, 'u1');
       expect(back.assignedToLabel, 'Me');

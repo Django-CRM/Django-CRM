@@ -47,6 +47,7 @@ from cases.signals import route_after_relations
 from cases.solution_serializers import SolutionSerializer
 from cases.tasks import send_email_to_assigned_user
 from cases.updates import notify_newly_assigned, update_case
+from common import recycle_bin
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.lookups import get_on_visible_record_or_404
@@ -589,7 +590,7 @@ class CaseDetailView(APIView):
         refusal = delete_refusal(self.object, "This ticket")
         if refusal:
             return Response(refusal, status=status.HTTP_409_CONFLICT)
-        self.object.delete()
+        recycle_bin.delete(self.object)
         return Response(
             {"error": False, "message": "Case Deleted Successfully."},
             status=status.HTTP_200_OK,

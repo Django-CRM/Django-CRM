@@ -804,6 +804,14 @@ a.v2-setting:hover {
 }
 
 /* ── right rail ───────────────────────────────────────────────────────── */
+.v2-with-rail {
+  /* Holds absolutely placed labels, which would else stretch the window. */
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
 .v2-rail {
   width: 300px;
   flex: none;
@@ -1605,9 +1613,24 @@ a.v2-setting:hover {
 }
 
 /* ── responsive ───────────────────────────────────────────────────────── */
+/* No room beside the record, so the rail goes under it and the two scroll as
+   one page. */
 @media (max-width: 1180px) {
+  .v2-with-rail {
+    display: block;
+    overflow-y: auto;
+  }
+  .v2-with-rail > .v2-main,
+  .v2-with-rail > .v2-main > .v2-scroll {
+    display: block;
+    overflow: visible;
+  }
   .v2-rail {
-    display: none;
+    width: auto;
+    padding: 15px var(--v2-pad) 32px;
+    border-left: 0;
+    border-top: 1px solid var(--v2-line);
+    overflow: visible;
   }
 }
 @media (max-width: 900px) {

@@ -20,7 +20,10 @@ import '../../config/api_config.dart';
 import '../../services/after_tap.dart';
 import '../../services/attachment_upload.dart';
 import '../../services/org_date.dart';
+import '../../services/campaign_text.dart';
 import '../../widgets/common/record_buttons.dart';
+import '../../widgets/common/personal_data_export.dart';
+import '../../widgets/common/record_history.dart';
 import '../../widgets/common/common.dart';
 import '../../widgets/duplicates/duplicates_panel.dart';
 import '../../widgets/interactions/after_tap_logging.dart';
@@ -552,6 +555,9 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
 
           const SizedBox(height: 16),
           RelatedObjectsSection(to: 'lead', recordId: lead.id),
+          const SizedBox(height: 16),
+          RecordHistory(object: 'lead', recordId: lead.id, record: lead),
+          PersonalDataExport(object: 'lead', recordId: lead.id),
           const SizedBox(height: 8),
         ],
       ),
@@ -710,6 +716,24 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
           icon: LucideIcons.hash,
           label: 'REFERENCE',
           value: lead.sourceRef,
+        ),
+      );
+    }
+    for (final (label, value) in campaignRows(lead.campaignTags)) {
+      addRow(
+        _InfoRow(
+          icon: LucideIcons.megaphone,
+          label: label.toUpperCase(),
+          value: value,
+        ),
+      );
+    }
+    if (lead.consent case final consent?) {
+      addRow(
+        _InfoRow(
+          icon: LucideIcons.mailCheck,
+          label: 'MARKETING',
+          value: consent.text,
         ),
       );
     }
@@ -1756,7 +1780,7 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete Lead?'),
         content: const Text(
-          'This action cannot be undone. Are you sure you want to delete this lead?',
+          'You can restore it from the recycle bin within 30 days.',
         ),
         actions: [
           TextButton(

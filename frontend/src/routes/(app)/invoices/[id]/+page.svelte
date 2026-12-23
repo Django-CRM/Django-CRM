@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import RecordHistory from '#lib/v2/components/RecordHistory.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
@@ -52,8 +53,8 @@
       <button class="v2-btn" disabled={busy}>Duplicate</button>
     </form>
     {#if !invoice.is_settled}
-      <!-- In the header, not the rail: the rail is hidden below 1180px, and a
-           destructive action a phone cannot reach is worse than one it can.
+      <!-- In the header, not the rail: the rail drops below the page under
+           1180px, too far down for the one action an unpaid invoice needs.
 
            One condition is the whole rule. `is_settled` is Paid or Cancelled
            (SETTLED in $lib/server/v2/invoices.js), which is exactly what
@@ -66,7 +67,7 @@
   {/snippet}
 </PageHeader>
 
-<div style="display:flex;flex:1;min-height:0;overflow:hidden">
+<div class="v2-with-rail">
   <div class="v2-main">
     <div class="v2-scroll">
       <div class="v2-pad" style="padding-top:16px;padding-bottom:32px">
@@ -265,6 +266,7 @@
             </a>
           {/if}
         {/if}
+        <RecordHistory object="invoice" record={invoice} />
       </div>
     </div>
   </div>

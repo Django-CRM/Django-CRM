@@ -114,6 +114,8 @@ MIDDLEWARE = [
     # Last, so its flush runs before the webhook flush and a rule's own
     # changes reach webhooks. See automation/capture.py.
     "automation.middleware.AutomationMiddleware",
+    # Inside it, so a request's changes are in the history before its rules run.
+    "common.middleware.history.HistoryMiddleware",
 ]
 
 ROOT_URLCONF = "crm.urls"
@@ -411,7 +413,7 @@ APPLICATION_NAME = "bottlecrm"
 SETTINGS_EXPORT = ["APPLICATION_NAME"]
 
 REST_FRAMEWORK = {
-    "EXCEPTION_HANDLER": "rest_framework.views.exception_handler",
+    "EXCEPTION_HANDLER": "automation.save_rules.exception_handler",
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "common.pat_auth.PATAuthentication",
         "rest_framework_simplejwt.authentication.JWTAuthentication",

@@ -33,6 +33,8 @@ class ContactExportView(RecordExportView):
             ("State", lambda c: c.state),
             ("Country", Contact.get_country_display),
             ("Do not call", lambda c: yes_no(c.do_not_call)),
+            ("Marketing consent", Contact.get_marketing_consent_display),
+            ("Marketing consent date", lambda c: local_iso(c.marketing_consent_at)),
             ("Active", lambda c: yes_no(c.is_active)),
             ("Assigned to", lambda c: people(c.assigned_to.all())),
             ("Tags", lambda c: names(c.tags.all())),

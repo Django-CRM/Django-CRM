@@ -193,6 +193,7 @@ class Deal {
   final List<String> teamNames;
   final String? createdByName;
   final String? createdByEmail;
+  final Map<String, String> campaignTags;
   final String? closedByName;
   final String? closedByEmail;
   // Backend-computed aging: whole days in the current stage, and `green`,
@@ -245,6 +246,7 @@ class Deal {
     this.teamNames = const [],
     this.createdByName,
     this.createdByEmail,
+    this.campaignTags = const {},
     this.closedByName,
     this.closedByEmail,
     this.daysInStageServer,
@@ -373,6 +375,7 @@ class Deal {
           ? null
           : w.createdBy!.name!.trim(),
       createdByEmail: w.createdBy?.email,
+      campaignTags: w.campaignTags ?? const {},
       closedByName: closedByName.isEmpty ? null : closedByName,
       closedByEmail: closedBy?.email,
       daysInStageServer: w.daysInStage,
@@ -535,6 +538,7 @@ class Deal {
       teamNames: teamNames ?? this.teamNames,
       createdByName: createdByName ?? this.createdByName,
       createdByEmail: createdByEmail ?? this.createdByEmail,
+      campaignTags: campaignTags,
       closedByName: closedByName ?? this.closedByName,
       closedByEmail: closedByEmail ?? this.closedByEmail,
       daysInStageServer: daysInStageServer ?? this.daysInStageServer,

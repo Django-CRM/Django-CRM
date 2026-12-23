@@ -70,6 +70,30 @@ public, and there is a test that says so.
     errorNodes[field.name] = error;
   });
 
+  if (CONFIG.consentText) {
+    var consent = document.createElement("label");
+    consent.style.display = "flex";
+    consent.style.gap = "10px";
+    consent.style.alignItems = "flex-start";
+    consent.style.minHeight = "44px";
+    consent.style.marginBottom = "16px";
+    var tick = document.createElement("input");
+    tick.type = "checkbox";
+    tick.name = CONFIG.consentField;
+    tick.value = "yes";
+    tick.style.flex = "none";
+    tick.style.width = "20px";
+    tick.style.height = "20px";
+    tick.style.margin = "0";
+    var words = document.createElement("span");
+    words.textContent = CONFIG.consentText;
+    words.style.minWidth = "0";
+    words.style.overflowWrap = "anywhere";
+    consent.appendChild(tick);
+    consent.appendChild(words);
+    form.appendChild(consent);
+  }
+
   // Honeypot. Positioned off-screen rather than display:none, so it still
   // looks fillable to a bot that skips hidden inputs.
   var trap = document.createElement("input");
@@ -138,6 +162,11 @@ public, and there is a test that says so.
 
     var payload = {};
     new FormData(form).forEach(function (value, key) { payload[key] = value; });
+    // The ad or campaign link that brought the visitor to this page.
+    var query = new URLSearchParams(window.location.search);
+    CONFIG.campaignTags.forEach(function (key) {
+      if (query.get(key)) payload[key] = query.get(key);
+    });
 
     fetch(CONFIG.submitUrl, {
       method: "POST",

@@ -1,5 +1,6 @@
 from django.urls import path
 
+from common.views.personal_data_views import LeadPersonalDataView
 from leads.views.bulk_views import (
     LeadBulkDeleteView,
     LeadBulkMatchingIdsView,
@@ -38,7 +39,7 @@ from leads.views.lead_interactions import (
     LeadCommentView,
 )
 from leads.views.lead_views import LeadDetailView, LeadListView
-from leads.views.outcome_views import LeadOutcomesView
+from leads.views.outcome_views import AdSpendView, LeadOutcomesView
 from leads.views.response_views import LeadResponseTimesView
 from leads.views.source_views import (
     LeadSourceDetailView,
@@ -95,6 +96,7 @@ urlpatterns = [
         name="lead_response_times",
     ),
     path("outcomes/", LeadOutcomesView.as_view(), name="lead_outcomes"),
+    path("ad-spend/", AdSpendView.as_view(), name="lead_ad_spend"),
     # Kanban endpoints
     path("kanban/", LeadKanbanView.as_view(), name="lead_kanban"),
     # Pipeline management
@@ -118,6 +120,11 @@ urlpatterns = [
     path("stages/<uid:pk>/", LeadStageDetailView.as_view(), name="stage_detail"),
     # Lead detail routes (must be after specific routes due to pk pattern)
     path("<uid:pk>/", LeadDetailView.as_view()),
+    path(
+        "<uid:pk>/personal-data/",
+        LeadPersonalDataView.as_view(),
+        name="lead_personal_data",
+    ),
     path("<uid:pk>/move/", LeadMoveView.as_view(), name="lead_move"),
     path(
         "<uid:pk>/duplicates/",

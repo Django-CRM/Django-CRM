@@ -265,6 +265,7 @@ class WebForm {
     this.isPublished = false,
     this.allowedOrigins = const [],
     this.submitButtonLabel = 'Submit',
+    this.consentText = '',
     this.successMode = successMessage,
     this.successMessageText = '',
     this.redirectUrl = '',
@@ -312,6 +313,10 @@ class WebForm {
   final bool isPublished;
   final List<String> allowedOrigins;
   final String submitButtonLabel;
+
+  /// The wording beside the marketing checkbox; empty shows none. Lead forms
+  /// only.
+  final String consentText;
   final String successMode;
 
   /// Named `successMessageText` because `successMessage` is the mode constant.
@@ -434,6 +439,7 @@ class WebForm {
       isPublished: w.isPublished ?? false,
       allowedOrigins: w.allowedOrigins ?? const [],
       submitButtonLabel: w.submitButtonLabel ?? 'Submit',
+      consentText: w.consentText ?? '',
       successMode: w.successMode ?? successMessage,
       successMessageText: w.successMessage ?? '',
       redirectUrl: w.redirectUrl ?? '',
@@ -476,6 +482,7 @@ class WebForm {
       'name': name,
       'allowed_origins': allowedOrigins,
       'submit_button_label': submitButtonLabel,
+      if (!isTicket) 'consent_text': consentText,
       'success_mode': successMode,
       'success_message': successMessageText,
       'redirect_url': redirectUrl,
@@ -506,6 +513,7 @@ class WebForm {
     String? name,
     List<String>? allowedOrigins,
     String? submitButtonLabel,
+    String? consentText,
     String? successMode,
     String? successMessageText,
     String? redirectUrl,
@@ -531,6 +539,7 @@ class WebForm {
       isPublished: isPublished,
       allowedOrigins: allowedOrigins ?? this.allowedOrigins,
       submitButtonLabel: submitButtonLabel ?? this.submitButtonLabel,
+      consentText: consentText ?? this.consentText,
       successMode: successMode ?? this.successMode,
       successMessageText: successMessageText ?? this.successMessageText,
       redirectUrl: redirectUrl ?? this.redirectUrl,

@@ -50,6 +50,31 @@ class AutomationRule(BaseOrgModel):
         return self.name
 
 
+class ValidationRule(BaseOrgModel):
+    """A record that must not be saved, and what to say. See `automation.save_rules`."""
+
+    name = models.CharField(max_length=120)
+    object_key = models.CharField(max_length=64)
+    match = models.CharField(max_length=3, choices=MATCH_MODES, default=ALL)
+    conditions = models.JSONField(default=list)
+    message = models.CharField(max_length=200)
+    # The catalogue field the message is shown on, or blank for the whole form.
+    field = models.CharField(max_length=80, blank=True, default="")
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "validation_rule"
+        ordering = ("object_key", "created_at")
+        # Restated: a subclass Meta replaces BaseOrgModel's, index included.
+        indexes = [
+            models.Index(fields=["org", "-created_at"]),
+            models.Index(fields=["org", "is_active", "object_key"]),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
 class AutomationRun(BaseOrgModel):
     rule = models.ForeignKey(
         AutomationRule, on_delete=models.CASCADE, related_name="runs"

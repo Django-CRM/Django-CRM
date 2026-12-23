@@ -30,6 +30,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from automation.save_rules import RuleBroken, messages
 from cases.access import (
     assert_case_write_access,
     get_case_or_404,
@@ -445,7 +446,14 @@ class CaseCloseWithChildrenView(APIView):
 
         cascaded = []
         for child in descendants:
-            _close(child)
+            try:
+                _close(child)
+            except RuleBroken as exc:
+                transaction.set_rollback(True)
+                return _refused(
+                    f'"{child.name}" could not be closed, so nothing was closed. '
+                    + " ".join(messages(exc.detail))
+                )
             _record(
                 child,
                 "PARENT_CLOSED_CASCADE",

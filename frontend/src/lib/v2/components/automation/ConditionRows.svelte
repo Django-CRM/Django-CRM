@@ -27,7 +27,8 @@
     event,
     match = $bindable(),
     conditions = $bindable(),
-    errors = {}
+    errors = {},
+    none = 'With no conditions it runs every time it is set off.'
   }: {
     catalogue: Catalogue;
     object: CatalogueObject | null;
@@ -35,6 +36,7 @@
     match: string;
     conditions: RuleCondition[];
     errors?: { match?: string | null; list?: string | null; rows?: (string | null)[] };
+    none?: string;
   } = $props();
 
   let addButton: HTMLButtonElement | undefined = $state();
@@ -95,7 +97,7 @@
   </select>
   {#if errors.match}<p class="v2-error">{errors.match}</p>{/if}
 {:else}
-  <p class="v2-hint cr-none">With no conditions it runs every time it is set off.</p>
+  <p class="v2-hint cr-none">{none}</p>
 {/if}
 
 {#each conditions as cond, i (cond)}

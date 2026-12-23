@@ -98,7 +98,7 @@
           Delete {count(ids.length)}
         </button>
       {:else}
-        <span>Delete {count(ids.length)} for good?</span>
+        <span>Move {count(ids.length)} to the recycle bin?</span>
         <button type="submit" class="v2-btn v2-btn-primary">Confirm</button>
         <button type="button" class="v2-btn" onclick={() => (armed = false)}>Cancel</button>
       {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConsentSelect from '#lib/v2/components/ConsentSelect.svelte';
   import { resolve } from '$app/paths';
   /**
    * Editing a lead.
@@ -404,6 +405,8 @@
         />
       </div>
     </div>
+
+    <ConsentSelect bind:value={form.marketing_consent} original={data.form.marketing_consent} />
 
     <!--
       The consequence of the status select, stated where the select is rather

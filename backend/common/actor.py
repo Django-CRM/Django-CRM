@@ -14,11 +14,15 @@ _actor = ContextVar("acting_for", default=None)
 @contextmanager
 def acting_for(profile, note: str):
     """Credit the block's activity to `profile`, noting `note` (a rule's name)."""
-    token = _actor.set((profile, note))
-    try:
-        yield
-    finally:
-        _actor.reset(token)
+    from common import history
+
+    with history.apart():
+        token = _actor.set((profile, note))
+        try:
+            yield
+            history.flush()
+        finally:
+            _actor.reset(token)
 
 
 def current_actor():

@@ -321,11 +321,15 @@ describe('outcomes', () => {
         },
         { profile: 'p2', name: '', won: 0, lost: 0, win_rate: null, median_seconds_to_win: null }
       ],
-      totals: { won: 3, lost: 1, win_rate: 75, median_seconds_to_win: 86400, new_leads: 12 }
+      totals: { won: 3, lost: 1, win_rate: 75, median_seconds_to_win: 86400, new_leads: 12 },
+      campaigns: [{ campaign: 'Spring', new_leads: 4, won: 1, lost: 0, win_rate: 100 }]
     });
     const out = await getOutcomes(event, 30);
     expect(apiRequest.mock.calls[0][0]).toBe('/leads/outcomes/?days=30');
     expect(out.since).toBe('2026-09-28');
+    expect(out.campaigns).toEqual([
+      { campaign: 'Spring', new_leads: 4, won: 1, lost: 0, win_rate: 100 }
+    ]);
     expect(out.measured_since).toBe('2026-10-20');
     expect(out.rows[0]).toEqual({
       profile: 'p1',
@@ -361,6 +365,7 @@ describe('outcomes', () => {
     const out = await getOutcomes(event, 365);
     expect(apiRequest.mock.calls[0][0]).toBe('/leads/outcomes/?days=30');
     expect(out.totals).toBeNull();
+    expect(out.campaigns).toBeNull();
   });
 
   it('answers a page 404 on an API without outcomes', async () => {

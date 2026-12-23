@@ -141,6 +141,7 @@ ROUTE_CASES = [
     ("api/apps/<str:app_id>/install/", (CU, "api_common"), CORE),
     ("api/profile/tokens/<uuid:pk>/", (CU, "api_common"), CORE),
     ("api/saved-views/", (CU, "api_common"), CORE),
+    ("api/recycle-bin/", (CU, "api_common"), CORE),
     ("api/search/", (CU,), CORE),
     ("api/tags/<uid:pk>/merge/", (CU, "api_common"), CORE),
     ("api/teams/", (CU, "api_common"), CORE),

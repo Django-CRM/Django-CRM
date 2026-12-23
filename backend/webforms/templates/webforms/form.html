@@ -31,6 +31,12 @@ NEVER reference `form.captcha_secret` here. Only `captcha_site_key` is public.
     border: 1px solid #d1d5db; border-radius: 8px; min-height: 44px;
     background: #ffffff;
   }
+  .wf-consent {
+    display: flex; gap: 10px; align-items: flex-start; min-height: 44px;
+    margin-bottom: 16px; font-weight: 400; cursor: pointer;
+  }
+  .wf-consent input { flex: none; width: 20px; min-height: 20px; margin: 0; }
+  .wf-consent span { min-width: 0; overflow-wrap: anywhere; }
   input:focus, textarea:focus { outline: 2px solid #2563eb; outline-offset: 1px; }
   textarea { min-height: 96px; resize: vertical; }
   button {
@@ -57,7 +63,7 @@ NEVER reference `form.captcha_secret` here. Only `captcha_site_key` is public.
 </style>
 </head>
 <body>
-<form id="wf-form" data-submit-url="{{ submit_url }}" novalidate>
+<form id="wf-form" data-submit-url="{{ submit_url }}" data-campaign-tags="{{ campaign_tags|join:' ' }}" novalidate>
   {% for field in fields %}
     <div class="wf-row">
       <label for="wf-{{ forloop.counter }}">
@@ -74,6 +80,13 @@ NEVER reference `form.captcha_secret` here. Only `captcha_site_key` is public.
       <div class="wf-err" data-err-for="{{ field.input_name }}"></div>
     </div>
   {% endfor %}
+
+  {% if form.asks_consent %}
+    <label class="wf-consent">
+      <input type="checkbox" name="{{ consent_field }}" value="yes">
+      <span>{{ form.consent_text }}</span>
+    </label>
+  {% endif %}
 
   <div class="wf-hp" aria-hidden="true">
     <label for="wf-hp">Leave this field empty</label>
@@ -147,6 +160,12 @@ NEVER reference `form.captcha_secret` here. Only `captcha_site_key` is public.
 
     var payload = {};
     new FormData(form).forEach(function (value, key) { payload[key] = value; });
+    // The page around this frame is another site, so its address cannot be
+    // read here: the tags arrive only when that page adds them to the frame's.
+    var query = new URLSearchParams(window.location.search);
+    form.dataset.campaignTags.split(' ').forEach(function (key) {
+      if (query.get(key)) payload[key] = query.get(key);
+    });
 
     fetch(submitUrl, {
       method: 'POST',
