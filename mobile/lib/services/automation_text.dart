@@ -560,6 +560,7 @@ Map<String, dynamic> ruleBody(
     'name': draft.name,
     if (create) 'object_key': draft.objectKey,
     'match': draft.match,
+    'stop_processing': draft.stopProcessing,
     'trigger': {
       'event': trigger.event,
       if (watching) 'field': field,

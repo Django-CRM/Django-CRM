@@ -339,6 +339,7 @@ class AutomationRule {
   final List<ConditionDraft> conditions;
   final List<ActionDraft> actions;
   final bool isActive;
+  final bool stopProcessing;
   final RulePerson? owner;
   final DateTime? switchedOnAt;
   final String pausedReason;
@@ -352,6 +353,7 @@ class AutomationRule {
     this.conditions = const [],
     this.actions = const [],
     this.isActive = false,
+    this.stopProcessing = false,
     this.owner,
     this.switchedOnAt,
     this.pausedReason = '',
@@ -371,6 +373,7 @@ class AutomationRule {
       conditions: _maps(w.conditions).map(ConditionDraft.fromJson).toList(),
       actions: _maps(w.actions).map(ActionDraft.fromJson).toList(),
       isActive: w.isActive ?? false,
+      stopProcessing: w.stopProcessing ?? false,
       owner: owner == null ? null : RulePerson.fromJson(owner.json),
       switchedOnAt: DateTime.tryParse(w.switchedOnAt ?? ''),
       pausedReason: w.pausedReason ?? '',
@@ -394,6 +397,7 @@ class AutomationRuleRow extends AutomationRule {
     super.conditions,
     super.actions,
     super.isActive,
+    super.stopProcessing,
     super.owner,
     super.switchedOnAt,
     super.pausedReason,
@@ -416,6 +420,7 @@ class AutomationRuleRow extends AutomationRule {
       conditions: rule.conditions,
       actions: rule.actions,
       isActive: rule.isActive,
+      stopProcessing: rule.stopProcessing,
       owner: rule.owner,
       switchedOnAt: rule.switchedOnAt,
       pausedReason: rule.pausedReason,
@@ -544,6 +549,7 @@ class RuleDraft {
   String match;
   List<ConditionDraft> conditions;
   List<ActionDraft> actions;
+  bool stopProcessing;
 
   RuleDraft({
     this.name = '',
@@ -552,6 +558,7 @@ class RuleDraft {
     this.match = 'all',
     List<ConditionDraft>? conditions,
     List<ActionDraft>? actions,
+    this.stopProcessing = false,
   }) : trigger = trigger ?? TriggerDraft(),
        conditions = conditions ?? [],
        actions = actions ?? [];
@@ -565,6 +572,7 @@ class RuleDraft {
     match: rule.match,
     conditions: rule.conditions,
     actions: rule.actions,
+    stopProcessing: rule.stopProcessing,
   ).copy();
 
   RuleDraft copy() => RuleDraft(
@@ -574,5 +582,6 @@ class RuleDraft {
     match: match,
     conditions: [for (final c in conditions) c.copy()],
     actions: [for (final a in actions) a.copy()],
+    stopProcessing: stopProcessing,
   );
 }

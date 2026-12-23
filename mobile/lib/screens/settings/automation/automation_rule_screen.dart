@@ -806,6 +806,25 @@ class _AutomationRuleScreenState extends ConsumerState<AutomationRuleScreen> {
               color: AppColors.textSecondary,
             ),
           ),
+        // The section paints its own background, which would hide the ink.
+        Material(
+          type: MaterialType.transparency,
+          child: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: d.stopProcessing,
+            onChanged: (v) => setState(() => d.stopProcessing = v),
+            title: Text(
+              'Stop processing later rules',
+              style: AppTypography.body,
+            ),
+            subtitle: Text(
+              'Rules after this one in the list skip any change it matches.',
+              style: AppTypography.caption.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }

@@ -63,6 +63,7 @@ AutomationCatalogue _catalogue({int maxConditions = 20}) => AutomationCatalogue(
 AutomationRule _rule({
   TriggerDraft? trigger,
   List<ConditionDraft>? conditions,
+  bool stopProcessing = false,
 }) => AutomationRule(
   id: _id,
   name: 'Deal won: onboarding',
@@ -71,6 +72,7 @@ AutomationRule _rule({
       trigger ?? TriggerDraft(event: 'updated', field: 'stage', to: 's-won'),
   conditions:
       conditions ?? [ConditionDraft(field: 'amount', op: 'gt', value: 0)],
+  stopProcessing: stopProcessing,
   actions: [
     ActionDraft(
       type: 'notify',
@@ -289,6 +291,49 @@ void main() {
     },
   );
 
+  testWidgets('Stop processing later rules is off until turned on and saved', (
+    tester,
+  ) async {
+    await _open(tester, AppRoutes.settingsAutomationRule(_id));
+    final stop = find.widgetWithText(
+      SwitchListTile,
+      'Stop processing later rules',
+    );
+    expect(tester.widget<SwitchListTile>(stop).value, isFalse);
+
+    await _tap(tester, stop);
+    expect(tester.widget<SwitchListTile>(stop).value, isTrue);
+    await _pressBack(tester);
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await _tap(tester, find.text('Cancel'));
+
+    await _tap(tester, find.text('Save'));
+    expect(_h.api.calls.single.body['stop_processing'], isTrue);
+    expect(tester.widget<SwitchListTile>(stop).value, isTrue);
+  });
+
+  testWidgets('a rule that stops later rules opens on and can be turned off', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      AppRoutes.settingsAutomationRule(_id),
+      rule: _rule(stopProcessing: true),
+    );
+    final stop = find.widgetWithText(
+      SwitchListTile,
+      'Stop processing later rules',
+    );
+    expect(tester.widget<SwitchListTile>(stop).value, isTrue);
+    await _rename(tester, 'Renamed');
+    await _tap(tester, find.text('Save'));
+    expect(_h.api.calls.last.body['stop_processing'], isTrue);
+
+    await _tap(tester, stop);
+    await _tap(tester, find.text('Save'));
+    expect(_h.api.calls.last.body['stop_processing'], isFalse);
+  });
+
   testWidgets('with no list row, the status comes from the rule itself', (
     tester,
   ) async {
@@ -487,6 +532,7 @@ void main() {
       expect(call.body, {
         'name': 'Deal won: kick-off',
         'match': 'any',
+        'stop_processing': false,
         'trigger': {'event': 'updated', 'field': 'stage', 'to': 's-won'},
         'conditions': [
           {'field': 'amount', 'op': 'gt', 'value': 0},
