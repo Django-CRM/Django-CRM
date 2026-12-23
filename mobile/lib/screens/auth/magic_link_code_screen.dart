@@ -147,6 +147,7 @@ class _MagicLinkCodeScreenState extends ConsumerState<MagicLinkCodeScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(LucideIcons.chevronLeft),
+          tooltip: 'Back',
           onPressed: () => context.pop(),
         ),
       ),
