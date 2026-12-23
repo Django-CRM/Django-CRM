@@ -294,7 +294,7 @@ class _BillTimeSheetState extends State<BillTimeSheet> {
       }
       final u = _unbilled!;
       if (u.entryCount == 0) return 'Nothing unbilled up to this date.';
-      return '${_entries(u.entryCount)}, ${hoursLabel(u.hours)}h, worth '
+      return '${_entries(u.entryCount)}, ${hoursText(u.hours)}, worth '
           '${money(u.value, Currency.symbolFor(u.currency ?? ''))}';
     }
     final s = _summary!;
@@ -303,7 +303,7 @@ class _BillTimeSheetState extends State<BillTimeSheet> {
       return '${_entries(s.entryCount)} in ${s.currencies.join(' and ')}. '
           'One invoice takes one currency, so these cannot be billed together.';
     }
-    return '${_entries(s.entryCount)}, ${hoursLabel(s.hours)}h, worth about '
+    return '${_entries(s.entryCount)}, ${hoursText(s.hours)}, worth about '
         '${money(s.value, Currency.symbolFor(s.currency ?? ''))}';
   }
 

@@ -299,7 +299,7 @@ class ProjectRow extends StatelessWidget {
     final meta = [
       p.billingType.label,
       if (p.dueDate != null) 'due ${shortDate(p.dueDate!)}',
-      '${hoursLabel(p.burn.loggedHours)}h logged',
+      '${hoursText(p.burn.loggedHours)} logged',
     ].join(' · ');
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
@@ -354,8 +354,8 @@ class ProjectRow extends StatelessWidget {
                 BurnBar(
                   label: headline.kind == 'hours' ? 'Hours' : 'Amount',
                   used: headline.kind == 'hours'
-                      ? '${hoursLabel(p.burn.loggedHours)}h of '
-                            '${hoursLabel(p.budgetHoursValue ?? 0)}h'
+                      ? '${hoursText(p.burn.loggedHours)} of '
+                            '${hoursText(p.budgetHoursValue ?? 0)}'
                       : '${projectMoney(p, p.burn.billableValue)} of '
                             '${projectMoney(p, p.budgetAmountValue ?? 0)}',
                   percent: headline.percent,
