@@ -5175,6 +5175,7 @@ void main() {
         'Harbour Road flat rebuild, with the sea-view terrace, the parking '
         'garage and the second-floor extension';
     const longAccount = 'Northwind Traders International Holdings Limited';
+    const longPerson = 'Alexandra Featherstonehaugh-Montgomery';
     final project = <String, dynamic>{
       'id': pid,
       'name': longName,
@@ -5299,6 +5300,27 @@ void main() {
         ),
         'GET ${path(ApiConfig.tasks)}': (_) =>
             http.Response(jsonEncode({'tasks': []}), 200),
+        'GET ${path(ApiConfig.accounts)}': (_) => http.Response(
+          jsonEncode({
+            'active_accounts': {
+              'open_accounts': [
+                {'id': 'a1', 'name': longAccount},
+              ],
+            },
+          }),
+          200,
+        ),
+        'GET ${path(ApiConfig.teamsAndUsers)}': (_) => http.Response(
+          jsonEncode({
+            'profiles': [
+              {
+                'id': 'pr1',
+                'user_details': {'name': longPerson},
+              },
+            ],
+          }),
+          200,
+        ),
       };
       ApiService().setClientForTesting(
         MockClient(
@@ -5318,6 +5340,24 @@ void main() {
 
     for (final scale in [1.0, 1.5]) {
       final at = 'text $scale';
+
+      testWidgets('the list filtered by a long account and person, $at', (
+        tester,
+      ) async {
+        await pump(tester, app(const ProjectsListScreen()), textScale: scale);
+        for (final (any, name) in [
+          ('Any account', longAccount),
+          ('Any person', longPerson),
+        ]) {
+          await tester.tap(find.text(any));
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(ListTile, name));
+          await tester.pumpAndSettle();
+          expect(find.widgetWithText(TextButton, name), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+        _expectTappablesThumbSized(tester);
+      });
 
       testWidgets('the list with long names, $at', (tester) async {
         await pump(tester, app(const ProjectsListScreen()), textScale: scale);

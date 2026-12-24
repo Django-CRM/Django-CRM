@@ -245,6 +245,117 @@ void main() {
       expect(last.url.queryParameters['limit'], '50');
     });
 
+    group('by person', () {
+      setUp(() {
+        server.routes['GET ${_path(ApiConfig.accounts)}'] = (_) => _json({
+          'active_accounts': {
+            'open_accounts': [
+              {'id': 'a1', 'name': 'Northwind'},
+            ],
+          },
+        });
+        server.routes['GET ${_path(ApiConfig.teamsAndUsers)}'] = (_) => _json({
+          'teams': [],
+          'profiles': [
+            {
+              'id': 'pr1',
+              'user_details': {'name': 'Ada Lovelace', 'email': 'ada@x.io'},
+              'role': 'USER',
+              'is_active': true,
+            },
+            {
+              'id': 'pr2',
+              'user_details': {'name': '', 'email': 'grace@x.io'},
+              'role': 'USER',
+              'is_active': true,
+            },
+          ],
+        });
+      });
+
+      Map<String, String> lastQuery() =>
+          server.sent('GET', ApiConfig.projects).last.url.queryParameters;
+
+      Future<void> choose(WidgetTester tester, String chip, String row) async {
+        await tester.tap(find.widgetWithText(TextButton, chip));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ListTile, row));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('picking someone sends assigned_to and names them, and '
+          'clearing leaves it out', (tester) async {
+        await pump(tester, const ProjectsListScreen());
+        expect(lastQuery().containsKey('assigned_to'), isFalse);
+
+        await choose(tester, 'Any person', 'Ada Lovelace');
+        expect(lastQuery()['assigned_to'], 'pr1');
+        expect(find.widgetWithText(TextButton, 'Ada Lovelace'), findsOneWidget);
+        expect(find.text('Any person'), findsNothing);
+
+        await tester.tap(find.byTooltip('Any person'));
+        await tester.pumpAndSettle();
+        expect(lastQuery().containsKey('assigned_to'), isFalse);
+        expect(find.widgetWithText(TextButton, 'Any person'), findsOneWidget);
+        expect(find.byTooltip('Any person'), findsNothing);
+      });
+
+      testWidgets('someone with no name is listed by their email', (
+        tester,
+      ) async {
+        await pump(tester, const ProjectsListScreen());
+
+        await choose(tester, 'Any person', 'grace');
+
+        expect(lastQuery()['assigned_to'], 'pr2');
+        expect(find.widgetWithText(TextButton, 'grace'), findsOneWidget);
+      });
+
+      testWidgets('it combines with search, status and account, and each '
+          'clears alone', (tester) async {
+        await pump(tester, const ProjectsListScreen());
+
+        await tester.enterText(find.byType(TextField), 'site');
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('On hold'));
+        await tester.pumpAndSettle();
+        await choose(tester, 'Any account', 'Northwind');
+        await choose(tester, 'Any person', 'Ada Lovelace');
+
+        final others = {'search': 'site', 'status': 'on_hold'};
+        final page = {'limit': '50', 'offset': '0'};
+        expect(lastQuery(), {
+          ...others,
+          'account': 'a1',
+          'assigned_to': 'pr1',
+          ...page,
+        });
+
+        await tester.tap(find.byTooltip('Any account'));
+        await tester.pumpAndSettle();
+        expect(lastQuery(), {...others, 'assigned_to': 'pr1', ...page});
+
+        await tester.tap(find.byTooltip('Any person'));
+        await tester.pumpAndSettle();
+        expect(lastQuery(), {...others, ...page});
+      });
+
+      testWidgets('closing the sheet changes nothing', (tester) async {
+        await pump(tester, const ProjectsListScreen());
+        final before = server.sent('GET', ApiConfig.projects).length;
+
+        await tester.tap(find.text('Any person'));
+        await tester.pumpAndSettle();
+        expect(find.text('Filter by person'), findsOneWidget);
+        await tester.tapAt(const Offset(20, 20));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Filter by person'), findsNothing);
+        expect(server.sent('GET', ApiConfig.projects), hasLength(before));
+      });
+    });
+
     testWidgets('a row opens its project', (tester) async {
       await pump(tester, const ProjectsListScreen());
 

@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/theme.dart';
-import '../../data/models/lookup_models.dart';
 import '../../data/models/project.dart';
 import '../../providers/lookup_provider.dart';
 import '../../providers/projects_provider.dart';
@@ -14,9 +13,9 @@ import '../../routes/app_routes.dart';
 import '../../widgets/common/loading.dart';
 import 'project_parts.dart';
 
-/// The projects list: search, a status and an account filter, and a card per
-/// project with its budget burn. The web's table rows become cards at 390px
-/// the same way.
+/// The projects list: search, a status, an account and a person filter, and a
+/// card per project with its budget burn. The web's table rows become cards at
+/// 390px the same way.
 class ProjectsListScreen extends ConsumerStatefulWidget {
   const ProjectsListScreen({super.key});
 
@@ -62,21 +61,54 @@ class _ProjectsListScreenState extends ConsumerState<ProjectsListScreen> {
   }
 
   Future<void> _pickAccount() async {
-    final List<AccountLookup> accounts;
+    final picked = await _pick(
+      title: 'Filter by account',
+      load: () => ref.read(accountsLookupProvider.future),
+      label: (a) => a.name,
+      failure: 'Could not load the accounts. Try again.',
+    );
+    if (picked == null) return;
+    _setFilters(
+      _filters.copyWith(accountId: picked.id, accountName: picked.name),
+    );
+  }
+
+  Future<void> _pickAssignee() async {
+    final picked = await _pick(
+      title: 'Filter by person',
+      load: () => ref.read(usersLookupProvider.future),
+      label: (u) => u.displayName,
+      failure: 'Could not load the people. Try again.',
+    );
+    if (picked == null) return;
+    _setFilters(
+      _filters.copyWith(
+        assigneeId: picked.id,
+        assigneeName: picked.displayName,
+      ),
+    );
+  }
+
+  /// The row tapped in a sheet of [load]'s answer, or null when it was closed
+  /// or could not load.
+  Future<T?> _pick<T extends Object>({
+    required String title,
+    required Future<List<T>> Function() load,
+    required String Function(T) label,
+    required String failure,
+  }) async {
+    final List<T> options;
     try {
-      accounts = await ref.read(accountsLookupProvider.future);
+      options = await load();
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted) return null;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not load the accounts. Try again.'),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text(failure), behavior: SnackBarBehavior.floating),
       );
-      return;
+      return null;
     }
-    if (!mounted) return;
-    final picked = await showModalBottomSheet<AccountLookup?>(
+    if (!mounted) return null;
+    return showModalBottomSheet<T>(
       context: context,
       backgroundColor: AppColors.surface,
       isScrollControlled: true,
@@ -92,21 +124,17 @@ class _ProjectsListScreenState extends ConsumerState<ProjectsListScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text('Filter by account', style: AppTypography.h3),
+              child: Text(title, style: AppTypography.h3),
             ),
-            for (final a in accounts)
+            for (final option in options)
               ListTile(
                 minTileHeight: 48,
-                title: Text(a.name, overflow: TextOverflow.ellipsis),
-                onTap: () => Navigator.pop(ctx, a),
+                title: Text(label(option), overflow: TextOverflow.ellipsis),
+                onTap: () => Navigator.pop(ctx, option),
               ),
           ],
         ),
       ),
-    );
-    if (picked == null) return;
-    _setFilters(
-      _filters.copyWith(accountId: picked.id, accountName: picked.name),
     );
   }
 
@@ -188,36 +216,62 @@ class _ProjectsListScreenState extends ConsumerState<ProjectsListScreen> {
           const SizedBox(height: 4),
           Row(
             children: [
-              Expanded(
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(0, 44),
-                    alignment: Alignment.centerLeft,
-                  ),
-                  onPressed: _pickAccount,
-                  icon: const Icon(LucideIcons.building2, size: 16),
-                  label: Text(
-                    filters.accountId == null
-                        ? 'Any account'
-                        : (filters.accountName ?? 'One account'),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+              ..._pickerChip(
+                icon: LucideIcons.building2,
+                any: 'Any account',
+                picked: filters.accountId == null
+                    ? null
+                    : (filters.accountName ?? 'One account'),
+                onPick: _pickAccount,
+                onClear: () => _setFilters(
+                  filters.copyWith(accountId: null, accountName: null),
                 ),
               ),
-              if (filters.accountId != null)
-                IconButton(
-                  tooltip: 'Any account',
-                  icon: const Icon(LucideIcons.x, size: 18),
-                  onPressed: () => _setFilters(
-                    filters.copyWith(accountId: null, accountName: null),
-                  ),
+              ..._pickerChip(
+                icon: LucideIcons.user,
+                any: 'Any person',
+                picked: filters.assigneeId == null
+                    ? null
+                    : (filters.assigneeName ?? 'One person'),
+                onPick: _pickAssignee,
+                onClear: () => _setFilters(
+                  filters.copyWith(assigneeId: null, assigneeName: null),
                 ),
+              ),
             ],
           ),
         ],
       ),
     );
   }
+
+  /// A filter chosen from a sheet: its button, and a clear beside it once
+  /// something is [picked].
+  List<Widget> _pickerChip({
+    required IconData icon,
+    required String any,
+    required String? picked,
+    required VoidCallback onPick,
+    required VoidCallback onClear,
+  }) => [
+    Expanded(
+      child: TextButton.icon(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(0, 44),
+          alignment: Alignment.centerLeft,
+        ),
+        onPressed: onPick,
+        icon: Icon(icon, size: 16),
+        label: Text(picked ?? any, overflow: TextOverflow.ellipsis),
+      ),
+    ),
+    if (picked != null)
+      IconButton(
+        tooltip: any,
+        icon: const Icon(LucideIcons.x, size: 18),
+        onPressed: onClear,
+      ),
+  ];
 
   Widget _chip(String label, bool active, VoidCallback onTap) {
     return Padding(
