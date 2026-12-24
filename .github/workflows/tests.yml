@@ -33,19 +33,151 @@ on:
       - '.coveragerc'
       - '.github/workflows/tests.yml'
 
-# Running on every branch push means a branch with an open PR would otherwise
-# bill two identical runs per push, and a rapid series of pushes would queue
-# runs for commits nobody is waiting on any more. One group per ref, newest
-# wins.
+permissions:
+  contents: read
+
+# One group per ref, newest wins, so a series of pushes does not queue runs for
+# commits nobody is waiting on. A pull request from this repository's own branch
+# skips its jobs: the push already runs them, and both together would not fit in
+# the 20 jobs GitHub runs at once.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   backend-tests:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3, 4]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.0.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: 'backend/uv.lock'
+
+      - name: Install system dependencies (WeasyPrint)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libpango-1.0-0 \
+            libpangocairo-1.0-0 \
+            libgdk-pixbuf-2.0-0 \
+            libffi-dev \
+            shared-mime-info
+
+      - name: Install Python dependencies
+        working-directory: backend
+        run: uv sync --frozen
+
+      # pytest-split gives each group its own quarter of the suite. Coverage and
+      # contract coverage only mean something for all four, so backend-coverage
+      # judges them.
+      - name: Run tests with coverage
+        working-directory: backend
+        env:
+          DJANGO_SETTINGS_MODULE: crm.test_settings
+          SECRET_KEY: test-secret-key-for-ci
+          ADMIN_EMAIL: admin@test.com
+          COVERAGE_FILE: coverage-${{ matrix.group }}.data
+        run: >-
+          uv run pytest -n auto -m "not postgres_only" --tb=short -v
+          --splits 4 --group ${{ matrix.group }}
+          --cov-report= --cov-fail-under=0
+          --contract-checked-out contract-${{ matrix.group }}.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backend-results-${{ matrix.group }}
+          path: |
+            backend/coverage-*.data
+            backend/contract-*.txt
+          if-no-files-found: error
+          retention-days: 1
+
+  backend-coverage:
+    needs: backend-tests
     runs-on: ubuntu-latest
     permissions:
       contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.0.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: 'backend/uv.lock'
+
+      - name: Install system dependencies (WeasyPrint)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libpango-1.0-0 \
+            libpangocairo-1.0-0 \
+            libgdk-pixbuf-2.0-0 \
+            libffi-dev \
+            shared-mime-info
+
+      - name: Install Python dependencies
+        working-directory: backend
+        run: uv sync --frozen
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: backend-results-*
+          path: backend
+          merge-multiple: true
+
+      - name: Combine coverage
+        working-directory: backend
+        run: |
+          test "$(ls coverage-*.data | wc -l)" = 4
+          uv run coverage combine --rcfile=../.coveragerc coverage-*.data
+          uv run coverage xml --rcfile=../.coveragerc -o coverage.xml
+          uv run coverage html --rcfile=../.coveragerc -d htmlcov
+          uv run coverage report --rcfile=../.coveragerc
+
+      - name: Every API reply is checked by some test
+        working-directory: backend
+        env:
+          DJANGO_SETTINGS_MODULE: crm.test_settings
+          SECRET_KEY: test-secret-key-for-ci
+          ADMIN_EMAIL: admin@test.com
+        run: uv run python -m common.schema_contract contract-*.txt
+
+      - name: Generate coverage badge
+        if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+        working-directory: backend
+        run: uvx --from "genbadge[coverage]" genbadge coverage -i coverage.xml -o ../coverage-badge.svg
+
+      - name: Commit coverage badge
+        if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add coverage-badge.svg || true
+          git diff --staged --quiet || git commit -m "Update coverage badge [skip ci]"
+          git push || true
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: backend/htmlcov/
+          retention-days: 14
+
+  backend-lint:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v7
@@ -80,35 +212,32 @@ jobs:
           ADMIN_EMAIL: admin@test.com
         run: uv run python manage.py makemigrations --check --dry-run
 
-      - name: Run tests with coverage
+      # Bare `ruff check .`, so the gate is whatever `backend/ruff.toml` selects
+      # (E, F, I with E501 ignored) rather than a CLI override that can silently
+      # drift from the file every editor and pre-commit hook reads.
+      #
+      # F is the half that catches defects rather than style: F811 is how
+      # `ActivitySerializer` came to be declared twice, with the second silently
+      # shadowing the first for both of its consumers, and F401 found three
+      # imports left behind by the timezone sweep plus two `# noqa` comments
+      # that suppressed nothing.
+      #
+      # `uv run`, not `uvx`: ruff is a locked dev dependency, so CI and a
+      # developer's machine check against the same version and a ruff release
+      # cannot turn this red overnight.
+      - name: Lint
         working-directory: backend
-        env:
-          DJANGO_SETTINGS_MODULE: crm.test_settings
-          SECRET_KEY: test-secret-key-for-ci
-          ADMIN_EMAIL: admin@test.com
-        run: uv run pytest -n auto -m "not postgres_only" --tb=short -v --contract-coverage
+        run: uv run ruff check .
 
-      - name: Generate coverage badge
-        if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+      # `ruff format` rather than black: it is a reimplementation of black with
+      # the same output, `ruff.toml` already carried the `[format]` section, and
+      # one tool cannot disagree with itself the way black and ruff format can
+      # at the edges. `ruff check` above covers isort's job through the I rules.
+      # The tree was formatted in full when this step was added, so the gate
+      # starts green rather than as a warning nobody acts on.
+      - name: Format check
         working-directory: backend
-        run: uvx --from "genbadge[coverage]" genbadge coverage -i coverage.xml -o ../coverage-badge.svg
-
-      - name: Commit coverage badge
-        if: github.ref == 'refs/heads/master' && github.event_name == 'push'
-        run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          git add coverage-badge.svg || true
-          git diff --staged --quiet || git commit -m "Update coverage badge [skip ci]"
-          git push || true
-
-      - name: Upload coverage report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: coverage-report
-          path: backend/htmlcov/
-          retention-days: 14
+        run: uv run ruff format --check .
 
   # The job above runs on SQLite, which is fast and blind to a whole class of
   # defect: declared varchar lengths, RLS policies, and every test carrying the
@@ -116,6 +245,78 @@ jobs:
   # run in CI at all). Two shipped bugs were invisible to a green suite for
   # exactly this reason; see crm/test_settings_postgres.py.
   backend-tests-postgres:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3, 4]
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.0.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: 'backend/uv.lock'
+
+      - name: Install system dependencies (WeasyPrint)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libpango-1.0-0 \
+            libpangocairo-1.0-0 \
+            libgdk-pixbuf-2.0-0 \
+            libffi-dev \
+            shared-mime-info
+
+      - name: Install Python dependencies
+        working-directory: backend
+        run: uv sync --frozen
+
+      # The whole suite, for what SQLite cannot see. Declared varchar
+      # lengths, integrity constraints, real type coercion. It runs as the
+      # superuser, so RLS is inert here; backend-tests-rls is where isolation is tested.
+      # The reason for the split is that the shared fixtures insert rows with
+      # no `app.current_org` set, which a policy-enforcing role refuses. That
+      # is a real gap in the fixtures rather than a CI setting, and closing it
+      # is a change to almost every test file, so it is deliberately not
+      # bundled into this one. Until then the split says plainly which run
+      # covers which.
+      - name: Run the full suite against PostgreSQL
+        working-directory: backend
+        env:
+          DJANGO_SETTINGS_MODULE: crm.test_settings_postgres
+          SECRET_KEY: test-secret-key-for-ci
+          ADMIN_EMAIL: admin@test.com
+          DBNAME: crm_db
+          DBUSER: postgres
+          DBPASSWORD: postgres
+          DBHOST: localhost
+          DBPORT: '5432'
+        # `postgres_only` is deselected here for the same reason it runs in
+        # backend-tests-rls instead: those tests assert that RLS hides rows, and
+        # this run's superuser role is not subject to any policy, so they fail
+        # here for a reason that is about the role rather than the code.
+        # No coverage: the SQLite job produces the report and the badge.
+        run: uv run pytest -n auto --no-cov --tb=short -q -m "not postgres_only" --splits 4 --group ${{ matrix.group }}
+
+  backend-tests-rls:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
 
     services:
@@ -166,35 +367,8 @@ jobs:
         working-directory: backend
         run: uv sync --frozen
 
-      # Run 1: the whole suite, for what SQLite cannot see. Declared varchar
-      # lengths, integrity constraints, real type coercion. It runs as the
-      # superuser, so RLS is inert here; run 2 is where isolation is tested.
-      # The reason for the split is that the shared fixtures insert rows with
-      # no `app.current_org` set, which a policy-enforcing role refuses. That
-      # is a real gap in the fixtures rather than a CI setting, and closing it
-      # is a change to almost every test file, so it is deliberately not
-      # bundled into this one. Until then the split says plainly which run
-      # covers which.
-      - name: Run the full suite against PostgreSQL
-        working-directory: backend
-        env:
-          DJANGO_SETTINGS_MODULE: crm.test_settings_postgres
-          SECRET_KEY: test-secret-key-for-ci
-          ADMIN_EMAIL: admin@test.com
-          DBNAME: crm_db
-          DBUSER: postgres
-          DBPASSWORD: postgres
-          DBHOST: localhost
-          DBPORT: '5432'
-        # `postgres_only` is deselected here for the same reason it runs in
-        # the next step instead: those tests assert that RLS hides rows, and
-        # this run's superuser role is not subject to any policy, so they fail
-        # here for a reason that is about the role rather than the code.
-        # No coverage: the SQLite job produces the report and the badge.
-        run: uv run pytest -n auto --no-cov --tb=short -q -m "not postgres_only"
-
-      # Run 2: the `postgres_only` tests, as a role that RLS actually binds.
-      # The SQLite job deselects these, so before this step they had never
+      # The `postgres_only` tests, as a role that RLS actually binds.
+      # The SQLite job deselects these, so before this job they had never
       # executed in CI at all. They also have to run as `crm_ci` to mean
       # anything: as a superuser they pass whether or not a single policy
       # exists.
@@ -211,33 +385,6 @@ jobs:
           DBPORT: '5432'
         run: uv run pytest --no-cov --tb=short -q -m postgres_only
 
-      # Bare `ruff check .`, so the gate is whatever `backend/ruff.toml` selects
-      # (E, F, I with E501 ignored) rather than a CLI override that can silently
-      # drift from the file every editor and pre-commit hook reads.
-      #
-      # F is the half that catches defects rather than style: F811 is how
-      # `ActivitySerializer` came to be declared twice, with the second silently
-      # shadowing the first for both of its consumers, and F401 found three
-      # imports left behind by the timezone sweep plus two `# noqa` comments
-      # that suppressed nothing.
-      #
-      # `uv run`, not `uvx`: ruff is a locked dev dependency, so CI and a
-      # developer's machine check against the same version and a ruff release
-      # cannot turn this red overnight.
-      - name: Lint
-        working-directory: backend
-        run: uv run ruff check .
-
-      # `ruff format` rather than black: it is a reimplementation of black with
-      # the same output, `ruff.toml` already carried the `[format]` section, and
-      # one tool cannot disagree with itself the way black and ruff format can
-      # at the edges. `ruff check` above covers isort's job through the I rules.
-      # The tree was formatted in full when this step was added, so the gate
-      # starts green rather than as a warning nobody acts on.
-      - name: Format check
-        working-directory: backend
-        run: uv run ruff format --check .
-
   # Nothing above this job exercises the built distribution. Development uses an
   # editable install, which hatchling implements as a single .pth file adding all
   # of backend/ to sys.path, so every app and template is reachable whether or not
@@ -245,6 +392,7 @@ jobs:
   # `business_hours` and `macros` came to be installed apps that no wheel shipped:
   # a green suite, and `pip install django-crm` dead on ModuleNotFoundError.
   package-build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
 
     steps:
@@ -314,6 +462,7 @@ jobs:
   # guide says. `--wait` fails unless every health check passes, which covers
   # migrations under the non-superuser role and a worker that reaches Redis.
   production-stack:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
 
     steps:
@@ -337,6 +486,7 @@ jobs:
           curl -fsSk --resolve api.localhost:443:127.0.0.1 https://api.localhost/healthz/ -o /dev/null
 
   frontend-checks:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
 
     steps:
@@ -377,6 +527,7 @@ jobs:
         run: pnpm build
 
   docs-build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
 
     steps:

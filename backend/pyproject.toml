@@ -132,6 +132,7 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.8",
     "pytest-xdist>=3.9.0",
+    "pytest-split>=0.11.0",
 ]
 docs = [
     "mkdocs-material>=9.8.3",

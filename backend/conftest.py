@@ -15,6 +15,8 @@ not a hypothetical. The enterprise suite re-exported this file with
 whole time.
 """
 
+from pathlib import Path
+
 import pytest
 
 from common.testing import (  # noqa: F401
@@ -48,6 +50,12 @@ def pytest_addoption(parser):
         help="Fail a passing full run if any JSON success reply in the API "
         "schema was never checked against a test response.",
     )
+    parser.addoption(
+        "--contract-checked-out",
+        metavar="FILE",
+        help="Write the operations this run checked to FILE, for "
+        "`python -m common.schema_contract` to judge several partial runs together.",
+    )
 
 
 @pytest.hookimpl(optionalhook=True)
@@ -61,12 +69,16 @@ def pytest_testnodedown(node, error):
 
 def pytest_sessionfinish(session, exitstatus):
     config = session.config
-    if not config.getoption("--contract-coverage"):
+    out = config.getoption("--contract-checked-out")
+    if not (out or config.getoption("--contract-coverage")):
         return
     from common.schema_contract import CHECKED, unchecked_operations
 
     if hasattr(config, "workeroutput"):
         config.workeroutput["contract_checked"] = sorted(CHECKED)
+        return
+    if out:
+        Path(out).write_text("".join(f"{key}\n" for key in sorted(CHECKED)))
         return
     if exitstatus != 0:
         return

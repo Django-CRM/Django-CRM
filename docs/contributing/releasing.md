@@ -33,7 +33,7 @@ Two versions in this repo are deliberately not part of it:
 
 | Job | What it proves |
 | --- | --- |
-| `test` | The commit being shipped passes the suite, and no model change is missing a migration. |
+| `ci-passed` | `tests.yml` passed on exactly these files: both databases, the RLS pass, the web checks and the migration check. It does not run the suite again. It accepts the run of the branch that was merged when the files are identical, otherwise waits for the run on the merge commit, and stops the release if that failed. |
 | `build` | The tag matches the packaged version. The wheel and sdist build, the README renders on PyPI, and the wheel starts Django and resolves its templates **from a clean environment outside the source tree**. |
 | `publish` | Uploads to PyPI over OIDC. Tag refs only. |
 | `frontend-image`, `backend-image` | Build and push the GHCR images. Tag refs only, and gated on `publish`. |
@@ -52,9 +52,6 @@ The version-guard step says in its own output that it skipped the tag comparison
 
 ## What the release gate does not cover
 
-- **The PostgreSQL corner.** `publish.yml` runs the SQLite suite. The non-superuser role and the RLS
-  isolation pass live in `tests.yml` and are not repeated on the tag, so releasing assumes that job was green on `master`. Check it before you bump the version. See [Testing](testing.md).
-- **The frontend suite.** `frontend-checks` likewise runs on the branch, not on the tag.
 - **Anything the wheel does not contain.** The smoke test starts Django and loads seven templates. It is a packaging check, not a functional one.
 
 ## Version numbers
