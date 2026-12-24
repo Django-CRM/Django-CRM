@@ -93,6 +93,8 @@ function toRow(lead: ApiLead) {
     first_response_by: lead.first_response_by_details?.name || null,
     waiting_since: lead.waiting_since ?? null,
     is_unanswered: lead.is_unanswered === true,
+    // Null while no scoring rule counts, and from an API without scoring.
+    score: lead.score ?? null,
     opportunity_amount: lead.opportunity_amount ? Number(lead.opportunity_amount) : null,
     // A lead's amount is stored in the lead's own currency, which the
     // serializer stamps from the org default at create time and the user can
@@ -134,11 +136,16 @@ export async function listLeads({ cookies }: { cookies: Cookies }, params?: URLS
   const raw = response.open_leads?.open_leads ?? [];
   const rows = raw.map(toRow);
 
-  if (query.get('unanswered') === 'true') rows.sort((a, b) => waited(a) - waited(b));
-  else rows.sort((a, b) => lastTouch(a) - lastTouch(b));
+  const scoring = response.scoring === true;
+  // By score, the API's own order stands.
+  if (!scoring || query.get('sort') !== 'score') {
+    if (query.get('unanswered') === 'true') rows.sort((a, b) => waited(a) - waited(b));
+    else rows.sort((a, b) => lastTouch(a) - lastTouch(b));
+  }
 
   return {
     results: rows,
+    scoring,
     totals: response.totals ?? { count: rows.length, unworked_over_a_week: 0 },
     // An API without response tracking ignores `?unanswered=true` rather than
     // answering 404, so its rows are the only tell: they lack the field. Null
@@ -286,6 +293,7 @@ export async function getLead({ cookies }: { cookies: Cookies }, id: string) {
 
   return {
     lead,
+    scoreRules: response.score_rules ?? [],
     // The pipeline stage the lead sits in, with its pipeline's name, or null.
     // `LeadDetailView` sends it beside `lead_obj`, which carries only the id.
     stage: response.pipeline_stage

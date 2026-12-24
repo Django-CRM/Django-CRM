@@ -64,7 +64,8 @@ Filters beyond `source` and `status`, `name`, `salutation`, `assigned_to`, `tags
 with exact match-vs-contains semantics for each, in
 [Conventions: Filtering and search](conventions.md#filtering-and-search), which uses this exact
 endpoint as its example. `?unanswered=true` keeps the leads waiting for an answer, longest wait
-first; see [Unanswered leads](#unanswered-leads). `?campaign=` keeps the leads whose
+first; see [Unanswered leads](#unanswered-leads). `?sort=score` puts the highest
+[score](../features/lead-scoring.md) first. `?campaign=` keeps the leads whose
 `campaign_tags.utm_campaign` is exactly that text.
 
 ## Create a lead

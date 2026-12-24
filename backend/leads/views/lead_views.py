@@ -16,6 +16,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from automation.scoring import scored_by, scoring_on, with_score
 from common import recycle_bin
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
@@ -134,6 +135,7 @@ def lead_list_queryset(profile, params):
     closed ones too, which is what the web list shows; without it both halves
     come back, as the mobile list reads them. ``?unanswered=true`` keeps only
     the leads waiting for an answer (`leads.response`), longest wait first.
+    ``?sort=score`` puts the highest score first instead (`automation.scoring`).
     """
     queryset = (
         access.visible_leads_qs(profile)
@@ -207,6 +209,9 @@ def lead_list_queryset(profile, params):
         queryset = unanswered(queryset, profile.org).order_by("waiting_since", "id")
     else:
         queryset = with_response_state(queryset, profile.org)
+    queryset = with_score(queryset, profile.org)
+    if params.get("sort") == "score":
+        queryset = queryset.order_by("-score", "-created_at", "-id")
     return queryset.distinct()
 
 
@@ -296,6 +301,7 @@ class LeadListView(APIView, CappedLimitOffsetPagination):
             "offset": offset,
         }
         context["totals"] = self.get_totals(queryset_open)
+        context["scoring"] = scoring_on(self.request.profile.org)
 
         queryset_close = queryset.filter(status="closed")
         results_leads_close = self.paginate_queryset(
@@ -344,6 +350,12 @@ class LeadListView(APIView, CappedLimitOffsetPagination):
                 OpenApiParameter.QUERY,
                 description="true: only leads waiting for an answer, longest wait first",
             ),
+            OpenApiParameter(
+                "sort",
+                OpenApiTypes.STR,
+                OpenApiParameter.QUERY,
+                description="score: highest score first",
+            ),
         ],
         responses={
             200: inline_serializer(
@@ -366,6 +378,8 @@ class LeadListView(APIView, CappedLimitOffsetPagination):
                             "unworked_over_a_week": serializers.IntegerField(),
                         },
                     ),
+                    # Whether any scoring rule counts, so `score` is not null.
+                    "scoring": serializers.BooleanField(),
                     "close_leads": inline_serializer(
                         name="LeadListClosedPage",
                         fields={
@@ -584,6 +598,7 @@ class LeadDetailView(APIView):
             )
         else:
             visible = with_response_state(visible, self.request.profile.org)
+            visible = with_score(visible, self.request.profile.org)
         return get_object_or_404(visible, id=pk)
 
     def get_context_data(self, **kwargs):
@@ -696,6 +711,7 @@ class LeadDetailView(APIView):
         context["custom_field_definitions"] = CustomFieldDefinitionSerializer(
             custom_field_defs, many=True
         ).data
+        context["score_rules"] = scored_by(self.lead_obj, self.request.profile.org)
         # So a client offers Delete only to someone the delete rule admits.
         # The DELETE itself asks the same rule again.
         context["can_delete"] = access.may_delete_lead(
@@ -738,6 +754,14 @@ class LeadDetailView(APIView):
                     "pipeline_stage": LeadPipelineStageRefSerializer(allow_null=True),
                     "custom_field_definitions": CustomFieldDefinitionSerializer(
                         many=True
+                    ),
+                    "score_rules": inline_serializer(
+                        name="LeadScoreRule",
+                        fields={
+                            "name": serializers.CharField(),
+                            "points": serializers.IntegerField(),
+                        },
+                        many=True,
                     ),
                     "can_delete": serializers.BooleanField(),
                 },

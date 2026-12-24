@@ -46,6 +46,13 @@
   let asked = $derived(page.url.searchParams.get('unanswered') === 'true');
   let responseOff = $derived(data.responseLive === false);
   let unanswered = $derived(asked && !responseOff);
+  let byScore = $derived(data.scoring && page.url.searchParams.get('sort') === 'score');
+  let presets = $derived([
+    'open',
+    ...(responseOff ? [] : ['unanswered']),
+    ...(data.scoring ? ['score'] : []),
+    'mine'
+  ]);
 
   const waitFor = (lead: { is_unanswered: boolean; waiting_since: string | null }) =>
     lead.is_unanswered && lead.waiting_since ? spanText(secondsSince(lead.waiting_since)) : '';
@@ -103,8 +110,12 @@
   sources={sourceFilterOptions(data.sources)}
   meId={data.meId}
   saved={data.savedViews}
-  onlyPresets={responseOff ? ['open', 'mine'] : undefined}
-  meta={unanswered ? 'Longest wait first' : 'Least recently touched first'}
+  onlyPresets={presets}
+  meta={byScore
+    ? 'Highest score first'
+    : unanswered
+      ? 'Longest wait first'
+      : 'Least recently touched first'}
 />
 
 {#if asked && responseOff}
@@ -154,6 +165,7 @@
             <th>Lead</th>
             <th>Company</th>
             <th>Status</th>
+            {#if data.scoring}<th class="v2-r">Score</th>{/if}
             <th>Source</th>
             <th class="v2-r">Est. value</th>
             <th>{unanswered ? 'Waiting' : 'Last touch'}</th>
@@ -184,6 +196,9 @@
                 <div class="v2-table-secondary" data-m="hide">{l.industry}</div>
               </td>
               <td data-m="tag"><Pill tone={LEAD_STATUS_TONE[l.status]}>{l.status}</Pill></td>
+              {#if data.scoring}
+                <td class="v2-r v2-num"><span class="score-label">Score</span>{l.score}</td>
+              {/if}
               <td class="v2-muted" data-m="hide" style="font-size:12.5px">
                 {sourceLabel(data.sources, l.source)}
               </td>
@@ -232,5 +247,15 @@
   .overdue {
     color: var(--v2-rust);
     font-weight: 600;
+  }
+  /* The column heading says it, until the row becomes a card. */
+  .score-label {
+    display: none;
+  }
+  @media (max-width: 768px) {
+    .score-label {
+      display: inline;
+      margin-right: 0.5ch;
+    }
   }
 </style>

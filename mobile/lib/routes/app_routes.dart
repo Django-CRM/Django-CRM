@@ -146,6 +146,14 @@ class AppRoutes {
   static const String settingsRecycleBin = '/more/settings/recycle-bin';
 
   /// The saves the organization refuses. Admin-only, as automation is.
+  static const String settingsScoringRules = '/more/settings/scoring-rules';
+  static const String settingsScoringRuleNew =
+      '/more/settings/scoring-rules/new';
+  static const String settingsScoringRuleDetail =
+      '/more/settings/scoring-rules/:ruleId';
+  static String settingsScoringRule(String id) =>
+      '/more/settings/scoring-rules/$id';
+
   static const String settingsValidationRules =
       '/more/settings/validation-rules';
   static const String settingsValidationRuleNew =

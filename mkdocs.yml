@@ -118,6 +118,7 @@ nav:
       - Lead capture: features/lead-capture.md
       - Answering leads: features/answering-leads.md
       - Lead alerts: features/lead-alerts.md
+      - Lead scoring: features/lead-scoring.md
       - Inbound email: integrations/inbound-email.md
       - Webhooks: integrations/webhooks.md
       - Automation rules: integrations/automation.md

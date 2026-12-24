@@ -75,6 +75,25 @@ class ValidationRule(BaseOrgModel):
         return self.name
 
 
+class ScoringRule(BaseOrgModel):
+    """Points a lead gets while its conditions hold. See `automation.scoring`."""
+
+    name = models.CharField(max_length=120)
+    match = models.CharField(max_length=3, choices=MATCH_MODES, default=ALL)
+    conditions = models.JSONField(default=list)
+    points = models.SmallIntegerField()
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "scoring_rule"
+        ordering = ("created_at",)
+        # Restated: a subclass Meta replaces BaseOrgModel's, index included.
+        indexes = [models.Index(fields=["org", "-created_at"])]
+
+    def __str__(self):
+        return self.name
+
+
 class AutomationRun(BaseOrgModel):
     rule = models.ForeignKey(
         AutomationRule, on_delete=models.CASCADE, related_name="runs"

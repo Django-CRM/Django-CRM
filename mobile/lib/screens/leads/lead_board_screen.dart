@@ -294,6 +294,7 @@ class _LeadBoardScreenState extends ConsumerState<LeadBoardScreen> {
                 ),
               ],
               if (card.rating.isNotEmpty ||
+                  card.score != null ||
                   card.followUpOverdue ||
                   card.owner.isNotEmpty) ...[
                 const SizedBox(height: 8),
@@ -303,6 +304,8 @@ class _LeadBoardScreenState extends ConsumerState<LeadBoardScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     if (card.rating.isNotEmpty) _pill(card.rating, ratingColor),
+                    if (card.score case final score?)
+                      _pill('Score $score', AppColors.textSecondary),
                     if (card.followUpOverdue)
                       _pill('Follow-up due', AppColors.danger600),
                     if (card.owner.isNotEmpty)

@@ -100,6 +100,7 @@ const ROUTES: Record<string, Requirement> = {
   '/leads': { all: ['leads'] },
   '/settings/lead-pipelines': { all: ['leads'] },
   '/settings/lead-capture': { all: ['leads'] },
+  '/settings/scoring-rules': { all: ['leads'] },
   '/pipeline': { all: ['deals'] },
   '/settings/deal-pipelines': { all: ['deals'] },
   '/goals': { all: ['goals'] },

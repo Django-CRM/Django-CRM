@@ -753,6 +753,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/automation/scoring-rules/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["scoring_rules_list"];
+        put?: never;
+        post: operations["automation_scoring_rules_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/automation/scoring-rules/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["automation_scoring_rules_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["automation_scoring_rules_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["automation_scoring_rules_partial_update"];
+        trace?: never;
+    };
     "/api/automation/validation-rules/": {
         parameters: {
             query?: never;
@@ -7390,7 +7422,7 @@ export interface components {
             key: string;
             label: string;
         };
-        /** @description Schema only: one field as ``_field`` builds it. */
+        /** @description Schema only: one field as ``catalogue_field`` builds it. */
         AutomationCatalogueField: {
             key: string;
             label: string;
@@ -12023,6 +12055,7 @@ export interface components {
             /** Format: date-time */
             readonly waiting_since: string | null;
             readonly is_unanswered: boolean;
+            readonly score: number | null;
         };
         LeadAssignee: {
             /** Format: uuid */
@@ -12156,6 +12189,7 @@ export interface components {
             countries: string[][];
             pipeline_stage: components["schemas"]["LeadPipelineStageRef"] | null;
             custom_field_definitions: components["schemas"]["CustomFieldDefinition"][];
+            score_rules: components["schemas"]["LeadScoreRule"][];
             can_delete: boolean;
         };
         /**
@@ -12353,6 +12387,7 @@ export interface components {
             company_name: string | null;
             email: (string) | null;
             rating: (components["schemas"]["RatingEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
+            readonly score: number | null;
             /**
              * Deal Value
              * Format: decimal
@@ -12426,6 +12461,7 @@ export interface components {
             page_number: number;
             open_leads: components["schemas"]["LeadListOpenPage"];
             totals: components["schemas"]["LeadListTotals"];
+            scoring: boolean;
             close_leads: components["schemas"]["LeadListClosedPage"];
             contacts: components["schemas"]["LeadContactOption"][];
             status: string[][];
@@ -12614,6 +12650,10 @@ export interface components {
             within_5_minutes: number;
             within_1_hour: number;
             unanswered_now: number;
+        };
+        LeadScoreRule: {
+            name: string;
+            points: number;
         };
         /** @description Response-only: one `_row`. */
         LeadSource: {
@@ -14801,6 +14841,14 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** @description A scoring rule as an admin edits it. */
+        PatchedScoringRuleRequest: {
+            name?: string;
+            match?: components["schemas"]["MatchEnum"];
+            conditions?: unknown;
+            points?: number;
+            is_active?: boolean;
+        };
         /**
          * @description The article write body, for the schema: the serializer's fields plus
          *     the tags the views apply themselves.
@@ -16684,6 +16732,37 @@ export interface components {
          * @enum {string}
          */
         ScopeEnum: "org" | "personal";
+        /** @description A scoring rule as an admin edits it. */
+        ScoringRule: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            match: components["schemas"]["MatchEnum"];
+            conditions: unknown;
+            points: number;
+            is_active: boolean;
+            /** @description Why the rule is skipped while switched on, or null */
+            readonly problem: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /**
+             * Last Modified At
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        ScoringRuleListResponse: {
+            results: components["schemas"]["ScoringRule"][];
+            fields: components["schemas"]["AutomationCatalogueField"][];
+        };
+        /** @description A scoring rule as an admin edits it. */
+        ScoringRuleRequest: {
+            name: string;
+            match?: components["schemas"]["MatchEnum"];
+            conditions?: unknown;
+            points: number;
+            is_active?: boolean;
+        };
         ServiceAgent: {
             /** Format: uuid */
             id: string | null;
@@ -19567,6 +19646,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutomationRuleReorderResponse"];
+                };
+            };
+        };
+    };
+    scoring_rules_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoringRuleListResponse"];
+                };
+            };
+        };
+    };
+    automation_scoring_rules_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScoringRuleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ScoringRuleRequest"];
+                "multipart/form-data": components["schemas"]["ScoringRuleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoringRule"];
+                };
+            };
+        };
+    };
+    automation_scoring_rules_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoringRule"];
+                };
+            };
+        };
+    };
+    automation_scoring_rules_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    automation_scoring_rules_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedScoringRuleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedScoringRuleRequest"];
+                "multipart/form-data": components["schemas"]["PatchedScoringRuleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoringRule"];
                 };
             };
         };
@@ -24687,6 +24878,8 @@ export interface operations {
                 assigned_to?: string;
                 campaign?: string;
                 marketing_consent?: "given" | "none" | "withdrawn";
+                /** @description score: highest score first */
+                sort?: string;
                 source?: string;
                 status?: "assigned" | "closed" | "converted" | "in process" | "recycled";
                 tags?: string;

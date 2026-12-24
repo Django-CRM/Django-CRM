@@ -243,6 +243,7 @@
                 {#if lead.rating}
                   <Pill tone={RATING_TONE[lead.rating] ?? 'slate'}>{lead.rating}</Pill>
                 {/if}
+                {#if lead.score !== null}<Pill tone="slate">Score {lead.score}</Pill>{/if}
                 {#if lead.overdue}<Pill tone="rust" dot>Follow-up due</Pill>{/if}
               </div>
               {#if stages.length > 0 && lead.canMove}

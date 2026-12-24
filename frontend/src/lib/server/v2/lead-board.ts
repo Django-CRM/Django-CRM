@@ -46,6 +46,7 @@ function toCard(lead: Schemas['LeadKanbanCard']) {
     name: lead.full_name || lead.title || 'Unnamed lead',
     company: lead.company_name ?? '',
     rating: lead.rating ?? '',
+    score: lead.score ?? null,
     owner: owner?.user_details?.name || owner?.user_details?.email || '',
     overdue: Boolean(lead.is_follow_up_overdue),
     // The server's word on whether this viewer may move the lead.
