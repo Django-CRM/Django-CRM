@@ -215,6 +215,8 @@ class AuthNotifier extends Notifier<AuthState> {
         user: _authService.currentUser,
         organizations: _authService.organizations,
         selectedOrganization: _authService.selectedOrganization,
+        // An expired session leaves its org here; kept, it hides the picker.
+        clearSelectedOrganization: _authService.selectedOrganization == null,
       );
       return true;
     } catch (e) {

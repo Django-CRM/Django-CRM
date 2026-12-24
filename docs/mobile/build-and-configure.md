@@ -25,22 +25,19 @@ against the full dependency graph, in its trailing `sdks:` block:
 
 ```yaml
 sdks:
-  dart: ">=3.12.0 <4.0.0"
-  flutter: ">=3.44.0"
+  dart: ">=3.14.0 <4.0.0"
+  flutter: ">=3.47.0"
 ```
 
 This is narrower than the project's own `^3.8.1` floor because several dependencies (for example
-`flutter_riverpod: ^3.3.1`, `go_router: ^17.2.3`, `google_fonts: ^8.1.0`) have their own, higher
+`flutter_riverpod: ^3.4.3`, `go_router: ^18.0.1`, `google_fonts: ^9.0.0`) have their own, higher
 SDK requirements, and `pub` resolves to the intersection of all of them. In practice, **Flutter
-3.44.0 or newer** (which is what ships Dart 3.12+) is the version that will actually resolve this
+3.50.0 or newer** (the first stable release to ship Dart 3.14) is the version that will actually resolve this
 project's dependencies. That number comes from the lockfile, not from a guess at which Flutter
 release maps to which Dart version. There is no `.fvmrc`, and neither of the two GitHub Actions
 workflows in this repository (`.github/workflows/tests.yml`, `codeql-analysis.yml`) mentions
 Flutter, Dart, or `mobile/` at all, so there's no CI-enforced version either. The lockfile is the
 only pin that exists.
-
-(`mobile/README.md` states "Flutter SDK: 3.8.1 or later", the same Dart-constraint-copied-as-a-
-Flutter-version error. Use the lockfile numbers above instead.)
 
 Beyond the SDK itself:
 
