@@ -21,7 +21,7 @@
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import { relativeDays, shortDate, count } from '#lib/v2/format.js';
   import { ROLE_LABEL, ROLE_TONE } from '#lib/v2/enums.js';
-  import { KeyRound, Lock, ArrowLeftRight, CalendarDays } from '@lucide/svelte';
+  import { KeyRound, Lock, ArrowLeftRight, CalendarDays, Trash2 } from '@lucide/svelte';
   import { isOn, labelOf } from '#lib/v2/modules.js';
   import { asInternalPath } from '#lib/utils/paths.js';
   import { DOCS_LEAD_ALERTS } from '#lib/v2/lead-alerts.js';
@@ -244,6 +244,15 @@
               </span>
             </div>
           </div>
+          <a class="v2-setting" href={resolve('account/delete')}>
+            <div class="v2-setting-body">
+              <b>Delete account</b>
+              <span class="v2-sub" style="font-size:11.5px">
+                Deactivated for 30 days, then deleted for good.
+              </span>
+            </div>
+            <Trash2 size={14} style="color:var(--v2-slate);flex:none" />
+          </a>
         </div>
 
         {#if isOn(data.modules, 'leads')}

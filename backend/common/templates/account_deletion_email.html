@@ -1,0 +1,19 @@
+{% extends "root_email_template_new.html" %}
+
+{% block preheader %}{{ subject }}{% endblock preheader %}
+
+{% block heading %}{{ subject }}{% endblock heading %}
+
+{% block content_body %}
+{% for paragraph in paragraphs %}<p style="margin:0 0 12px 0;">{{ paragraph }}</p>
+{% endfor %}
+{% endblock content_body %}
+
+{% block button_link %}
+{% if button_url %}
+<a class="btn-link" href="{{ button_url }}"
+   style="display:inline-block;padding:14px 32px;background-color:#EA580C;color:#ffffff;text-decoration:none;border-radius:6px;font-size:16px;font-weight:600;line-height:1;">
+  {{ button_label }}
+</a>
+{% endif %}
+{% endblock button_link %}

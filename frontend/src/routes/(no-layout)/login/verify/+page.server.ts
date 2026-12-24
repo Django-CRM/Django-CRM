@@ -15,9 +15,14 @@
 
 import axios from 'axios';
 import { fail, redirect } from '@sveltejs/kit';
-import * as env from '$app/env/private';
 import * as publicEnv from '$app/env/public';
+import {
+  DEACTIVATED_PAGE,
+  deactivatedFrom,
+  rememberDeactivated
+} from '#lib/server/account-deletion.js';
 import { relayHeaders } from '#lib/server/relay.js';
+import { setSessionCookies } from '#lib/server/session-cookies.js';
 import type { components } from '#lib/api-schema.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -55,25 +60,13 @@ export const actions: Actions = {
         }
       );
 
-      const { access_token, refresh_token } = response.data;
-
-      // Store JWT tokens in secure httpOnly cookies (same as Google OAuth flow)
-      const secure = env.NODE_ENV === 'production';
-      cookies.set('jwt_access', access_token, {
-        path: '/',
-        httpOnly: true,
-        sameSite: 'lax',
-        secure,
-        maxAge: 60 * 60 * 24 // 1 day
-      });
-      cookies.set('jwt_refresh', refresh_token, {
-        path: '/',
-        httpOnly: true,
-        sameSite: 'lax',
-        secure,
-        maxAge: 60 * 60 * 24 * 365 // 1 year
-      });
+      setSessionCookies(cookies, response.data);
     } catch (error) {
+      const deactivated = deactivatedFrom(error);
+      if (deactivated) {
+        rememberDeactivated(cookies, deactivated);
+        redirect(303, DEACTIVATED_PAGE);
+      }
       const failure = error as { response?: { data?: { error?: unknown } } };
       return fail(400, { error: failure.response?.data?.error || 'Verification failed' });
     }

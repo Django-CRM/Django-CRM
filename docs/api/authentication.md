@@ -254,6 +254,56 @@ for the rest of its 14-day life. See
 ownership check on that field matters. Failure responses: `400` if `org_id` is missing or not a
 valid UUID; `403` if the caller has no active profile in the requested org.
 
+## Deleting an account
+
+What the steps mean for the person is in [Deleting an account](../features/deleting-an-account.md).
+`GET` and `POST /api/auth/account-deletion/` take a signed-in session only, never a personal access
+token or an organization API key, and need no organization.
+
+`GET` says what would happen to each of the caller's organizations:
+
+```json
+{
+  "grace_days": 30,
+  "organizations": [
+    {"id": "<uuid>", "name": "Acme", "other_members": 4, "outcome": "choose"}
+  ]
+}
+```
+
+| `outcome` | Meaning |
+| --- | --- |
+| `leave` | The caller leaves and the organization stays. |
+| `delete` | Nobody else is in it, so it is deleted with the account. |
+| `choose` | The caller is its only admin and it has other members. |
+
+`POST` deactivates the account and ends every session:
+
+```json
+{"confirm": "DELETE", "delete_org_ids": ["<uuid>"]}
+```
+
+`delete_org_ids` must name every organization to be deleted: all the `delete` ones, and any
+`choose` one to delete for everybody. The answer is `{"delete_at": "<timestamp>"}`. Failures: `400`
+without the confirmation, `403` for a superuser or staff account, and `409` with a sentence in
+`error` when the list does not match, such as a `choose` organization left out.
+
+Every sign-in to a deactivated account is then refused with `403`:
+
+```json
+{
+  "error": "Your account will be deleted on 23 January 2027. Sign in at https://app.example.com to restore it.",
+  "code": "account_deletion_pending",
+  "delete_at": "2027-01-23T10:00:00+00:00",
+  "restore_token": "<token>"
+}
+```
+
+`POST /api/auth/account-restore/` with `{"restore_token": "<token>"}` restores the account and
+answers like `verify-code` above. The token lasts 15 minutes and signs its holder in, so keep it out
+of URLs and logs. Once the 30 days are over, `delete_at` and `restore_token` are left out and the
+account can no longer be restored.
+
 ## Local development
 
 For local development against a running backend with `DEBUG=True`, the fastest way to obtain a

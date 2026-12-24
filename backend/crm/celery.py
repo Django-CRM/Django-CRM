@@ -90,6 +90,11 @@ app.conf.beat_schedule = {
         "task": "common.tasks.purge_recycle_bin",
         "schedule": crontab(hour=3, minute=55),
     },
+    # Delete accounts whose owners asked 30 days ago, daily at 4:10 AM
+    "purge-deleted-accounts": {
+        "task": "common.tasks.purge_deleted_accounts",
+        "schedule": crontab(hour=4, minute=10),
+    },
     # Drop automation runs older than 30 days, daily at 3:50 AM
     "prune-automation-runs": {
         "task": "automation.tasks.prune_runs",

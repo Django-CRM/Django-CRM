@@ -440,6 +440,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/account-deletion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What deleting your account would mean for each organization. */
+        get: operations["auth_account_deletion_retrieve"];
+        put?: never;
+        /** @description Deactivate your account now and delete it after 30 days. Signs you out everywhere. */
+        post: operations["auth_account_deletion_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/account-restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Take back an account deletion, and sign in. */
+        post: operations["auth_account_restore_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/google/": {
         parameters: {
             query?: never;
@@ -6565,6 +6600,37 @@ export interface components {
             error: boolean;
             message: string;
         };
+        AccountDeletionError: {
+            error: string;
+        };
+        AccountDeletionOrg: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            other_members: number;
+            outcome: components["schemas"]["AccountDeletionOrgOutcomeEnum"];
+        };
+        /**
+         * @description * `leave` - Leave
+         *     * `delete` - Delete
+         *     * `choose` - Choose
+         * @enum {string}
+         */
+        AccountDeletionOrgOutcomeEnum: "leave" | "delete" | "choose";
+        AccountDeletionPlan: {
+            grace_days: number;
+            organizations: components["schemas"]["AccountDeletionOrg"][];
+        };
+        AccountDeletionRequestRequest: {
+            /** @description The word DELETE, typed by the person. */
+            confirm: string;
+            /** @description Every organization to delete with the account: all those whose `outcome` is `delete`, and any the person chose where it is `choose`. */
+            delete_org_ids?: string[];
+        };
+        AccountDeletionResponse: {
+            /** Format: date-time */
+            delete_at: string;
+        };
         AccountDetailEditSwaggerRequest: {
             comment?: string;
             /** Format: binary */
@@ -6658,6 +6724,9 @@ export interface components {
             readonly id: string;
             /** Account Name */
             name: string;
+        };
+        AccountRestoreRequestRequest: {
+            restore_token: string;
         };
         /**
          * @description The shape of `AccountSerializer.rollups`, for the schema.
@@ -10273,6 +10342,17 @@ export interface components {
             count: number;
         };
         /**
+         * @description Response-only: a 403 to a sign-in by someone deleting their account.
+         *     `restore_token` is absent once the 30 days are over.
+         */
+        DeletionPending: {
+            error: string;
+            code?: string;
+            /** Format: date-time */
+            delete_at?: string;
+            restore_token?: string;
+        };
+        /**
          * @description * `link` - link
          *     * `code` - code
          * @enum {string}
@@ -12907,6 +12987,7 @@ export interface components {
             email: string;
             code: string;
         };
+        /** @description Response-only: what `signed_in_response` answers. */
         MagicLinkVerifyCodeResponse: {
             access_token: string;
             refresh_token: string;
@@ -19123,6 +19204,107 @@ export interface operations {
             };
         };
     };
+    auth_account_deletion_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionPlan"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionError"];
+                };
+            };
+        };
+    };
+    auth_account_deletion_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeletionRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AccountDeletionRequestRequest"];
+                "multipart/form-data": components["schemas"]["AccountDeletionRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionError"];
+                };
+            };
+        };
+    };
+    auth_account_restore_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountRestoreRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AccountRestoreRequestRequest"];
+                "multipart/form-data": components["schemas"]["AccountRestoreRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MagicLinkVerifyCodeResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionError"];
+                };
+            };
+        };
+    };
     auth_google_create: {
         parameters: {
             query?: never;
@@ -19144,6 +19326,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoogleIdTokenResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionPending"];
                 };
             };
         };
@@ -19169,6 +19359,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoogleOAuthResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionPending"];
                 };
             };
         };
@@ -19246,6 +19444,14 @@ export interface operations {
                     "application/json": components["schemas"]["MagicLinkVerifyResponse"];
                 };
             };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionPending"];
+                };
+            };
         };
     };
     auth_magic_link_verify_code_create: {
@@ -19269,6 +19475,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MagicLinkVerifyCodeResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionPending"];
                 };
             };
         };

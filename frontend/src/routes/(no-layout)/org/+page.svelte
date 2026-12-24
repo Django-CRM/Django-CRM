@@ -92,6 +92,8 @@
       <a href={resolve('logout')} style="display:inline-flex;align-items:center;gap:5px">
         <LogOut size={13} /> Sign out
       </a>
+      <span class="v2-auth-dot"></span>
+      <a href={resolve('account/delete')}>Delete account</a>
     </div>
   </div>
 </div>

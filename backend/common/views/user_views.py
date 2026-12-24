@@ -668,7 +668,7 @@ class UserStatusView(APIView):
                 # last active admin, the rule the /v2/team page advertises.
                 target_is_admin = is_org_admin(profile)
                 if target_is_admin and not (
-                    profiles.filter(is_active=True)
+                    profiles.filter(is_active=True, user__is_active=True)
                     .filter(role="ADMIN")
                     .exclude(pk=profile.pk)
                     .exists()
@@ -686,6 +686,8 @@ class UserStatusView(APIView):
                     {"error": True, "errors": "Please enter Valid Status for user"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+            # The admin has decided, so restoring a deleted account must not undo it.
+            profile.deletion_paused = False
             profile.save()
 
         context = {}

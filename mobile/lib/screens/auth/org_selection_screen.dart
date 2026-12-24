@@ -126,7 +126,7 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
 
   Widget _buildEmptyState() {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -273,6 +273,13 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
                       label: const Text('Create an organization'),
                     ),
                   ),
+                TextButton(
+                  onPressed: _isSelecting
+                      ? null
+                      : () => context.push(AppRoutes.accountDelete),
+                  child: const Text('Delete account'),
+                ),
+                const SizedBox(height: 8),
               ],
             ),
     );

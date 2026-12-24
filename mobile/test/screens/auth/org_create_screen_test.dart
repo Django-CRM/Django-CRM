@@ -31,6 +31,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('Create an organization'), findsOneWidget);
+      expect(find.text('Delete account'), findsOneWidget);
     });
 
     testWidgets('so is a user who already belongs to one', (tester) async {

@@ -68,7 +68,7 @@ def live_form(org_id, form_id):
     """
     form = (
         WebForm.objects.select_related("org")
-        .filter(id=form_id, org_id=org_id, is_published=True)
+        .filter(id=form_id, org_id=org_id, org__is_active=True, is_published=True)
         .first()
     )
     if form is None or not module_is_available(form.org, form.target_module):

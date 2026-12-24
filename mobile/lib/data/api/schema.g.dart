@@ -141,6 +141,13 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/apps/{app_id}/remove/': {'POST': null},
   '/api/apps/{app_id}/upgrade/': {'POST': null},
   '/api/attachments/{id}/download/': {'GET': <String>{}},
+  '/api/auth/account-deletion/': {
+    'GET': <String>{},
+    'POST': <String>{'confirm', 'delete_org_ids'},
+  },
+  '/api/auth/account-restore/': {
+    'POST': <String>{'restore_token'},
+  },
   '/api/auth/google/': {
     'POST': <String>{'idToken'},
   },
@@ -2500,6 +2507,73 @@ class AccountDeleteResponse {
   final Map<String, dynamic> json;
   final bool? error;
   final String? message;
+}
+
+class AccountDeletionError {
+  const AccountDeletionError(this.json, {this.error});
+
+  factory AccountDeletionError.fromJson(Map<String, dynamic> json) =>
+      AccountDeletionError(json, error: _string(json['error']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? error;
+}
+
+class AccountDeletionOrg {
+  const AccountDeletionOrg(
+    this.json, {
+    this.id,
+    this.name,
+    this.otherMembers,
+    this.outcome,
+  });
+
+  factory AccountDeletionOrg.fromJson(Map<String, dynamic> json) =>
+      AccountDeletionOrg(
+        json,
+        id: _string(json['id']),
+        name: _string(json['name']),
+        otherMembers: _int(json['other_members']),
+        outcome: _string(json['outcome']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? name;
+  final int? otherMembers;
+  final String? outcome;
+}
+
+class AccountDeletionPlan {
+  const AccountDeletionPlan(this.json, {this.graceDays, this.organizations});
+
+  factory AccountDeletionPlan.fromJson(Map<String, dynamic> json) =>
+      AccountDeletionPlan(
+        json,
+        graceDays: _int(json['grace_days']),
+        organizations: _list(
+          json['organizations'],
+          (v) => _object(v, AccountDeletionOrg.fromJson),
+        ),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final int? graceDays;
+  final List<AccountDeletionOrg>? organizations;
+}
+
+class AccountDeletionResponse {
+  const AccountDeletionResponse(this.json, {this.deleteAt});
+
+  factory AccountDeletionResponse.fromJson(Map<String, dynamic> json) =>
+      AccountDeletionResponse(json, deleteAt: _string(json['delete_at']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? deleteAt;
 }
 
 class AccountDetailResponse {
@@ -8629,6 +8703,32 @@ class DeletedWith {
   final Map<String, dynamic> json;
   final String? label;
   final int? count;
+}
+
+class DeletionPending {
+  const DeletionPending(
+    this.json, {
+    this.error,
+    this.code,
+    this.deleteAt,
+    this.restoreToken,
+  });
+
+  factory DeletionPending.fromJson(Map<String, dynamic> json) =>
+      DeletionPending(
+        json,
+        error: _string(json['error']),
+        code: _string(json['code']),
+        deleteAt: _string(json['delete_at']),
+        restoreToken: _string(json['restore_token']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? error;
+  final String? code;
+  final String? deleteAt;
+  final String? restoreToken;
 }
 
 class DepositInvoice {

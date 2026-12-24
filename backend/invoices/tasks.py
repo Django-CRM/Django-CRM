@@ -270,7 +270,7 @@ def generate_recurring_invoices():
     logger.info("Starting recurring invoice generation")
 
     try:
-        for org in Org.objects.all():
+        for org in Org.objects.filter(is_active=True):
             # Switching Invoices back on moves every schedule past that day
             # (`invoices.schedules.start_fresh`), so nothing here looks back.
             if not module_is_available(org, "invoices"):
@@ -540,7 +540,7 @@ def process_payment_reminders():
     logger.info("Processing payment reminders")
 
     try:
-        for org in Org.objects.all():
+        for org in Org.objects.filter(is_active=True):
             if not module_is_available(org, "invoices"):
                 continue
             # Set before any org-scoped query: `invoice` is org-scoped and a
