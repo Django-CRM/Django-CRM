@@ -514,6 +514,11 @@ class ApiConfig {
   static String recycleBinEntry(String id) =>
       '$recycleBin${_checked(_uuid, id, 'id')}/';
 
+  static String get scoringRules => '$apiBaseUrl/automation/scoring-rules/';
+
+  static String scoringRule(String id) =>
+      '$scoringRules${_checked(_uuid, id, 'id')}/';
+
   static String get validationRules =>
       '$apiBaseUrl/automation/validation-rules/';
 

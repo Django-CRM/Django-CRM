@@ -1,6 +1,6 @@
 from django.urls import path
 
-from automation import save_rule_views, views
+from automation import save_rule_views, scoring_views, views
 
 app_name = "api_automation"
 
@@ -17,6 +17,16 @@ urlpatterns = [
         "validation-rules/<uid:pk>/",
         save_rule_views.ValidationRuleDetailView.as_view(),
         name="validation_rule",
+    ),
+    path(
+        "scoring-rules/",
+        scoring_views.ScoringRuleListView.as_view(),
+        name="scoring_rules",
+    ),
+    path(
+        "scoring-rules/<uid:pk>/",
+        scoring_views.ScoringRuleDetailView.as_view(),
+        name="scoring_rule",
     ),
     path("rules/", views.RuleListCreateView.as_view(), name="rules"),
     path("rules/reorder/", views.RuleReorderView.as_view(), name="reorder"),

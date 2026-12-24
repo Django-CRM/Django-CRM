@@ -57,7 +57,7 @@ describe('every descriptor agrees with its module allow-list', () => {
       // Params a page's own `load` interprets rather than forwarding to the
       // API. `archived` is documents' opt-in to seeing archived rows, the
       // same shape as contacts' `inactive`.
-      // `unanswered` is the leads preset `leadListQuery` forwards by hand.
+      // `unanswered` and `sort` are leads presets `leadListQuery` forwards by hand.
       const VIEW_PARAMS = [
         'all',
         'inactive',
@@ -66,7 +66,8 @@ describe('every descriptor agrees with its module allow-list', () => {
         'view',
         'open',
         'rotten',
-        'unanswered'
+        'unanswered',
+        'sort'
       ];
       for (const preset of FILTERS[pageKey].presets) {
         for (const key of Object.keys(preset.params)) {

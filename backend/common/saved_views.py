@@ -88,6 +88,7 @@ LEAD_LIST = SavedList(
             "next_follow_up",
             "open",
             "unanswered",
+            "sort",
         }
     ),
 )

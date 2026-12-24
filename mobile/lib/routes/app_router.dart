@@ -86,6 +86,8 @@ import '../screens/settings/recycle_bin_screen.dart';
 import '../screens/settings/automation/automation_runs_screen.dart';
 import '../screens/settings/automation/automation_rule_screen.dart';
 import '../screens/settings/automation/automation_rules_screen.dart';
+import '../screens/settings/automation/scoring_rule_screen.dart';
+import '../screens/settings/automation/scoring_rules_screen.dart';
 import '../screens/settings/automation/validation_rule_screen.dart';
 import '../screens/settings/automation/validation_rules_screen.dart';
 import '../screens/settings/webhook_detail_screen.dart';
@@ -793,6 +795,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'settingsRecycleBin',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const RecycleBinScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.settingsScoringRules,
+        name: 'settingsScoringRules',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => ModuleGate(
+          path: AppRoutes.settingsScoringRules,
+          child: const ScoringRulesScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.settingsScoringRuleNew,
+        name: 'settingsScoringRuleNew',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => ModuleGate(
+          path: AppRoutes.settingsScoringRuleNew,
+          child: const ScoringRuleScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.settingsScoringRuleDetail,
+        name: 'settingsScoringRuleDetail',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => ModuleGate(
+          path: AppRoutes.settingsScoringRuleDetail,
+          child: ScoringRuleScreen(
+            key: ValueKey('scoring-rule-${state.pathParameters['ruleId']}'),
+            ruleId: state.pathParameters['ruleId'] ?? '',
+          ),
+        ),
       ),
       GoRoute(
         path: AppRoutes.settingsValidationRules,

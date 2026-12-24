@@ -168,7 +168,7 @@ def _recent_runs(org):
     return {row["rule_id"]: (row["runs"], row["failures"]) for row in rows}
 
 
-def _field(spec):
+def catalogue_field(spec):
     return {
         "key": spec.key,
         "label": spec.label,
@@ -197,7 +197,7 @@ def _object(org, entry, adapter, reachable):
         "key": entry.key,
         "label": entry.label,
         "label_plural": entry.label_plural,
-        "fields": [_field(spec) for spec in adapter.fields(org)],
+        "fields": [catalogue_field(spec) for spec in adapter.fields(org)],
         "parent": {"key": parent.key, "label": parent.label} if parent else None,
         "links": [
             {"id": spec.id, "label": spec.label, "object_key": spec.object_key}
@@ -263,7 +263,7 @@ class AutomationCatalogueChoiceSerializer(serializers.Serializer):
 
 
 class AutomationCatalogueFieldSerializer(serializers.Serializer):
-    """Schema only: one field as ``_field`` builds it."""
+    """Schema only: one field as ``catalogue_field`` builds it."""
 
     key = serializers.CharField()
     label = serializers.CharField()

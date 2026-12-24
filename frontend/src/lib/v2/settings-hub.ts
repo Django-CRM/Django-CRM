@@ -359,6 +359,16 @@ export function hubGroups(data: HubData): {
               }
             ]
           : []),
+        ...(isOn(data.modules, 'leads') && data.scoringRules !== false && isOrgAdmin(data)
+          ? [
+              {
+                href: '/settings/scoring-rules',
+                title: 'Lead scoring',
+                body: 'Points that put the best leads first',
+                ...validationHubValue(data.scoringRules ?? null)
+              }
+            ]
+          : []),
         ...(isOn(data.modules, 'deals')
           ? [
               {

@@ -79,6 +79,7 @@ class _LeadsListScreenState extends ConsumerState<LeadsListScreen>
 
   // Kept once seen, so the chip does not blink out while a page reloads.
   bool _offersUnanswered = false;
+  bool _offersScore = false;
 
   static const _searchDebounceMs = 350;
 
@@ -165,6 +166,7 @@ class _LeadsListScreenState extends ConsumerState<LeadsListScreen>
     'tags',
     'next_follow_up',
     'unanswered',
+    'sort',
   };
 
   /// Put a saved view's filters on the list, labels and search box included.
@@ -200,6 +202,8 @@ class _LeadsListScreenState extends ConsumerState<LeadsListScreen>
     final data = leadsAsync.value;
     final leads = data?.leads ?? const <Lead>[];
     _offersUnanswered = _offersUnanswered || (data?.offersUnanswered ?? false);
+    // Kept while a page loads, so the chip does not blink.
+    _offersScore = data?.scoring ?? _offersScore;
 
     return Scaffold(
       backgroundColor: AppColors.surfaceDim,
@@ -429,6 +433,17 @@ class _LeadsListScreenState extends ConsumerState<LeadsListScreen>
                 onTap: () => _applyFilters(
                   _filters.withUnanswered(!_filters.unanswered),
                 ),
+              ),
+              const SizedBox(width: 6),
+            ],
+            if (_filters.byScore || _offersScore) ...[
+              _FilterChip(
+                label: 'Best score',
+                isActive: _filters.byScore,
+                icon: LucideIcons.trendingUp,
+                toggle: true,
+                onTap: () =>
+                    _applyFilters(_filters.withByScore(!_filters.byScore)),
               ),
               const SizedBox(width: 6),
             ],

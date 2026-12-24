@@ -104,7 +104,7 @@ def new_task_step_errors(org, actions, stored) -> dict[str, list[str]]:
 
 def validate_rule(org, data: dict) -> dict[str, list[str]]:
     """Errors keyed by path ("trigger.to", "actions[0].people"); `{}` when valid."""
-    return _Check(org).rule(data)
+    return RuleCheck(org).rule(data)
 
 
 def _uuid(value):
@@ -151,10 +151,10 @@ def _blank(value):
 
 def validate_save_rule(org, data: dict) -> dict[str, list[str]]:
     """Errors for a validation rule (`automation.save_rules`), keyed by path."""
-    return _Check(org).save_rule(data)
+    return RuleCheck(org).save_rule(data)
 
 
-class _Check:
+class RuleCheck:
     def __init__(self, org):
         self.org = org
         self.errors = {}
@@ -198,6 +198,16 @@ class _Check:
             self.conditions(conditions, None)
         if data.get("field") and data["field"] not in self.fields:
             self.add("field", UNKNOWN_FIELD)
+        return self.errors
+
+    def scoring_rule(self, fields, data):
+        self.errors, self.fields = {}, fields
+        if data.get("match", ALL) not in (ALL, ANY):
+            self.add("match", "Choose all or any.")
+        if data.get("conditions") == []:
+            self.add("conditions", "Add at least one condition.")
+        else:
+            self.conditions(data.get("conditions"), None)
         return self.errors
 
     def rule(self, data):

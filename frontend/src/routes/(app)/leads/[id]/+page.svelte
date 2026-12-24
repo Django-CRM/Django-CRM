@@ -34,6 +34,7 @@
   import { LEAD_STATUS_TONE, LEAD_STATUS_LABEL, industryLabel } from '#lib/v2/enums.js';
   import { sourceLabel } from '#lib/v2/lead-sources.js';
   import { campaignRows } from '#lib/v2/campaigns.js';
+  import { pointsText } from '#lib/v2/scoring-rules.js';
   import { CONSENT_LABELS, consentProof } from '#lib/v2/marketing-consent.js';
   import { t } from '#lib/terminology.js';
   import { enhance } from '#lib/enhance.js';
@@ -588,6 +589,17 @@
     <dl class="v2-kv">
       <dt>Status</dt>
       <dd><Pill tone={LEAD_STATUS_TONE[lead.status]}>{LEAD_STATUS_LABEL[lead.status]}</Pill></dd>
+      {#if lead.score !== null}
+        <dt>Score</dt>
+        <dd>
+          <span class="v2-num">{lead.score}</span>
+          {#each data.scoreRules as rule, i (i)}
+            <div class="v2-sub" style="overflow-wrap:anywhere">
+              {rule.name} <span class="v2-num">{pointsText(rule.points)}</span>
+            </div>
+          {/each}
+        </dd>
+      {/if}
       <dt>Stage</dt>
       <dd>
         {#if data.stage}

@@ -39,6 +39,8 @@ class LeadSerializer(serializers.ModelSerializer):
     # queryset this serializer reads is built with.
     waiting_since = serializers.DateTimeField(read_only=True, allow_null=True)
     is_unanswered = serializers.BooleanField(read_only=True)
+    # From `automation.scoring.with_score`; null where that was not asked for.
+    score = serializers.IntegerField(read_only=True, allow_null=True)
 
     class Meta:
         model = Lead
@@ -109,6 +111,7 @@ class LeadSerializer(serializers.ModelSerializer):
             "last_outbound_at",
             "waiting_since",
             "is_unanswered",
+            "score",
         )
         # is_sample is server-set only (see leads/models.py). Read-only here
         # even though this serializer is a read/list path today (writes go
@@ -546,6 +549,7 @@ class LeadKanbanCardSerializer(serializers.ModelSerializer):
     assigned_to = ProfileSerializer(read_only=True, many=True)
     full_name = serializers.SerializerMethodField()
     can_move = serializers.SerializerMethodField()
+    score = serializers.IntegerField(read_only=True, allow_null=True)
 
     class Meta:
         model = Lead
@@ -556,6 +560,7 @@ class LeadKanbanCardSerializer(serializers.ModelSerializer):
             "company_name",
             "email",
             "rating",
+            "score",
             "opportunity_amount",
             "currency",
             "status",

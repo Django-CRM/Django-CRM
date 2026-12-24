@@ -204,6 +204,15 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   },
   '/api/automation/rules/{id}/runs/': {'GET': <String>{}},
   '/api/automation/rules/{id}/try/': {'POST': null},
+  '/api/automation/scoring-rules/': {
+    'GET': <String>{},
+    'POST': <String>{'conditions', 'is_active', 'match', 'name', 'points'},
+  },
+  '/api/automation/scoring-rules/{id}/': {
+    'GET': <String>{},
+    'PATCH': <String>{'conditions', 'is_active', 'match', 'name', 'points'},
+    'DELETE': <String>{},
+  },
   '/api/automation/validation-rules/': {
     'GET': <String>{},
     'POST': <String>{
@@ -11809,6 +11818,7 @@ class Lead {
     this.lastOutboundAt,
     this.waitingSince,
     this.isUnanswered,
+    this.score,
   });
 
   factory Lead.fromJson(Map<String, dynamic> json) => Lead(
@@ -11874,6 +11884,7 @@ class Lead {
     lastOutboundAt: _string(json['last_outbound_at']),
     waitingSince: _string(json['waiting_since']),
     isUnanswered: _bool(json['is_unanswered']),
+    score: _int(json['score']),
   );
 
   /// The object as received, for handing it to its own model.
@@ -11933,6 +11944,7 @@ class Lead {
   final String? lastOutboundAt;
   final String? waitingSince;
   final bool? isUnanswered;
+  final int? score;
 }
 
 class LeadAssignee {
@@ -12145,6 +12157,7 @@ class LeadDetailResponse {
     this.countries,
     this.pipelineStage,
     this.customFieldDefinitions,
+    this.scoreRules,
     this.canDelete,
   });
 
@@ -12185,6 +12198,10 @@ class LeadDetailResponse {
           json['custom_field_definitions'],
           (v) => _object(v, CustomFieldDefinition.fromJson),
         ),
+        scoreRules: _list(
+          json['score_rules'],
+          (v) => _object(v, LeadScoreRule.fromJson),
+        ),
         canDelete: _bool(json['can_delete']),
       );
 
@@ -12203,6 +12220,7 @@ class LeadDetailResponse {
   final List<List<String>>? countries;
   final LeadPipelineStageRef? pipelineStage;
   final List<CustomFieldDefinition>? customFieldDefinitions;
+  final List<LeadScoreRule>? scoreRules;
   final bool? canDelete;
 }
 
@@ -12682,6 +12700,7 @@ class LeadKanbanCard {
     this.companyName,
     this.email,
     this.rating,
+    this.score,
     this.opportunityAmount,
     this.currency,
     this.status,
@@ -12702,6 +12721,7 @@ class LeadKanbanCard {
     companyName: _string(json['company_name']),
     email: _string(json['email']),
     rating: _string(json['rating']),
+    score: _int(json['score']),
     opportunityAmount: _string(json['opportunity_amount']),
     currency: _string(json['currency']),
     status: _string(json['status']),
@@ -12722,6 +12742,7 @@ class LeadKanbanCard {
   final String? companyName;
   final String? email;
   final String? rating;
+  final int? score;
   final String? opportunityAmount;
   final String? currency;
   final String? status;
@@ -12885,6 +12906,7 @@ class LeadListResponse {
     this.pageNumber,
     this.openLeads,
     this.totals,
+    this.scoring,
     this.closeLeads,
     this.contacts,
     this.status,
@@ -12902,6 +12924,7 @@ class LeadListResponse {
         pageNumber: _int(json['page_number']),
         openLeads: _object(json['open_leads'], LeadListOpenPage.fromJson),
         totals: _object(json['totals'], LeadListTotals.fromJson),
+        scoring: _bool(json['scoring']),
         closeLeads: _object(json['close_leads'], LeadListClosedPage.fromJson),
         contacts: _list(
           json['contacts'],
@@ -12921,6 +12944,7 @@ class LeadListResponse {
   final int? pageNumber;
   final LeadListOpenPage? openLeads;
   final LeadListTotals? totals;
+  final bool? scoring;
   final LeadListClosedPage? closeLeads;
   final List<LeadContactOption>? contacts;
   final List<List<String>>? status;
@@ -13383,6 +13407,21 @@ class LeadResponseTimesRow {
   final int? within5Minutes;
   final int? within1Hour;
   final int? unansweredNow;
+}
+
+class LeadScoreRule {
+  const LeadScoreRule(this.json, {this.name, this.points});
+
+  factory LeadScoreRule.fromJson(Map<String, dynamic> json) => LeadScoreRule(
+    json,
+    name: _string(json['name']),
+    points: _int(json['points']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? name;
+  final int? points;
 }
 
 class LeadSource {
@@ -18947,6 +18986,68 @@ class SavedViewListResponse {
   final Map<String, dynamic> json;
   final List<SavedView>? savedViews;
   final int? limit;
+}
+
+class ScoringRule {
+  const ScoringRule(
+    this.json, {
+    this.id,
+    this.name,
+    this.match,
+    this.conditions,
+    this.points,
+    this.isActive,
+    this.problem,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory ScoringRule.fromJson(Map<String, dynamic> json) => ScoringRule(
+    json,
+    id: _string(json['id']),
+    name: _string(json['name']),
+    match: _string(json['match']),
+    conditions: _any(json['conditions']),
+    points: _int(json['points']),
+    isActive: _bool(json['is_active']),
+    problem: _string(json['problem']),
+    createdAt: _string(json['created_at']),
+    updatedAt: _string(json['updated_at']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? name;
+  final String? match;
+  final Object? conditions;
+  final int? points;
+  final bool? isActive;
+  final String? problem;
+  final String? createdAt;
+  final String? updatedAt;
+}
+
+class ScoringRuleListResponse {
+  const ScoringRuleListResponse(this.json, {this.results, this.fields});
+
+  factory ScoringRuleListResponse.fromJson(Map<String, dynamic> json) =>
+      ScoringRuleListResponse(
+        json,
+        results: _list(
+          json['results'],
+          (v) => _object(v, ScoringRule.fromJson),
+        ),
+        fields: _list(
+          json['fields'],
+          (v) => _object(v, AutomationCatalogueField.fromJson),
+        ),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<ScoringRule>? results;
+  final List<AutomationCatalogueField>? fields;
 }
 
 class ServiceAgent {

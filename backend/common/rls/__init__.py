@@ -166,12 +166,13 @@ ORG_SCOPED_TABLES = [
     # context from the org it was queued for. See webhooks/tasks.py.
     "webhook_endpoint",
     "webhook_delivery",
-    # Automation and validation rules (all carry org_id). The engine sets the
+    # Automation, validation and scoring rules (all carry org_id). The engine sets the
     # context from the rule's org before it touches them.
     "automation_rule",
     "automation_run",
     "automation_rotation",
     "validation_rule",
+    "scoring_rule",
     # Saved list views (G29). Private to one profile as well; the views filter
     # on it, this keeps another org's rows out even if one forgets.
     "saved_view",

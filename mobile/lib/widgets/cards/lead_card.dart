@@ -136,6 +136,14 @@ class LeadCard extends StatelessWidget {
                   ],
                 ),
               ),
+            if (lead.score case final score?)
+              Text(
+                'Score $score',
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             const SizedBox(height: 2),
             if (waitingLabel != null)
               Row(

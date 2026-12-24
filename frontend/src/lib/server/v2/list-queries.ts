@@ -34,6 +34,7 @@ export function leadListQuery(url: URL) {
     'limit'
   ]);
   if (url.searchParams.get('unanswered') === 'true') params.set('unanswered', 'true');
+  if (url.searchParams.get('sort') === 'score') params.set('sort', 'score');
   return params;
 }
 
