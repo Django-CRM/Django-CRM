@@ -136,7 +136,9 @@ def lead_list_queryset(profile, params):
     the leads waiting for an answer (`leads.response`), longest wait first.
     """
     queryset = (
-        access.visible_leads_qs(profile).exclude(status="converted").order_by("-id")
+        access.visible_leads_qs(profile)
+        .exclude(status="converted")
+        .order_by("-created_at", "-id")
     )
     if params.get("name"):
         name = params.get("name")
@@ -272,15 +274,6 @@ class LeadListView(APIView, CappedLimitOffsetPagination):
             .count(),
         }
 
-    def _next_offset(self, page):
-        """Where the next page starts, None after the last one, 0 for an empty
-        page. Counted from the page itself rather than from ids, so it holds
-        for the unanswered order as well as the default one."""
-        if not page:
-            return 0
-        following = self.offset + len(page)
-        return None if following >= self.count else following
-
     def get_context_data(self, **kwargs):
         queryset = (
             lead_list_queryset(self.request.profile, self.request.query_params)
@@ -293,7 +286,7 @@ class LeadListView(APIView, CappedLimitOffsetPagination):
             queryset_open.distinct(), self.request, view=self
         )
         open_leads = LeadSerializer(results_leads_open, many=True).data
-        offset = self._next_offset(results_leads_open)
+        offset = self.next_offset(results_leads_open)
         context["per_page"] = 10
         page_number = int(self.offset / 10) + 1
         context["page_number"] = page_number
@@ -309,7 +302,7 @@ class LeadListView(APIView, CappedLimitOffsetPagination):
             queryset_close.distinct(), self.request, view=self
         )
         close_leads = LeadSerializer(results_leads_close, many=True).data
-        offset = self._next_offset(results_leads_close)
+        offset = self.next_offset(results_leads_close)
 
         context["close_leads"] = {
             "leads_count": self.count,

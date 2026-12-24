@@ -74,7 +74,7 @@ def contact_list_queryset(profile, params):
     # `-id` is a random UUID, so "the list" was in no order at all -- a page
     # that says "most recent first" was shuffling people. The model's own
     # Meta.ordering is `-created_at`; this now agrees.
-    queryset = access.visible_contacts_qs(profile).order_by("-created_at")
+    queryset = access.visible_contacts_qs(profile).order_by("-created_at", "-id")
     if params.get("name"):
         name = params.get("name")
         queryset = queryset.filter(
@@ -153,12 +153,7 @@ class ContactsListView(APIView, CappedLimitOffsetPagination):
             queryset.distinct(), self.request, view=self
         )
         contacts = ContactSerializer(results_contact, many=True).data
-        if results_contact:
-            offset = queryset.filter(id__gte=results_contact[-1].id).count()
-            if offset == queryset.count():
-                offset = None
-        else:
-            offset = 0
+        offset = self.next_offset(results_contact)
         context["per_page"] = 10
         page_number = int(self.offset / 10) + 1
         context["page_number"] = page_number

@@ -44,6 +44,7 @@ import { apiStatus } from '#lib/api-errors.js';
 import { fieldsForDetail, fieldsForEdit } from '#lib/server/v2/record-custom-fields.js';
 import { rethrowModuleOff } from '#lib/server/v2/modules.js';
 import { attachmentHref } from '#lib/server/v2/files.js';
+import { missingOptions } from '#lib/v2/pickers.js';
 import { taskProject } from '#lib/v2/projects.js';
 import type { components } from '#lib/api-schema.js';
 
@@ -242,6 +243,7 @@ export async function getTask({ cookies }: { cookies: Cookies }, id: string) {
   }
 
   const task = toRow(response.task_obj);
+  const people = (response.users ?? []).map(toPerson);
   return {
     task,
     subtasks: (response.subtasks ?? []).map(toRow),
@@ -255,8 +257,9 @@ export async function getTask({ cookies }: { cookies: Cookies }, id: string) {
     })),
     activity: buildTaskActivity(response),
     // Who this task could be handed to. The API narrows it to admins for a
-    // non-admin, which is the same list the v1 detail page used.
-    owners: (response.users ?? []).map(toPerson),
+    // non-admin, so whoever is already on the task is added: a save replaces
+    // the whole list, and a name not offered would be taken off.
+    owners: [...missingOptions(people, task.assigned_to), ...people],
     customFields: fieldsForDetail(response, response.task_obj?.custom_fields),
     // The edit page's inputs, from the same response.
     customFieldInputs: fieldsForEdit(response, response.task_obj?.custom_fields)
@@ -357,7 +360,8 @@ export type TaskValues = {
   priority: string;
   due_date: string | null;
   description: string;
-  assigned_to: string[];
+  /** Left out of an edit that does not change it. */
+  assigned_to?: string[];
   custom_fields?: Record<string, string | boolean | null>;
   [parent: string]: string | string[] | null | Record<string, string | boolean | null> | undefined;
 };

@@ -230,7 +230,11 @@ def test_calls_logged_on_a_record_come_back(admin_client, org_a):
     before = _state(call)
     entry = _delete(admin_client, f"/api/contacts/{contact.pk}/")
     assert not Interaction.objects.exists()
+    deleted_at = timezone.now()
     assert _restore(admin_client, entry).status_code == 200
+    # Its date moves, so a connected app that polls for changes sees it again.
+    call.refresh_from_db()
+    assert call.updated_at > deleted_at
     assert _state(call) == before
 
 

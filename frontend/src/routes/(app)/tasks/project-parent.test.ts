@@ -16,7 +16,9 @@ vi.mock('#lib/server/v2/modules.js', () => ({
 }));
 vi.mock('#lib/server/v2/tasks.js', () => ({
   getTaskFormOptions: async () => ({ owners: [], accounts: [] }),
-  getTask: async () => ({ task: { id: 'k1', title: 'x', related: related.value } }),
+  getTask: async () => ({
+    task: { id: 'k1', title: 'x', assigned_to: [], related: related.value }
+  }),
   createTask: async () => ({}),
   updateTask: async () => ({})
 }));

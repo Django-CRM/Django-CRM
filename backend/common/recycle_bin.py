@@ -326,7 +326,7 @@ def restore(entry, profile):
         if model._meta.label in OBJECTS
         for row in held
     ]
-    for row in shown:
+    for row in (*shown, *rows.get(Interaction, ())):
         # So a connected app that polls for changes sees it again.
         row.updated_at = now
     try:
