@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../config/api_config.dart';
+import '../../core/theme/theme.dart';
 import '../../data/api/schema.g.dart' as api;
 import '../../data/models/org_settings.dart';
 import '../../providers/auth_provider.dart';
@@ -100,7 +101,7 @@ class _OrgCreateScreenState extends ConsumerState<OrgCreateScreen> {
     if (failure != null) {
       setState(() => _submitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(failure), backgroundColor: Colors.red),
+        SnackBar(content: Text(failure), backgroundColor: AppColors.danger600),
       );
       return;
     }
@@ -155,7 +156,7 @@ class _OrgCreateScreenState extends ConsumerState<OrgCreateScreen> {
       hasUnsavedChanges: () => _hasUnsavedChanges,
       isSaving: _submitting,
       child: Scaffold(
-        backgroundColor: Colors.grey[50],
+        backgroundColor: AppColors.surfaceDim,
         appBar: AppBar(
           title: const Text('New Organization'),
           backgroundColor: Colors.white,
@@ -231,7 +232,10 @@ class _OrgCreateScreenState extends ConsumerState<OrgCreateScreen> {
                     'Sets when a day starts here, so "due today" and "overdue" '
                     'mean what your team expects. You can change it later in '
                     'Settings.',
-                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                   if (packs.isNotEmpty) ...[
                     const SizedBox(height: 24),
@@ -246,7 +250,10 @@ class _OrgCreateScreenState extends ConsumerState<OrgCreateScreen> {
                     Text(
                       'Sets up a starter pipeline, tags and fields for your '
                       'industry. You can change everything later.',
-                      style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                     RadioGroup<String>(
                       groupValue: _vertical,
