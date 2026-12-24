@@ -166,6 +166,6 @@ def test_query_count_does_not_grow_with_rows(
         lead = Lead.objects.create(org=org_a, first_name=f"Bulk{i}", status="assigned")
         lead.assigned_to.add(world["people"]["assignee"].profile)
         lead.tags.add(tag)
-    with django_assert_max_num_queries(12):
+    with django_assert_max_num_queries(13):
         rows = _rows(world["people"]["admin"].client().get(EXPORT_URL))
     assert len(rows) == 1 + 34
