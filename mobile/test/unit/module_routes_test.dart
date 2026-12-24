@@ -16,6 +16,8 @@ const corePaths = {
   '/magic-link/code',
   '/org-selection',
   '/org-selection/new',
+  '/account-deactivated',
+  '/account/delete',
   '/welcome/import',
   '/accounts',
   '/accounts/create',

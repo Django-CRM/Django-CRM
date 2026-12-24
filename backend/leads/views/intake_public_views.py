@@ -162,7 +162,9 @@ class LeadIntakePostView(APIView):
         if org_id is not None:
             set_rls_context(org_id)
             intake = (
-                LeadIntake.objects.filter(pk=intake_id, org_id=org_id, is_active=True)
+                LeadIntake.objects.filter(
+                    pk=intake_id, org_id=org_id, org__is_active=True, is_active=True
+                )
                 .select_related("org", "assignee")
                 .first()
             )

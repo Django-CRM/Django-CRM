@@ -37,6 +37,9 @@ ALLOWED = {
     # Rewrites one org's merge rows and serves none. Filters on `org=` explicitly;
     # pinned by common/tests/test_personal_erasure.py.
     "common/personal_erasure.py",
+    # Takes one deleted person's name and email out of their rows, in every org,
+    # and serves none; pinned by common/tests/test_account_deletion.py.
+    "common/account_deletion.py",
 }
 
 

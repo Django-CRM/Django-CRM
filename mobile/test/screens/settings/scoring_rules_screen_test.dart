@@ -1,5 +1,7 @@
 import 'package:bottle_crm/data/models/automation.dart';
 import 'package:bottle_crm/data/models/scoring_rule.dart';
+import 'package:bottle_crm/providers/lead_board_provider.dart';
+import 'package:bottle_crm/providers/leads_provider.dart';
 import 'package:bottle_crm/providers/scoring_rules_provider.dart';
 import 'package:bottle_crm/screens/settings/automation/scoring_rule_screen.dart';
 import 'package:bottle_crm/screens/settings/automation/scoring_rules_screen.dart';
@@ -49,6 +51,35 @@ class _FakeApi extends ScoringRulesApi {
   }
 }
 
+/// The leads already loaded when a rule changes.
+class _Leads extends LeadsNotifier {
+  int refreshes = 0;
+
+  @override
+  Future<LeadsListData> build() async => const LeadsListData();
+
+  @override
+  Future<void> refresh() async => refreshes++;
+}
+
+class _Board extends LeadBoardNotifier {
+  int refreshes = 0;
+
+  @override
+  Future<LeadBoardData> build() async => throw StateError('not under test');
+
+  @override
+  Future<void> refresh() async => refreshes++;
+}
+
+(_Leads, _Board) _openLeads(WidgetTester tester, Type screen) {
+  final scope = ProviderScope.containerOf(tester.element(find.byType(screen)));
+  return (
+    scope.read(leadsProvider.notifier) as _Leads,
+    scope.read(leadBoardProvider.notifier) as _Board,
+  );
+}
+
 Future<_FakeApi> _pump(
   WidgetTester tester,
   Widget screen, {
@@ -80,6 +111,8 @@ Future<_FakeApi> _pump(
           (ref) async => ScoringRules(rules: rules, fields: _fields),
         ),
         scoringRulesApiProvider.overrideWithValue(fake),
+        leadsProvider.overrideWith(_Leads.new),
+        leadBoardProvider.overrideWith(_Board.new),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -129,6 +162,7 @@ void main() {
       const ScoringRuleScreen(ruleId: _id),
       rules: [_rule()],
     );
+    final (leads, board) = _openLeads(tester, ScoringRuleScreen);
     await tester.enterText(find.byType(TextField).last, '-15');
     await tester.tap(find.byType(Switch));
     await tester.tap(find.text('Save'));
@@ -145,6 +179,8 @@ void main() {
       'is_active': false,
     });
     expect(find.text('Left'), findsOneWidget);
+    expect(leads.refreshes, 1, reason: 'loaded leads carry the old scores');
+    expect(board.refreshes, 1);
   });
 
   testWidgets('a refused save stays and says why', (tester) async {
@@ -159,6 +195,7 @@ void main() {
         },
       ),
     );
+    final (leads, board) = _openLeads(tester, ScoringRuleScreen);
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(fake.saved.single.$1, isNull);
@@ -166,6 +203,8 @@ void main() {
     expect(find.text('Add at least one condition.'), findsOneWidget);
     expect(find.text('Enter points other than 0.'), findsOneWidget);
     expect(find.text('Left'), findsNothing);
+    expect(leads.refreshes, 0);
+    expect(board.refreshes, 0);
   });
 
   testWidgets('deleting asks first', (tester) async {
@@ -174,6 +213,7 @@ void main() {
       const ScoringRuleScreen(ruleId: _id),
       rules: [_rule()],
     );
+    final (leads, board) = _openLeads(tester, ScoringRuleScreen);
     await tester.tap(find.text('Delete rule'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Keep it'));
@@ -184,6 +224,8 @@ void main() {
     await tester.tap(find.text('Delete permanently'));
     await tester.pumpAndSettle();
     expect(fake.deleted, [_id]);
+    expect(leads.refreshes, 1);
+    expect(board.refreshes, 1);
   });
 
   testWidgets('both screens fit a phone at a large font', (tester) async {

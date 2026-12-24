@@ -157,6 +157,10 @@ class RequireOrgContext:
         "/healthz/",
         "/api/packs/",
         "/api/auth/logout/",
+        # About the person, not an org: someone in no org can delete their
+        # account, and someone restoring it has no session at all.
+        "/api/auth/account-deletion/",
+        "/api/auth/account-restore/",
     ]
 
     # Routes exempt by their resolved, namespaced URL name, for an anonymous

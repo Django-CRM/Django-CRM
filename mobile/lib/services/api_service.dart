@@ -446,7 +446,8 @@ class ApiService {
       final success = _isSuccess(response.statusCode);
 
       debugPrint('Response status: ${response.statusCode}');
-      if (!success) {
+      // A deactivated account's refusal holds a token that signs its owner in.
+      if (!success && !(data is Map && data.containsKey('restore_token'))) {
         debugPrint('Response body: ${response.body}');
       }
 

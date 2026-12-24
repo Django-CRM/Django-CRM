@@ -15,6 +15,11 @@ import { redirect, type Actions, type Cookies } from '@sveltejs/kit';
 import * as env from '$app/env/private';
 import * as publicEnv from '$app/env/public';
 import { generateCodeVerifier, generateCodeChallenge, generateState } from '#lib/utils/pkce.js';
+import {
+  DEACTIVATED_PAGE,
+  deactivatedFrom,
+  rememberDeactivated
+} from '#lib/server/account-deletion.js';
 import { describeError } from '#lib/server/log-safe.js';
 import { relayHeaders } from '#lib/server/relay.js';
 import { rememberSignupSource } from '#lib/server/signup-source.js';
@@ -143,6 +148,11 @@ async function handleOAuthCallback(
     cookies.set('jwt_access', access_token, getCookieOptions(60 * 60 * 24)); // 1 day
     cookies.set('jwt_refresh', refresh_token, getCookieOptions(60 * 60 * 24 * 365)); // 1 year
   } catch (error) {
+    const deactivated = deactivatedFrom(error);
+    if (deactivated) {
+      rememberDeactivated(cookies, deactivated);
+      throw redirect(307, DEACTIVATED_PAGE);
+    }
     // Never log the raw error or the response body: the axios `config.data` for
     // this call is the authorization code plus the PKCE code_verifier, and a
     // token endpoint's response body can carry tokens.

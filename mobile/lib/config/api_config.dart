@@ -94,6 +94,12 @@ class ApiConfig {
   static String get magicLinkVerifyCode =>
       '$apiBaseUrl/auth/magic-link/verify-code/';
 
+  /// What deleting your account would do (GET), and asking for it (POST)
+  static String get accountDeletion => '$apiBaseUrl/auth/account-deletion/';
+
+  /// Take an account deletion back, with the token a sign-in answered with
+  static String get accountRestore => '$apiBaseUrl/auth/account-restore/';
+
   /// Refresh JWT token
   static String get refreshToken => '$apiBaseUrl/auth/refresh-token/';
 

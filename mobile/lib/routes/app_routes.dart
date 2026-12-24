@@ -10,6 +10,12 @@ class AppRoutes {
   static const String orgSelection = '/org-selection';
   static const String orgCreate = '/org-selection/new';
 
+  /// The date a deactivated account goes, and the way back. Signed out.
+  static const String accountDeactivated = '/account-deactivated';
+
+  /// Delete your own account. Needs a session but no org.
+  static const String accountDelete = '/account/delete';
+
   /// The first screen after creating a workspace: import contacts or leads
   /// from a spreadsheet, or skip. The web's `/welcome`. Also where the
   /// dashboard's card sends a workspace that is still empty.

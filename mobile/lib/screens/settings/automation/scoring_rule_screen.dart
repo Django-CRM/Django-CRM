@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,8 @@ import '../../../data/models/automation.dart';
 import '../../../data/models/scoring_rule.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/automation_provider.dart';
+import '../../../providers/lead_board_provider.dart';
+import '../../../providers/leads_provider.dart';
 import '../../../providers/scoring_rules_provider.dart';
 import '../../../services/automation_text.dart';
 import 'condition_sheet.dart';
@@ -181,6 +185,14 @@ class _EditorState extends ConsumerState<_Editor> {
 
   void _leave() {
     ref.invalidate(scoringRulesProvider);
+    // Leads already loaded carry the old scores. Refreshed, not invalidated,
+    // so the filters on screen keep applying.
+    if (ref.read(leadsProvider.exists)) {
+      unawaited(ref.read(leadsProvider.notifier).refresh());
+    }
+    if (ref.read(leadBoardProvider.exists)) {
+      unawaited(ref.read(leadBoardProvider.notifier).refresh());
+    }
     context.pop();
   }
 

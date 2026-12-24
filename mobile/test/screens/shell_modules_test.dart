@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/app_info.dart';
 import 'package:bottle_crm/data/models/custom_object.dart';
 import 'package:bottle_crm/data/models/org_module.dart';
 import 'package:bottle_crm/providers/custom_objects_provider.dart';
@@ -145,6 +146,16 @@ void main() {
     expect(find.text('Tasks'), findsNothing);
     expect(find.text('Settings'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('More names the version that is running', (tester) async {
+    await _shell(tester, _Modules(modulesAnswer()), start: AppRoutes.more);
+    await tester.scrollUntilVisible(
+      find.textContaining('Version'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Version $appVersion'), findsOneWidget);
   });
 
   testWidgets('More lists accounts, contacts, notifications, then the modules '

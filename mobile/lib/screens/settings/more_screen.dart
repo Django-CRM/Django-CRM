@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../config/api_config.dart';
+import '../../core/app_info.dart';
 import '../../core/theme/theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/custom_objects_provider.dart';
@@ -188,7 +189,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             const SizedBox(height: 24),
             Center(
               child: Text(
-                'Version 1.0.0',
+                'Version $appVersion',
                 style: AppTypography.caption.copyWith(
                   color: AppColors.textTertiary,
                 ),

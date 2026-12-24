@@ -71,6 +71,7 @@ nav:
       - Recycle bin: features/recycle-bin.md
       - Invoices: features/invoices.md
       - Timesheet: features/timesheet.md
+      - Deleting an account: features/deleting-an-account.md
   - Self-hosting:
       - Requirements: self-hosting/requirements.md
       - Production with Docker: self-hosting/docker-production.md

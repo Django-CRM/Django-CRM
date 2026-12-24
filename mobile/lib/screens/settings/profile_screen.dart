@@ -373,6 +373,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 'Your open tasks in Google Calendar, Outlook or Apple Calendar',
             onTap: () => context.push(AppRoutes.profileCalendarFeed),
           ),
+        _LinkRow(
+          icon: LucideIcons.trash2,
+          label: 'Delete account',
+          detail: 'Deactivated for 30 days, then deleted for good',
+          onTap: () => context.push(AppRoutes.accountDelete),
+        ),
         if (workLinks) _sectionHeader('Where your work shows up'),
         if (ref.watch(moduleOnProvider('goals')))
           _LinkRow(

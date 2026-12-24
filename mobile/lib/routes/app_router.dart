@@ -17,6 +17,8 @@ import '../screens/objects/object_record_detail_screen.dart';
 import '../screens/objects/object_record_form_screen.dart';
 import '../screens/objects/object_records_screen.dart';
 import '../screens/auth/splash_screen.dart';
+import '../screens/auth/account_deactivated_screen.dart';
+import '../screens/auth/delete_account_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/magic_link_email_screen.dart';
 import '../screens/auth/magic_link_code_screen.dart';
@@ -136,12 +138,17 @@ const _publicRoutes = [
   AppRoutes.login,
   AppRoutes.magicLinkEmail,
   AppRoutes.magicLinkCode,
+  AppRoutes.accountDeactivated,
 ];
 
 /// Routes that require authentication but not org selection
 // Reachable with a session but no org: the picker, and the screen that
 // creates the org the picker has none of.
-const _authOnlyRoutes = [AppRoutes.orgSelection, AppRoutes.orgCreate];
+const _authOnlyRoutes = [
+  AppRoutes.orgSelection,
+  AppRoutes.orgCreate,
+  AppRoutes.accountDelete,
+];
 
 /// Router Provider
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -216,6 +223,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final email = state.uri.queryParameters['email'] ?? '';
           return MagicLinkCodeScreen(email: email);
         },
+      ),
+      GoRoute(
+        path: AppRoutes.accountDeactivated,
+        name: 'accountDeactivated',
+        builder: (context, state) => const AccountDeactivatedScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.accountDelete,
+        name: 'accountDelete',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const DeleteAccountScreen(),
       ),
       GoRoute(
         path: AppRoutes.solutions,

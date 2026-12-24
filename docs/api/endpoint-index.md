@@ -35,6 +35,8 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/apps/{app_id}/remove/` | POST |
 | `/api/apps/{app_id}/upgrade/` | POST |
 | `/api/attachments/{id}/download/` | GET |
+| `/api/auth/account-deletion/` | GET, POST |
+| `/api/auth/account-restore/` | POST |
 | `/api/auth/google/` | POST |
 | `/api/auth/google/callback/` | POST |
 | `/api/auth/logout/` | POST |

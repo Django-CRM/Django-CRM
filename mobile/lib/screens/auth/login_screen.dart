@@ -96,6 +96,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         } else {
           context.go(AppRoutes.dashboard);
         }
+      } else if (ref.read(authProvider.notifier).deactivated != null) {
+        context.go(AppRoutes.accountDeactivated);
       } else {
         final error = ref.read(authProvider).error;
         if (error != null) {
