@@ -4,6 +4,7 @@ import { listTickets } from '#lib/server/v2/tickets.js';
 import { listDeals } from '#lib/server/v2/deals.js';
 import { listLeads } from '#lib/server/v2/leads.js';
 import { projectChoices } from '#lib/server/v2/projects.js';
+import { missingOptions, sameIds } from '#lib/v2/pickers.js';
 import { projectOptions } from '#lib/v2/projects.js';
 import { getModules } from '#lib/server/v2/modules.js';
 import { isOn } from '#lib/v2/modules.js';
@@ -70,7 +71,8 @@ export const load: PageServerLoad = async (event) => {
     modules: answer?.modules ?? null,
     task,
     customFields: customFieldInputs,
-    owners: settled.owners,
+    // As on the task's page: a member's list holds admins only.
+    owners: [...missingOptions(settled.owners, task.assigned_to), ...settled.owners],
     parents,
     form: {
       title: task.title,
@@ -102,12 +104,14 @@ export const actions: Actions = {
       status: form.get('status')?.toString() || 'New',
       priority: form.get('priority')?.toString() || 'Medium',
       due_date: form.get('due_date')?.toString() || null,
-      description: form.get('description')?.toString().trim() ?? '',
-      assigned_to: form
-        .getAll('assigned_to')
-        .map((v) => v.toString())
-        .filter(Boolean)
+      description: form.get('description')?.toString().trim() ?? ''
     };
+
+    // Sent only when changed: the API replaces the list, and drops anyone
+    // since deactivated from the one it is given.
+    const ids = (name: string) => form.getAll(name).map(String).filter(Boolean);
+    const assigned = ids('assigned_to');
+    if (!sameIds(assigned, ids('assigned_to_original'))) values.assigned_to = assigned;
 
     /*
      * The parent is only sent when it actually moved.

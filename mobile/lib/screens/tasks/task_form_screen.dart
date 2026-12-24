@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -75,6 +76,9 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
   Priority _priority = Priority.medium;
   DateTime? _dueDate;
   List<String> _assigneeIds = [];
+
+  /// The people on the task when it was opened.
+  List<UserLookup> _originalAssignees = const [];
   _RelatedKind? _relatedKind;
   String? _relatedId;
   Map<String, dynamic> _customFields = {};
@@ -145,6 +149,10 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
     _priority = task.priority;
     _dueDate = task.dueDate;
     _assigneeIds = List<String>.from(task.assignedToIds);
+    _originalAssignees = [
+      for (final p in task.assignedTo ?? const <Map<String, dynamic>>[])
+        UserLookup.fromJson(p),
+    ];
     _customFields = Map<String, dynamic>.from(task.customFields);
     if (task.accountId != null) {
       _relatedKind = _RelatedKind.account;
@@ -216,6 +224,10 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
 
   bool get _hasUnsavedChanges => _baseline != null && _snapshot() != _baseline;
 
+  bool get _assigneesChanged => !setEquals(_assigneeIds.toSet(), {
+    for (final u in _originalAssignees) u.id,
+  });
+
   Map<String, dynamic> _buildPayload() {
     final payload = <String, dynamic>{
       'title': _titleController.text.trim(),
@@ -225,7 +237,9 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
       'status': _status.value,
       'priority': _priority.label,
       'due_date': _dueDate?.toIso8601String().split('T').first,
-      'assigned_to': _assigneeIds,
+      // An edit sends the people only when they changed: the API replaces the
+      // list, and drops anyone since deactivated from the one it is given.
+      if (!widget.isEditMode || _assigneesChanged) 'assigned_to': _assigneeIds,
       'custom_fields': _customFields,
     };
     if (_isSubtask) {
@@ -751,7 +765,9 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
   }
 
   Widget _buildAssigneesField() {
-    final users = ref.watch(usersProvider);
+    // The people list leaves out deactivated members and is empty until it has
+    // loaded, so whoever is already on the task is added to it.
+    final users = {..._originalAssignees, ...ref.watch(usersProvider)}.toList();
     final selected = users.where((u) => _assigneeIds.contains(u.id)).toList();
     return _PickerRow(
       label: 'Assigned to',

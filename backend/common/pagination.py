@@ -11,3 +11,12 @@ class CappedLimitOffsetPagination(LimitOffsetPagination):
     """
 
     max_limit = MAX_PAGE_SIZE
+
+    def next_offset(self, page):
+        """Where the page after ``page`` starts: None after the last one, 0 for
+        an empty page. Counted from the page itself rather than from ids, which
+        are random, so it holds for any order."""
+        if not page:
+            return 0
+        following = self.offset + len(page)
+        return None if following >= self.count else following

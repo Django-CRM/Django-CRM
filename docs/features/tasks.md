@@ -61,11 +61,11 @@ Everyone newly added to a task gets an email with a link to it, including you if
 (`notify_newly_assigned` in `backend/tasks/updates.py`). People already on it are not emailed again.
 
 An admin can pick any active member. For anyone else, **Assign to** on the web lists only the people
-whose role is admin (`TaskListView.get_context_data` and `TaskDetailView.get_context_data`). Saving
-sends exactly the names selected in that list, so when a member saves the edit form or the
-**Assigned to** box, any assignee who is not an admin is taken off the task. That includes the
-member, who can then open it only if they created it or can open its main task. **Reassign** in the
-[bulk actions](#changing-many-at-once) lists every active member, for everyone.
+whose role is admin (`TaskListView.get_context_data` and `TaskDetailView.get_context_data`), plus
+whoever is already on the task. Taking a name off removes that person; someone who takes themselves
+off can then open the task only if they are an admin, created it or can open its main task. The
+phone app's picker and **Reassign** in the [bulk actions](#changing-many-at-once) list every active
+member, for everyone.
 
 ## Who can see, edit and delete a task
 

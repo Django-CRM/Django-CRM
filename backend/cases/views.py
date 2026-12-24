@@ -286,12 +286,7 @@ class CaseListView(APIView, CappedLimitOffsetPagination):
             context=parent_access_context(self.request.profile, results_cases),
         ).data
 
-        if results_cases:
-            offset = queryset.filter(id__gte=results_cases[-1].id).count()
-            if offset == queryset.count():
-                offset = None
-        else:
-            offset = 0
+        offset = self.next_offset(results_cases)
         context.update(
             {
                 "cases_count": self.count,
@@ -1252,12 +1247,7 @@ class CaseActivityListView(APIView, CappedLimitOffsetPagination):
 
         page = self.paginate_queryset(queryset, request, view=self)
         data = ActivitySerializer(page, many=True).data
-        if page:
-            offset = queryset.filter(id__gte=page[-1].id).count()
-            if offset == queryset.count():
-                offset = None
-        else:
-            offset = 0
+        offset = self.next_offset(page)
         return Response({"activities": data, "count": self.count, "offset": offset})
 
 

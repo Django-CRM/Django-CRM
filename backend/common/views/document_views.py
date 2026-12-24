@@ -91,7 +91,7 @@ class DocumentListView(APIView, CappedLimitOffsetPagination):
     def get_context_data(self, **kwargs):
         params = self.request.query_params
         queryset = self.model.objects.filter(org=self.request.profile.org).order_by(
-            "-id"
+            "-created_at", "-id"
         )
         if not (is_org_admin(self.request.profile)):
             queryset = queryset.filter(_visible_to(self.request.profile)).distinct()
@@ -133,14 +133,7 @@ class DocumentListView(APIView, CappedLimitOffsetPagination):
             queryset_documents_active.distinct(), self.request, view=self
         )
         documents_active = DocumentSerializer(results_documents_active, many=True).data
-        if results_documents_active:
-            offset = queryset_documents_active.filter(
-                id__gte=results_documents_active[-1].id
-            ).count()
-            if offset == queryset_documents_active.count():
-                offset = None
-        else:
-            offset = 0
+        offset = self.next_offset(results_documents_active)
         context["documents_active"] = {
             "documents_active_count": self.count,
             "documents_active": documents_active,
@@ -154,21 +147,7 @@ class DocumentListView(APIView, CappedLimitOffsetPagination):
         documents_inactive = DocumentSerializer(
             results_documents_inactive, many=True
         ).data
-        if results_documents_inactive:
-            # This block computes the *inactive* envelope's offset, so it must
-            # key off the last inactive row, not `results_documents_active[-1]`,
-            # a copy-paste from the active block above. When the org has archived
-            # documents but no active ones (e.g. the only document was just
-            # archived), `results_documents_active` is empty and `[-1]` raised
-            # IndexError -> 500 on the whole list. No client rendered this
-            # endpoint before, so the crash sat unhit.
-            offset = queryset_documents_inactive.filter(
-                id__gte=results_documents_inactive[-1].id
-            ).count()
-            if offset == queryset_documents_inactive.count():
-                offset = None
-        else:
-            offset = 0
+        offset = self.next_offset(results_documents_inactive)
         context["documents_inactive"] = {
             "documents_inactive_count": self.count,
             "documents_inactive": documents_inactive,
