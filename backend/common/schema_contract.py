@@ -15,7 +15,9 @@ app cannot read a key its type does not declare, so that side is caught by
 import copy
 import json
 import re
+import sys
 from functools import cache
+from pathlib import Path
 
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
@@ -139,3 +141,20 @@ def unchecked_operations():
             if json_reply and f"{method.upper()} {template}" not in CHECKED:
                 missing.add(f"{method.upper()} {template}")
     return sorted(missing)
+
+
+def main(paths):
+    """Judge contract coverage over the files that partial test runs wrote."""
+    import django
+
+    django.setup()
+    for path in paths:
+        CHECKED.update(Path(path).read_text().splitlines())
+    missing = unchecked_operations()
+    for key in missing:
+        print(f"CONTRACT-COVERAGE: no test checks the success reply of {key}")
+    return 1 if missing or not paths else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
