@@ -87,6 +87,13 @@ List<RuleOption> eventOptions(AutomationObject? object, [String stored = '']) =>
       const RuleOption(value: 'created', label: 'is created'),
       const RuleOption(value: 'updated', label: 'is updated'),
       const RuleOption(value: 'button', label: 'button is tapped'),
+      if (object?.dateFields.isNotEmpty ?? false)
+        const RuleOption(value: 'date', label: 'reaches a date'),
+      if (object?.repeats ?? false)
+        const RuleOption(
+          value: 'schedule',
+          label: 'matches, every day or week',
+        ),
       for (final e in object?.events ?? const <RuleEvent>[])
         RuleOption(value: e.key, label: e.label),
     ], stored);
@@ -344,8 +351,69 @@ String _valueText(AutomationCatalogue c, RuleField? field, dynamic v) {
 }
 
 String triggerSentence(AutomationRule rule, AutomationCatalogue catalogue) {
+  final sentence = _changeSentence(rule, catalogue);
+  final wait = rule.waitHours;
+  return wait == null ? sentence : '$sentence, after ${waitLabel(wait)}';
+}
+
+/// Whether a change to the record sets the rule off, so it can wait or stop
+/// later rules.
+bool runsOnChange(String event) =>
+    !const ['button', 'date', 'schedule'].contains(event);
+
+const _weekdays = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+/// "Every Monday", or "Every day" for null.
+String repeatLabel(int? weekday) =>
+    'Every ${weekday == null ? 'day' : _weekdays[weekday % 7]}';
+
+/// "1 day before", "on" or "3 days after".
+String dayLabel(int days) {
+  if (days == 0) return 'on';
+  final n = days.abs();
+  return '$n ${n == 1 ? 'day' : 'days'} ${days < 0 ? 'before' : 'after'}';
+}
+
+/// The days to offer around a date; one set through the API stays.
+List<int> dayOptions(int current) => ({
+  ...const [-90, -60, -30, -14, -7, -3, -2, -1, 0, 1, 2, 3, 7, 14, 30, 60, 90],
+  current,
+}.toList()..sort());
+
+/// "3 days", or "36 hours" when it is not whole days.
+String waitLabel(int hours) {
+  final (n, unit) = hours % 24 == 0 ? (hours ~/ 24, 'day') : (hours, 'hour');
+  return '$n $unit${n == 1 ? '' : 's'}';
+}
+
+/// The waits to offer, up to the server's limit; one set through the API stays.
+List<int> waitOptions(int? current, int limit) => ({
+  for (final h in const [1, 4, 24, 48, 72, 120, 168, 336, 720, 1440, 2160])
+    if (h <= limit) h,
+  ?current,
+}.toList()..sort());
+
+String _changeSentence(AutomationRule rule, AutomationCatalogue catalogue) {
   final trigger = rule.trigger;
   if (trigger.event == 'created') return 'Created';
+  if (trigger.event == 'date') {
+    final on = fieldOf(
+      objectOf(catalogue, rule.objectKey),
+      trigger.field ?? '',
+    );
+    if (on == null) return 'A date that is no longer available';
+    final when = dayLabel(trigger.days);
+    return '${when[0].toUpperCase()}${when.substring(1)} ${on.label}';
+  }
+  if (trigger.event == 'schedule') return repeatLabel(trigger.weekday);
   if (trigger.event == 'button') return 'Button "${trigger.label}"';
   if (trigger.event != 'updated') {
     final events = objectOf(catalogue, rule.objectKey)?.events;
@@ -481,9 +549,12 @@ String actionSentence(
 }
 
 String runsLabel(AutomationRuleRow row) {
-  if (row.runs7d == 0) return 'No runs';
-  final text = '${row.runs7d} ${row.runs7d == 1 ? 'run' : 'runs'}';
-  return row.failures7d > 0 ? '$text, ${row.failures7d} failed' : text;
+  final runs = row.runs7d;
+  return [
+    runs == 0 ? 'No runs' : '$runs ${runs == 1 ? 'run' : 'runs'}',
+    if (runs > 0 && row.failures7d > 0) '${row.failures7d} failed',
+    if (row.waiting > 0) '${row.waiting} waiting',
+  ].join(', ');
 }
 
 /// A saved rule's status: its list row's, or else what the rule itself says,
@@ -563,10 +634,14 @@ Map<String, dynamic> ruleBody(
     if (create) 'object_key': draft.objectKey,
     'match': draft.match,
     'stop_processing': draft.stopProcessing,
+    // Hidden on these and kept, in case the trigger goes back.
+    'wait_hours': runsOnChange(trigger.event) ? draft.waitHours : null,
     'trigger': {
       'event': trigger.event,
       if (watching) 'field': field,
       if (watching && trigger.to != null && trigger.to != '') 'to': trigger.to,
+      if (trigger.event == 'date') ...{'field': field, 'days': trigger.days},
+      if (trigger.event == 'schedule') 'weekday': trigger.weekday,
       if (trigger.event == 'button') ...{
         'label': trigger.label,
         'who': trigger.who,

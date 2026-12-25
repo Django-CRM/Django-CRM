@@ -465,6 +465,24 @@ class TestFieldWrites:
         )
         assert response.status_code == 400
 
+    @pytest.mark.parametrize(("formula", "status"), [("{title}", 400), ("", 200)])
+    def test_a_calculated_field_cannot_be_asked_for(
+        self, admin_client, org_a, form, formula, status
+    ):
+        definition = CustomFieldDefinition.objects.create(
+            org=org_a,
+            target_model="Lead",
+            key="line",
+            label="Line",
+            field_type="text",
+            formula=formula,
+        )
+        row = {"source": "custom", "custom_field": str(definition.id), "label": "L"}
+        response = admin_client.put(
+            detail_url(form), {"name": "Contact us", "fields": [row]}, format="json"
+        )
+        assert response.status_code == status
+
     def test_a_row_naming_both_targets_is_400(self, admin_client, org_a, form):
         definition = CustomFieldDefinition.objects.create(
             org=org_a,

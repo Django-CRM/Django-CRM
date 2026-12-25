@@ -7,11 +7,19 @@ answer the first, coarse half of that; object-level checks inside the view answe
 
 ## Roles
 
-`Profile.role` (`backend/common/models.py`) is a two-value `CharField`:
-`common.utils.ROLES = (("ADMIN", "ADMIN"), ("USER", "USER"))`, defaulting to `USER`. That's the
+`Profile.role` (`backend/common/models.py`) holds one of `common.utils.ROLES`: `ADMIN`, `MANAGER` or
+`USER`, defaulting to `USER`. That's the
 role a person holds *within one org*: a user with profiles in two orgs can be `ADMIN` in one and
 `USER` in the other, because a role lives on the `Profile` (the user-org membership row), not on
 `User` itself.
+
+A `MANAGER` is not an admin of anything. They read and edit the records of everyone in the teams they
+belong to, and delete only their own ([Managers](../features/managers.md)). The rule is
+`reach(profile)` in `backend/common/permissions.py`, which answers the profiles and the users whose
+records the caller works on: just the caller, unless they are a manager. A module's access rule asks
+it (`is_theirs` for one record, `reach` for a queryset) instead of comparing the caller to
+`created_by` and `assigned_to` itself. Settings and member management ask `may_configure`, which is
+false for a manager.
 
 A second, independent flag exists alongside it: `Profile.is_organization_admin`, a plain boolean,
 exposed as the `.is_admin` property. It is genuinely a separate field from `role`, nothing
@@ -155,8 +163,8 @@ concrete shapes of it:
 **Per-object access**, as in `cases/access.py` above:
 
 ```
-read    admin · creator · assignee · watcher
-write   admin · creator · assignee
+read    admin · creator · assignee · their manager · watcher
+write   admin · creator · assignee · their manager
 delete  admin · creator
 ```
 

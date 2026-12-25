@@ -40,6 +40,10 @@ full run to about a quarter of the time:
 uv run pytest -n auto --no-cov
 ```
 
+The first worker runs the migrations and the others copy its database. Mark a test that migrates back
+and forth itself with `runs_migrations`: each takes about a minute, and CI spreads them over its
+machines.
+
 Parallel workers must collect identical tests, so a parametrized value can never be random (a
 `uuid4()` in a `parametrize` list fails collection); use a fixed literal instead.
 
@@ -47,7 +51,7 @@ Parallel workers must collect identical tests, so a parametrized value can never
 rather than being silently ignored. Every custom marker you use has to be declared in `pytest.ini`'s
 `markers` list. It doesn't touch markers a plugin registers itself, like `@pytest.mark.django_db`
 (from `pytest-django`). Those work without appearing in `pytest.ini` at all, which is why every
-example on this page uses `django_db` freely alongside the one marker that is declared.
+example on this page uses `django_db` freely alongside the ones that are declared.
 
 ## Markers
 

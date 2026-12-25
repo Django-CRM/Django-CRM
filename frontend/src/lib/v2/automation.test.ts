@@ -22,6 +22,11 @@ import {
   triggerSentence,
   blankTrigger,
   runsLabel,
+  waitLabel,
+  dayOptions,
+  REPEATS,
+  runsOnChange,
+  waitOptions,
   STATUS,
   recordRoute,
   editorState,
@@ -82,6 +87,8 @@ const deal = {
   ],
   events: [] as { key: string; label: string }[],
   has_tags: false,
+  date_fields: [] as string[],
+  repeats: false,
   fields: [
     f('name', 'Name', 'text'),
     f('amount', 'Amount', 'number'),
@@ -109,6 +116,8 @@ const lead = {
   links: [],
   events: [] as { key: string; label: string }[],
   has_tags: false,
+  date_fields: [] as string[],
+  repeats: false,
   fields: [
     f('title', 'Title', 'text'),
     f('stage', 'Stage', 'choice', {
@@ -126,6 +135,8 @@ const custom = {
   links: [],
   events: [] as { key: string; label: string }[],
   has_tags: false,
+  date_fields: [] as string[],
+  repeats: false,
   fields: [f('name', 'Name', 'text')]
 };
 const catalogue = {
@@ -144,7 +155,7 @@ const catalogue = {
   people: [{ id: 'p1', name: 'Asha' }],
   endpoints: [{ id: 'e1', description: 'hooks.example.com' }],
   tags: [] as { id: string; name: string }[],
-  limits: { conditions: 20, actions: 10 }
+  limits: { conditions: 20, actions: 10, wait_hours: 2160 }
 };
 const ID = '123e4567-e89b-12d3-a456-426614174000';
 
@@ -264,6 +275,8 @@ const ticket = {
   links: [],
   events: [{ key: 'customer_replied', label: 'gets a customer reply' }],
   has_tags: true,
+  date_fields: [] as string[],
+  repeats: false,
   fields: [f('name', 'Subject', 'text')]
 };
 const withTags = {
@@ -321,6 +334,7 @@ describe('reply triggers and tags', () => {
       name: 'R',
       match: 'all',
       stop_processing: false,
+      wait_hours: null,
       conditions: [],
       actions: [{ type: 'change_tags', add: ['t1'], remove: [] }]
     };
@@ -404,6 +418,109 @@ describe('withStored', () => {
   });
 });
 
+describe('a date trigger', () => {
+  const dated = {
+    ...deal,
+    fields: [...deal.fields, { ...deal.fields[0], key: 'closed_on', label: 'Close date' }],
+    date_fields: ['closed_on']
+  };
+  const withDates = { ...catalogue, objects: [dated] };
+  const rule = (days: number, field = 'closed_on') => ({
+    object_key: 'deal',
+    trigger: { event: 'date', field, days }
+  });
+
+  it('is offered only on an object with a date', () => {
+    expect(eventOptions(dated).map((o) => o.value)).toContain('date');
+    expect(eventOptions(deal).map((o) => o.value)).not.toContain('date');
+    expect(blankTrigger('date', dated)).toEqual({ event: 'date', field: 'closed_on', days: -1 });
+  });
+
+  it('reads as a sentence', () => {
+    expect(triggerSentence(rule(-1), withDates)).toBe('1 day before Close date');
+    expect(triggerSentence(rule(0), withDates)).toBe('On Close date');
+    expect(triggerSentence(rule(3), withDates)).toBe('3 days after Close date');
+    expect(triggerSentence(rule(3, 'gone'), withDates)).toBe('A date that is no longer available');
+  });
+
+  it('keeps its days in the draft, and an offset set through the API on offer', () => {
+    expect(editorState(rule(-45), 'deal').trigger).toEqual(rule(-45).trigger);
+    expect(isDirty(rule(-45), rule(-44))).toBe(true);
+    expect(dayOptions(-45).map((o) => o.value)).toContain(-45);
+  });
+
+  it('does not run on a change', () => {
+    expect(['created', 'updated', 'button', 'date'].map(runsOnChange)).toEqual([
+      true,
+      true,
+      false,
+      false
+    ]);
+  });
+});
+
+describe('a schedule', () => {
+  const rule = (weekday: number | null) => ({
+    object_key: 'deal',
+    trigger: { event: 'schedule', weekday }
+  });
+
+  it('is offered only where the server can run one', () => {
+    const repeats = { ...deal, repeats: true };
+    expect(eventOptions(repeats).map((o) => o.value)).toContain('schedule');
+    expect(eventOptions(deal).map((o) => o.value)).not.toContain('schedule');
+    expect(blankTrigger('schedule')).toEqual({ event: 'schedule', weekday: 0 });
+    expect(runsOnChange('schedule')).toBe(false);
+  });
+
+  it('reads as a sentence', () => {
+    expect(triggerSentence(rule(0), catalogue)).toBe('Every Monday');
+    expect(triggerSentence(rule(6), catalogue)).toBe('Every Sunday');
+    expect(triggerSentence(rule(null), catalogue)).toBe('Every day');
+    expect(REPEATS).toHaveLength(8);
+  });
+
+  it('keeps its day in the draft', () => {
+    expect(editorState(rule(4), 'deal').trigger).toEqual(rule(4).trigger);
+    expect(editorState(rule(null), 'deal').trigger).toEqual(rule(null).trigger);
+    expect(isDirty(rule(0), rule(null))).toBe(true);
+  });
+});
+
+describe('waiting before acting', () => {
+  it('says the wait after what sets the rule off', () => {
+    const created = { object_key: 'deal', trigger: { event: 'created' } };
+    expect(triggerSentence({ ...created, wait_hours: 72 }, catalogue)).toBe(
+      'Created, after 3 days'
+    );
+    expect(triggerSentence({ ...created, wait_hours: null }, catalogue)).toBe('Created');
+  });
+
+  it('names whole days as days', () => {
+    expect([1, 4, 24, 36, 48].map(waitLabel)).toEqual([
+      '1 hour',
+      '4 hours',
+      '1 day',
+      '36 hours',
+      '2 days'
+    ]);
+  });
+
+  it('offers waits up to the limit, and keeps one set through the API', () => {
+    expect(waitOptions(null, 48).map((o) => o.value)).toEqual([1, 4, 24, 48]);
+    expect(waitOptions(36, 48).map((o) => o.value)).toEqual([1, 4, 24, 36, 48]);
+  });
+
+  it('is part of the draft, so changing it is an unsaved change', () => {
+    const saved = { name: 'R', object_key: 'deal', trigger: { event: 'created' } };
+    const rule = { ...saved, wait_hours: 24 };
+    expect(editorState(rule, 'deal').wait_hours).toBe(24);
+    expect(isDirty({ ...editorState(rule, 'deal'), wait_hours: null }, rule)).toBe(true);
+    // A server that has no waits leaves the key out.
+    expect(isDirty(editorState(saved, 'deal'), saved)).toBe(false);
+  });
+});
+
 describe('triggerSentence', () => {
   const rule = (trigger: Record<string, any>) => ({ object_key: 'deal', trigger });
 
@@ -477,6 +594,10 @@ describe('runs and status', () => {
     expect(runsLabel({ runs_7d: 14, failures_7d: 0 })).toBe('14 runs');
     expect(runsLabel({ runs_7d: 52, failures_7d: 1 })).toBe('52 runs, 1 failed');
     expect(runsLabel({})).toBe('No runs');
+    expect(runsLabel({ waiting: 2 })).toBe('No runs, 2 waiting');
+    expect(runsLabel({ runs_7d: 3, failures_7d: 1, waiting: 4 })).toBe(
+      '3 runs, 1 failed, 4 waiting'
+    );
   });
 
   it('names the five statuses', () => {
@@ -587,7 +708,16 @@ describe('the draft', () => {
   it('copies only the rule keys, deeply', () => {
     const d = editorState(saved, 'deal');
     expect(Object.keys(d).sort()).toEqual(
-      ['actions', 'conditions', 'match', 'name', 'object_key', 'stop_processing', 'trigger'].sort()
+      [
+        'actions',
+        'conditions',
+        'match',
+        'name',
+        'object_key',
+        'stop_processing',
+        'trigger',
+        'wait_hours'
+      ].sort()
     );
     (d.actions[0].to as string[]).push('x');
     expect(saved.actions[0].to).toEqual(['admins']);
@@ -730,6 +860,7 @@ describe('switchObject', () => {
     object_key: 'deal',
     match: 'any',
     stop_processing: true,
+    wait_hours: null,
     trigger: { event: 'updated', field: 'stage_kind', to: 'won' },
     conditions: [{ field: 'amount', op: 'gt', value: 0 }],
     actions: [
@@ -750,6 +881,7 @@ describe('switchObject', () => {
       object_key: 'lead',
       match: 'any',
       stop_processing: true,
+      wait_hours: null,
       trigger: { event: 'updated' },
       conditions: [],
       actions: [

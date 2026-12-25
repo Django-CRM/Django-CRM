@@ -2,12 +2,17 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:bottle_crm/data/models/dashboard_data.dart';
+import 'package:bottle_crm/data/models/first_person.dart';
+import 'package:bottle_crm/data/models/profile.dart';
 import 'package:bottle_crm/providers/contacts_provider.dart';
 import 'package:bottle_crm/providers/dashboard_provider.dart';
 import 'package:bottle_crm/providers/leads_provider.dart';
+import 'package:bottle_crm/providers/profile_provider.dart';
+import 'package:bottle_crm/providers/tasks_provider.dart';
 import 'package:bottle_crm/routes/app_router.dart';
 import 'package:bottle_crm/screens/onboarding/import_welcome_screen.dart';
 import 'package:bottle_crm/services/api_service.dart';
+import 'package:bottle_crm/services/org_date.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +28,10 @@ class _QueueClient extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (request.method == 'GET') {
+      // The list refresh after a save; only the writes are under test.
+      return http.StreamedResponse(Stream.value(utf8.encode('{}')), 200);
+    }
     requests.add(request);
     await request.finalize().toBytes();
     final (status, body) = replies.removeAt(0);
@@ -90,6 +99,19 @@ class _Dashboard extends DashboardNotifier {
     _dashboardBuilds++;
     return const DashboardData();
   }
+}
+
+class _Tasks extends TasksNotifier {
+  @override
+  Future<TasksListData> build() async => const TasksListData();
+}
+
+class _Profile extends ProfileNotifier {
+  @override
+  Future<Profile> build() async => Profile.fromJson(const {
+    'id': 'me',
+    'user': {'id': 'u-1', 'email': 'me@example.com'},
+  });
 }
 
 /// Stands in for a real screen, and watches its provider the way that
@@ -175,6 +197,8 @@ void main() {
         contactsProvider.overrideWith(_Contacts.new),
         leadsProvider.overrideWith(_Leads.new),
         dashboardProvider.overrideWith(_Dashboard.new),
+        profileProvider.overrideWith(_Profile.new),
+        tasksProvider.overrideWith(_Tasks.new),
       ],
     );
     addTearDown(container.dispose);
@@ -191,28 +215,182 @@ void main() {
   const contactsChoice = 'Customers and people you work with';
   const leadsChoice = "People you're trying to sell to";
 
+  Future<void> press(WidgetTester tester, String label) async {
+    await tester.ensureVisible(find.text(label));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openImport(WidgetTester tester, String choice) async {
+    await press(tester, choice);
+    await press(tester, 'Import a spreadsheet');
+  }
+
+  Future<void> type(WidgetTester tester, String label, String text) =>
+      tester.enterText(find.widgetWithText(TextField, label), text);
+
+  Map<String, dynamic> body(int i) =>
+      jsonDecode((client.requests[i] as http.Request).body)
+          as Map<String, dynamic>;
+
+  for (final (choice, path, link) in [
+    (
+      contactsChoice,
+      '/api/contacts/',
+      {
+        'contacts': ['p-1'],
+      },
+    ),
+    (leadsChoice, '/api/leads/', {'lead': 'p-1'}),
+  ]) {
+    testWidgets('a person is saved to $path, then their follow-up', (
+      tester,
+    ) async {
+      final (router, container) = await pumpWelcome(tester);
+      await container.read(dashboardProvider.future);
+      client.replies
+        ..add((201, '{"error": false, "message": "ok", "id": "p-1"}'))
+        ..add((201, '{"error": false, "message": "ok"}'));
+
+      await press(tester, choice);
+      await type(tester, 'First name', ' Ravi ');
+      await type(tester, 'Last name', 'Kumar');
+      await type(tester, 'Phone (optional)', '+91 98765 43210');
+      await press(tester, 'Add person');
+
+      expect(client.requests.single.url.path, endsWith(path));
+      expect(body(0), {
+        'first_name': 'Ravi',
+        'last_name': 'Kumar',
+        'phone': '+91 98765 43210',
+        'assigned_to': ['me'],
+      });
+      expect(
+        find.text('Ravi Kumar is saved. When will you follow up?'),
+        findsOneWidget,
+      );
+
+      await press(tester, 'In 3 days');
+      final due = followUpChoices(orgToday())[1].date;
+      expect(client.requests.last.url.path, endsWith('/api/tasks/'));
+      expect(body(1), {
+        'title': 'Follow up with Ravi Kumar',
+        'status': 'New',
+        'priority': 'Medium',
+        'due_date': due.toIso8601String().split('T').first,
+        'assigned_to': ['me'],
+        ...link,
+      });
+      expect(find.text('Follow-up set'), findsOneWidget);
+
+      await press(tester, 'Go to dashboard');
+      expect(find.text('the dashboard'), findsOneWidget);
+      expect(_dashboardBuilds, greaterThan(1));
+    });
+  }
+
+  testWidgets('a contact without a last name is stopped before a request, '
+      'and the same name is fine for a lead', (tester) async {
+    await pumpWelcome(tester);
+    await type(tester, 'First name', 'Ravi');
+    await press(tester, 'Add person');
+    expect(
+      find.text('A contact needs a first and a last name.'),
+      findsOneWidget,
+    );
+    expect(client.requests, isEmpty);
+
+    client.replies.add((201, '{"error": false, "message": "", "id": "p-1"}'));
+    await press(tester, leadsChoice);
+    await press(tester, 'Add person');
+    expect(body(0).containsKey('last_name'), isFalse);
+    expect(find.textContaining('Ravi is saved.'), findsOneWidget);
+  });
+
+  testWidgets('a refused person keeps what was typed', (tester) async {
+    await pumpWelcome(tester);
+    client.replies.add((
+      400,
+      '{"error": true, "errors": {"email": ["Already used."]}}',
+    ));
+    await type(tester, 'First name', 'Ravi');
+    await type(tester, 'Last name', 'Kumar');
+    await press(tester, 'Add person');
+    expect(find.textContaining('Already used.'), findsOneWidget);
+    expect(find.text('Ravi'), findsOneWidget);
+  });
+
+  testWidgets('a refused follow-up can be chosen again', (tester) async {
+    await pumpWelcome(tester);
+    client.replies
+      ..add((201, '{"error": false, "message": "", "id": "p-1"}'))
+      ..add((400, '{"error": true, "errors": {"title": ["No."]}}'))
+      ..add((201, '{"error": false, "message": ""}'));
+    await type(tester, 'First name', 'Ravi');
+    await type(tester, 'Last name', 'Kumar');
+    await press(tester, 'Add person');
+    await press(tester, 'Tomorrow');
+    expect(find.text('Follow-up set'), findsNothing);
+    expect(find.textContaining('No.'), findsOneWidget);
+    await press(tester, 'Tomorrow');
+    expect(find.text('Follow-up set'), findsOneWidget);
+    await press(tester, 'Add another person');
+    expect(find.text('Ravi'), findsNothing);
+    expect(find.text('Add person'), findsOneWidget);
+  });
+
+  testWidgets('the follow-up step fits a small phone at 1.3x text', (
+    tester,
+  ) async {
+    const size = Size(320, 640);
+    await pumpWelcome(tester, size: size, textScale: 1.3);
+    client.replies.add((201, '{"error": false, "message": "", "id": "p-1"}'));
+    await type(tester, 'First name', 'Bartholomew');
+    await type(tester, 'Last name', 'Featherstonehaugh');
+    await press(tester, 'Add person');
+    expect(tester.takeException(), isNull);
+    for (final label in [
+      'Tomorrow',
+      'In 3 days',
+      'Next week',
+      'No follow-up, add another person',
+      'Skip for now',
+    ]) {
+      final button = find.ancestor(
+        of: find.text(label),
+        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+      );
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
+    }
+  });
+
+  testWidgets('Tasks off skips the follow-up question', (tester) async {
+    await pumpWelcome(tester, off: ['tasks']);
+    client.replies.add((201, '{"error": false, "message": "", "id": "p-1"}'));
+    await type(tester, 'First name', 'Ravi');
+    await type(tester, 'Last name', 'Kumar');
+    await press(tester, 'Add person');
+    expect(find.text('Ravi Kumar is saved'), findsOneWidget);
+    expect(find.text('Tomorrow'), findsNothing);
+  });
+
   testWidgets('both choices open the import sheet for the right target', (
     tester,
   ) async {
     await pumpWelcome(tester);
 
-    expect(find.text('Bring in your contacts'), findsOneWidget);
-    expect(
-      find.text('Upload a spreadsheet and we will match its columns for you.'),
-      findsOneWidget,
-    );
-    expect(find.text('Import them as contacts.'), findsOneWidget);
-    expect(find.text('Import them as leads to follow up.'), findsOneWidget);
+    expect(find.text('Add your first person'), findsOneWidget);
+    expect(find.text('Saved as contacts.'), findsOneWidget);
+    expect(find.text('Saved as leads to follow up.'), findsOneWidget);
 
-    await tester.tap(find.text(contactsChoice));
-    await tester.pumpAndSettle();
+    await openImport(tester, contactsChoice);
     expect(find.text('Import contacts'), findsOneWidget);
     expect(find.text('Choose a spreadsheet'), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(leadsChoice));
-    await tester.pumpAndSettle();
+    await openImport(tester, leadsChoice);
     expect(find.text('Import leads'), findsOneWidget);
     expect(find.text('Import contacts'), findsNothing);
   });
@@ -223,7 +401,7 @@ void main() {
     await pumpWelcome(tester, off: ['leads']);
     expect(find.text(contactsChoice), findsOneWidget);
     expect(find.text(leadsChoice), findsNothing);
-    expect(find.text('Import them as leads to follow up.'), findsNothing);
+    expect(find.text('Saved as leads to follow up.'), findsNothing);
 
     client.replies.add((
       200,
@@ -240,8 +418,7 @@ void main() {
         ],
       ),
     ));
-    await tester.tap(find.text(contactsChoice));
-    await tester.pumpAndSettle();
+    await openImport(tester, contactsChoice);
     await tester.tap(find.text('Choose a spreadsheet'));
     await tester.pumpAndSettle();
     expect(find.text('Import as leads instead'), findsNothing);
@@ -251,8 +428,7 @@ void main() {
   testWidgets('Skip for now goes to the dashboard', (tester) async {
     final (router, _) = await pumpWelcome(tester);
 
-    await tester.tap(find.text('Skip for now'));
-    await tester.pumpAndSettle();
+    await press(tester, 'Skip for now');
 
     expect(find.text('the dashboard'), findsOneWidget);
     expect(
@@ -320,8 +496,7 @@ void main() {
       ..add((200, _mappedBody()))
       ..add((200, _created));
 
-    await tester.tap(find.text(contactsChoice));
-    await tester.pumpAndSettle();
+    await openImport(tester, contactsChoice);
     await tester.tap(find.text('Choose a spreadsheet'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Import 2 contacts'));
@@ -372,8 +547,7 @@ void main() {
       ..add((200, _mappedBody(valid: 1)))
       ..add((200, '{"error": false, "created": 1, "ids": ["a"]}'));
 
-    await tester.tap(find.text(contactsChoice));
-    await tester.pumpAndSettle();
+    await openImport(tester, contactsChoice);
     await tester.tap(find.text('Choose a spreadsheet'));
     await tester.pumpAndSettle();
 

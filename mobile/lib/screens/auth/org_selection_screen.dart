@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/theme/theme.dart';
 import '../../data/models/auth_response.dart';
 import '../../providers/auth_provider.dart';
 import '../../routes/app_router.dart';
+import '../../widgets/common/confirm_sign_out.dart';
 
 class OrgSelectionScreen extends ConsumerStatefulWidget {
   const OrgSelectionScreen({super.key});
@@ -35,7 +37,7 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Failed to select organization'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.danger600,
           ),
         );
       }
@@ -44,33 +46,6 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
         setState(() {
           _isSelecting = false;
         });
-      }
-    }
-  }
-
-  Future<void> _signOut() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sign Out'),
-        content: const Text('Are you sure you want to sign out?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Sign Out'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true && mounted) {
-      await ref.read(authProvider.notifier).signOut();
-      if (mounted) {
-        context.go(AppRoutes.login);
       }
     }
   }
@@ -88,7 +63,7 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
         child: ListTile(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
-            side: BorderSide(color: Colors.grey.shade200),
+            side: BorderSide(color: AppColors.border),
           ),
           contentPadding: const EdgeInsets.all(16),
           leading: CircleAvatar(
@@ -108,7 +83,10 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
           subtitle: org.role != null
               ? Text(
                   org.role!,
-                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.textSecondary,
+                  ),
                 )
               : null,
           trailing: _isSelecting
@@ -131,22 +109,26 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(LucideIcons.building2, size: 64, color: Colors.grey[400]),
+            Icon(
+              LucideIcons.building2,
+              size: 64,
+              color: AppColors.textTertiary,
+            ),
             const SizedBox(height: 16),
             Text(
-              'No Organizations',
+              'Create your organization',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
-                color: Colors.grey[700],
+                color: AppColors.gray600,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'You are not a member of any organization yet. Ask an administrator '
-              'to invite you, or start one of your own.',
+              'It holds your contacts, leads and deals. If your team already '
+              'uses BottleCRM, ask an administrator to invite you instead.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 20),
             // This used to be the sentence above and nothing else: it named the
@@ -170,7 +152,7 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
     final organizations = authState.organizations ?? [];
 
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.surfaceDim,
       appBar: AppBar(
         title: const Text('Select Organization'),
         backgroundColor: Colors.white,
@@ -180,7 +162,7 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
         actions: [
           IconButton(
             icon: const Icon(LucideIcons.logOut),
-            onPressed: _signOut,
+            onPressed: () => confirmSignOut(context, ref),
             tooltip: 'Sign Out',
           ),
         ],
@@ -223,7 +205,10 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
                       ),
                       Text(
                         user?.email ?? '',
-                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -241,7 +226,7 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
-                          color: Colors.grey[700],
+                          color: AppColors.gray600,
                         ),
                       ),
                     ),

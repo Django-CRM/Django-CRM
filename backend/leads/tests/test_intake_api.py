@@ -229,9 +229,22 @@ class TestMapping:
         CustomFieldDefinition.objects.create(
             org=org_a, target_model="Contact", key="ctc", label="C", field_type="text"
         )
+        CustomFieldDefinition.objects.create(
+            org=org_a,
+            target_model="Lead",
+            key="worked_out",
+            label="W",
+            field_type="text",
+            formula="{title}",
+        )
         ok = self._create(admin_client, [{"from": "b", "to": "custom_fields.budget"}])
         assert ok.status_code == 201
-        for target in ("custom_fields.secret", "custom_fields.ctc", "custom_fields."):
+        for target in (
+            "custom_fields.secret",
+            "custom_fields.ctc",
+            "custom_fields.worked_out",
+            "custom_fields.",
+        ):
             response = self._create(admin_client, [{"from": "b", "to": target}])
             assert response.status_code == 400, target
 

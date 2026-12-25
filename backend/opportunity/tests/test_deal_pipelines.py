@@ -793,6 +793,7 @@ class TestRotting:
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.runs_migrations
 class TestMigration:
     """opportunity/0020 against a database as 0019 left it."""
 

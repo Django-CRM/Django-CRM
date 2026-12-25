@@ -360,8 +360,9 @@ export type TaskValues = {
   priority: string;
   due_date: string | null;
   description: string;
-  /** Left out of an edit that does not change it. */
+  /** Each is left out of an edit that does not change it. */
   assigned_to?: string[];
+  contacts?: string[];
   custom_fields?: Record<string, string | boolean | null>;
   [parent: string]: string | string[] | null | Record<string, string | boolean | null> | undefined;
 };
@@ -382,7 +383,8 @@ export const EDITABLE_FIELDS: Exclude<
   'lead',
   'project',
   'parent',
-  'assigned_to'
+  'assigned_to',
+  'contacts'
 ];
 
 /**

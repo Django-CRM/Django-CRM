@@ -2,11 +2,18 @@
 
 ## Before you open one
 
+Claim the issue first: comment `/assign` on it, and start once it is assigned to you, so two people
+never build the same thing. `/unassign` hands it back. It works on issues labelled `good first issue`
+or `help wanted`, two at a time per person (`.github/workflows/claim-issue.yml`). Maintainers fix
+issues labelled `Critical` themselves, right away. For any other issue, comment with how you would
+build it and wait for a reply.
+
 `CONTRIBUTING.md` (repo root) lays out the process this page assumes: branch from `master` with a
 descriptive name, keep the change focused rather than mixing in unrelated edits, include tests where
 practical, and update documentation when behavior, setup, or a public API changes. Its own checklist
 is worth re-reading right before you open a PR:
 
+- The issue is assigned to you.
 - The change is focused and does not include unrelated edits.
 - Relevant backend and frontend checks pass. See [Development setup](development-setup.md) and
   [Testing](testing.md) for what to run locally before pushing.

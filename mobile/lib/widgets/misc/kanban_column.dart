@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/deal_board.dart';
 import '../../data/models/models.dart';
+import '../../services/money_format.dart';
 import '../cards/deal_card.dart';
 
 /// Kanban Column Widget
@@ -211,7 +212,10 @@ class KanbanColumn extends StatelessWidget {
           Row(
             children: [
               Text(
-                _formatCurrency(bucket.total, bucket.currency),
+                formatCompactMoney(
+                  bucket.total,
+                  symbol: bucket.currency.symbol,
+                ),
                 style: AppTypography.caption.copyWith(
                   color: AppColors.textSecondary,
                 ),
@@ -269,17 +273,6 @@ class KanbanColumn extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _formatCurrency(double value, Currency currency) {
-    final symbol = currency.symbol;
-    if (value >= 1000000) {
-      return '$symbol${(value / 1000000).toStringAsFixed(1)}M';
-    } else if (value >= 1000) {
-      return '$symbol${(value / 1000).toStringAsFixed(0)}K';
-    } else {
-      return '$symbol${value.toStringAsFixed(0)}';
-    }
   }
 }
 

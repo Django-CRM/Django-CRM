@@ -79,6 +79,24 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
             _header('Deactivated', data.inactive.length),
             ...data.inactive.map((m) => _memberRow(m, data, myProfileId)),
           ],
+          _header('Teams', data.teams.length),
+          for (final team in data.teams)
+            ListTile(
+              tileColor: AppColors.surface,
+              title: Text(team.name),
+              subtitle: Text(
+                '${team.memberIds.length} '
+                '${team.memberIds.length == 1 ? 'member' : 'members'}',
+              ),
+              trailing: const Icon(LucideIcons.chevronRight, size: 18),
+              onTap: _busy ? null : () => _showTeamSheet(data, team),
+            ),
+          ListTile(
+            tileColor: AppColors.surface,
+            leading: const Icon(LucideIcons.plus, size: 18),
+            title: const Text('New team'),
+            onTap: _busy ? null : () => _showTeamSheet(data, null),
+          ),
         ],
       ),
     );
@@ -248,7 +266,6 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
   }
 
   void _showActions(TeamMember member, bool isLastAdmin, bool isYou) {
-    final nextRole = member.isAdmin ? 'USER' : 'ADMIN';
     final withheld = isYou
         ? 'This is you. Your own role is not yours to change, and deactivating '
               'yourself would lock you out with no way back in. Ask another '
@@ -285,16 +302,20 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                 ),
               )
             else ...[
-              ListTile(
-                leading: Icon(LucideIcons.shield, size: 20),
-                title: Text(
-                  nextRole == 'ADMIN' ? 'Make an admin' : 'Make a member',
+              for (final role in teamRoles.where((r) => r != member.role))
+                ListTile(
+                  leading: Icon(LucideIcons.shield, size: 20),
+                  title: Text('Make ${_withArticle(role)}'),
+                  subtitle: role == 'MANAGER'
+                      ? const Text(
+                          'Works on the records of everyone in their teams.',
+                        )
+                      : null,
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _setRole(member, role);
+                  },
                 ),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  _setRole(member, nextRole);
-                },
-              ),
               ListTile(
                 leading: Icon(
                   member.isActive ? LucideIcons.userX : LucideIcons.userCheck,
@@ -329,7 +350,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
     setState(() => _busy = false);
     _snack(
       response.success
-          ? '${member.name} is now ${role == 'ADMIN' ? 'an admin' : 'a member'}.'
+          ? '${member.name} is now ${_withArticle(role)}.'
           : response.message ?? 'Could not change that role.',
     );
   }
@@ -389,7 +410,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                     children: teamRoles
                         .map(
                           (r) => ChoiceChip(
-                            label: Text(r == 'ADMIN' ? 'Admin' : 'Member'),
+                            label: Text(roleLabel(r)),
                             selected: role == r,
                             onSelected: (_) => setSheetState(() => role = r),
                           ),
@@ -438,12 +459,137 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
     );
   }
 
+  Future<void> _showTeamSheet(TeamListData data, OrgTeam? team) async {
+    final saved = await showModalBottomSheet<({String name, Set<String> ids})>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: AppColors.surface,
+      builder: (_) => _TeamSheet(
+        team: team,
+        // Somebody deactivated is offered only while they are in the team, so
+        // saving does not drop them: their manager still covers their work.
+        people: [
+          ...data.active,
+          ...data.inactive.where(
+            (m) => team?.memberIds.contains(m.id) ?? false,
+          ),
+        ],
+      ),
+    );
+    if (saved == null || !mounted) return;
+    setState(() => _busy = true);
+    final response = await ref
+        .read(teamProvider.notifier)
+        .saveTeam(id: team?.id, name: saved.name, memberIds: saved.ids);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _snack(
+      response.success
+          ? 'Saved ${saved.name}.'
+          : response.message ?? 'Could not save that team.',
+    );
+  }
+
   void _snack(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
     );
   }
 }
+
+class _TeamSheet extends StatefulWidget {
+  const _TeamSheet({required this.team, required this.people});
+
+  final OrgTeam? team;
+  final List<TeamMember> people;
+
+  @override
+  State<_TeamSheet> createState() => _TeamSheetState();
+}
+
+class _TeamSheetState extends State<_TeamSheet> {
+  late final _name = TextEditingController(text: widget.team?.name);
+  late final _ids = {...?widget.team?.memberIds};
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = 'Give the team a name.');
+      return;
+    }
+    Navigator.pop(context, (name: name, ids: _ids));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        16 + MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            widget.team == null ? 'New team' : 'Edit team',
+            style: AppTypography.h3,
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _name,
+            maxLength: 100,
+            decoration: InputDecoration(
+              labelText: 'Team name',
+              errorText: _error,
+            ),
+          ),
+          Text('Members', style: AppTypography.labelSmall),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  for (final person in widget.people)
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _ids.contains(person.id),
+                      title: Text(person.name),
+                      subtitle: Text(
+                        [
+                          roleLabel(person.role),
+                          if (!person.isActive) 'deactivated',
+                        ].join(', '),
+                      ),
+                      onChanged: (on) => setState(
+                        () => on == true
+                            ? _ids.add(person.id)
+                            : _ids.remove(person.id),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(onPressed: _save, child: const Text('Save team')),
+        ],
+      ),
+    );
+  }
+}
+
+String _withArticle(String role) =>
+    '${role == 'ADMIN' ? 'an' : 'a'} ${roleLabel(role).toLowerCase()}';
 
 class _RolePill extends StatelessWidget {
   const _RolePill({required this.role});
@@ -460,7 +606,7 @@ class _RolePill extends StatelessWidget {
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
-        isAdmin ? 'Admin' : 'Member',
+        roleLabel(role),
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w600,

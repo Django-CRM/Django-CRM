@@ -30,7 +30,8 @@ Projects are a module, **Projects**, on for every org by default; an admin can s
 ### Who sees what
 
 The deal rules ([Opportunities](../api/opportunities.md)). Admins see every project; anyone else
-sees the projects they created or are assigned to, and may edit them. Admins and the creator may
+sees the projects they created or are assigned to, and may edit them, and a
+[manager](managers.md) those of the people in their teams. Admins and the creator may
 delete one; an assignee may not (`403`). A retainer project only an admin may delete, as only an
 admin sets the status that ends its billing. A project the caller may not open answers `404`, exactly
 like an id that does not exist, and so does another org's. Rates and budgets are visible to

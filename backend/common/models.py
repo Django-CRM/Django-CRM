@@ -223,10 +223,16 @@ class Org(BaseModel):
     lead_reminder_minutes = models.PositiveSmallIntegerField(
         null=True, blank=True, choices=LEAD_REMINDER_CHOICES
     )
+    # Count only the open hours of the org's business calendar, which belongs
+    # to Tickets: with that module off, or no calendar, the clock counts.
+    lead_reminder_business_hours = models.BooleanField(default=False)
     # A wait that began before the reminder was last switched on is never
     # reminded about, so switching it on with a backlog sends no burst. Set
     # by `OrgSettingsSerializer.update`; server-set only.
     lead_reminder_since = models.DateTimeField(default=timezone_now, db_default=Now())
+    # Whether `automation.tasks.run_waiting_rules` has to visit the org. True until
+    # a visit finds no rule that waits or runs at a time; saving one sets it again.
+    has_timed_rules = models.BooleanField(default=True, db_default=True)
 
     # Public help center at `/help-center/<slug>` on the app frontend. Off by default:
     # it publishes the org's approved, published articles to anyone, search
@@ -464,6 +470,10 @@ class Profile(BaseModel):
     # notification is always written.
     lead_alerts_email = models.BooleanField(default=True, db_default=True)
     lead_alerts_push = models.BooleanField(default=True, db_default=True)
+    # The morning email (`common.daily_email`). Members from before it existed
+    # were left off; everyone since starts with it on.
+    daily_email = models.BooleanField(default=True, db_default=True)
+    daily_email_sent_on = models.DateField(null=True, blank=True, editable=False)
     # A connected app's member rather than a person; see `common.app_members`.
     is_app = models.BooleanField(default=False, db_default=False)
     # Inactive because this person is deleting their account, not because an
@@ -1253,6 +1263,11 @@ class CustomFieldDefinition(BaseModel):
         blank=True,
         null=True,
         help_text="List of {value, label} pairs for dropdown fields.",
+    )
+    formula = models.TextField(
+        blank=True,
+        default="",
+        help_text="Set on a calculated field, whose value the server works out.",
     )
     is_required = models.BooleanField(default=False)
     is_filterable = models.BooleanField(default=False)

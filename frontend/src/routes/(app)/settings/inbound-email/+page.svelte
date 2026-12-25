@@ -27,7 +27,7 @@
   import Pill from '#lib/v2/components/Pill.svelte';
   import SettingsFormPanel from '#lib/v2/components/SettingsFormPanel.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
-  import { count, relativeDays } from '#lib/v2/format.js';
+  import { count, plural, relativeDays } from '#lib/v2/format.js';
   import { MAILBOX_PROVIDER_LABEL, PRIORITY_TONE } from '#lib/v2/enums.js';
   import { missingOption, inactiveOptionLabel } from '#lib/v2/pickers.js';
   import { sourceLabel, sourceOptions } from '#lib/v2/lead-sources.js';
@@ -117,8 +117,10 @@
   {#snippet crumb()}<SettingsCrumb />{/snippet}
   {#snippet sub()}
     <span class="v2-num">{count(delivering)}</span> of
-    <span class="v2-num">{count(totals.count)}</span> addresses working{#if ticketsOn}
-      · <span class="v2-num">{count(totals.cases_last_30d)}</span> tickets in the last 30 days
+    <span class="v2-num">{count(totals.count)}</span>
+    {plural(totals.count, 'address', 'addresses')} working{#if ticketsOn}
+      · <span class="v2-num">{count(totals.cases_last_30d)}</span>
+      {plural(totals.cases_last_30d, 'ticket', 'tickets')} in the last 30 days
     {/if}
   {/snippet}
   {#snippet actions()}
@@ -471,7 +473,8 @@
               {#if m.creates === 'leads'}
                 last mail {relativeDays(m.last_received_at)}
               {:else if m.cases_last_30d}
-                <span class="v2-num">{count(m.cases_last_30d)}</span> tickets in 30 days · last mail
+                <span class="v2-num">{count(m.cases_last_30d)}</span>
+                {plural(m.cases_last_30d, 'ticket', 'tickets')} in 30 days · last mail
                 {relativeDays(m.last_received_at)}
               {:else}
                 no tickets in 30 days · last mail {relativeDays(m.last_received_at)}

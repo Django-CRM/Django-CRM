@@ -63,6 +63,7 @@ from invoices.pdf import (
     generate_statement_pdf,
 )
 from invoices.permissions import (
+    delete_refusal,
     get_estimate_or_error,
     get_invoice_or_error,
     get_recurring_or_error,
@@ -1674,6 +1675,7 @@ class EstimateDetailView(APIView):
     )
     def delete(self, request, pk):
         estimate, error = get_estimate_or_error(request, pk)
+        error = error or delete_refusal(request, estimate)
         if error:
             return error
 
@@ -2069,6 +2071,7 @@ class RecurringInvoiceDetailView(APIView):
     )
     def delete(self, request, pk):
         recurring, error = get_recurring_or_error(request, pk)
+        error = error or delete_refusal(request, recurring)
         if error:
             return error
 

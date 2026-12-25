@@ -67,12 +67,10 @@ class AuthState {
       isAuthenticated = false,
       error = null;
 
-  /// Check if user needs to select an organization
+  /// Signed in without an organization to work in. That includes somebody who
+  /// belongs to none yet: the selection screen is where they create one.
   bool get needsOrgSelection =>
-      isAuthenticated &&
-      organizations != null &&
-      organizations!.isNotEmpty &&
-      selectedOrganization == null;
+      isAuthenticated && organizations != null && selectedOrganization == null;
 
   /// Create a copy with updated fields
   /// Use [clearSelectedOrganization] to explicitly set selectedOrganization to null

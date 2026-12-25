@@ -25,7 +25,7 @@ from django.db.models import Q
 from rest_framework import status
 from rest_framework.response import Response
 
-from common.permissions import is_org_admin
+from common.permissions import is_org_admin, is_theirs, reach
 from invoices.models import Estimate, Invoice, RecurringInvoice
 
 INVOICE_NOT_FOUND = "Invoice not found"
@@ -41,7 +41,8 @@ def has_object_access(request, obj):
     shape (a ``created_by`` ``User`` FK from ``UserAuditModel`` plus an
     ``assigned_to`` set of ``Profile`` rows). Access is granted to org admins
     (``is_org_admin``, which admits a superuser's profile), the user who
-    created the record, and any profile it is assigned to.
+    created the record, any profile it is assigned to, and their manager
+    (``reach``).
 
     **The two comparisons are against different types on purpose.**
     ``created_by`` is a ``User``, so it is matched with ``profile.user_id``;
@@ -56,10 +57,26 @@ def has_object_access(request, obj):
     if is_org_admin(profile):
         return True
 
-    if obj.created_by_id and obj.created_by_id == profile.user_id:
-        return True
+    return is_theirs(profile, obj)
 
-    return obj.assigned_to.filter(id=profile.id).exists()
+
+def delete_refusal(request, obj):
+    """The 403 for a manager deleting a teammate's document, else None. Whoever
+    owns or is assigned one may delete it; a manager's reach stops at editing."""
+    profile = request.profile
+    if (
+        is_org_admin(profile)
+        or obj.created_by_id == profile.user_id
+        or profile in obj.assigned_to.all()
+    ):
+        return None
+    return Response(
+        {
+            "error": True,
+            "message": "Only an administrator or somebody working on it can delete this.",
+        },
+        status=status.HTTP_403_FORBIDDEN,
+    )
 
 
 def _visible_qs(model, profile):
@@ -69,7 +86,10 @@ def _visible_qs(model, profile):
     qs = model.objects.filter(org=profile.org)
     if is_org_admin(profile):
         return qs
-    return qs.filter(Q(created_by=profile.user) | Q(assigned_to=profile)).distinct()
+    people = reach(profile)
+    return qs.filter(
+        Q(created_by__in=people.users) | Q(assigned_to__in=people.profiles)
+    ).distinct()
 
 
 def visible_invoices_qs(profile):

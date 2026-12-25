@@ -183,7 +183,7 @@ def clean_mapping(rows, org, stored=None) -> list[dict]:
         raise serializers.ValidationError(f"Use at most {MAPPING_MAX_ROWS} rows.")
     custom = set(
         CustomFieldDefinition.objects.filter(
-            org=org, target_model="Lead", is_active=True
+            org=org, target_model="Lead", is_active=True, formula=""
         ).values_list("key", flat=True)
     )
     custom |= {

@@ -54,6 +54,10 @@
   );
 </script>
 
+<svelte:head>
+  <title>{shape.title} · BottleCRM</title>
+</svelte:head>
+
 <div class="v2-scroll">
   <EmptyState title={shape.title} body={shape.body}>
     {#snippet icon()}

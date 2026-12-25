@@ -93,6 +93,7 @@
       default_country: org.default_country ?? '',
       timezone: org.timezone || 'UTC',
       lead_reminder_minutes: String(org.lead_reminder_minutes ?? ''),
+      lead_reminder_business_hours: String(org.lead_reminder_business_hours ?? false),
       // Booleans travel as strings so the select always submits an explicit value.
       csat_enabled: String(org.csat_enabled ?? true),
       auto_close_children_on_parent_close: String(org.auto_close_children_on_parent_close ?? false),
@@ -407,9 +408,33 @@
           <p class="v2-hint">
             Sent once per enquiry, to the people on the lead, or to the admins when nobody is. Leads
             waiting more than a day are left alone.
+            {#if org.lead_reminder_business_hours !== undefined}
+              A lead source can have its own time under
+              <a href={resolve('settings/lead-sources')}>Lead sources</a>.
+            {/if}
             <a href={DOCS_LEAD_ALERTS} target="_blank" rel="noopener noreferrer">Read more</a>
           </p>
         </div>
+        <!-- Missing from an API older than 1.57.0. -->
+        {#if org.lead_reminder_business_hours !== undefined && ticketsOn}
+          <div class="v2-field">
+            <label for="f-reminder-hours">Count the wait</label>
+            <select
+              id="f-reminder-hours"
+              name="lead_reminder_business_hours"
+              class="v2-input"
+              bind:value={form.lead_reminder_business_hours}
+            >
+              <option value="false">Around the clock</option>
+              <option value="true">During business hours only</option>
+            </select>
+            <p class="v2-hint">
+              With business hours, a lead that arrives after closing is reminded about once you are
+              open again. Set the hours under
+              <a href={resolve('settings/business-hours')}>Business hours</a>.
+            </p>
+          </div>
+        {/if}
       {/if}
 
       {#if invoicesOn}

@@ -5,8 +5,4 @@
   let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head>
-  <title>Merge {data.singular}s</title>
-</svelte:head>
-
 <MergeCompare {data} {form} />

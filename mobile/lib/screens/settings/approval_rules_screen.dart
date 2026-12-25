@@ -198,53 +198,6 @@ class _Summary extends StatelessWidget {
               _Stat(value: '${state.pending}', label: 'waiting on them'),
             ],
           ),
-          if (state.stranding > 0) ...[
-            const SizedBox(height: 14),
-            _Warning(
-              text: state.stranding == 1
-                  ? 'One active rule can be cleared by nobody. What it gates '
-                        'cannot be closed by anyone.'
-                  : '${state.stranding} active rules can be cleared by nobody. '
-                        'What they gate cannot be closed by anyone.',
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _Warning extends StatelessWidget {
-  const _Warning({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.warning50,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.warning200),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            LucideIcons.triangleAlert,
-            size: 18,
-            color: AppColors.warning600,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: AppTypography.caption.copyWith(
-                color: AppColors.textPrimary,
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -338,10 +291,10 @@ class _RuleRow extends StatelessWidget {
             children: [
               if (!rule.isActive)
                 StatusBadge(label: 'Turned off', color: AppColors.gray500),
-              if (rule.clearableByNobody)
+              if (rule.onlyManagersClear)
                 StatusBadge(
-                  label: 'Nobody can clear',
-                  color: AppColors.danger600,
+                  label: 'Team managers only',
+                  color: AppColors.warning600,
                 ),
               if (beatenBy != null)
                 StatusBadge(label: 'Never runs', color: AppColors.danger600),
@@ -352,12 +305,10 @@ class _RuleRow extends StatelessWidget {
                 ),
             ],
           ),
-          if (rule.clearableByNobody) ...[
+          if (rule.onlyManagersClear) ...[
             const SizedBox(height: 8),
             Text(
-              'This organization has admins and members. There is no manager '
-              'role. With no named approvers, the first ticket this gates '
-              'cannot be closed by anyone. Name approvers, or set it to admin.',
+              managersOnlyWarning,
               style: AppTypography.caption.copyWith(
                 color: AppColors.warning600,
               ),

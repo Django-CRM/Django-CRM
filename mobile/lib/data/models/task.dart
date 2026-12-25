@@ -89,6 +89,9 @@ class Task {
   // the IDs to round-trip through the API; the detail view uses `assignedTo`.
   final List<String> assignedToIds;
   final RelatedEntity? relatedTo;
+
+  /// The people it is about.
+  final List<RelatedEntity> contacts;
   // Raw parent FK IDs from the API, exposed separately because the backend
   // serializes FKs as plain UUID strings (not nested objects), which the
   // `relatedTo` parser misses. Exactly one of these can be non-null per the
@@ -129,6 +132,7 @@ class Task {
     this.assignedTo,
     this.assignedToIds = const [],
     this.relatedTo,
+    this.contacts = const [],
     this.accountId,
     this.opportunityId,
     this.caseId,
@@ -259,6 +263,15 @@ class Task {
           if (p.id case final id? when id.isNotEmpty) id,
       ],
       relatedTo: relatedEntity,
+      contacts: [
+        for (final c in w.contacts ?? const <api.ContactLink>[])
+          if (c.id case final id? when id.isNotEmpty)
+            RelatedEntity(
+              id: id,
+              type: RelatedEntityType.contact,
+              title: _contactName(c),
+            ),
+      ],
       accountId: linkId(w.account, 'account'),
       opportunityId: linkId(w.opportunity, 'opportunity'),
       caseId: linkId(w.case_, 'case'),
@@ -283,6 +296,12 @@ class Task {
       createdByEmail: w.createdBy?.email,
       createdAt: DateTime.tryParse(w.createdAt ?? '') ?? DateTime.now(),
     );
+  }
+
+  static String _contactName(api.ContactLink c) {
+    final name = '${c.firstName ?? ''} ${c.lastName ?? ''}'.trim();
+    if (name.isNotEmpty) return name;
+    return c.email?.isNotEmpty == true ? c.email! : 'Unnamed contact';
   }
 
   /// Convert Task to JSON
@@ -331,6 +350,7 @@ class Task {
       assignedTo: assignedTo ?? this.assignedTo,
       assignedToIds: assignedToIds ?? this.assignedToIds,
       relatedTo: relatedTo ?? this.relatedTo,
+      contacts: contacts,
       accountId: accountId ?? this.accountId,
       opportunityId: opportunityId ?? this.opportunityId,
       caseId: caseId ?? this.caseId,

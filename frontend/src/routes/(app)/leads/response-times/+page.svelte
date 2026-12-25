@@ -132,7 +132,9 @@
     </p>
     <p>
       Waiting now is the {plural.toLowerCase()} assigned to them that are still waiting for a first reply.
-      {data.isAdmin ? '' : 'You see your own row; an admin sees everyone’s.'}
+      {data.isAdmin
+        ? ''
+        : 'You see your own row; a manager sees their teams’, and an admin everyone’s.'}
     </p>
   </div>
 </div>

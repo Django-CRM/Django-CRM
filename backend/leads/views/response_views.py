@@ -9,7 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from common.models import Profile
-from common.permissions import HasOrgContext, is_org_admin
+from common.permissions import HasOrgContext, is_org_admin, reach
 from leads.response import response_calendar, response_times
 
 DEFAULT_DAYS = 30
@@ -40,15 +40,12 @@ DAYS_PARAMETER = OpenApiParameter(
 
 
 def _people(profile):
-    """Whose numbers ``profile`` may see: every active member for an admin,
-    else only their own."""
-    if is_org_admin(profile):
-        return list(
-            Profile.objects.filter(org=profile.org, is_active=True).select_related(
-                "user"
-            )
-        )
-    return [profile]
+    """Whose numbers ``profile`` may see: every active member for an admin, the
+    active people in their teams for a manager, else only their own."""
+    people = Profile.objects.filter(org=profile.org, is_active=True)
+    if not is_org_admin(profile):
+        people = people.filter(pk__in=reach(profile).profiles)
+    return list(people.select_related("user"))
 
 
 class LeadResponseTimesView(APIView):

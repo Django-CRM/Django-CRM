@@ -109,6 +109,7 @@ class _FormState extends ConsumerState<_Form> {
   late bool _csat;
   late bool _cascade;
   int? _reminder;
+  bool? _reminderHours;
   String? _error;
   bool _busy = false;
 
@@ -146,6 +147,7 @@ class _FormState extends ConsumerState<_Form> {
     _csat = org.csatEnabled;
     _cascade = org.autoCloseChildren;
     _reminder = org.leadReminderMinutes;
+    _reminderHours = org.leadReminderBusinessHours;
   }
 
   @override
@@ -212,6 +214,7 @@ class _FormState extends ConsumerState<_Form> {
             invoiceNumberStart:
                 int.tryParse(_value('invoice_number_start').trim()) ?? 1,
             leadReminderMinutes: _reminder,
+            leadReminderBusinessHours: _reminderHours,
             // Only when the field is on screen, as on the web.
             sendLeadReminder: ref.read(moduleOnProvider('leads')),
           ),
@@ -439,6 +442,20 @@ class _FormState extends ConsumerState<_Form> {
             ],
             onChanged: (v) => setState(() => _reminder = v),
           ),
+          if (_reminderHours != null && ref.watch(moduleOnProvider('tickets')))
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _reminderHours!,
+              onChanged: (v) => setState(() => _reminderHours = v),
+              title: const Text('Count business hours only'),
+              subtitle: Text(
+                'A lead that arrives after closing is reminded about once you '
+                'are open again.',
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
           const SizedBox(height: 14),
         ],
         if (_error != null) ...[

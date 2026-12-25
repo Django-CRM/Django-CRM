@@ -10,6 +10,8 @@
     withStored,
     switchObject,
     changeHint,
+    dayOptions,
+    REPEATS,
     type Catalogue,
     type RuleDraft,
     type RuleValue
@@ -44,6 +46,14 @@
       draft.trigger.field
     )
   );
+  let dates = $derived(
+    withStored(
+      (object?.fields ?? [])
+        .filter((f) => object?.date_fields?.includes(f.key))
+        .map((f) => ({ value: f.key, label: f.label })),
+      draft.trigger.field
+    )
+  );
   let noun = $derived(
     object?.label ?? `${OBJECT_LABELS[draft.object_key] ?? draft.object_key} (no longer available)`
   );
@@ -59,7 +69,7 @@
   function chooseEvent(event: string) {
     limited = false;
     asking = false;
-    draft.trigger = blankTrigger(event);
+    draft.trigger = blankTrigger(event, object);
   }
 
   /** Unticking drops the question; ticking starts an empty one the save checks. */
@@ -156,6 +166,52 @@
       </div>
     {/if}
   {/if}
+{/if}
+
+{#if draft.trigger.event === 'date'}
+  <div class="tr-line">
+    <select
+      class="v2-input tr-ctl"
+      aria-label="How many days before or after"
+      bind:value={draft.trigger.days}
+      aria-invalid={error ? 'true' : undefined}
+      aria-describedby={error ? 'trigger-error' : undefined}
+    >
+      {#each dayOptions(draft.trigger.days ?? 0) as o (o.value)}
+        <option value={o.value}>{o.label}</option>
+      {/each}
+    </select>
+    <select
+      class="v2-input tr-ctl"
+      aria-label="Which date"
+      bind:value={draft.trigger.field}
+      aria-invalid={error ? 'true' : undefined}
+      aria-describedby={error ? 'trigger-error' : undefined}
+    >
+      {#each dates as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
+    </select>
+  </div>
+  <p class="v2-hint">
+    Runs from 8:00 in your organization's time zone, once for each record whose date is that day.
+  </p>
+{/if}
+
+{#if draft.trigger.event === 'schedule'}
+  <div class="tr-line">
+    <select
+      class="v2-input tr-ctl"
+      aria-label="How often"
+      bind:value={draft.trigger.weekday}
+      aria-invalid={error ? 'true' : undefined}
+      aria-describedby={error ? 'trigger-error' : undefined}
+    >
+      {#each REPEATS as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
+    </select>
+  </div>
+  <p class="v2-hint">
+    Runs from 8:00 in your organization's time zone, once for each record that matches "Only if".
+    Add at least one condition.
+  </p>
 {/if}
 
 {#if draft.trigger.event === 'button'}

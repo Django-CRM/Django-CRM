@@ -18,6 +18,7 @@ whole time.
 from pathlib import Path
 
 import pytest
+from pytest_django.plugin import blocking_manager_key
 
 from common.testing import (  # noqa: F401
     _make_authenticated_client,
@@ -28,6 +29,8 @@ from common.testing import (  # noqa: F401
     admin_profile,
     admin_user,
     clear_rls_context,
+    django_db_modify_db_settings,
+    drop_database_copy,
     org_a,
     org_b,
     org_b_client,
@@ -58,6 +61,22 @@ def pytest_addoption(parser):
     )
 
 
+def pytest_collection_modifyitems(config, items):
+    """Give each part of a split run its share of the tests that migrate back
+    and forth. Each takes about a minute, and they sit side by side."""
+    slow = [i for i in items if i.get_closest_marker("runs_migrations")]
+    parts = config.getoption("splits", None) or 1
+    if parts == 1 or not slow:
+        return
+    part = len(items) // parts
+    places = sorted(
+        (n % parts) * part + 2 + (n // parts) * (part // 2) for n in range(len(slow))
+    )
+    items[:] = [i for i in items if i not in slow]
+    for place, item in zip(places, slow, strict=True):
+        items.insert(place, item)
+
+
 @pytest.hookimpl(optionalhook=True)
 def pytest_testnodedown(node, error):
     # pytest-xdist: each worker checks its own share of the suite, so the
@@ -69,6 +88,9 @@ def pytest_testnodedown(node, error):
 
 def pytest_sessionfinish(session, exitstatus):
     config = session.config
+    if getattr(config.option, "numprocesses", None):
+        with config.stash[blocking_manager_key].unblock():
+            drop_database_copy()
     out = config.getoption("--contract-checked-out")
     if not (out or config.getoption("--contract-coverage")):
         return

@@ -346,7 +346,7 @@ class _WebFormDetailScreenState extends ConsumerState<WebFormDetailScreen> {
         final model = customFieldModelFor(draft.target);
         final customFields = allCustomFields
             .where((d) => d.targetModel == model && d.isActive)
-            .toList(growable: false);
+            .typed;
         // Stored rotation members the chips cannot offer, for the same reason.
         final offListMembers = draft.storedRotationMembers
             .where((m) => !profiles.any((p) => p.id == m.id))
@@ -576,6 +576,28 @@ class _WebFormDetailScreenState extends ConsumerState<WebFormDetailScreen> {
                       maxLength: 6,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     ),
+                    if (draft.rotationPassOn != null)
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: draft.rotationPassOn!,
+                        onChanged: isAdmin
+                            ? (v) => setState(
+                                () =>
+                                    _draft = draft.copyWith(rotationPassOn: v),
+                              )
+                            : null,
+                        title: const Text(
+                          'Give a lead nobody answers to the next member',
+                        ),
+                        subtitle: Text(
+                          'Needs the waiting reminder, which sets how long is '
+                          'too long, in Organization. A lead moves on once '
+                          'per enquiry.',
+                          style: AppTypography.caption.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
                   ] else
                     DropdownButtonFormField<String?>(
                       initialValue: draft.assignTo,

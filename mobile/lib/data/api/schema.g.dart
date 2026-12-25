@@ -191,6 +191,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'position',
       'stop_processing',
       'trigger',
+      'wait_hours',
     },
   },
   '/api/automation/rules/reorder/': {'POST': null},
@@ -206,6 +207,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'position',
       'stop_processing',
       'trigger',
+      'wait_hours',
     },
     'DELETE': <String>{},
   },
@@ -780,6 +782,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'POST': <String>{
       'display_order',
       'field_type',
+      'formula',
       'is_active',
       'is_filterable',
       'is_required',
@@ -789,11 +792,13 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'target_model',
     },
   },
+  '/api/custom-fields/formula-fields/': {'GET': <String>{}},
   '/api/custom-fields/{id}/': {
     'GET': <String>{},
     'PUT': <String>{
       'display_order',
       'field_type',
+      'formula',
       'is_active',
       'is_filterable',
       'is_required',
@@ -1359,7 +1364,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'POST': <String>{'keys'},
   },
   '/api/leads/sources/{id}/': {
-    'PATCH': <String>{'is_active', 'label'},
+    'PATCH': <String>{'is_active', 'label', 'reminder_minutes'},
   },
   '/api/leads/stages/{id}/': {
     'PUT': <String>{
@@ -1713,6 +1718,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'estimate_number_prefix',
       'invoice_number_prefix',
       'invoice_number_start',
+      'lead_reminder_business_hours',
       'lead_reminder_minutes',
       'logo',
       'name',
@@ -1756,7 +1762,13 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   },
   '/api/profile/': {
     'GET': <String>{},
-    'PATCH': <String>{'lead_alerts_email', 'lead_alerts_push', 'name', 'phone'},
+    'PATCH': <String>{
+      'daily_email',
+      'lead_alerts_email',
+      'lead_alerts_push',
+      'name',
+      'phone',
+    },
   },
   '/api/profile/calendar-feed/': {
     'GET': <String>{},
@@ -2100,6 +2112,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'reject_disposable_email',
       'rotation_cap',
       'rotation_members',
+      'rotation_pass_on',
       'submit_button_label',
       'success_message',
       'success_mode',
@@ -2127,6 +2140,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'reject_disposable_email',
       'rotation_cap',
       'rotation_members',
+      'rotation_pass_on',
       'submit_button_label',
       'success_message',
       'success_mode',
@@ -4052,6 +4066,7 @@ class ApiTodayLaterItem {
     this.day,
     this.title,
     this.meta,
+    this.href,
   });
 
   factory ApiTodayLaterItem.fromJson(Map<String, dynamic> json) =>
@@ -4061,6 +4076,7 @@ class ApiTodayLaterItem {
         day: _string(json['day']),
         title: _string(json['title']),
         meta: _string(json['meta']),
+        href: _string(json['href']),
       );
 
   /// The object as received, for handing it to its own model.
@@ -4069,6 +4085,7 @@ class ApiTodayLaterItem {
   final String? day;
   final String? title;
   final String? meta;
+  final String? href;
 }
 
 class ApiTodayQueueItem {
@@ -4933,19 +4950,26 @@ class AutomationCatalogueField {
 }
 
 class AutomationCatalogueLimits {
-  const AutomationCatalogueLimits(this.json, {this.conditions, this.actions});
+  const AutomationCatalogueLimits(
+    this.json, {
+    this.conditions,
+    this.actions,
+    this.waitHours,
+  });
 
   factory AutomationCatalogueLimits.fromJson(Map<String, dynamic> json) =>
       AutomationCatalogueLimits(
         json,
         conditions: _int(json['conditions']),
         actions: _int(json['actions']),
+        waitHours: _int(json['wait_hours']),
       );
 
   /// The object as received, for handing it to its own model.
   final Map<String, dynamic> json;
   final int? conditions;
   final int? actions;
+  final int? waitHours;
 }
 
 class AutomationCatalogueLink {
@@ -4982,6 +5006,8 @@ class AutomationCatalogueObject {
     this.links,
     this.events,
     this.hasTags,
+    this.dateFields,
+    this.repeats,
   });
 
   factory AutomationCatalogueObject.fromJson(Map<String, dynamic> json) =>
@@ -5004,6 +5030,8 @@ class AutomationCatalogueObject {
           (v) => _object(v, AutomationCatalogueEvent.fromJson),
         ),
         hasTags: _bool(json['has_tags']),
+        dateFields: _list(json['date_fields'], _string),
+        repeats: _bool(json['repeats']),
       );
 
   /// The object as received, for handing it to its own model.
@@ -5016,6 +5044,8 @@ class AutomationCatalogueObject {
   final List<AutomationCatalogueLink>? links;
   final List<AutomationCatalogueEvent>? events;
   final bool? hasTags;
+  final List<String>? dateFields;
+  final bool? repeats;
 }
 
 class AutomationCatalogueParent {
@@ -8342,6 +8372,7 @@ class CustomFieldDefinition {
     this.label,
     this.fieldType,
     this.options,
+    this.formula,
     this.isRequired,
     this.isFilterable,
     this.displayOrder,
@@ -8359,6 +8390,7 @@ class CustomFieldDefinition {
         label: _string(json['label']),
         fieldType: _string(json['field_type']),
         options: _any(json['options']),
+        formula: _string(json['formula']),
         isRequired: _bool(json['is_required']),
         isFilterable: _bool(json['is_filterable']),
         displayOrder: _int(json['display_order']),
@@ -8375,6 +8407,7 @@ class CustomFieldDefinition {
   final String? label;
   final String? fieldType;
   final Object? options;
+  final String? formula;
   final bool? isRequired;
   final bool? isFilterable;
   final int? displayOrder;
@@ -8416,6 +8449,7 @@ class CustomFieldDefinitionRow {
     this.label,
     this.fieldType,
     this.options,
+    this.formula,
     this.isRequired,
     this.isFilterable,
     this.displayOrder,
@@ -8434,6 +8468,7 @@ class CustomFieldDefinitionRow {
         label: _string(json['label']),
         fieldType: _string(json['field_type']),
         options: _any(json['options']),
+        formula: _string(json['formula']),
         isRequired: _bool(json['is_required']),
         isFilterable: _bool(json['is_filterable']),
         displayOrder: _int(json['display_order']),
@@ -8451,6 +8486,7 @@ class CustomFieldDefinitionRow {
   final String? label;
   final String? fieldType;
   final Object? options;
+  final String? formula;
   final bool? isRequired;
   final bool? isFilterable;
   final int? displayOrder;
@@ -9981,6 +10017,48 @@ class ForecastUser {
   final Map<String, dynamic> json;
   final String? id;
   final String? name;
+}
+
+class FormulaField {
+  const FormulaField(
+    this.json, {
+    this.targetModel,
+    this.key,
+    this.label,
+    this.type,
+    this.values,
+  });
+
+  factory FormulaField.fromJson(Map<String, dynamic> json) => FormulaField(
+    json,
+    targetModel: _string(json['target_model']),
+    key: _string(json['key']),
+    label: _string(json['label']),
+    type: _string(json['type']),
+    values: _list(json['values'], _string),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? targetModel;
+  final String? key;
+  final String? label;
+  final String? type;
+  final List<String>? values;
+}
+
+class FormulaFieldsResponse {
+  const FormulaFieldsResponse(this.json, {this.fields});
+
+  factory FormulaFieldsResponse.fromJson(Map<String, dynamic> json) =>
+      FormulaFieldsResponse(
+        json,
+        fields: _list(json['fields'], (v) => _object(v, FormulaField.fromJson)),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<FormulaField>? fields;
 }
 
 class GlobalSearchHit {
@@ -13532,6 +13610,7 @@ class LeadSource {
     this.label,
     this.isActive,
     this.order,
+    this.reminderMinutes,
   });
 
   factory LeadSource.fromJson(Map<String, dynamic> json) => LeadSource(
@@ -13541,6 +13620,7 @@ class LeadSource {
     label: _string(json['label']),
     isActive: _bool(json['is_active']),
     order: _int(json['order']),
+    reminderMinutes: _int(json['reminder_minutes']),
   );
 
   /// The object as received, for handing it to its own model.
@@ -13550,6 +13630,7 @@ class LeadSource {
   final String? label;
   final bool? isActive;
   final int? order;
+  final int? reminderMinutes;
 }
 
 class LeadSourceListResponse {
@@ -15496,6 +15577,7 @@ class OrgSettings {
     this.numberPadding,
     this.invoiceNumberStart,
     this.leadReminderMinutes,
+    this.leadReminderBusinessHours,
     this.vertical,
     this.terminology,
     this.memberCount,
@@ -15532,6 +15614,7 @@ class OrgSettings {
     numberPadding: _int(json['number_padding']),
     invoiceNumberStart: _int(json['invoice_number_start']),
     leadReminderMinutes: _int(json['lead_reminder_minutes']),
+    leadReminderBusinessHours: _bool(json['lead_reminder_business_hours']),
     vertical: _string(json['vertical']),
     terminology: _map(json['terminology'], _string),
     memberCount: _int(json['member_count']),
@@ -15566,6 +15649,7 @@ class OrgSettings {
   final int? numberPadding;
   final int? invoiceNumberStart;
   final int? leadReminderMinutes;
+  final bool? leadReminderBusinessHours;
   final String? vertical;
   final Map<String, String>? terminology;
   final int? memberCount;
@@ -15667,6 +15751,7 @@ class OwnProfile {
     this.teams,
     this.leadAlertsEmail,
     this.leadAlertsPush,
+    this.dailyEmail,
   });
 
   factory OwnProfile.fromJson(Map<String, dynamic> json) => OwnProfile(
@@ -15684,6 +15769,7 @@ class OwnProfile {
     teams: _list(json['teams'], _string),
     leadAlertsEmail: _bool(json['lead_alerts_email']),
     leadAlertsPush: _bool(json['lead_alerts_push']),
+    dailyEmail: _bool(json['daily_email']),
   );
 
   /// The object as received, for handing it to its own model.
@@ -15701,6 +15787,7 @@ class OwnProfile {
   final List<String>? teams;
   final bool? leadAlertsEmail;
   final bool? leadAlertsPush;
+  final bool? dailyEmail;
 }
 
 class PackApplyReport {
@@ -16549,6 +16636,7 @@ class ProfileDetail {
     this.lastLogin,
     this.leadAlertsEmail,
     this.leadAlertsPush,
+    this.dailyEmail,
   });
 
   factory ProfileDetail.fromJson(Map<String, dynamic> json) => ProfileDetail(
@@ -16567,6 +16655,7 @@ class ProfileDetail {
     lastLogin: _string(json['last_login']),
     leadAlertsEmail: _bool(json['lead_alerts_email']),
     leadAlertsPush: _bool(json['lead_alerts_push']),
+    dailyEmail: _bool(json['daily_email']),
   );
 
   /// The object as received, for handing it to its own model.
@@ -16585,6 +16674,7 @@ class ProfileDetail {
   final String? lastLogin;
   final bool? leadAlertsEmail;
   final bool? leadAlertsPush;
+  final bool? dailyEmail;
 }
 
 class ProfileEmail {
@@ -18568,6 +18658,7 @@ class Rule {
     this.isActive,
     this.position,
     this.stopProcessing,
+    this.waitHours,
     this.owner,
     this.switchedOnAt,
     this.pausedReason,
@@ -18587,6 +18678,7 @@ class Rule {
     isActive: _bool(json['is_active']),
     position: _int(json['position']),
     stopProcessing: _bool(json['stop_processing']),
+    waitHours: _int(json['wait_hours']),
     owner: _object(json['owner'], RuleOwner.fromJson),
     switchedOnAt: _string(json['switched_on_at']),
     pausedReason: _string(json['paused_reason']),
@@ -18606,6 +18698,7 @@ class Rule {
   final bool? isActive;
   final int? position;
   final bool? stopProcessing;
+  final int? waitHours;
   final RuleOwner? owner;
   final String? switchedOnAt;
   final String? pausedReason;
@@ -18638,6 +18731,7 @@ class RuleRow {
     this.isActive,
     this.position,
     this.stopProcessing,
+    this.waitHours,
     this.owner,
     this.switchedOnAt,
     this.pausedReason,
@@ -18647,6 +18741,7 @@ class RuleRow {
     this.statusText,
     this.failures7d,
     this.runs7d,
+    this.waiting,
   });
 
   factory RuleRow.fromJson(Map<String, dynamic> json) => RuleRow(
@@ -18661,6 +18756,7 @@ class RuleRow {
     isActive: _bool(json['is_active']),
     position: _int(json['position']),
     stopProcessing: _bool(json['stop_processing']),
+    waitHours: _int(json['wait_hours']),
     owner: _object(json['owner'], RuleOwner.fromJson),
     switchedOnAt: _string(json['switched_on_at']),
     pausedReason: _string(json['paused_reason']),
@@ -18670,6 +18766,7 @@ class RuleRow {
     statusText: _string(json['status_text']),
     failures7d: _int(json['failures_7d']),
     runs7d: _int(json['runs_7d']),
+    waiting: _int(json['waiting']),
   );
 
   /// The object as received, for handing it to its own model.
@@ -18684,6 +18781,7 @@ class RuleRow {
   final bool? isActive;
   final int? position;
   final bool? stopProcessing;
+  final int? waitHours;
   final RuleOwner? owner;
   final String? switchedOnAt;
   final String? pausedReason;
@@ -18693,6 +18791,7 @@ class RuleRow {
   final String? statusText;
   final int? failures7d;
   final int? runs7d;
+  final int? waiting;
 }
 
 class Run {
@@ -21760,6 +21859,7 @@ class WebFormDetail {
     this.assignTo,
     this.rotationMembers,
     this.rotationCap,
+    this.rotationPassOn,
     this.rotationLastAssigned,
     this.notifyProfiles,
     this.leadSource,
@@ -21795,6 +21895,7 @@ class WebFormDetail {
     assignTo: _string(json['assign_to']),
     rotationMembers: _list(json['rotation_members'], _string),
     rotationCap: _int(json['rotation_cap']),
+    rotationPassOn: _bool(json['rotation_pass_on']),
     rotationLastAssigned: _string(json['rotation_last_assigned']),
     notifyProfiles: _list(json['notify_profiles'], _string),
     leadSource: _string(json['lead_source']),
@@ -21836,6 +21937,7 @@ class WebFormDetail {
   final String? assignTo;
   final List<String>? rotationMembers;
   final int? rotationCap;
+  final bool? rotationPassOn;
   final String? rotationLastAssigned;
   final List<String>? notifyProfiles;
   final String? leadSource;

@@ -1,7 +1,7 @@
 """Who may do what to a task, two rules, beside the three in `cases.access`.
 
-    access    admin · creator · assignee     read it, edit it, comment on it
-    delete    admin · creator                destroy it
+    access    admin · creator · assignee · their manager     read, edit, comment
+    delete    admin · creator                                destroy it
 
 A subtask adds the people of its main task: whoever has `access` to the main
 task has it to every subtask, and the main task's creator may delete them.
@@ -38,7 +38,7 @@ from rest_framework.exceptions import PermissionDenied
 # was an eleventh copy of the admin rule and the only one that had taken the
 # canonical name, so the guard test looking for private spellings walked past
 # it. It read `role == "ADMIN" or is_admin`, which is now one fact and not two.
-from common.permissions import is_org_admin  # noqa: F401
+from common.permissions import is_org_admin, is_theirs, reach  # noqa: F401
 from tasks.models import Task
 
 _DENIED = "You do not have Permission to perform this action"
@@ -49,11 +49,12 @@ def visible_tasks_qs(profile):
     qs = Task.objects.filter(org=profile.org)
     if is_org_admin(profile):
         return qs
+    people = reach(profile)
     return qs.filter(
-        Q(created_by=profile.user)
-        | Q(assigned_to=profile)
-        | Q(parent__created_by=profile.user)
-        | Q(parent__assigned_to=profile)
+        Q(created_by__in=people.users)
+        | Q(assigned_to__in=people.profiles)
+        | Q(parent__created_by__in=people.users)
+        | Q(parent__assigned_to__in=people.profiles)
     ).distinct()
 
 
@@ -78,9 +79,7 @@ def has_task_access(profile, task):
     """Non-raising form of `access`, for deciding what to put in a response."""
     if is_org_admin(profile):
         return True
-    if profile.user_id == task.created_by_id:
-        return True
-    if profile.id in {p.id for p in task.assigned_to.all()}:
+    if is_theirs(profile, task):
         return True
     return bool(task.parent_id) and has_task_access(profile, task.parent)
 

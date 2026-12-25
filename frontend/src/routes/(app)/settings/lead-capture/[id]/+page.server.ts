@@ -10,6 +10,7 @@ import { getLeadSources } from '#lib/server/v2/lead-sources.js';
 import { getOrgPeopleAndTeams } from '#lib/server/v2/org-people.js';
 import { getTags } from '#lib/server/v2/tags.js';
 import { fieldDefinitions } from '#lib/server/v2/record-custom-fields.js';
+import { typedOnly } from '#lib/server/v2/record-fields.js';
 import { readableError } from '#lib/server/v2/form-errors.js';
 import { apiStatus } from '#lib/api-errors.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -36,7 +37,7 @@ export const load: PageServerLoad = async (event) => {
     sources,
     people: people.people,
     tags: tags.map((t) => ({ id: t.id, name: t.name, is_active: t.is_active })),
-    customFields: definitions.map((d) => ({ key: d.key, label: d.label }))
+    customFields: typedOnly(definitions).map((d) => ({ key: d.key, label: d.label }))
   };
 };
 

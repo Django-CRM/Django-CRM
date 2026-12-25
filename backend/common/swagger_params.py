@@ -21,7 +21,10 @@ organization_params = []
 user_list_params = [
     OpenApiParameter("email", OpenApiTypes.STR, OpenApiParameter.QUERY),
     OpenApiParameter(
-        "role", OpenApiTypes.STR, OpenApiParameter.QUERY, enum=["ADMIN", "USER"]
+        "role",
+        OpenApiTypes.STR,
+        OpenApiParameter.QUERY,
+        enum=["ADMIN", "MANAGER", "USER"],
     ),
     OpenApiParameter(
         "status",

@@ -7,7 +7,7 @@
   import Pill from '#lib/v2/components/Pill.svelte';
   import BulkActionBar from '#lib/v2/components/BulkActionBar.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
-  import { count, relativeDays } from '#lib/v2/format.js';
+  import { count, plural, relativeDays } from '#lib/v2/format.js';
   import { contactBulkActions } from '#lib/v2/bulk.js';
   import { BulkSelection } from '#lib/v2/bulk-selection.svelte.js';
   import ContactImportDrawer from '#lib/components/contacts/ContactImportDrawer.svelte';
@@ -33,7 +33,8 @@
 
 <PageHeader title="Contacts">
   {#snippet sub()}
-    <span class="v2-num">{count(totals.count)}</span> people
+    <span class="v2-num">{count(totals.count)}</span>
+    {plural(totals.count, 'person', 'people')}
     {#if !data.includeInactive && totals.inactive}
       · <span class="v2-num">{count(totals.inactive)}</span> inactive hidden
     {/if}

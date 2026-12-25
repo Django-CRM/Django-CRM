@@ -32,6 +32,10 @@
   let p = $derived(data.profile);
 
   // Only the modules that are on: each row opens its module's page.
+  let showsLeads = $derived(isOn(data.modules, 'leads'));
+  let showsMorning = $derived(
+    p.daily_email !== null && (showsLeads || isOn(data.modules, 'tasks'))
+  );
   let workRows = $derived(
     [
       { key: 'goals', path: '/goals', body: 'Your quota and how it is pacing' },
@@ -164,7 +168,8 @@
               <div class="v2-setting-body">
                 <b>{o.name}</b>
                 <span class="v2-sub" style="font-size:11.5px">
-                  You are {ROLE_LABEL[o.role] === 'Admin' ? 'an admin' : 'a member'} here
+                  You are {o.role === 'ADMIN' ? 'an' : 'a'}
+                  {ROLE_LABEL[o.role].toLowerCase()} here
                 </span>
               </div>
               {#if o.is_current}
@@ -255,7 +260,7 @@
           </a>
         </div>
 
-        {#if isOn(data.modules, 'leads')}
+        {#if showsMorning || showsLeads}
           <div class="v2-label" style="margin-bottom:10px">Alerts</div>
           <form
             class="v2-card"
@@ -266,25 +271,43 @@
                 update({ reset: false })}
             style="overflow:hidden;margin-bottom:20px"
           >
-            <label class="v2-setting">
-              <div class="v2-setting-body">
-                <b>Lead alerts by email</b>
-                <span class="v2-sub" style="font-size:11.5px">
-                  An email when a lead is assigned to you or enquires again.
-                </span>
-              </div>
-              <input type="checkbox" name="lead_alerts_email" checked={p.lead_alerts_email} />
-            </label>
-            <label class="v2-setting">
-              <div class="v2-setting-body">
-                <b>Lead alerts on the phone</b>
-                <span class="v2-sub" style="font-size:11.5px">
-                  A push to the BottleCRM app. In-app notifications are always kept.
-                  <a href={DOCS_LEAD_ALERTS} target="_blank" rel="noopener noreferrer">Read more</a>
-                </span>
-              </div>
-              <input type="checkbox" name="lead_alerts_push" checked={p.lead_alerts_push} />
-            </label>
+            {#if showsMorning}
+              <input type="hidden" name="shown" value="daily_email" />
+              <label class="v2-setting">
+                <div class="v2-setting-body">
+                  <b>Morning email</b>
+                  <span class="v2-sub" style="font-size:11.5px">
+                    What you have to do today. Only sent when there is something.
+                  </span>
+                </div>
+                <input type="checkbox" name="daily_email" checked={p.daily_email} />
+              </label>
+            {/if}
+            {#if showsLeads}
+              <input type="hidden" name="shown" value="lead_alerts_email" />
+              <input type="hidden" name="shown" value="lead_alerts_push" />
+              <label class="v2-setting">
+                <div class="v2-setting-body">
+                  <b>Lead alerts by email</b>
+                  <span class="v2-sub" style="font-size:11.5px">
+                    An email when a lead is assigned to you or enquires again.
+                  </span>
+                </div>
+                <input type="checkbox" name="lead_alerts_email" checked={p.lead_alerts_email} />
+              </label>
+              <label class="v2-setting">
+                <div class="v2-setting-body">
+                  <b>Lead alerts on the phone</b>
+                  <span class="v2-sub" style="font-size:11.5px">
+                    A push to the BottleCRM app. In-app notifications are always kept.
+                    <a href={DOCS_LEAD_ALERTS} target="_blank" rel="noopener noreferrer">
+                      Read more
+                    </a>
+                  </span>
+                </div>
+                <input type="checkbox" name="lead_alerts_push" checked={p.lead_alerts_push} />
+              </label>
+            {/if}
             <div style="padding:12px 16px;display:flex;gap:10px;align-items:center">
               <button class="v2-btn v2-btn-primary" type="submit">Save alerts</button>
               {#if alertsSaved}<span class="v2-sub" style="font-size:12px">Saved.</span>{/if}

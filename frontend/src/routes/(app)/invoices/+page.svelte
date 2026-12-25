@@ -8,7 +8,7 @@
   import CurrencySwitch from '#lib/v2/components/CurrencySwitch.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
-  import { money, count, shortDate, daysSince } from '#lib/v2/format.js';
+  import { money, count, plural, shortDate, daysSince } from '#lib/v2/format.js';
   import { INVOICE_STATUS_TONE, invoiceStatusLabel } from '#lib/v2/enums.js';
   import { enhance } from '#lib/enhance.js';
   import { Download, Plus, Receipt } from '@lucide/svelte';
@@ -66,7 +66,8 @@
       These aggregates come from the API over the whole result set. v1 summed
       the loaded page, so a 50-row list showed pills adding up to 10.
     -->
-    <span class="v2-num">{count(totals.count)}</span> invoices ·
+    <span class="v2-num">{count(totals.count)}</span>
+    {plural(totals.count, 'invoice', 'invoices')} ·
     <span class="v2-num">{money(m.outstanding, cur)}</span> outstanding
   {/snippet}
   {#snippet actions()}

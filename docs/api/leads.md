@@ -415,15 +415,16 @@ it became instead: `entity_type` `Contact`, `entity_id` and `link` (`/contacts/<
 `entity_name` the contact's name, and `data.source` still the lead's source.
 
 **Your switches.** `GET /api/profile/` (in `user_obj`) and `GET /api/auth/profile/` carry
-`lead_alerts_email` and `lead_alerts_push`, both `true` by default. `PATCH /api/profile/` with
-either one sets it on the caller's own profile in the token's org, and nobody else's; anything
+`lead_alerts_email` and `lead_alerts_push`, both `true` by default, and from 1.56.0 `daily_email`,
+the [morning email](../features/morning-email.md). `PATCH /api/profile/` with any of them sets it on the caller's own profile in the token's org, and nobody else's; anything
 but a boolean is a `400`.
 
 **The reminder.** `GET /api/org/settings/` carries `lead_reminder_minutes`: `null` (off), `5`,
 `15`, `30` or `60`. An admin sets it with `PATCH /api/org/settings/`; any other value is a `400`
 and a member's `PATCH` is a `403`. Changing it from `null` to a value records the moment, and
 only leads whose latest enquiry (or creation) is at or after that moment are reminded about. The
-moment is not in the API.
+moment is not in the API. `lead_reminder_business_hours` (from 1.57.0, `false` by default) counts only
+the open hours of the org's business calendar.
 
 **Phones.** The phone app registers and removes its push token:
 
@@ -448,9 +449,9 @@ module switch, because contacts and deals read the same list.
 
 | Endpoint | Who | Body | Answer |
 | --- | --- | --- | --- |
-| `GET /api/leads/sources/` | any member | | `{"sources": [{"id", "key", "label", "is_active", "order"}]}`, by `order`, retired ones included. The defaults are created on first use |
+| `GET /api/leads/sources/` | any member | | `{"sources": [{"id", "key", "label", "is_active", "order", "reminder_minutes"}]}`, by `order`, retired ones included. The defaults are created on first use |
 | `POST /api/leads/sources/` | admin | `{"label"}` | `201` with the new source. The key is the label lowercased with spaces collapsed; a label whose key already exists in the org (retired or not) is `400`. At most 64 characters |
-| `PATCH /api/leads/sources/{id}/` | admin | `{"label"?, "is_active"?}` | The source. The key never changes, so existing records keep pointing at it. Another org's id is `404` |
+| `PATCH /api/leads/sources/{id}/` | admin | `{"label"?, "is_active"?, "reminder_minutes"?}` | The source. `reminder_minutes` (from 1.57.0) is `5`, `15`, `30`, `60`, or `null` for the org's own.  The key never changes, so existing records keep pointing at it. Another org's id is `404` |
 | `POST /api/leads/sources/order/` | admin | `{"keys": [...]}` | `{"sources": [...]}` in the new order. Each key at most once and all must be the org's; keys left out follow the listed ones |
 
 There is no delete: retire a source instead. A retired source stays on the records that hold it,

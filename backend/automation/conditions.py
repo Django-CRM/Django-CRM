@@ -148,6 +148,16 @@ def trigger_matches(trigger: dict, change: Change) -> bool:
         return False
 
 
+def trigger_holds(trigger: dict, value) -> bool:
+    """Whether a change "to" a value still stands, `value` being the current one."""
+    if trigger.get("event") != UPDATED or trigger.get("to") is None:
+        return True
+    try:
+        return _equal(*_unset_as_false(value, trigger["to"]))
+    except Exception:
+        return False
+
+
 def conditions_match(
     match: str, conditions: list[dict], values: dict, previous: dict
 ) -> bool:

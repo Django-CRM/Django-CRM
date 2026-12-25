@@ -78,23 +78,43 @@ class TestOrgProfileCreateView:
         assert str(created.id) != spoofed_id
         assert str(response.data["org"]["id"]) == str(created.id)
 
-    def test_create_org_special_chars(self, admin_client):
-        """Organization name with special characters should fail."""
-        response = admin_client.post(
-            self.url,
-            {"name": "Bad@Name!"},
-            format="json",
-        )
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
+    @pytest.mark.parametrize(
+        "name",
+        ["Smith & Sons", "O'Brien Ltd", "Acme (India)", "Nordisk A/S", "Yahoo!"],
+    )
+    def test_create_org_accepts_ordinary_business_names(self, admin_client, name):
+        response = admin_client.post(self.url, {"name": name}, format="json")
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["org"]["name"] == name
 
-    def test_create_org_duplicate_name(self, admin_client, org_a):
-        """Creating org with duplicate name should fail."""
+    @pytest.mark.parametrize(
+        "name", ["Acme\nBcc: x", "Win at https://example.com", "A" * 101, "   "]
+    )
+    def test_create_org_refuses_an_unusable_name(self, admin_client, name):
+        """The name goes into email subjects and bodies sent to other people."""
+        before = Org.objects.count()
+        response = admin_client.post(self.url, {"name": name}, format="json")
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "name" in response.data["errors"]
+        assert Org.objects.count() == before
+
+    def test_create_org_accepts_the_longest_name(self, admin_client):
+        response = admin_client.post(self.url, {"name": "A" * 100}, format="json")
+        assert response.status_code == status.HTTP_201_CREATED
+
+    def test_create_org_with_a_name_somebody_else_uses(self, admin_client, org_b):
+        """Another customer's name is neither taken nor disclosed."""
+        response = admin_client.post(self.url, {"name": org_b.name}, format="json")
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["org"]["id"] != str(org_b.id)
+
+    def test_create_org_twice_makes_one(self, admin_client, admin_profile, org_a):
+        """A form sent twice must not leave the person with two workspaces."""
         response = admin_client.post(
-            self.url,
-            {"name": org_a.name},
-            format="json",
+            self.url, {"name": org_a.name.upper()}, format="json"
         )
         assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert Org.objects.filter(name__iexact=org_a.name).count() == 1
 
     def test_list_orgs(self, admin_client, admin_user, admin_profile, org_a):
         """List organizations the user belongs to."""

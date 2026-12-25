@@ -15,6 +15,8 @@ class LeadSource {
     required this.label,
     this.isActive = true,
     this.order = 0,
+    this.reminderMinutes,
+    this.hasReminder = false,
   });
 
   /// Empty for the fixed lists below and for a stored key the list lacks.
@@ -27,6 +29,13 @@ class LeadSource {
   final bool isActive;
   final int order;
 
+  /// How long a lead from here may wait before the waiting reminder. Null
+  /// follows the org's own setting.
+  final int? reminderMinutes;
+
+  /// False from a server older than a source's own reminder.
+  final bool hasReminder;
+
   /// Reads a `LeadSource`.
   factory LeadSource.fromJson(Map<String, dynamic> json) {
     final w = api.LeadSource.fromJson(json);
@@ -36,6 +45,8 @@ class LeadSource {
       label: w.label ?? '',
       isActive: w.isActive ?? true,
       order: w.order ?? 0,
+      reminderMinutes: w.reminderMinutes,
+      hasReminder: json.containsKey('reminder_minutes'),
     );
   }
 

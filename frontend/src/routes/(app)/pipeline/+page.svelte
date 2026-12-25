@@ -11,7 +11,7 @@
   import PipelineSwitcher from '#lib/v2/components/PipelineSwitcher.svelte';
   import BulkActionBar from '#lib/v2/components/BulkActionBar.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
-  import { money, moneyEach, sumByCurrency, count, shortDate } from '#lib/v2/format.js';
+  import { money, moneyEach, sumByCurrency, count, plural, shortDate } from '#lib/v2/format.js';
   import { dealBulkActions } from '#lib/v2/bulk.js';
   import { BulkSelection } from '#lib/v2/bulk-selection.svelte.js';
   import { dealNextStep } from '#lib/v2/deal-next-step.js';
@@ -212,7 +212,8 @@
          deals" preset (empty params), which includes closed stages, so a word
          that was only ever true under the old hardcoded ?open=true would lie
          here as soon as somebody switched presets. -->
-    <span class="v2-num">{count(totals.count)}</span> deals ·
+    <span class="v2-num">{count(totals.count)}</span>
+    {plural(totals.count, 'deal', 'deals')} ·
     <span class="v2-num">{perCurrency(totals.amount_by_currency)}</span> ·
     <span class="v2-num">{perCurrency(totals.weighted_by_currency)}</span> weighted ·
     <span class="v2-num" style="color:var(--v2-rust)">{totals.stalled_count}</span> stalled
@@ -361,20 +362,30 @@
   </div>
 {:else if deals.length === 0}
   <div class="v2-scroll">
-    <EmptyState
-      title="No deals here"
-      body={isOn(data.modules, 'leads')
-        ? 'Nothing matches this view. Start a deal from an account you are already talking to, convert a lead that is ready, or clear a filter to see more.'
-        : 'Nothing matches this view. Start a deal from an account you are already talking to, or clear a filter to see more.'}
-    >
-      {#snippet icon()}<Columns3 size={21} />{/snippet}
-      {#snippet actions()}
-        <a class="v2-btn v2-btn-primary" href={resolve('pipeline/new')}>New deal</a>
-        {#if isOn(data.modules, 'leads')}
-          <a class="v2-btn" href={resolve('leads')}>Go to leads</a>
-        {/if}
-      {/snippet}
-    </EmptyState>
+    {#if isFiltered}
+      <EmptyState title="No deals match" body="Clear the filters to see every deal you can open.">
+        {#snippet icon()}<Columns3 size={21} />{/snippet}
+        {#snippet actions()}
+          <a class="v2-btn v2-btn-primary" href={resolve('pipeline')}>Clear filters</a>
+          <a class="v2-btn" href={resolve('pipeline/new')}>New deal</a>
+        {/snippet}
+      </EmptyState>
+    {:else}
+      <EmptyState
+        title="No deals yet"
+        body={isOn(data.modules, 'leads')
+          ? 'A deal is something you hope to sell, with a value and a stage. Add one, or convert a lead that is ready to buy.'
+          : 'A deal is something you hope to sell, with a value and a stage. Add your first one here.'}
+      >
+        {#snippet icon()}<Columns3 size={21} />{/snippet}
+        {#snippet actions()}
+          <a class="v2-btn v2-btn-primary" href={resolve('pipeline/new')}>New deal</a>
+          {#if isOn(data.modules, 'leads')}
+            <a class="v2-btn" href={resolve('leads')}>Go to leads</a>
+          {/if}
+        {/snippet}
+      </EmptyState>
+    {/if}
   </div>
 {:else}
   <div class="v2-scroll">

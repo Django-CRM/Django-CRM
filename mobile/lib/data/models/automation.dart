@@ -180,6 +180,13 @@ class AutomationObject {
   final List<RuleEvent> events;
   final bool hasTags;
 
+  /// The fields a date trigger may name; empty on a server older than 1.59.0.
+  final List<String> dateFields;
+
+  /// Whether a rule may run every day or week; false on a server older than
+  /// 1.60.0.
+  final bool repeats;
+
   const AutomationObject({
     required this.key,
     required this.label,
@@ -189,6 +196,8 @@ class AutomationObject {
     this.links = const [],
     this.events = const [],
     this.hasTags = false,
+    this.dateFields = const [],
+    this.repeats = false,
   });
 
   /// Reads an `AutomationCatalogueObject`.
@@ -215,6 +224,8 @@ class AutomationObject {
           RuleEvent.fromJson(e.json),
       ],
       hasTags: w.hasTags ?? false,
+      dateFields: w.dateFields ?? const [],
+      repeats: w.repeats ?? false,
     );
   }
 }
@@ -231,6 +242,9 @@ class AutomationCatalogue {
   final int maxConditions;
   final int maxActions;
 
+  /// The longest a rule may wait; 0 on a server older than 1.58.0.
+  final int maxWaitHours;
+
   const AutomationCatalogue({
     this.objects = const [],
     this.operators = const {},
@@ -241,6 +255,7 @@ class AutomationCatalogue {
     this.tags = const [],
     this.maxConditions = 20,
     this.maxActions = 10,
+    this.maxWaitHours = 0,
   });
 
   /// Reads an `AutomationCatalogueResponse`.
@@ -269,6 +284,7 @@ class AutomationCatalogue {
       ],
       maxConditions: w.limits?.conditions ?? 20,
       maxActions: w.limits?.actions ?? 10,
+      maxWaitHours: w.limits?.waitHours ?? 0,
     );
   }
 }
@@ -277,6 +293,12 @@ class TriggerDraft {
   String event;
   String? field;
   dynamic to;
+
+  /// Only on a date trigger: days after the date, negative for before.
+  int days;
+
+  /// Only on a schedule: 0 for Monday to 6 for Sunday, null for every day.
+  int? weekday;
 
   /// The rest is only on a button trigger.
   String label;
@@ -288,6 +310,8 @@ class TriggerDraft {
     this.event = 'created',
     this.field,
     this.to,
+    this.days = 0,
+    this.weekday,
     this.label = '',
     this.who = 'everyone',
     this.confirm = false,
@@ -301,6 +325,8 @@ class TriggerDraft {
       event: _str(m['event'], 'created'),
       field: field is String ? field : null,
       to: _clone(m['to']),
+      days: m['days'] is int ? m['days'] as int : 0,
+      weekday: m['weekday'] is int ? m['weekday'] as int : null,
       label: _str(m['label']),
       who: _str(m['who'], 'everyone'),
       confirm: m['confirm'] == true,
@@ -312,6 +338,8 @@ class TriggerDraft {
     event: event,
     field: field,
     to: _clone(to),
+    days: days,
+    weekday: weekday,
     label: label,
     who: who,
     confirm: confirm,
@@ -365,6 +393,9 @@ class AutomationRule {
   final List<ActionDraft> actions;
   final bool isActive;
   final bool stopProcessing;
+
+  /// Hours between the change and the actions; null acts at once.
+  final int? waitHours;
   final RulePerson? owner;
   final DateTime? switchedOnAt;
   final String pausedReason;
@@ -379,6 +410,7 @@ class AutomationRule {
     this.actions = const [],
     this.isActive = false,
     this.stopProcessing = false,
+    this.waitHours,
     this.owner,
     this.switchedOnAt,
     this.pausedReason = '',
@@ -399,6 +431,7 @@ class AutomationRule {
       actions: _maps(w.actions).map(ActionDraft.fromJson).toList(),
       isActive: w.isActive ?? false,
       stopProcessing: w.stopProcessing ?? false,
+      waitHours: w.waitHours,
       owner: owner == null ? null : RulePerson.fromJson(owner.json),
       switchedOnAt: DateTime.tryParse(w.switchedOnAt ?? ''),
       pausedReason: w.pausedReason ?? '',
@@ -413,6 +446,9 @@ class AutomationRuleRow extends AutomationRule {
   final int runs7d;
   final int failures7d;
 
+  /// Records the rule is waiting to act on.
+  final int waiting;
+
   const AutomationRuleRow({
     required super.id,
     super.name,
@@ -423,6 +459,7 @@ class AutomationRuleRow extends AutomationRule {
     super.actions,
     super.isActive,
     super.stopProcessing,
+    super.waitHours,
     super.owner,
     super.switchedOnAt,
     super.pausedReason,
@@ -430,6 +467,7 @@ class AutomationRuleRow extends AutomationRule {
     this.statusText = '',
     this.runs7d = 0,
     this.failures7d = 0,
+    this.waiting = 0,
   });
 
   /// Reads a `RuleRow`: a `Rule` with its status and last week's counts.
@@ -446,6 +484,7 @@ class AutomationRuleRow extends AutomationRule {
       actions: rule.actions,
       isActive: rule.isActive,
       stopProcessing: rule.stopProcessing,
+      waitHours: rule.waitHours,
       owner: rule.owner,
       switchedOnAt: rule.switchedOnAt,
       pausedReason: rule.pausedReason,
@@ -453,6 +492,7 @@ class AutomationRuleRow extends AutomationRule {
       statusText: w.statusText ?? '',
       runs7d: w.runs7d ?? 0,
       failures7d: w.failures7d ?? 0,
+      waiting: w.waiting ?? 0,
     );
   }
 }
@@ -615,6 +655,7 @@ class RuleDraft {
   List<ConditionDraft> conditions;
   List<ActionDraft> actions;
   bool stopProcessing;
+  int? waitHours;
 
   RuleDraft({
     this.name = '',
@@ -624,6 +665,7 @@ class RuleDraft {
     List<ConditionDraft>? conditions,
     List<ActionDraft>? actions,
     this.stopProcessing = false,
+    this.waitHours,
   }) : trigger = trigger ?? TriggerDraft(),
        conditions = conditions ?? [],
        actions = actions ?? [];
@@ -638,6 +680,7 @@ class RuleDraft {
     conditions: rule.conditions,
     actions: rule.actions,
     stopProcessing: rule.stopProcessing,
+    waitHours: rule.waitHours,
   ).copy();
 
   RuleDraft copy() => RuleDraft(
@@ -648,5 +691,6 @@ class RuleDraft {
     conditions: [for (final c in conditions) c.copy()],
     actions: [for (final a in actions) a.copy()],
     stopProcessing: stopProcessing,
+    waitHours: waitHours,
   );
 }

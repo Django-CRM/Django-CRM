@@ -26,7 +26,7 @@ from rest_framework import status
 
 from cases.approvals import Approval, ApprovalRule
 from cases.models import Case, CaseWatcher
-from common.models import Profile
+from common.models import Profile, Teams
 
 INBOX = "/api/cases/approvals/"
 
@@ -126,11 +126,16 @@ class TestInboxStillShowsTheFourWhoMaySee:
     def test_an_approver_by_role_sees_the_row(
         self, outsider_client, outsider_profile, org_a, admin_profile, hidden_case
     ):
-        rule = _rule(org_a, approver_role="USER")
+        rule = _rule(org_a, approver_role="MANAGER")
         _approval(org_a, hidden_case, rule, admin_profile)
+        outsider_profile.role = "MANAGER"
+        outsider_profile.save()
 
-        response = outsider_client.get(INBOX)
-        assert len(response.data["approvals"]) == 1
+        # A manager's pool is the tickets of the people in their teams.
+        assert outsider_client.get(INBOX).data["approvals"] == []
+        team = Teams.objects.create(name="Support", org=org_a)
+        team.users.set([outsider_profile, admin_profile])
+        assert len(outsider_client.get(INBOX).data["approvals"]) == 1
 
     def test_the_requester_sees_their_own_request(
         self, outsider_client, outsider_profile, org_a, admin_profile, hidden_case

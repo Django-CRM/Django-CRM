@@ -16,6 +16,7 @@ import '../../providers/lookup_provider.dart';
 import '../../services/org_date.dart';
 import '../../widgets/common/common.dart';
 import '../../widgets/duplicates/duplicate_notice.dart';
+import '../../widgets/forms/more_details_button.dart';
 import '../../widgets/forms/unsaved_changes.dart';
 
 // Salutation choices match the web form's hard-coded list and the backend's
@@ -209,15 +210,17 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
   // between rebuilds.
   final Map<String, TextEditingController> _customFieldControllers = {};
 
+  /// A new lead opens with the main fields only; an edit shows them all.
+  late bool _more = widget.isEditMode;
+
   bool _isLoading = false;
   bool _isFetchingLead = false;
   String? _fetchError;
   Lead? _existingLead;
 
   // Sticky-section quick-jump targets. Populated when each section is built.
-  final _identitySectionKey = GlobalKey();
-  final _contactSectionKey = GlobalKey();
-  final _companySectionKey = GlobalKey();
+  final _personSectionKey = GlobalKey();
+  final _detailsSectionKey = GlobalKey();
   final _pipelineSectionKey = GlobalKey();
   final _addressSectionKey = GlobalKey();
   final _activitySectionKey = GlobalKey();
@@ -286,7 +289,7 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _customFieldDefs = defs;
+        _customFieldDefs = defs.typed;
         _seedCustomFieldControllers();
       });
     } catch (_) {
@@ -339,7 +342,7 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
       _isFetchingLead = false;
       if (detail != null) {
         _existingLead = detail.lead;
-        _customFieldDefs = detail.customFieldDefinitions;
+        _customFieldDefs = detail.customFieldDefinitions.typed;
         _populateFromLead(detail.lead);
         _seedCustomFieldControllers();
         _baseline = _snapshot();
@@ -430,12 +433,7 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
   bool get _hasUnsavedChanges => _baseline != null && _snapshot() != _baseline;
 
   Map<String, dynamic> _buildPayload() {
-    final payload = <String, dynamic>{
-      'first_name': _firstNameController.text.trim(),
-      'last_name': _lastNameController.text.trim(),
-      'email': _emailController.text.trim(),
-      'company_name': _companyController.text.trim(),
-    };
+    final payload = <String, dynamic>{};
 
     // On an edit, status goes only when it changed. `LeadCreateSerializer
     // .validate_status` refuses ANY status on a converted lead, the same value
@@ -483,6 +481,11 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
       }
     }
 
+    // A blank name goes as null: the API refuses an empty string for one.
+    putOptionalString('first_name', _firstNameController.text);
+    putOptionalString('last_name', _lastNameController.text);
+    putOptionalString('email', _emailController.text);
+    putOptionalString('company_name', _companyController.text);
     putOptionalString('title', _titleController.text);
     putOptionalString('salutation', _salutation ?? '');
     putOptionalString('job_title', _jobTitleController.text);
@@ -684,15 +687,11 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
     // Order must mirror the visual render order so the scroll lands on the
     // FIRST failing field, not whichever happens to come earlier in the list.
     final orderedKeys = <GlobalKey>[
-      _titleKey,
       _firstNameKey,
-      _lastNameKey,
       _emailKey,
       _phoneKey,
       _linkedinKey,
-      _companyKey,
       _websiteKey,
-      _industryKey,
       _opportunityAmountKey,
       _probabilityKey,
     ];
@@ -785,7 +784,7 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
       key: _formKey,
       child: Column(
         children: [
-          _buildSectionChipsBar(),
+          if (_more) _buildSectionChipsBar(),
           Expanded(
             child: SingleChildScrollView(
               controller: _scrollController,
@@ -793,39 +792,9 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildSectionTitle('Identity'),
+                  _buildSectionTitle('Person'),
                   const SizedBox(height: 16),
-                  _buildIdentitySection(),
-                  const SizedBox(height: 32),
-                  _buildSectionTitle('Contact'),
-                  const SizedBox(height: 16),
-                  _buildContactSection(),
-                  const SizedBox(height: 32),
-                  _buildSectionTitle('Company'),
-                  const SizedBox(height: 16),
-                  _buildCompanySection(),
-                  const SizedBox(height: 32),
-                  _buildSectionTitle('Pipeline & Deal'),
-                  const SizedBox(height: 16),
-                  _buildPipelineSection(),
-                  const SizedBox(height: 32),
-                  _buildSectionTitle('Address'),
-                  const SizedBox(height: 16),
-                  _buildAddressSection(),
-                  const SizedBox(height: 32),
-                  _buildSectionTitle('Activity Dates'),
-                  const SizedBox(height: 16),
-                  _buildActivitySection(),
-                  const SizedBox(height: 32),
-                  _buildSectionTitle('Relationships'),
-                  const SizedBox(height: 16),
-                  _buildRelationshipsSection(),
-                  if (_customFieldDefs.isNotEmpty) ...[
-                    const SizedBox(height: 32),
-                    _buildSectionTitle('Custom fields'),
-                    const SizedBox(height: 16),
-                    _buildCustomFieldsSection(),
-                  ],
+                  _buildPersonSection(),
                   const SizedBox(height: 32),
                   KeyedSubtree(
                     key: _notesSectionKey,
@@ -843,6 +812,38 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 32),
+                  if (!_more)
+                    MoreDetailsButton(
+                      onPressed: () => setState(() => _more = true),
+                    )
+                  else ...[
+                    _buildSectionTitle('Details'),
+                    const SizedBox(height: 16),
+                    _buildDetailsSection(),
+                    const SizedBox(height: 32),
+                    _buildSectionTitle('Pipeline & Deal'),
+                    const SizedBox(height: 16),
+                    _buildPipelineSection(),
+                    const SizedBox(height: 32),
+                    _buildSectionTitle('Address'),
+                    const SizedBox(height: 16),
+                    _buildAddressSection(),
+                    const SizedBox(height: 32),
+                    _buildSectionTitle('Activity Dates'),
+                    const SizedBox(height: 16),
+                    _buildActivitySection(),
+                    const SizedBox(height: 32),
+                    _buildSectionTitle('Relationships'),
+                    const SizedBox(height: 16),
+                    _buildRelationshipsSection(),
+                  ],
+                  if (_customFieldDefs.isNotEmpty) ...[
+                    const SizedBox(height: 32),
+                    _buildSectionTitle('Custom fields'),
+                    const SizedBox(height: 16),
+                    _buildCustomFieldsSection(),
+                  ],
                   const SizedBox(height: 16),
                 ],
               ),
@@ -858,9 +859,9 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
   /// Custom Fields, and Relationships are otherwise a long scroll away.
   Widget _buildSectionChipsBar() {
     final chips = <({String label, GlobalKey key, IconData icon})>[
-      (label: 'Identity', key: _identitySectionKey, icon: LucideIcons.user),
-      (label: 'Contact', key: _contactSectionKey, icon: LucideIcons.mail),
-      (label: 'Company', key: _companySectionKey, icon: LucideIcons.building2),
+      (label: 'Person', key: _personSectionKey, icon: LucideIcons.user),
+      (label: 'Notes', key: _notesSectionKey, icon: LucideIcons.fileText),
+      (label: 'Details', key: _detailsSectionKey, icon: LucideIcons.building2),
       (label: 'Pipeline', key: _pipelineSectionKey, icon: LucideIcons.activity),
       (label: 'Address', key: _addressSectionKey, icon: LucideIcons.mapPin),
       (label: 'Activity', key: _activitySectionKey, icon: LucideIcons.calendar),
@@ -875,7 +876,6 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
           key: _customFieldsSectionKey,
           icon: LucideIcons.settings2,
         ),
-      (label: 'Notes', key: _notesSectionKey, icon: LucideIcons.fileText),
     ];
 
     return Container(
@@ -985,84 +985,55 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
   }
 
   // ---------------------------------------------------------------------
-  // Section: Identity
+  // Section: Person
   // ---------------------------------------------------------------------
 
-  Widget _buildIdentitySection() {
+  bool get _hasName =>
+      _firstNameController.text.trim().isNotEmpty ||
+      _lastNameController.text.trim().isNotEmpty;
+
+  Widget _buildPersonSection() {
     return Column(
-      key: _identitySectionKey,
+      key: _personSectionKey,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         FloatingLabelInput(
-          key: _titleKey,
-          label: 'Lead Title *',
-          hint: 'e.g. Website Inquiry, Q4 Demo',
-          controller: _titleController,
-          prefixIcon: LucideIcons.tag,
-          maxLength: 200,
+          key: _firstNameKey,
+          label: 'First Name',
+          hint: 'John',
+          controller: _firstNameController,
+          prefixIcon: LucideIcons.user,
+          maxLength: 50,
+          textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.next,
-          validator: (v) =>
-              (v == null || v.trim().isEmpty) ? 'Lead title is required' : null,
-        ),
-        const SizedBox(height: 16),
-        // Salutation + First name on one row mirrors the web layout.
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 110,
-              child: _PickerField(
-                label: 'Salutation',
-                value: _salutation ?? '—',
-                onTap: _isLoading ? null : _showSalutationPicker,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: FloatingLabelInput(
-                key: _firstNameKey,
-                label: 'First Name *',
-                hint: 'John',
-                controller: _firstNameController,
-                prefixIcon: LucideIcons.user,
-                maxLength: 50,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'First name is required'
-                    : null,
-              ),
-            ),
-          ],
+          validator: (_) => _hasName ? null : 'Add a first or a last name',
         ),
         const SizedBox(height: 16),
         FloatingLabelInput(
           key: _lastNameKey,
-          label: 'Last Name *',
+          label: 'Last Name',
           hint: 'Doe',
           controller: _lastNameController,
           prefixIcon: LucideIcons.user,
           maxLength: 50,
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.next,
-          validator: (v) =>
-              (v == null || v.trim().isEmpty) ? 'Last name is required' : null,
         ),
-      ],
-    );
-  }
-
-  // ---------------------------------------------------------------------
-  // Section: Contact
-  // ---------------------------------------------------------------------
-
-  Widget _buildContactSection() {
-    return Column(
-      key: _contactSectionKey,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+        const SizedBox(height: 16),
+        FloatingLabelInput(
+          key: _companyKey,
+          label: 'Company (Optional)',
+          hint: 'Acme Inc.',
+          controller: _companyController,
+          prefixIcon: LucideIcons.building2,
+          maxLength: 255,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.next,
+        ),
+        const SizedBox(height: 16),
         FloatingLabelInput(
           key: _emailKey,
-          label: 'Email *',
+          label: 'Email (Optional)',
           hint: 'john@acme.com',
           controller: _emailController,
           prefixIcon: LucideIcons.mail,
@@ -1071,7 +1042,7 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
           textInputAction: TextInputAction.next,
           validator: (value) {
             final v = (value ?? '').trim();
-            if (v.isEmpty) return 'Email is required';
+            if (v.isEmpty) return null;
             if (!_emailRegex.hasMatch(v)) return 'Enter a valid email';
             return null;
           },
@@ -1108,18 +1079,6 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
             return null;
           },
         ),
-        const SizedBox(height: 16),
-        FloatingLabelInput(
-          key: _linkedinKey,
-          label: 'LinkedIn (Optional)',
-          hint: 'https://linkedin.com/in/...',
-          controller: _linkedinController,
-          prefixIcon: LucideIcons.link,
-          keyboardType: TextInputType.url,
-          maxLength: 255,
-          textInputAction: TextInputAction.next,
-          validator: _urlValidator,
-        ),
       ],
     );
   }
@@ -1155,29 +1114,40 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
   }
 
   // ---------------------------------------------------------------------
-  // Section: Company
+  // Section: Details
   // ---------------------------------------------------------------------
 
-  Widget _buildCompanySection() {
+  Widget _buildDetailsSection() {
     return Column(
-      key: _companySectionKey,
+      key: _detailsSectionKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         FloatingLabelInput(
-          key: _companyKey,
-          label: 'Company *',
-          hint: 'Acme Inc.',
-          controller: _companyController,
-          prefixIcon: LucideIcons.building2,
-          maxLength: 255,
-          textCapitalization: TextCapitalization.words,
+          key: _titleKey,
+          label: 'Lead Title (Optional)',
+          hint: 'e.g. Website Inquiry, Q4 Demo',
+          controller: _titleController,
+          prefixIcon: LucideIcons.tag,
+          maxLength: 200,
           textInputAction: TextInputAction.next,
-          validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return 'Company is required';
-            }
-            return null;
-          },
+        ),
+        const SizedBox(height: 16),
+        _PickerField(
+          label: 'Salutation',
+          value: _salutation ?? '—',
+          onTap: _isLoading ? null : _showSalutationPicker,
+        ),
+        const SizedBox(height: 16),
+        FloatingLabelInput(
+          key: _linkedinKey,
+          label: 'LinkedIn (Optional)',
+          hint: 'https://linkedin.com/in/...',
+          controller: _linkedinController,
+          prefixIcon: LucideIcons.link,
+          keyboardType: TextInputType.url,
+          maxLength: 255,
+          textInputAction: TextInputAction.next,
+          validator: _urlValidator,
         ),
         const SizedBox(height: 16),
         FloatingLabelInput(

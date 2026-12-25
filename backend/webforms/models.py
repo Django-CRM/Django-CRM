@@ -129,6 +129,9 @@ class WebForm(BaseOrgModel):
     rotation_cap = models.PositiveIntegerField(
         null=True, blank=True, validators=[MinValueValidator(1)]
     )
+    # Hand a lead nobody has answered in time to the next member, once per
+    # enquiry (`webforms.service.pass_on`, from the org's waiting reminder).
+    rotation_pass_on = models.BooleanField(default=False)
     # The rotation's cursor: whoever received the last rotated lead. A profile
     # rather than a list position, so adding or removing a member cannot shift
     # whose turn it is. Written only by the submission path, under a row lock.

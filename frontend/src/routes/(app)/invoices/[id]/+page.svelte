@@ -257,13 +257,15 @@
             </form>
           {:else}
             <CustomFieldsCard fields={data.customFields} />
-            <a
-              class="v2-btn v2-btn-sm inv-tap"
-              style="margin-top:10px"
-              href="{resolve(`invoices/${invoice.id}`)}?fields=edit"
-            >
-              Edit fields
-            </a>
+            {#if data.customFieldInputs.length}
+              <a
+                class="v2-btn v2-btn-sm inv-tap"
+                style="margin-top:10px"
+                href="{resolve(`invoices/${invoice.id}`)}?fields=edit"
+              >
+                Edit fields
+              </a>
+            {/if}
           {/if}
         {/if}
         <RecordHistory object="invoice" record={invoice} />

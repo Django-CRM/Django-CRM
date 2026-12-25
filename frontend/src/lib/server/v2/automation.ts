@@ -253,12 +253,26 @@ export function ruleBody(raw: unknown, { create }: { create: boolean }) {
     'trigger',
     'conditions',
     'actions',
-    'stop_processing'
+    'stop_processing',
+    'wait_hours'
   ]);
   const source = record(raw);
   if (create && Object.hasOwn(source, 'object_key')) body.object_key = source.object_key;
   if (Object.hasOwn(source, 'trigger'))
-    body.trigger = pick(source.trigger, ['event', 'field', 'to', 'label', 'who', 'confirm', 'ask']);
+    body.trigger = pick(source.trigger, [
+      'event',
+      'field',
+      'to',
+      'days',
+      'weekday',
+      'label',
+      'who',
+      'confirm',
+      'ask'
+    ]);
+  // The editor hides the wait on these and keeps it, in case the trigger goes back.
+  if (['button', 'date', 'schedule'].includes(String(record(body.trigger ?? {}).event)))
+    body.wait_hours = null;
   if (Object.hasOwn(source, 'conditions')) {
     body.conditions = list(source.conditions).map((c) => pick(c, ['field', 'op', 'value']));
   }

@@ -18,7 +18,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const acme = Organization(id: 'org-1', name: 'Acme');
-  const orgs = [
+  const two = [
     {'id': 'org-1', 'name': 'Acme'},
     {'id': 'org-2', 'name': 'Globex'},
   ];
@@ -26,8 +26,10 @@ void main() {
   late FakeAuthApi api;
   late ProviderContainer container;
   Map<String, dynamic>? currentOrg;
+  List<Map<String, String>> orgs = two;
 
   setUp(() async {
+    orgs = two;
     api = FakeAuthApi()..install();
     ApiService().setClientForTesting(
       MockClient((request) async {
@@ -72,6 +74,14 @@ void main() {
     currentOrg = null;
     final state = await signIn();
     expect(state.selectedOrganization, isNull);
+    expect(state.needsOrgSelection, isTrue);
+  });
+
+  test('sends a new user with no org to the screen that creates one', () async {
+    currentOrg = null;
+    orgs = const [];
+    final state = await signIn();
+    expect(state.organizations, isEmpty);
     expect(state.needsOrgSelection, isTrue);
   });
 

@@ -33,6 +33,7 @@ TOKEN_PATHS = [
     f"/api/public/estimate/{TOKEN}/pdf/",
     f"/api/public/estimate/{TOKEN}/accept/",
     f"/api/public/estimate/{TOKEN}/decline/",
+    f"/api/public/daily-email/unsubscribe/{TOKEN}/",
 ]
 
 

@@ -34,6 +34,11 @@ specifically so that `RefreshToken.blacklist()` exists to call: without that app
 `BLACKLIST_AFTER_ROTATION` would be a silent no-op, which is exactly the kind of failure mode this
 codebase's own comment on the `INSTALLED_APPS` entry calls out.
 
+The web app keeps both in cookies and renews them on any page load, so somebody stays signed in until
+they have been away for 14 days. A signed-out visit to a page inside the app is remembered for 30
+minutes and opened after the sign-in, if that happens in the same browser. Somebody with one
+organization goes straight into it; with several, they pick.
+
 Tokens are minted by `OrgAwareRefreshToken` (`backend/common/serializer.py`), a `RefreshToken`
 subclass whose `for_user_and_org(user, org, profile=None)` classmethod embeds org and role claims
 directly in the token payload (see [Claims](#claims)) so the frontend doesn't need a follow-up

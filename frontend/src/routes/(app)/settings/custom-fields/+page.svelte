@@ -22,7 +22,7 @@
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
   import { count } from '#lib/v2/format.js';
   import { isOn, TARGET_MODULES } from '#lib/v2/modules.js';
-  import { FIELD_TYPE_LABEL, TARGET_MODEL_LABEL } from '#lib/v2/enums.js';
+  import { FIELD_TYPE_LABEL, FORMULA_TYPE, TARGET_MODEL_LABEL } from '#lib/v2/enums.js';
   import { Plus, TriangleAlert, Filter } from '@lucide/svelte';
   import type { PageProps } from './$types';
   import type { components } from '#lib/api-schema.js';
@@ -52,21 +52,51 @@
   // only for a dropdown. Seeded from the row being edited.
   let fieldType = $state('text');
 
+  let target = $state('');
+  let formula = $state('');
+  let formulaInput = $state<HTMLTextAreaElement>();
+  let readable = $derived(data.formula_fields.filter((f) => f.target_model === target));
+  let withValues = $derived(readable.filter((f) => f.values.length > 0));
+
+  /** Put a field into the formula where the cursor is. */
+  function insertField(event: Event & { currentTarget: HTMLSelectElement }) {
+    const key = event.currentTarget.value;
+    event.currentTarget.value = '';
+    if (!key || !formulaInput) return;
+    formulaInput.focus();
+    formulaInput.setRangeText(
+      `{${key}}`,
+      formulaInput.selectionStart,
+      formulaInput.selectionEnd,
+      'end'
+    );
+    formula = formulaInput.value;
+  }
+
   function openCreate() {
     editing = 'new';
     fieldType = 'text';
+    target = targetOptions[0]?.[0] ?? '';
+    formula = '';
     optionRows = [];
   }
 
   function openEdit(f: FieldRow) {
     editing = f;
-    fieldType = f.field_type;
+    fieldType = f.formula ? FORMULA_TYPE : f.field_type;
+    target = f.target_model;
+    formula = f.formula;
     // A non-dropdown field may be stored with `{}` for its options.
     optionRows = (Array.isArray(f.options) ? f.options : []).map((o) => ({
       value: o.value,
       label: o.label
     }));
   }
+
+  const typeLabel = (f: FieldRow) =>
+    f.formula
+      ? `Calculated ${FIELD_TYPE_LABEL[f.field_type].toLowerCase()}`
+      : FIELD_TYPE_LABEL[f.field_type];
 
   let totals = $derived(data.totals);
 
@@ -172,7 +202,13 @@
           <div class="v2-field">
             <label for="f-target">On record type</label>
             {#if current === 'new'}
-              <select id="f-target" class="v2-input" name="target_model" required>
+              <select
+                id="f-target"
+                class="v2-input"
+                name="target_model"
+                required
+                bind:value={target}
+              >
                 {#each targetOptions as [value, label] (value)}
                   <option {value}>{label}</option>
                 {/each}
@@ -192,6 +228,7 @@
                 {#each Object.entries(FIELD_TYPE_LABEL) as [value, label] (value)}
                   <option {value}>{label}</option>
                 {/each}
+                <option value={FORMULA_TYPE}>Calculated (formula)</option>
               </select>
             {:else}
               <!-- No `<select>` here means nothing named `field_type` reaches
@@ -202,7 +239,7 @@
                    as something to change; `UPDATE_FIELDS` drops `field_type`
                    from the outgoing body regardless of what this holds. -->
               <input type="hidden" name="field_type" value={fieldType} />
-              <div style="font-size:13px">{FIELD_TYPE_LABEL[current.field_type]}</div>
+              <div style="font-size:13px">{typeLabel(current)}</div>
               <p class="v2-hint">
                 Fixed after creation. Values already stored were written and checked against this
                 type.
@@ -210,7 +247,52 @@
             {/if}
           </div>
 
-          {#if fieldType === 'dropdown'}
+          {#if fieldType === FORMULA_TYPE}
+            <div class="v2-field v2-sfp-wide">
+              <label for="f-formula">Formula</label>
+              <textarea
+                id="f-formula"
+                class="v2-input v2-cf-formula"
+                name="formula"
+                rows="3"
+                maxlength="1000"
+                required
+                spellcheck="false"
+                autocapitalize="off"
+                placeholder={'{amount} * {probability} / 100'}
+                bind:value={formula}
+                bind:this={formulaInput}></textarea>
+              {#if readable.length}
+                <select
+                  class="v2-input"
+                  style="margin-top:7px"
+                  aria-label="Add a field to the formula"
+                  onchange={insertField}
+                >
+                  <option value="">Add a field…</option>
+                  {#each readable as f (f.key)}
+                    <option value={f.key}>{f.label} ({f.type})</option>
+                  {/each}
+                </select>
+              {/if}
+              <p class="v2-hint">
+                Worked out every time a record is saved. Use + - * / and brackets, &amp; to join
+                text, and IF, AND, OR, NOT, ISBLANK, ROUND, ABS, MIN and MAX. One date minus another
+                gives days. Text goes in double quotes.
+              </p>
+              {#if withValues.length}
+                <details class="v2-hint">
+                  <summary>Values to compare a choice with</summary>
+                  {#each withValues as f (f.key)}
+                    <div style="margin-top:4px;overflow-wrap:anywhere">
+                      <code class="v2-cf-key">{`{${f.key}}`}</code>
+                      {f.values.map((v) => `"${v}"`).join(', ')}
+                    </div>
+                  {/each}
+                </details>
+              {/if}
+            </div>
+          {:else if fieldType === 'dropdown'}
             <div class="v2-field v2-sfp-wide">
               <label for="f-choices">Choices</label>
               {#each optionRows as row, i (i)}
@@ -259,19 +341,21 @@
             />
           </div>
 
-          <div class="v2-field">
-            <label for="f-required">Required</label>
-            <label style="display:flex;gap:8px;align-items:center;font-weight:400">
-              <input
-                id="f-required"
-                type="checkbox"
-                name="is_required"
-                value="true"
-                checked={current !== 'new' && current.is_required}
-              />
-              Binds new writes only. Records saved before this keep their gap.
-            </label>
-          </div>
+          {#if fieldType !== FORMULA_TYPE}
+            <div class="v2-field">
+              <label for="f-required">Required</label>
+              <label style="display:flex;gap:8px;align-items:center;font-weight:400">
+                <input
+                  id="f-required"
+                  type="checkbox"
+                  name="is_required"
+                  value="true"
+                  checked={current !== 'new' && current.is_required}
+                />
+                Binds new writes only. Records saved before this keep their gap.
+              </label>
+            </div>
+          {/if}
 
           <div class="v2-field">
             <label for="f-filterable">Filterable</label>
@@ -330,7 +414,13 @@
                     <code class="v2-cf-key">{f.key}</code>
                   </div>
                   <span class="v2-sub" style="font-size:11.5px">
-                    {FIELD_TYPE_LABEL[f.field_type]}{#if Array.isArray(f.options)}
+                    {typeLabel(f)}{#if f.formula}&nbsp;· <code
+                        class="v2-cf-key"
+                        style="overflow-wrap:anywhere"
+                      >
+                        {f.formula}
+                      </code>
+                    {/if}{#if Array.isArray(f.options)}
                       · {f.options.map((o) => o.label).join(', ')}
                     {/if}
                     {#if f.is_required && (f.records_missing_value ?? 0) > 0}
@@ -410,6 +500,16 @@
     background: var(--v2-hover);
     border-radius: 3px;
     padding: 1px 4px;
+  }
+  .v2-cf-formula {
+    height: auto;
+    padding-block: 8px;
+    font-family: var(--v2-mono);
+    resize: vertical;
+  }
+  details summary {
+    cursor: pointer;
+    padding-block: 6px;
   }
   .v2-cf-banner {
     display: flex;

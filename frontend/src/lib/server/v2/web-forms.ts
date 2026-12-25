@@ -119,7 +119,7 @@ async function listCustomFields(cookies: Cookies) {
       { cookies }
     );
     return (resp.definitions ?? [])
-      .filter((d) => d.is_active)
+      .filter((d) => d.is_active && !d.formula)
       .map((d) => ({
         id: d.id,
         label: d.label,
@@ -220,6 +220,7 @@ const WRITABLE_FIELDS: (keyof Schemas['WebFormDetailRequest'])[] = [
   'assign_to',
   'rotation_members',
   'rotation_cap',
+  'rotation_pass_on',
   'notify_profiles',
   'lead_source',
   'tags',

@@ -1,134 +1,49 @@
 /**
- * Organization Selection Page - API Version
- *
- * Migrated from Prisma to Django REST API
- * Django endpoint: GET /api/auth/me/ (returns user with organizations array)
- *
- * To activate:
- *   mv +page.server.js +page.server.prisma.js
- *   mv +page.server.api.js +page.server.js
+ * Choose an organization. Somebody who has none goes straight to creating one,
+ * and somebody who has just signed in and has only one goes straight into it.
  */
 
-import * as publicEnv from '$app/env/public';
 import { redirect, fail } from '@sveltejs/kit';
-import axios from 'axios';
+import { takePage } from '#lib/server/after-login.js';
 import { describeError } from '#lib/server/log-safe.js';
-import { relayHeaders } from '#lib/server/relay.js';
-import type { components } from '#lib/api-schema.js';
+import { myOrgs } from '#lib/server/my-orgs.js';
+import { openOrg } from '#lib/server/open-org.js';
 import type { Actions, PageServerLoad } from './$types';
-
-type Schemas = components['schemas'];
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const load: PageServerLoad = async ({ cookies, locals }) => {
-  const user = locals.user;
-
-  if (!user) {
-    return { orgs: [] };
+export const load: PageServerLoad = async (event) => {
+  const orgs = await myOrgs(event.cookies);
+  if (orgs?.length === 0) redirect(303, '/org/new');
+  // Not with an organization already open: that person came here on purpose.
+  if (orgs?.length === 1 && !event.locals.org && (await opened(event, orgs[0].id))) {
+    redirect(303, takePage(event.cookies));
   }
-
-  try {
-    const jwtAccess = cookies.get('jwt_access');
-    if (!jwtAccess) {
-      return { orgs: [] };
-    }
-
-    const apiUrl = publicEnv.PUBLIC_DJANGO_API_URL;
-
-    // Fetch current user with organization memberships
-    // The /api/auth/me/ endpoint returns user data with organizations array
-    const response = await axios.get<Schemas['UserDetail']>(`${apiUrl}/api/auth/me/`, {
-      headers: {
-        Authorization: `Bearer ${jwtAccess}`
-      }
-    });
-
-    const orgs = response.data.organizations.map((org) => ({
-      id: org.id,
-      name: org.name,
-      role: org.role
-    }));
-
-    return { orgs };
-  } catch (error) {
-    // Never log the raw error: its axios `config.headers` carries the JWT.
-    console.error('Error fetching organizations:', describeError(error));
-    // Return empty array so user can create a new organization
-    return { orgs: [] };
-  }
+  return { orgs: orgs ?? [], failed: orgs === null };
 };
 
 export const actions: Actions = {
-  selectOrg: async ({ request, cookies, getClientAddress }) => {
-    const formData = await request.formData();
+  selectOrg: async (event) => {
+    const formData = await event.request.formData();
     const orgId = formData.get('org_id')?.toString();
 
     if (!orgId || !UUID_RE.test(orgId)) {
       return fail(400, { error: 'Invalid Organization ID' });
     }
-
-    const jwtAccess = cookies.get('jwt_access');
-    if (!jwtAccess) {
-      throw redirect(307, '/login');
-    }
-
-    const apiUrl = publicEnv.PUBLIC_DJANGO_API_URL;
-    // Sent so the backend retires the token we are about to replace below;
-    // otherwise it stays usable against the previous org until it expires.
-    const outgoingRefresh = cookies.get('jwt_refresh');
-
-    try {
-      // Call switch-org endpoint to get new tokens with org context
-      const response = await axios.post<Schemas['OrgSwitchResponse']>(
-        `${apiUrl}/api/auth/switch-org/`,
-        (outgoingRefresh
-          ? { org_id: orgId, refresh: outgoingRefresh }
-          : { org_id: orgId }) satisfies Schemas['OrgSwitchRequestRequest'],
-        {
-          headers: {
-            Authorization: `Bearer ${jwtAccess}`,
-            'Content-Type': 'application/json',
-            // The org-switch audit row records who switched.
-            ...relayHeaders({ getClientAddress, request })
-          }
-        }
-      );
-
-      const { access_token, refresh_token } = response.data;
-
-      // Update cookies with new tokens that have org context embedded
-      cookies.set('jwt_access', access_token, {
-        path: '/',
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
-        maxAge: 60 * 60 * 24 // 1 day
-      });
-
-      cookies.set('jwt_refresh', refresh_token, {
-        path: '/',
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
-        maxAge: 60 * 60 * 24 * 365 // 1 year
-      });
-
-      // Set org cookie for reference
-      cookies.set('org', orgId, {
-        path: '/',
-        sameSite: 'strict',
-        maxAge: 60 * 60 * 24 * 365
-      });
-
-      // Redirect to app
-      throw redirect(303, '/');
-    } catch (error) {
-      if ((error as { status?: unknown }).status === 303) {
-        throw error; // Re-throw redirect
-      }
-      console.error('Org switch failed:', describeError(error));
+    if (!event.cookies.get('jwt_access')) redirect(307, '/login');
+    if (!(await opened(event, orgId))) {
       return fail(500, { error: 'Failed to switch organization' });
     }
+    redirect(303, takePage(event.cookies));
   }
 };
+
+async function opened(event: Parameters<typeof openOrg>[0], orgId: string) {
+  try {
+    await openOrg(event, orgId);
+    return true;
+  } catch (error) {
+    console.error('Org switch failed:', describeError(error));
+    return false;
+  }
+}

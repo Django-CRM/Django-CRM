@@ -40,8 +40,13 @@ class LeadSourcesNotifier extends AsyncNotifier<LeadSourcesAnswer> {
   Future<String?> add(String label) =>
       _write(_api.post(ApiConfig.leadSources, {'label': label.trim()}));
 
-  Future<String?> rename(String id, String label) =>
-      _write(_api.patch(ApiConfig.leadSource(id), {'label': label.trim()}));
+  Future<String?> edit(LeadSource source, String label, int? reminder) =>
+      _write(
+        _api.patch(ApiConfig.leadSource(source.id), {
+          'label': label.trim(),
+          if (source.hasReminder) 'reminder_minutes': reminder,
+        }),
+      );
 
   Future<String?> setActive(String id, bool active) =>
       _write(_api.patch(ApiConfig.leadSource(id), {'is_active': active}));

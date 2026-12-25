@@ -15,6 +15,8 @@ export const load: PageServerLoad = async ({ cookies }) => {
   return await getProfile({ cookies });
 };
 
+const ALERTS = ['daily_email', 'lead_alerts_email', 'lead_alerts_push'] as const;
+
 export const actions: Actions = {
   /**
    * Edit your own name and phone. Only those two are read out of the form. The
@@ -42,15 +44,18 @@ export const actions: Actions = {
   },
 
   /**
-   * The two lead alert switches. An unchecked box submits nothing, so an
-   * absent field is sent as an explicit false and both are always sent.
+   * The alert switches. An unchecked box submits nothing, so the form also
+   * names the switches it showed (`shown`): each of those is sent, an absent
+   * one as an explicit false, and a switch that was not on the page is left as
+   * it was.
    */
   alerts: async ({ cookies, request }) => {
     const form = await request.formData();
-    const body: FormBody<components['schemas']['PatchedProfileSelfUpdateRequest']> = {
-      lead_alerts_email: form.has('lead_alerts_email'),
-      lead_alerts_push: form.has('lead_alerts_push')
-    };
+    const shown = form.getAll('shown');
+    const body: FormBody<components['schemas']['PatchedProfileSelfUpdateRequest']> = {};
+    for (const name of ALERTS) {
+      if (shown.includes(name)) body[name] = form.has(name);
+    }
 
     try {
       await apiRequest('/profile/', { method: 'PATCH', body }, { cookies });
@@ -119,7 +124,7 @@ export const actions: Actions = {
     });
     cookies.set('org', orgId, {
       path: '/',
-      sameSite: 'strict',
+      sameSite: 'lax',
       maxAge: 60 * 60 * 24 * 365
     });
 

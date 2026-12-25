@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,6 +81,11 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
 
   /// The people on the task when it was opened.
   List<UserLookup> _originalAssignees = const [];
+
+  /// The contacts it is about, by id, with the name to show.
+  Map<String, String> _about = {};
+  Set<String> _originalAbout = const {};
+  bool _isLoadingContacts = false;
   _RelatedKind? _relatedKind;
   String? _relatedId;
   Map<String, dynamic> _customFields = {};
@@ -153,6 +160,8 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
       for (final p in task.assignedTo ?? const <Map<String, dynamic>>[])
         UserLookup.fromJson(p),
     ];
+    _about = {for (final c in task.contacts) c.id: c.title};
+    _originalAbout = _about.keys.toSet();
     _customFields = Map<String, dynamic>.from(task.customFields);
     if (task.accountId != null) {
       _relatedKind = _RelatedKind.account;
@@ -240,6 +249,9 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
       // An edit sends the people only when they changed: the API replaces the
       // list, and drops anyone since deactivated from the one it is given.
       if (!widget.isEditMode || _assigneesChanged) 'assigned_to': _assigneeIds,
+      // As above: the saved list may hold contacts this phone has not loaded.
+      if (!widget.isEditMode || !setEquals(_about.keys.toSet(), _originalAbout))
+        'contacts': _about.keys.toList(),
       'custom_fields': _customFields,
     };
     if (_isSubtask) {
@@ -383,6 +395,8 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
 
             // People Section
             _buildSectionTitle('People'),
+            const SizedBox(height: 16),
+            _buildAboutField(),
             const SizedBox(height: 16),
             _buildAssigneesField(),
 
@@ -764,6 +778,78 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
     }
   }
 
+  Widget _buildAboutField() {
+    return _PickerRow(
+      label: 'About',
+      icon: LucideIcons.contact,
+      placeholder: _isLoadingContacts ? 'Loading contacts...' : 'No contact',
+      onTap: _pickAbout,
+      child: _about.isEmpty
+          ? null
+          : Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final name in _about.values) LabelPill(label: name),
+              ],
+            ),
+    );
+  }
+
+  Future<void> _pickAbout() async {
+    if (_isLoadingContacts) return;
+    setState(() => _isLoadingContacts = true);
+    final askAgain = ref.read(contactsLookupProvider).hasError;
+    if (askAgain) ref.invalidate(contactsLookupProvider);
+    // Not `.future`: it stays pending through every automatic retry.
+    final settled = Completer<List<ContactLookup>?>();
+    final waiting = ref.listenManual(contactsLookupProvider, (_, next) {
+      if (settled.isCompleted) return;
+      if (next.hasValue) {
+        settled.complete(next.value);
+      } else if (next.hasError && (!next.isLoading || next.retrying)) {
+        settled.complete(null);
+      }
+      // Asked again, it still holds the old failure until the new answer.
+    }, fireImmediately: !askAgain);
+    final contacts = await settled.future;
+    waiting.close();
+    if (!mounted) return;
+    setState(() => _isLoadingContacts = false);
+    if (contacts == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not load contacts'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.danger600,
+        ),
+      );
+      return;
+    }
+    final names = {
+      for (final c in contacts)
+        c.id: c.fullName.isNotEmpty ? c.fullName : (c.email ?? 'Unnamed'),
+      ..._about,
+    };
+    final search = {
+      for (final c in contacts)
+        c.id: '${c.fullName} ${c.email ?? ''} ${c.phone ?? ''}',
+    };
+    final result = await MultiSelectSheet.show<String>(
+      context: context,
+      title: 'About',
+      items: names.keys.toList(),
+      initialSelection: _about.keys.toList(),
+      labelOf: (id) => names[id]!,
+      searchText: (id) => search[id] ?? names[id]!,
+      leadingOf: (id) => UserAvatar(name: names[id]!, size: AvatarSize.xs),
+      emptyMessage: 'No contacts found',
+    );
+    if (result != null) {
+      setState(() => _about = {for (final id in result) id: names[id]!});
+    }
+  }
+
   Widget _buildAssigneesField() {
     // The people list leaves out deactivated members and is empty until it has
     // loaded, so whoever is already on the task is added to it.
@@ -996,7 +1082,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
     return Consumer(
       builder: (context, ref, _) {
         final asyncDefs = ref.watch(customFieldDefinitionsProvider('Task'));
-        final defs = asyncDefs.value ?? const [];
+        final defs = (asyncDefs.value ?? const []).typed;
         if (defs.isEmpty) return const SizedBox.shrink();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

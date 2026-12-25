@@ -7,6 +7,7 @@ import '../../data/models/lead_source.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/lead_sources_provider.dart';
 import '../../widgets/common/badge.dart';
+import 'organization_edit_screen.dart' show withCurrentMinutes;
 
 /// Where leads come from: the org's list, which every lead, contact and deal
 /// picker reads.
@@ -18,27 +19,33 @@ class LeadSourcesScreen extends ConsumerWidget {
   const LeadSourcesScreen({super.key});
 
   Future<void> _add(BuildContext context, WidgetRef ref) async {
-    final label = await _askLabel(context, title: 'New source');
-    if (label == null || !context.mounted) return;
-    final error = await ref.read(leadSourcesProvider.notifier).add(label);
+    final answer = await _ask(context, title: 'New source');
+    if (answer == null || !context.mounted) return;
+    final error = await ref
+        .read(leadSourcesProvider.notifier)
+        .add(answer.label);
     if (context.mounted) _snack(context, error ?? 'Source added');
   }
 
-  Future<void> _rename(
+  Future<void> _edit(
     BuildContext context,
     WidgetRef ref,
     LeadSource source,
   ) async {
-    final label = await _askLabel(
+    final answer = await _ask(
       context,
-      title: 'Rename ${source.label}',
-      initial: source.label,
+      title: 'Edit ${source.label}',
+      source: source,
     );
-    if (label == null || label == source.label || !context.mounted) return;
+    if (answer == null || !context.mounted) return;
+    if (answer.label == source.label &&
+        answer.reminder == source.reminderMinutes) {
+      return;
+    }
     final error = await ref
         .read(leadSourcesProvider.notifier)
-        .rename(source.id, label);
-    if (context.mounted) _snack(context, error ?? 'Source renamed');
+        .edit(source, answer.label, answer.reminder);
+    if (context.mounted) _snack(context, error ?? 'Source saved');
   }
 
   Future<void> _setActive(
@@ -112,7 +119,7 @@ class LeadSourcesScreen extends ConsumerWidget {
                     _SourceRow(
                       source: source,
                       canEdit: canEdit,
-                      onRename: () => _rename(context, ref, source),
+                      onEdit: () => _edit(context, ref, source),
                       onToggle: () => _setActive(context, ref, source),
                       onUp: i == 0
                           ? null
@@ -140,36 +147,44 @@ class LeadSourcesScreen extends ConsumerWidget {
   }
 }
 
-/// The label typed in, trimmed, or null when cancelled or empty.
-Future<String?> _askLabel(
+typedef _Answer = ({String label, int? reminder});
+
+/// The label typed in, trimmed, with the reminder chosen, or null when
+/// cancelled or empty.
+Future<_Answer?> _ask(
   BuildContext context, {
   required String title,
-  String initial = '',
+  LeadSource? source,
 }) async {
-  final label = await showDialog<String>(
+  final answer = await showDialog<_Answer>(
     context: context,
-    builder: (_) => _LabelDialog(title: title, initial: initial),
+    builder: (_) => _SourceDialog(title: title, source: source),
   );
-  final trimmed = label?.trim() ?? '';
-  return trimmed.isEmpty ? null : trimmed;
+  return answer == null || answer.label.isEmpty ? null : answer;
 }
 
 /// Owns its controller, so it is disposed after the closing animation rather
 /// than during it.
-class _LabelDialog extends StatefulWidget {
-  const _LabelDialog({required this.title, required this.initial});
+class _SourceDialog extends StatefulWidget {
+  const _SourceDialog({required this.title, this.source});
 
   final String title;
-  final String initial;
+  final LeadSource? source;
 
   @override
-  State<_LabelDialog> createState() => _LabelDialogState();
+  State<_SourceDialog> createState() => _SourceDialogState();
 }
 
-class _LabelDialogState extends State<_LabelDialog> {
+class _SourceDialogState extends State<_SourceDialog> {
   late final TextEditingController _controller = TextEditingController(
-    text: widget.initial,
+    text: widget.source?.label ?? '',
   );
+  late int? _reminder = widget.source?.reminderMinutes;
+
+  void _save() => Navigator.pop<_Answer>(context, (
+    label: _controller.text.trim(),
+    reminder: _reminder,
+  ));
 
   @override
   void dispose() {
@@ -181,26 +196,50 @@ class _LabelDialogState extends State<_LabelDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.title),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        maxLength: 64,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(
-          labelText: 'Label',
-          hintText: 'Spring open day',
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              maxLength: 64,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Label',
+                hintText: 'Spring open day',
+              ),
+              onSubmitted: (_) => _save(),
+            ),
+            if (widget.source?.hasReminder ?? false)
+              DropdownButtonFormField<int?>(
+                initialValue: _reminder,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Waiting reminder',
+                ),
+                items: [
+                  const DropdownMenuItem<int?>(
+                    value: null,
+                    child: Text('As for the organization'),
+                  ),
+                  for (final minutes in withCurrentMinutes(_reminder))
+                    DropdownMenuItem<int?>(
+                      value: minutes,
+                      child: Text('$minutes minutes'),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _reminder = v),
+              ),
+          ],
         ),
-        onSubmitted: (v) => Navigator.pop(context, v),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, _controller.text),
-          child: const Text('Save'),
-        ),
+        TextButton(onPressed: _save, child: const Text('Save')),
       ],
     );
   }
@@ -210,7 +249,7 @@ class _SourceRow extends StatelessWidget {
   const _SourceRow({
     required this.source,
     required this.canEdit,
-    required this.onRename,
+    required this.onEdit,
     required this.onToggle,
     this.onUp,
     this.onDown,
@@ -218,7 +257,7 @@ class _SourceRow extends StatelessWidget {
 
   final LeadSource source;
   final bool canEdit;
-  final VoidCallback onRename;
+  final VoidCallback onEdit;
   final VoidCallback onToggle;
   final VoidCallback? onUp;
   final VoidCallback? onDown;
@@ -268,6 +307,13 @@ class _SourceRow extends StatelessWidget {
               ],
             ],
           ),
+          if (source.reminderMinutes != null)
+            Text(
+              'Reminder after ${source.reminderMinutes} minutes',
+              style: AppTypography.caption.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
           if (canEdit) ...[
             const SizedBox(height: 8),
             Wrap(
@@ -277,8 +323,8 @@ class _SourceRow extends StatelessWidget {
                 SizedBox(
                   height: 44,
                   child: OutlinedButton(
-                    onPressed: onRename,
-                    child: const Text('Rename'),
+                    onPressed: onEdit,
+                    child: const Text('Edit'),
                   ),
                 ),
                 SizedBox(

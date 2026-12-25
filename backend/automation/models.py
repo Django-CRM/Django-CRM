@@ -1,9 +1,13 @@
 """Automation rules, a record of each time one ran, and per-action rotation state."""
 
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
+from automation.capture import DATE, SCHEDULE
+from automation.limits import MAX_WAIT_HOURS
 from common.base import BaseOrgModel
+from common.models import Org
 
 ALL = "all"
 ANY = "any"
@@ -26,6 +30,12 @@ class AutomationRule(BaseOrgModel):
     is_active = models.BooleanField(default=False)
     position = models.PositiveIntegerField(default=0)
     stop_processing = models.BooleanField(default=False, db_default=False)
+    # Hours between the change and the actions; null acts at once.
+    wait_hours = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(MAX_WAIT_HOURS)],
+    )
     owner = models.ForeignKey(
         "common.Profile",
         on_delete=models.SET_NULL,
@@ -36,6 +46,10 @@ class AutomationRule(BaseOrgModel):
     switched_on_at = models.DateTimeField(null=True, blank=True)
     paused_reason = models.CharField(max_length=32, blank=True, default="")
     last_failure_notice_at = models.DateTimeField(null=True, blank=True)
+    # How far a scheduled rule has got: the org's day it last looked at records,
+    # and the last one it looked at, or null once that day is finished.
+    swept_on = models.DateField(null=True, blank=True)
+    swept_to = models.UUIDField(null=True, blank=True)
 
     class Meta:
         db_table = "automation_rule"
@@ -45,6 +59,17 @@ class AutomationRule(BaseOrgModel):
             models.Index(fields=["org", "-created_at"]),
             models.Index(fields=["org", "is_active", "object_key", "position"]),
         ]
+
+    # Rules `engine.run_due` runs, rather than a change to a record.
+    TIMED = Q(wait_hours__isnull=False) | Q(trigger__event__in=[DATE, SCHEDULE])
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # After the row, so `tasks.run_waiting_rules` cannot miss it.
+        if self.wait_hours or self.trigger.get("event") in (DATE, SCHEDULE):
+            Org.objects.filter(pk=self.org_id, has_timed_rules=False).update(
+                has_timed_rules=True
+            )
 
     def __str__(self):
         return self.name
@@ -140,6 +165,39 @@ class AutomationRun(BaseOrgModel):
 
     def __str__(self):
         return f"{self.rule_id} {self.status}"
+
+
+class AutomationWait(BaseOrgModel):
+    """A record a rule with `wait_hours` will act on at `due_at`, if it still
+    matches then. One per rule and record: set off again, the wait starts over."""
+
+    rule = models.ForeignKey(
+        AutomationRule, on_delete=models.CASCADE, related_name="waits"
+    )
+    record_id = models.UUIDField()
+    due_at = models.DateTimeField()
+    # The old values the change replaced, which `was` conditions read.
+    previous = models.JSONField(default=dict)
+    depth = models.PositiveSmallIntegerField(default=1)
+    triggered_by = models.ForeignKey(
+        AutomationRun, on_delete=models.SET_NULL, null=True, blank=True
+    )
+
+    class Meta:
+        db_table = "automation_wait"
+        ordering = ("due_at",)
+        indexes = [
+            models.Index(fields=["org", "-created_at"]),
+            models.Index(fields=["org", "due_at"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["rule", "record_id"], name="uniq_automation_wait"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.rule_id} {self.due_at}"
 
 
 class AutomationRotation(BaseOrgModel):

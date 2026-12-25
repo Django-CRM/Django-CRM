@@ -18,6 +18,8 @@
     sentRows,
     ruleStatus,
     switchLabel,
+    waitOptions,
+    runsOnChange,
     pausedByModule,
     modulePausedNote,
     STATUS,
@@ -62,6 +64,8 @@
   let switchTo = $derived(switchLabel(ruleStatus(rule, row)));
   let errors = $derived(editorErrors(form?.save, sent, draft));
   let status = $derived(STATUS[ruleStatus(rule, row) ?? ''] ?? null);
+  // Missing on a server older than 1.58.0.
+  let waitLimit = $derived(catalogue?.limits?.wait_hours ?? 0);
   let held = $derived(Boolean(row) && pausedByModule(row, modules));
   let dirty = $derived(rule ? isDirty(draft, rule) : false);
   let ownerName = $derived(rule?.owner ? String(rule.owner.name ?? '').trim() : '');
@@ -180,13 +184,30 @@
 
         <section class="v2-card au-sec" aria-labelledby="au-then">
           <h2 class="v2-label" id="au-then">Then</h2>
+          {#if waitLimit && runsOnChange(draft.trigger.event)}
+            <div class="v2-field au-wait">
+              <label for="rule-wait">Wait before acting</label>
+              <select id="rule-wait" class="v2-input" bind:value={draft.wait_hours}>
+                <option value={null}>Act at once</option>
+                {#each waitOptions(draft.wait_hours, waitLimit) as o (o.value)}
+                  <option value={o.value}>{o.label}</option>
+                {/each}
+              </select>
+              {#if draft.wait_hours}
+                <p class="v2-hint">
+                  The record is checked again then, and nothing happens if it no longer matches. If
+                  it sets the rule off again first, the wait starts over.
+                </p>
+              {/if}
+            </div>
+          {/if}
           <ActionRows
             {catalogue}
             {object}
             bind:actions={draft.actions}
             errors={{ list: errors.rows.actions ?? null, rows: errors.actions }}
           />
-          {#if draft.trigger.event !== 'button'}
+          {#if runsOnChange(draft.trigger.event)}
             <label class="au-stop">
               <input type="checkbox" bind:checked={draft.stop_processing} />
               <span>Stop processing later rules</span>
@@ -266,6 +287,10 @@
   }
   .au-sec h2 {
     margin: 0;
+  }
+  .au-wait {
+    margin: 10px 0 14px;
+    max-width: 420px;
   }
   .au-stop {
     display: inline-flex;

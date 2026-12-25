@@ -243,6 +243,7 @@ def test_a_new_org_is_stamped_when_it_is_created():
     assert before <= org.lead_response_since <= timezone.now()
 
 
+@pytest.mark.runs_migrations
 @pytest.mark.django_db(transaction=True)
 def test_an_existing_org_is_stamped_when_the_column_is_added():
     """Not at its creation: that would put years of its open leads in the

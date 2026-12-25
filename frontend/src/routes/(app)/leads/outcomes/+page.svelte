@@ -210,7 +210,9 @@
       Wins and losses count for whoever the {singular.toLowerCase()} is assigned to now, and one with
       two owners counts for both. Time to win runs from when the {singular.toLowerCase()} arrived to when
       it was won. Win rate is wins out of wins and losses.
-      {data.isAdmin ? '' : 'You see your own row; an admin sees everyone’s.'}
+      {data.isAdmin
+        ? ''
+        : 'You see your own row; a manager sees their teams’, and an admin everyone’s.'}
     </p>
   </div>
 </div>

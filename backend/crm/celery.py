@@ -95,6 +95,16 @@ app.conf.beat_schedule = {
         "task": "common.tasks.purge_deleted_accounts",
         "schedule": crontab(hour=4, minute=10),
     },
+    # The morning email, hourly so each org gets it in its own morning
+    "send-daily-emails": {
+        "task": "common.tasks.send_daily_emails",
+        "schedule": crontab(minute=5),
+    },
+    # Run the automation rules that waited their hours, every 10 minutes
+    "run-waiting-rules": {
+        "task": "automation.tasks.run_waiting_rules",
+        "schedule": crontab(minute="*/10"),
+    },
     # Drop automation runs older than 30 days, daily at 3:50 AM
     "prune-automation-runs": {
         "task": "automation.tasks.prune_runs",

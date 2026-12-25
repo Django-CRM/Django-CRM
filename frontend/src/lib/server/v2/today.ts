@@ -63,7 +63,8 @@ export async function getToday({ cookies }: { cookies: Cookies }): Promise<{
       empty_workspace: summary.empty_workspace ?? false,
       can_import: summary.can_import ?? false
     },
-    later: resp.later ?? [],
+    // An API older than 1.56.0 sends no `href`; a row has to lead somewhere.
+    later: (resp.later ?? []).map((row) => ({ ...row, href: row.href ?? '/' })),
     unanswered: unansweredBlock(resp.unanswered_leads)
   };
 }

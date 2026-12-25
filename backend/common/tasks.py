@@ -507,3 +507,22 @@ def flush_expired_refresh_tokens():
         expired.delete()
         logger.info("Flushed %s expired refresh token records", count)
     return count
+
+
+@shared_task
+def send_daily_emails():
+    from common.daily_email import send_due
+
+    return send_due()
+
+
+@shared_task
+def recalculate_fields(org_id, target_model):
+    """Work out an org's calculated fields on every record of one type."""
+    from common import calculated
+
+    set_rls_context(org_id)
+    try:
+        calculated.recalculate(org_id, target_model)
+    finally:
+        clear_rls_context()

@@ -24,7 +24,7 @@
   import SettingsFormPanel from '#lib/v2/components/SettingsFormPanel.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
-  import { count } from '#lib/v2/format.js';
+  import { count, plural } from '#lib/v2/format.js';
   import { ArrowDown, ArrowUp, Plus } from '@lucide/svelte';
   import type { PageData, PageProps } from './$types';
 
@@ -165,7 +165,8 @@
             <b style="font-size:14px">{pipeline.name}</b>
             {#if pipeline.is_default}<Pill tone="slate">Default</Pill>{/if}
             <div class="v2-sub" style="font-size:11.5px;margin-top:3px">
-              <span class="v2-num">{count(pipeline.stages.length)}</span> stages ·
+              <span class="v2-num">{count(pipeline.stages.length)}</span>
+              {plural(pipeline.stages.length, 'stage', 'stages')} ·
               <a
                 href={resolve(`pipeline?view=board&pipeline=${pipeline.id}`)}
                 style="color:inherit"

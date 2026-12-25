@@ -2487,6 +2487,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/custom-fields/formula-fields/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET what a calculated field's formula may read, on every record type. */
+        get: operations["custom_fields_formula_fields_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dashboard/": {
         parameters: {
             query?: never;
@@ -7177,6 +7194,7 @@ export interface components {
             day: string;
             title: string;
             meta: string;
+            href: string;
         };
         ApiTodayQueueItem: {
             id: string;
@@ -7502,6 +7520,7 @@ export interface components {
         AutomationCatalogueLimits: {
             conditions: number;
             actions: number;
+            wait_hours: number;
         };
         AutomationCatalogueLink: {
             id: string;
@@ -7518,6 +7537,8 @@ export interface components {
             links: components["schemas"]["AutomationCatalogueLink"][];
             events: components["schemas"]["AutomationCatalogueEvent"][];
             has_tags: boolean;
+            date_fields: string[];
+            repeats: boolean;
         };
         AutomationCatalogueParent: {
             key: string;
@@ -9866,12 +9887,24 @@ export interface components {
             target_model: components["schemas"]["TargetModelEnum"];
             key: string;
             label: string;
+            /**
+             * @description Required, except with a formula: its result decides.
+             *
+             *     * `text` - Text
+             *     * `textarea` - Textarea
+             *     * `number` - Number
+             *     * `dropdown` - Dropdown
+             *     * `date` - Date
+             *     * `checkbox` - Checkbox
+             */
             field_type: components["schemas"]["FieldTypeEnum"];
             /** @description List of {value, label} pairs for dropdown fields. */
             options: ({
                 value: string;
                 label: string;
             }[] | Record<string, never>) | null;
+            /** @description Makes this a calculated field. Cannot be added to or taken off a field later, and must keep giving the same type. */
+            formula: string;
             is_required: boolean;
             is_filterable: boolean;
             display_order: number;
@@ -9896,12 +9929,24 @@ export interface components {
             target_model: components["schemas"]["TargetModelEnum"];
             key: string;
             label: string;
-            field_type: components["schemas"]["FieldTypeEnum"];
+            /**
+             * @description Required, except with a formula: its result decides.
+             *
+             *     * `text` - Text
+             *     * `textarea` - Textarea
+             *     * `number` - Number
+             *     * `dropdown` - Dropdown
+             *     * `date` - Date
+             *     * `checkbox` - Checkbox
+             */
+            field_type?: components["schemas"]["FieldTypeEnum"];
             /** @description List of {value, label} pairs for dropdown fields. */
             options?: ({
                 value: string;
                 label: string;
             }[] | Record<string, never>) | null;
+            /** @description Makes this a calculated field. Cannot be added to or taken off a field later, and must keep giving the same type. */
+            formula?: string;
             is_required?: boolean;
             is_filterable?: boolean;
             display_order?: number;
@@ -9917,12 +9962,24 @@ export interface components {
             target_model: components["schemas"]["TargetModelEnum"];
             key: string;
             label: string;
+            /**
+             * @description Required, except with a formula: its result decides.
+             *
+             *     * `text` - Text
+             *     * `textarea` - Textarea
+             *     * `number` - Number
+             *     * `dropdown` - Dropdown
+             *     * `date` - Date
+             *     * `checkbox` - Checkbox
+             */
             field_type: components["schemas"]["FieldTypeEnum"];
             /** @description List of {value, label} pairs for dropdown fields. */
             options: ({
                 value: string;
                 label: string;
             }[] | Record<string, never>) | null;
+            /** @description Makes this a calculated field. Cannot be added to or taken off a field later, and must keep giving the same type. */
+            formula: string;
             is_required: boolean;
             is_filterable: boolean;
             display_order: number;
@@ -11012,6 +11069,24 @@ export interface components {
          * @enum {string}
          */
         FormatEnum: "json" | "slack" | "teams";
+        FormulaField: {
+            target_model: string;
+            key: string;
+            label: string;
+            type: components["schemas"]["FormulaFieldTypeEnum"];
+            values: string[];
+        };
+        /**
+         * @description * `number` - number
+         *     * `text` - text
+         *     * `date` - date
+         *     * `checkbox` - checkbox
+         * @enum {string}
+         */
+        FormulaFieldTypeEnum: "number" | "text" | "date" | "checkbox";
+        FormulaFieldsResponse: {
+            fields: components["schemas"]["FormulaField"][];
+        };
         /**
          * @description * `WEEKLY` - Weekly
          *     * `BIWEEKLY` - Bi-weekly
@@ -12742,6 +12817,7 @@ export interface components {
             label: string;
             is_active: boolean;
             order: number;
+            reminder_minutes: number | null;
         };
         LeadSourceListResponse: {
             sources: components["schemas"]["LeadSource"][];
@@ -13701,6 +13777,7 @@ export interface components {
             number_padding: number;
             invoice_number_start: number;
             lead_reminder_minutes: (components["schemas"]["LeadReminderMinutesEnum"] | components["schemas"]["NullEnum"]) | null;
+            lead_reminder_business_hours: boolean;
             /** @description Pack id applied to this org, e.g. 'real-estate'. Descriptive only. */
             readonly vertical: string;
             /** @description Label overrides, e.g. {'lead.plural': 'Enquiries'}. */
@@ -13778,7 +13855,7 @@ export interface components {
         OutcomeEnum: "connected" | "no_answer" | "voicemail" | "busy" | "wrong_number";
         /**
          * @description Response-only: `ProfileView`'s profile, which also names the caller's
-         *     teams and their lead alert switches.
+         *     teams and their alert switches.
          *
          *     The teams are not on the shared `ProfileSerializer` (nested into many
          *     records), which keeps the extra query and the wider output on this one
@@ -13802,6 +13879,7 @@ export interface components {
             readonly teams: string[];
             readonly lead_alerts_email: boolean;
             readonly lead_alerts_push: boolean;
+            readonly daily_email: boolean;
         };
         PackApplyReport: {
             created: components["schemas"]["PackCreatedItem"][];
@@ -14104,12 +14182,24 @@ export interface components {
             target_model?: components["schemas"]["TargetModelEnum"];
             key?: string;
             label?: string;
+            /**
+             * @description Required, except with a formula: its result decides.
+             *
+             *     * `text` - Text
+             *     * `textarea` - Textarea
+             *     * `number` - Number
+             *     * `dropdown` - Dropdown
+             *     * `date` - Date
+             *     * `checkbox` - Checkbox
+             */
             field_type?: components["schemas"]["FieldTypeEnum"];
             /** @description List of {value, label} pairs for dropdown fields. */
             options?: ({
                 value: string;
                 label: string;
             }[] | Record<string, never>) | null;
+            /** @description Makes this a calculated field. Cannot be added to or taken off a field later, and must keep giving the same type. */
+            formula?: string;
             is_required?: boolean;
             is_filterable?: boolean;
             display_order?: number;
@@ -14668,6 +14758,7 @@ export interface components {
             number_padding?: number;
             invoice_number_start?: number;
             lead_reminder_minutes?: (components["schemas"]["LeadReminderMinutesEnum"] | components["schemas"]["NullEnum"]) | null;
+            lead_reminder_business_hours?: boolean;
         };
         /**
          * @description Public org representation, nested into most CRM records.
@@ -14731,6 +14822,7 @@ export interface components {
             phone?: string;
             lead_alerts_email?: boolean;
             lead_alerts_push?: boolean;
+            daily_email?: boolean;
         };
         /** @description The whole write body, for the API schema only. */
         PatchedProjectBodyRequest: {
@@ -14862,6 +14954,7 @@ export interface components {
             is_active?: boolean;
             position?: number;
             stop_processing?: boolean;
+            wait_hours?: number | null;
         };
         /**
          * @description Write serializer for SalesGoal (create + partial update).
@@ -14944,6 +15037,7 @@ export interface components {
         PatchedSourceUpdateRequest: {
             label?: string;
             is_active?: boolean;
+            reminder_minutes?: (components["schemas"]["ReminderMinutesEnum"] | components["schemas"]["NullEnum"]) | null;
         };
         PatchedTaskCommentEditSwaggerRequest: {
             comment?: string;
@@ -15091,6 +15185,7 @@ export interface components {
             assign_to?: string | null;
             rotation_members?: string[];
             rotation_cap?: number | null;
+            rotation_pass_on?: boolean;
             notify_profiles?: string[];
             lead_source?: string;
             tags?: string[];
@@ -15523,6 +15618,7 @@ export interface components {
             readonly last_login: string | null;
             lead_alerts_email: boolean;
             lead_alerts_push: boolean;
+            daily_email: boolean;
         };
         ProfileEmail: {
             /** Format: uuid */
@@ -15547,10 +15643,11 @@ export interface components {
         };
         /**
          * @description * `ADMIN` - ADMIN
+         *     * `MANAGER` - MANAGER
          *     * `USER` - USER
          * @enum {string}
          */
-        ProfileRoleEnum: "ADMIN" | "USER";
+        ProfileRoleEnum: "ADMIN" | "MANAGER" | "USER";
         /** @description The shape of `Profile.user_details`, for the schema. */
         ProfileUserDetails: {
             /** Format: email */
@@ -16298,6 +16395,14 @@ export interface components {
          * @enum {string}
          */
         ReminderFrequencyEnum: "ONCE" | "WEEKLY" | "CUSTOM";
+        /**
+         * @description * `5` - 5 minutes
+         *     * `15` - 15 minutes
+         *     * `30` - 30 minutes
+         *     * `60` - 60 minutes
+         * @enum {integer}
+         */
+        ReminderMinutesEnum: 5 | 15 | 30 | 60;
         /** @description Per-org reopen policy. Only non-terminal statuses allowed for reopen_to_status. */
         ReopenPolicy: {
             is_enabled: boolean;
@@ -16507,6 +16612,7 @@ export interface components {
             is_active: boolean;
             position: number;
             stop_processing: boolean;
+            wait_hours: number | null;
             readonly owner: components["schemas"]["RuleOwner"] | null;
             /** Format: date-time */
             readonly switched_on_at: string | null;
@@ -16540,6 +16646,7 @@ export interface components {
             is_active?: boolean;
             position?: number;
             stop_processing?: boolean;
+            wait_hours?: number | null;
         };
         /** @description Response-only: one row of the rule list, a rule with its status. */
         RuleRow: {
@@ -16554,6 +16661,7 @@ export interface components {
             is_active: boolean;
             position: number;
             stop_processing: boolean;
+            wait_hours: number | null;
             readonly owner: components["schemas"]["RuleOwner"] | null;
             /** Format: date-time */
             readonly switched_on_at: string | null;
@@ -16570,6 +16678,8 @@ export interface components {
             readonly status_text: string;
             readonly failures_7d: number;
             readonly runs_7d: number;
+            /** @description Records the rule is waiting to act on */
+            readonly waiting: number;
         };
         /** @description One run as the rule's history shows it. Read only. */
         Run: {
@@ -18082,6 +18192,7 @@ export interface components {
             assign_to: string | null;
             rotation_members: string[];
             rotation_cap: number | null;
+            rotation_pass_on: boolean;
             /** Format: uuid */
             readonly rotation_last_assigned: string | null;
             notify_profiles: string[];
@@ -18123,6 +18234,7 @@ export interface components {
             assign_to?: string | null;
             rotation_members?: string[];
             rotation_cap?: number | null;
+            rotation_pass_on?: boolean;
             notify_profiles?: string[];
             lead_source?: string;
             tags?: string[];
@@ -23501,6 +23613,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomFieldDeleteResponse"];
+                };
+            };
+        };
+    };
+    custom_fields_formula_fields_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormulaFieldsResponse"];
                 };
             };
         };
@@ -30462,7 +30593,7 @@ export interface operations {
         parameters: {
             query?: {
                 email?: string;
-                role?: "ADMIN" | "USER";
+                role?: "ADMIN" | "MANAGER" | "USER";
                 status?: "Active" | "In Active";
             };
             header?: never;

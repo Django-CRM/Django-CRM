@@ -34,6 +34,7 @@ actions).
 | `is_active` | Whether the rule is switched on. |
 | `position` | Its place in the list. Rules on the same change run in list order. |
 | `stop_processing` | When `true` and the rule matches a change, rules after it in the list skip that change. Defaults to `false`. |
+| `wait_hours` | How long to wait before acting: 1 to 2,160 hours (90 days), or `null` to act at once. See [Waiting before acting](#waiting-before-acting). |
 | `owner` | The admin who last switched it on. The rule acts as this person. Read only. |
 
 Rules are checked against what the org offers when they are saved and again before every run, so a
@@ -167,6 +168,69 @@ action's `data` carries both as `clicked_by` and `answer`. What the actions chan
 rules, but `stop_processing` does nothing on a button. One button runs on one record at most once
 every 5 seconds, one person can click 300 times an hour, and clicks count toward the org's hourly
 runs.
+
+### Waiting before acting
+
+From 1.58.0 a rule can wait: "3 days after a deal enters Proposal, if it is still there, create a
+follow-up task". In the editor this is **Wait before acting**; in the API it is `wait_hours`.
+
+- The trigger and conditions are checked when the change happens. If they match, the record waits.
+- They are checked again when the time is up. Nothing happens if a "changes to" value has moved on, a
+  condition no longer holds, or the record was deleted. A `was` condition compares the value the
+  field had before the change that started the wait.
+- A record that sets the rule off again while it waits starts over. A rule on any update with a wait
+  of 7 days therefore acts once a record has been left alone for 7 days.
+- A rule that is off, paused or over a plan limit when the time is up does nothing. Switching a rule
+  off, or changing its trigger or its wait, forgets the records that were waiting.
+- `stop_processing` ends the list when the change happens, not when the wait is over.
+- A button, a [date](#on-a-date) or a [schedule](#on-a-schedule) cannot wait: `400`.
+- The list says how many records each rule is waiting on (`waiting`).
+
+Waits are looked at every 10 minutes by the beat job `automation.tasks.run_waiting_rules`, up to 100
+per org each time. A server without beat runs
+[`run_waiting_rules`](../reference/management-commands.md#run_waiting_rules) from cron instead;
+without either, a rule that waits never acts. Waiting runs count toward the org's hourly runs, and
+past that limit they stay for the next hour instead of being skipped. Each wait is taken off the list
+before its rule runs, so nothing acts twice.
+
+### On a date
+
+From 1.59.0 a rule can act a number of days before, on or after a date on the record: "1 day before a
+task is due, if it is not completed, notify its assignees". In the editor choose **reaches a date**.
+
+```json
+{"event": "date", "field": "due_date", "days": -1}
+```
+
+- `field` is one of the object's `date_fields` in the catalogue: a deal's close date, a lead's next
+  follow-up or expected close date, a task's due date, a ticket's closing date, or a date
+  [custom field](#fields). `days` is a whole number from -365 (before) to 365 (after); 0 is the day itself.
+- It acts from 8:00 in the org's time zone, on every record whose date is that day and whose conditions
+  hold, at most once a day per record. A record added or changed later that day still counts.
+- A day nothing ran (the job was off, or the rule was) is not made up for later, so switching a rule on
+  does not act on years of old dates.
+- `stop_processing` does nothing, and `wait_hours` is a `400`: choose the days instead. `was`
+  conditions have no old value to read here.
+- The job that looks at [waits](#waiting-before-acting) runs these too, up to 100 per org each time, and
+  they need it in the same way.
+
+### On a schedule
+
+From 1.60.0 a rule can run every day or once a week, on every record that matches: "every Monday, remind
+the assignees of each open ticket with high priority". In the editor choose **matches, every day or week**.
+
+```json
+{"event": "schedule", "weekday": 0}
+```
+
+- `weekday` is 0 for Monday to 6 for Sunday; `null`, or leaving it out, is every day.
+- It needs at least one condition, or it would act on every record each time: `400` without one.
+- It runs from 8:00 in the org's time zone and looks at each record once that day. It looks at up to 500
+  records and does up to 100 runs each time the job runs, so a long list takes several passes, and a record
+  changed after it was looked at waits for the next time.
+- Each match is a run of its own. A rule that notifies sends one notification per record, not a summary.
+- As [on a date](#on-a-date), a day nothing ran is not made up for, `stop_processing` does nothing,
+  `wait_hours` is a `400`, and the same job has to run.
 
 ### What sets a rule off
 
@@ -382,7 +446,8 @@ open this deal"); when nobody is left the step is skipped, not failed. Admins ca
 - **Failures reach a person.** When a run fails, the rule's owner gets an in-app notice, at most
   once a day per rule.
 
-Rules do not need the Celery worker to run. Their emails and webhook deliveries do, as elsewhere in
+Rules do not need the Celery worker to run, except those that
+[wait](#waiting-before-acting) or act [on a date](#on-a-date) or [a schedule](#on-a-schedule). Their emails and webhook deliveries do, as elsewhere in
 the app; see [Email and Celery](../self-hosting/email-and-celery.md).
 
 ## Limits
@@ -393,6 +458,7 @@ The same on every install:
 | --- | --- |
 | Conditions per rule | 20 |
 | Actions per rule | 10 |
+| Longest wait before acting | 90 days |
 | Records one action may touch | 100 (more fails the step rather than doing part of it) |
 | Chain depth | 3 |
 | Runs per org per hour | 1,000 |
@@ -487,8 +553,8 @@ routes:
 
 | Method and path | Does |
 | --- | --- |
-| `GET catalogue/` | objects with their fields, parents, links and extra triggers; operators; action types; the org's active members; its Signed JSON webhooks; its active tags; the condition and action limits |
-| `GET rules/` | the org's rules, each with `status`, `status_text`, `runs_7d` and `failures_7d` |
+| `GET catalogue/` | objects with their fields, date fields, parents, links and extra triggers; operators; action types; the org's active members; its Signed JSON webhooks; its active tags; the condition, action and wait limits |
+| `GET rules/` | the org's rules, each with `status`, `status_text`, `runs_7d`, `failures_7d` and `waiting` |
 | `POST rules/` | create, at the end of the list |
 | `GET rules/<id>/` | one rule |
 | `PATCH rules/<id>/` | change it (there is no `PUT`) |

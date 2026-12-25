@@ -17,6 +17,7 @@ import '../../routes/app_router.dart';
 import '../../config/api_config.dart';
 import '../../services/attachment_upload.dart';
 import '../../services/campaign_text.dart';
+import '../../services/money_format.dart';
 import '../../widgets/common/record_buttons.dart';
 import '../../widgets/common/record_history.dart';
 import '../../widgets/cards/deal_aging_badge.dart';
@@ -699,7 +700,10 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                   ),
                 ),
                 Text(
-                  _formatMoney(product.netTotal, deal.currency),
+                  formatCompactMoney(
+                    product.netTotal,
+                    symbol: deal.currency.symbol,
+                  ),
                   style: AppTypography.label.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -718,7 +722,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
               ),
             ),
             Text(
-              _formatMoney(total, deal.currency),
+              formatCompactMoney(total, symbol: deal.currency.symbol),
               style: AppTypography.label.copyWith(fontWeight: FontWeight.w600),
             ),
           ],
@@ -1624,18 +1628,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
   /// Format the deal's main amount using the deal's own currency (not the
   /// org default). Opportunities can be in any currency.
   String _formatDealAmount(Deal deal) =>
-      _formatMoney(deal.value, deal.currency);
-
-  String _formatMoney(double value, Currency currency) {
-    final symbol = currency.symbol;
-    if (value.abs() >= 1000000) {
-      return '$symbol${(value / 1000000).toStringAsFixed(1)}M';
-    }
-    if (value.abs() >= 1000) {
-      return '$symbol${(value / 1000).toStringAsFixed(0)}K';
-    }
-    return '$symbol${value.toStringAsFixed(0)}';
-  }
+      formatCompactMoney(deal.value, symbol: deal.currency.symbol);
 
   String _formatDate(DateTime date) {
     const months = [

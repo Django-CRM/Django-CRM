@@ -128,6 +128,54 @@ describe('hooks.server.ts relays the visitor', () => {
   });
 });
 
+describe('coming back another day', () => {
+  const at = (path: string, jar: Record<string, string>) => {
+    const e = event(jar);
+    e.url = new URL('http://app.test' + path);
+    e.request = new Request(e.url);
+    e.route = { id: '/(app)' + path };
+    return e;
+  };
+  const inOrg = () => jwt({ user_id: 'u', org_id: ORG, org_name: 'Acme', exp: hourFromNow() });
+
+  it('signs in from the refresh token once the browser has dropped the access cookie', async () => {
+    vi.mocked(axios.post).mockResolvedValue({ data: { access: inOrg(), refresh: 'r-2' } });
+    const e = at('/tasks', { jwt_refresh: 'r-1', org: ORG });
+    await handle({ event: e, resolve });
+    expect(e.locals.org).toEqual({ id: ORG, name: 'Acme' });
+    expect(e.cookies.set).toHaveBeenCalledWith('jwt_refresh', 'r-2', expect.anything());
+  });
+
+  it('asks for a sign-in when that token is no longer good, and keeps the page', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(axios.post).mockRejectedValue(new Error('401'));
+    const e = at('/tasks', { jwt_refresh: 'r-1', org: ORG });
+    await expect(handle({ event: e, resolve })).rejects.toMatchObject({ location: '/login' });
+    expect(e.cookies.set).toHaveBeenCalledWith('after_login', '/tasks', expect.anything());
+    expect(e.cookies.delete).toHaveBeenCalledWith('jwt_refresh', { path: '/' });
+    quiet.mockRestore();
+  });
+
+  it('does not call the API for somebody with no session', async () => {
+    const e = at('/tasks', {});
+    await expect(handle({ event: e, resolve })).rejects.toMatchObject({ location: '/login' });
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  it("opens the token's organization when a link arrives without the org cookie", async () => {
+    const e = at('/tasks', { jwt_access: inOrg() });
+    await handle({ event: e, resolve });
+    expect(e.locals.org).toEqual({ id: ORG, name: 'Acme' });
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  it('sends a token with no organization to the picker, and keeps the page', async () => {
+    const e = at('/tasks', { jwt_access: jwt({ user_id: 'u', exp: hourFromNow() }) });
+    await expect(handle({ event: e, resolve })).rejects.toMatchObject({ location: '/org' });
+    expect(e.cookies.set).toHaveBeenCalledWith('after_login', '/tasks', expect.anything());
+  });
+});
+
 describe('hooks.server.ts handleError', () => {
   beforeEach(() => {
     captured.length = 0;

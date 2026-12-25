@@ -13,8 +13,11 @@ from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
 
+from django.core.exceptions import FieldDoesNotExist
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.db.models import DateField, DateTimeField
+from django.db.models.fields.json import KeyTransform
 from rest_framework.exceptions import ValidationError
 
 from common.models import CustomFieldDefinition, Profile
@@ -75,7 +78,13 @@ def custom_field_specs(org, target):
                 for option in definition.options or ()
             )
         specs.append(
-            FieldSpec(CUSTOM_PREFIX + definition.key, definition.label, kind, choices)
+            FieldSpec(
+                CUSTOM_PREFIX + definition.key,
+                definition.label,
+                kind,
+                choices,
+                settable=not definition.formula,
+            )
         )
     return specs
 
@@ -164,6 +173,37 @@ class Adapter:
             return self.entry.records(org).filter(pk=pk).first()
         except (DjangoValidationError, ValueError):
             return None
+
+    def on_date(self, org, key, day):
+        """The org's records whose date field `key` is `day`; None when that
+        cannot be looked up, which keeps the field out of date triggers."""
+        records = self.entry.records(org)
+        if key.startswith(CUSTOM_PREFIX):
+            stored = KeyTransform(key[len(CUSTOM_PREFIX) :], "custom_fields")
+            return records.alias(_day=stored).filter(_day=day.isoformat())
+        try:
+            column = records.model._meta.get_field(key)
+        except FieldDoesNotExist:
+            return None
+        if not isinstance(column, DateField) or isinstance(column, DateTimeField):
+            return None
+        return records.filter(**{key: day})
+
+    def scan(self, org, after, limit) -> list:
+        """Up to `limit` ids of the org's records, in id order past `after`."""
+        records = self.entry.records(org).order_by("pk")
+        if after is not None:
+            records = records.filter(pk__gt=after)
+        return list(records.values_list("pk", flat=True)[:limit])
+
+    def date_fields(self, org) -> list[str]:
+        """The keys of the date fields a rule may act before, on or after."""
+        return [
+            spec.key
+            for spec in self.fields(org)
+            if spec.type == "date"
+            and self.on_date(org, spec.key, date.today()) is not None
+        ]
 
     def name(self, record) -> str:
         return str(record)

@@ -14,7 +14,10 @@ export type Catalogue = Schemas['AutomationCatalogueResponse'];
 export type CatalogueObject = Schemas['AutomationCatalogueObject'];
 export type Field = Schemas['AutomationCatalogueField'];
 /** An object `set_field` can write to, which may be one the catalogue no longer lists. */
-type TargetObject = Omit<CatalogueObject, 'label_plural' | 'events' | 'has_tags'>;
+type TargetObject = Omit<
+  CatalogueObject,
+  'label_plural' | 'events' | 'has_tags' | 'date_fields' | 'repeats'
+>;
 export type Option = {
   value: string;
   label: string;
@@ -33,6 +36,10 @@ type RuleTrigger = {
   event: string;
   field?: string | null;
   to?: RuleValue;
+  /** Only on a date trigger: days after the date, negative for before. */
+  days?: number;
+  /** Only on a schedule: 0 for Monday to 6 for Sunday, null for every day. */
+  weekday?: number | null;
   // Only on a button trigger.
   label?: string;
   who?: string;
@@ -73,6 +80,8 @@ export type RuleDraft = {
   conditions: RuleCondition[];
   actions: RuleAction[];
   stop_processing: boolean;
+  /** Hours between the change and the actions; null acts at once. */
+  wait_hours: number | null;
 };
 
 /**
@@ -87,6 +96,7 @@ type RuleLike = {
   conditions?: unknown;
   actions?: unknown;
   stop_processing?: unknown;
+  wait_hours?: unknown;
 };
 
 /** What the editor reads off its page's `form`. */
@@ -128,6 +138,8 @@ export function eventOptions(object: CatalogueObject | null | undefined, stored 
       { value: 'created', label: 'is created' },
       { value: 'updated', label: 'is updated' },
       { value: 'button', label: 'button is clicked' },
+      ...(object?.date_fields?.length ? [{ value: 'date', label: 'reaches a date' }] : []),
+      ...(object?.repeats ? [{ value: 'schedule', label: 'matches, every day or week' }] : []),
       ...(object?.events ?? []).map((e) => ({ value: e.key, label: e.label }))
     ],
     stored
@@ -460,19 +472,87 @@ export function replacePerson(action: { people?: string[] }): { id: string; seve
 }
 
 /** The trigger an event starts with when it is chosen. */
-export function blankTrigger(event: string): RuleTrigger {
+export function blankTrigger(
+  event: string,
+  object?: { date_fields?: string[] } | null
+): RuleTrigger {
+  if (event === 'date') return { event, field: object?.date_fields?.[0] ?? null, days: -1 };
+  if (event === 'schedule') return { event, weekday: 0 };
   return event === 'button'
     ? { event, label: '', who: 'everyone', confirm: false, ask: null }
     : { event };
 }
 
 export function triggerSentence(
+  rule: { object_key?: string; trigger?: unknown; wait_hours?: number | null } | null | undefined,
+  catalogue: Catalogue | null | undefined
+) {
+  const sentence = changeSentence(rule, catalogue);
+  return rule?.wait_hours ? `${sentence}, after ${waitLabel(rule.wait_hours)}` : sentence;
+}
+
+/** Whether a change to the record sets the rule off, so it can wait or stop later rules. */
+export function runsOnChange(event: string) {
+  return !['button', 'date', 'schedule'].includes(event);
+}
+
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/** "Every Monday", or "Every day". */
+export function repeatLabel(weekday: unknown) {
+  return `Every ${typeof weekday === 'number' ? (WEEKDAYS[weekday] ?? 'day') : 'day'}`;
+}
+
+/** The days a schedule can run on; null is every day. */
+export const REPEATS = [null, 0, 1, 2, 3, 4, 5, 6].map((d) => ({
+  value: d,
+  label: repeatLabel(d)
+}));
+
+/** "1 day before", "on" or "3 days after". */
+export function dayLabel(days: number) {
+  if (!days) return 'on';
+  const n = Math.abs(days);
+  return `${n} ${n === 1 ? 'day' : 'days'} ${days < 0 ? 'before' : 'after'}`;
+}
+
+const DAYS = [-90, -60, -30, -14, -7, -3, -2, -1, 0, 1, 2, 3, 7, 14, 30, 60, 90];
+
+/** The days to offer around a date; one set through the API stays. */
+export function dayOptions(current: number) {
+  const days = DAYS.includes(current) ? DAYS : [...DAYS, current].sort((a, b) => a - b);
+  return days.map((d) => ({ value: d, label: dayLabel(d) }));
+}
+
+/** "3 days", or "36 hours" when it is not whole days. */
+export function waitLabel(hours: number) {
+  const [n, unit] = hours % 24 ? [hours, 'hour'] : [hours / 24, 'day'];
+  return `${n} ${unit}${n === 1 ? '' : 's'}`;
+}
+
+const WAITS = [1, 4, 24, 48, 72, 120, 168, 336, 720, 1440, 2160];
+
+/** The waits to offer, up to the server's limit; one set through the API stays. */
+export function waitOptions(current: number | null, limit: number) {
+  const hours = WAITS.filter((h) => h <= limit);
+  if (current && !hours.includes(current)) hours.push(current);
+  return hours.sort((a, b) => a - b).map((h) => ({ value: h, label: waitLabel(h) }));
+}
+
+function changeSentence(
   rule: { object_key?: string; trigger?: unknown } | null | undefined,
   catalogue: Catalogue | null | undefined
 ) {
   const trigger = asObject(rule?.trigger) ?? {};
   if (trigger.event === 'created') return 'Created';
   if (trigger.event === 'button') return `Button "${textOr(trigger.label, '')}"`;
+  if (trigger.event === 'date') {
+    const on = fieldOf(objectOf(catalogue, rule?.object_key ?? ''), textOr(trigger.field, ''));
+    if (!on) return 'A date that is no longer available';
+    const when = dayLabel(typeof trigger.days === 'number' ? trigger.days : 0);
+    return `${when.charAt(0).toUpperCase()}${when.slice(1)} ${on.label}`;
+  }
+  if (trigger.event === 'schedule') return repeatLabel(trigger.weekday);
   if (trigger.event !== 'updated') {
     const events = objectOf(catalogue, rule?.object_key ?? '')?.events ?? [];
     const label = events.find((e) => e.key === trigger.event)?.label;
@@ -497,11 +577,12 @@ export function triggerSentence(
   return `${base} to ${String(to)}`;
 }
 
-export function runsLabel(row: { runs_7d?: number; failures_7d?: number }) {
+export function runsLabel(row: { runs_7d?: number; failures_7d?: number; waiting?: number }) {
   const runs = row?.runs_7d ?? 0;
-  if (!runs) return 'No runs';
-  const text = `${runs} ${runs === 1 ? 'run' : 'runs'}`;
-  return row.failures_7d ? `${text}, ${row.failures_7d} failed` : text;
+  const parts = [runs ? `${runs} ${runs === 1 ? 'run' : 'runs'}` : 'No runs'];
+  if (runs && row.failures_7d) parts.push(`${row.failures_7d} failed`);
+  if (row?.waiting) parts.push(`${row.waiting} waiting`);
+  return parts.join(', ');
 }
 
 /** Names for a rule's object when the catalogue no longer lists it. */
@@ -615,6 +696,9 @@ function readTrigger(raw: unknown): RuleTrigger {
     if (typeof field === 'string' || field === null) t.field = field;
   }
   if (Object.hasOwn(trigger, 'to') && isRuleValue(trigger.to)) t.to = trigger.to;
+  if (t.event === 'date') t.days = typeof trigger.days === 'number' ? trigger.days : 0;
+  if (t.event === 'schedule')
+    t.weekday = typeof trigger.weekday === 'number' ? trigger.weekday : null;
   if (t.event === 'button') {
     t.label = textOr(trigger.label, '');
     t.who = textOr(trigger.who, '');
@@ -684,7 +768,8 @@ function normalise(rule: RuleLike | null | undefined, objectKey: string): RuleDr
     trigger: readTrigger(rule?.trigger),
     conditions: Array.isArray(rule?.conditions) ? rule.conditions.map(readCondition) : [],
     actions: Array.isArray(rule?.actions) ? rule.actions.map(readAction) : [],
-    stop_processing: rule?.stop_processing === true
+    stop_processing: rule?.stop_processing === true,
+    wait_hours: typeof rule?.wait_hours === 'number' ? rule.wait_hours : null
   };
   return JSON.parse(JSON.stringify(draft)) as RuleDraft;
 }
@@ -759,7 +844,9 @@ export function switchObject(
     ...copy,
     object_key: key,
     trigger:
-      event === 'button' ? copy.trigger : { event: offeredEvents.has(event) ? event : 'created' },
+      event === 'button'
+        ? copy.trigger
+        : blankTrigger(offeredEvents.has(event) ? event : 'created', next),
     conditions: [],
     actions: (copy.actions ?? [])
       .filter((a) => offeredTypes.includes(a.type))

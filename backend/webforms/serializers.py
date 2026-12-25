@@ -180,6 +180,7 @@ class WebFormDetailSerializer(serializers.ModelSerializer):
             "assign_to",
             "rotation_members",
             "rotation_cap",
+            "rotation_pass_on",
             "rotation_last_assigned",
             "notify_profiles",
             "lead_source",
@@ -505,7 +506,9 @@ class WebFormDetailSerializer(serializers.ModelSerializer):
                     }
                 )
             custom_field = row.get("custom_field")
-            if custom_field is not None and custom_field.target_model != custom_model:
+            if custom_field is not None and (
+                custom_field.target_model != custom_model or custom_field.formula
+            ):
                 raise serializers.ValidationError(
                     {"fields": {"custom_field": NO_SUCH_CUSTOM_FIELD}}
                 )

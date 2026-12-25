@@ -71,8 +71,8 @@ the whole filtered queryset, not the page. `awaiting_first_reply` counts open ca
 an SLA breach, which depends on the org's business calendar and is computed per-row rather than in
 this aggregate. `accounts_list`/`contacts_list` feed the create form's pickers, org-wide for an admin,
 but narrowed for a non-admin by the accounts and contacts read rules (`visible_accounts_qs`,
-`visible_contacts_qs`, `:224-227`), the same rules the save path accepts; either way they can be
-heavy, and `?slim=true` omits both (`:279-281`).
+`visible_contacts_qs`, `:224-227`), the same rules the save path accepts. Both are sorted by
+name, ignoring case. Either way they can be heavy, and `?slim=true` omits both (`:279-281`).
 
 Filters read directly from `request.query_params` (`apply_case_list_filters`, `cases/views.py:97-177`,
 shared with `GET /api/cases/watching/`): `name` (contains), `status` (repeatable. A list applies

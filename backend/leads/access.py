@@ -9,13 +9,14 @@ here so the answers cannot drift apart.
 
 from django.db.models import Q
 
-from common.permissions import is_org_admin
+from common.permissions import is_org_admin, is_theirs, reach
 from leads.models import Lead
 
 
 def has_lead_access(profile, lead):
     """Org admins (``is_org_admin``, which admits a superuser's profile) see
-    every lead in the org; everyone else sees their own.
+    every lead in the org; everyone else sees their own, and a manager their
+    teams' (``reach``).
 
     The same rule as ``visible_leads_qs``, for one lead. Without it, a lead the
     list deliberately withholds is still readable by id.
@@ -28,9 +29,7 @@ def has_lead_access(profile, lead):
     """
     if is_org_admin(profile):
         return True
-    if profile.user_id == lead.created_by_id:
-        return True
-    return profile.id in {assignee.id for assignee in lead.assigned_to.all()}
+    return is_theirs(profile, lead)
 
 
 def may_delete_lead(profile, lead):
@@ -53,7 +52,8 @@ def visible_leads_qs(profile):
     qs = Lead.objects.filter(org=profile.org)
     if is_org_admin(profile):
         return qs
+    people = reach(profile)
     return qs.filter(
-        Q(created_by=profile.user)
-        | Q(pk__in=Lead.objects.filter(assigned_to=profile).values("pk"))
+        Q(created_by__in=people.users)
+        | Q(pk__in=Lead.objects.filter(assigned_to__in=people.profiles).values("pk"))
     )

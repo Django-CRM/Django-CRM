@@ -8,8 +8,10 @@ from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from common import calculated
 from common.app_members import app_member_name, is_app_member_address
 from common.custom_fields import validate_definition_options
+from common.formulas import FormulaError
 from common.links import frontend_url
 from common.lookups import active_memberships
 from common.models import (
@@ -202,6 +204,7 @@ class OrgSettingsSerializer(serializers.ModelSerializer):
             "number_padding",
             "invoice_number_start",
             "lead_reminder_minutes",
+            "lead_reminder_business_hours",
             # Vertical pack. Read-only -- see the class docstring.
             "vertical",
             "terminology",
@@ -571,6 +574,7 @@ class CustomFieldDefinitionSerializer(serializers.ModelSerializer):
             "label",
             "field_type",
             "options",
+            "formula",
             "is_required",
             "is_filterable",
             "display_order",
@@ -579,6 +583,16 @@ class CustomFieldDefinitionSerializer(serializers.ModelSerializer):
             "updated_at",
         )
         read_only_fields = ("id", "created_at", "updated_at")
+        extra_kwargs = {
+            "field_type": {
+                "required": False,
+                "help_text": "Required, except with a formula: its result decides.",
+            },
+            "formula": {
+                "help_text": "Makes this a calculated field. Cannot be added to or "
+                "taken off a field later, and must keep giving the same type.",
+            },
+        }
 
     def validate_target_model(self, value):
         org = self.context.get("org")
@@ -596,6 +610,50 @@ class CustomFieldDefinitionSerializer(serializers.ModelSerializer):
             )
         return value
 
+    def _stored_formula(self):
+        return self.instance.formula if self.instance is not None else ""
+
+    def _formula(self, attrs):
+        org = self.context["org"]
+        target = attrs.get("target_model") or self.instance.target_model
+        others = CustomFieldDefinition.objects.filter(
+            org=org, target_model=target
+        ).exclude(formula="")
+        if self.instance is None and others.count() >= calculated.MAX_PER_OBJECT:
+            raise serializers.ValidationError(
+                {
+                    "formula": f"A record type can have up to "
+                    f"{calculated.MAX_PER_OBJECT} calculated fields."
+                }
+            )
+        try:
+            return calculated.check(attrs["formula"], org, target)
+        except FormulaError as exc:
+            raise serializers.ValidationError({"formula": str(exc)}) from exc
+
+    def _changed_formula(self, attrs):
+        stored = self._stored_formula()
+        if self.instance is not None and not stored:
+            raise serializers.ValidationError(
+                {
+                    "formula": "Add a new field for a formula: this one holds typed values."
+                }
+            )
+        if not attrs["formula"]:
+            raise serializers.ValidationError(
+                {
+                    "formula": "A calculated field needs its formula. Turn it off instead."
+                }
+            )
+        kind = self._formula(attrs).type
+        if kind != self.instance.field_type:
+            raise serializers.ValidationError(
+                {
+                    "formula": f"This field holds a {self.instance.field_type}, and "
+                    f"this formula gives a {kind}."
+                }
+            )
+
     def validate(self, attrs):
         if self.instance is not None:
             for frozen in ("key", "target_model", "field_type"):
@@ -606,9 +664,21 @@ class CustomFieldDefinitionSerializer(serializers.ModelSerializer):
             field_type = attrs.get("field_type", self.instance.field_type)
         else:
             field_type = attrs.get("field_type")
+            if not field_type and not attrs.get("formula"):
+                raise serializers.ValidationError(
+                    {"field_type": "This field is required."}
+                )
 
         options = attrs.get("options", getattr(self.instance, "options", None))
+        if attrs.get("formula") and self.instance is None:
+            field_type = attrs["field_type"] = self._formula(attrs).type
+        elif "formula" in attrs and attrs["formula"] != self._stored_formula():
+            self._changed_formula(attrs)
         validate_definition_options(field_type, options)
+        if attrs.get("formula", self._stored_formula()) and attrs.get("is_required"):
+            raise serializers.ValidationError(
+                {"is_required": "A calculated field cannot be required."}
+            )
 
         org = self.context.get("org")
         target_model = attrs.get(
@@ -660,7 +730,7 @@ class OrgProfileCreateSerializer(serializers.ModelSerializer):
     It is for creating organization
     """
 
-    name = serializers.CharField(max_length=255)
+    name = serializers.CharField(max_length=Org._meta.get_field("name").max_length)
 
     class Meta:
         model = Org
@@ -684,13 +754,18 @@ class OrgProfileCreateSerializer(serializers.ModelSerializer):
         }
 
     def validate_name(self, name):
-        if bool(re.search(r"[~\!@#\$%\^&\*\(\)\+{}\":;'/\[\]]", name)):
+        # Every email and PDF the org sends carries the name, so no line breaks
+        # and no links. Anything else is an ordinary business name, and somebody
+        # else already using it is neither a problem nor theirs to know.
+        if re.search(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]|://", name):
             raise serializers.ValidationError(
-                "organization name should not contain any special characters"
+                "Use the name on its own, without a web address or line breaks."
             )
-        if Org.objects.filter(name=name).exists():
+        # A form sent twice would otherwise leave two workspaces.
+        user = self.context["request"].user
+        if active_memberships(user).filter(org__name__iexact=name).exists():
             raise serializers.ValidationError(
-                "Organization already exists with this name"
+                "You already have an organization with this name."
             )
         return name
 
@@ -965,6 +1040,7 @@ class ProfileSelfUpdateSerializer(serializers.Serializer):
     )
     lead_alerts_email = serializers.BooleanField(required=False)
     lead_alerts_push = serializers.BooleanField(required=False)
+    daily_email = serializers.BooleanField(required=False)
 
 
 class AttachmentsSerializer(serializers.ModelSerializer):
@@ -1245,7 +1321,7 @@ class UserCreateSwaggerSerializer(serializers.Serializer):
     It is swagger for creating or updating user
     """
 
-    ROLE_CHOICES = ["ADMIN", "USER"]
+    ROLE_CHOICES = ["ADMIN", "MANAGER", "USER"]
 
     email = serializers.CharField(max_length=1000, required=True)
     role = serializers.ChoiceField(choices=ROLE_CHOICES, required=True)
@@ -1391,6 +1467,7 @@ class ProfileDetailSerializer(serializers.ModelSerializer):
             "last_login",
             "lead_alerts_email",
             "lead_alerts_push",
+            "daily_email",
         ]
 
 

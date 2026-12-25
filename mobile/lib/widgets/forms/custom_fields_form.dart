@@ -44,7 +44,8 @@ class CustomFieldsForm extends ConsumerWidget {
     onChanged(next);
   }
 
-  Widget _fields(List<CustomFieldDefinition> defs) {
+  Widget _fields(List<CustomFieldDefinition> all) {
+    final defs = all.typed;
     if (defs.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

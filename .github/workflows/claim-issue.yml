@@ -1,0 +1,74 @@
+name: Claim an issue
+
+# GitHub lets only the team assign issues. This lets anybody take a starter issue
+# by commenting `/assign`, and hand it back with `/unassign`.
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+jobs:
+  claim:
+    if: >-
+      !github.event.issue.pull_request
+      && github.event.issue.state == 'open'
+      && (startsWith(github.event.comment.body, '/assign')
+          || startsWith(github.event.comment.body, '/unassign'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # One at a time per issue, so two people cannot both be told it is theirs.
+    concurrency:
+      group: claim-issue-${{ github.event.issue.number }}
+    steps:
+      - name: Assign or hand back
+        # The comment is a stranger's text: it reaches the script as data, through
+        # the environment, and nothing from the repository is checked out.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMENT: ${{ github.event.comment.body }}
+          WHO: ${{ github.event.comment.user.login }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          MOST: 2
+        run: |
+          set -euo pipefail
+          read -r command _ <<< "${COMMENT//$'\r'/}" || true
+          issue="repos/$REPO/issues/$NUMBER"
+          say() { gh api "$issue/comments" -f body="$1" --silent; }
+
+          if [ "$command" = "/unassign" ]; then
+            gh api -X DELETE "$issue/assignees" -f "assignees[]=$WHO" --silent
+            exit 0
+          fi
+          [ "$command" = "/assign" ] || exit 0
+
+          current=$(gh api "$issue" --jq '[.assignees[].login] | join(", ")')
+          case ", $current, " in *", $WHO, "*) exit 0 ;; esac
+          if [ -n "$current" ]; then
+            say "Thanks for offering! This one is already taken by $current. Please pick another from the [open starter issues](https://github.com/$REPO/issues?q=is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee)."
+            exit 0
+          fi
+
+          urgent=$(gh api "$issue" --jq '[.labels[].name] | any(. == "Critical")')
+          if [ "$urgent" = "true" ]; then
+            say "Thanks for offering! This one is urgent, so a maintainer is fixing it now. You can still help by adding how to reproduce it, or by testing the fix."
+            exit 0
+          fi
+
+          open_to_all=$(gh api "$issue" --jq '[.labels[].name] | any(. == "good first issue" or . == "help wanted")')
+          if [ "$open_to_all" != "true" ]; then
+            say "Thanks for offering! This one needs a short talk first. Please comment with how you would build it, and a maintainer will reply before you start."
+            exit 0
+          fi
+
+          held=$(gh api "repos/$REPO/issues?state=open&assignee=$WHO&per_page=100" --jq '[.[] | select(.pull_request | not)] | length')
+          if [ "$held" -ge "$MOST" ]; then
+            say "Thanks for offering! You already have $held open issues. Please finish one, or hand it back with \`/unassign\`, before taking another."
+            exit 0
+          fi
+
+          gh api "$issue/assignees" -f "assignees[]=$WHO" --silent
+          say "It is yours, @$WHO. Thank you! Please open a pull request within 7 days, or leave a comment here if you need longer. If your plans change, comment \`/unassign\`."

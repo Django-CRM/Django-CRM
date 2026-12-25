@@ -665,6 +665,43 @@ void main() {
       expect(runsLabel(rowWith(runs: 52, failures: 1)), '52 runs, 1 failed');
     });
 
+    test('words the days around a date, and keeps an offset it was given', () {
+      expect([-1, 0, 1, 3].map(dayLabel), [
+        '1 day before',
+        'on',
+        '1 day after',
+        '3 days after',
+      ]);
+      expect(dayOptions(-45), containsAllInOrder([-60, -45, -30]));
+      expect(['created', 'updated', 'button', 'date'].map(runsOnChange), [
+        true,
+        true,
+        false,
+        false,
+      ]);
+    });
+
+    test('words a schedule', () {
+      expect([0, 6, null].map(repeatLabel), [
+        'Every Monday',
+        'Every Sunday',
+        'Every day',
+      ]);
+      expect(runsOnChange('schedule'), isFalse);
+    });
+
+    test('words a wait, and offers those the server allows', () {
+      expect([1, 4, 24, 36, 48].map(waitLabel), [
+        '1 hour',
+        '4 hours',
+        '1 day',
+        '36 hours',
+        '2 days',
+      ]);
+      expect(waitOptions(null, 48), [1, 4, 24, 48]);
+      expect(waitOptions(36, 48), [1, 4, 24, 36, 48]);
+    });
+
     test('labels statuses without plan words', () {
       expect(
         [
@@ -747,6 +784,7 @@ void main() {
         'name': 'A',
         'match': 'all',
         'stop_processing': false,
+        'wait_hours': null,
         'trigger': {'event': 'updated', 'field': 'stage_kind', 'to': 'won'},
         'conditions': [
           {'field': 'amount', 'op': 'gt', 'value': '0'},

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../config/api_config.dart';
+import '../../core/theme/theme.dart';
 import '../../data/api/schema.g.dart' as api;
 import '../../data/models/org_settings.dart';
 import '../../providers/auth_provider.dart';
@@ -10,6 +12,7 @@ import '../../providers/org_apps_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../routes/app_router.dart';
 import '../../services/api_service.dart';
+import '../../widgets/common/confirm_sign_out.dart';
 import '../../widgets/forms/unsaved_changes.dart';
 
 /// Creating an organization from the phone.
@@ -36,10 +39,14 @@ class _OrgCreateScreenState extends ConsumerState<OrgCreateScreen> {
   List<_Zone> _zones = const [];
   String _timezone = 'UTC';
 
-  /// The chosen app id (a pack id); empty is "Skip for now".
+  /// The chosen app id (a pack id); empty is "Not listed".
   String _vertical = '';
   bool _loadingZones = true;
   bool _submitting = false;
+
+  /// Read once: creating the first org must not change the screen under it.
+  late final bool _firstOrg =
+      ref.read(authProvider).organizations?.isEmpty ?? false;
 
   @override
   void initState() {
@@ -100,7 +107,7 @@ class _OrgCreateScreenState extends ConsumerState<OrgCreateScreen> {
     if (failure != null) {
       setState(() => _submitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(failure), backgroundColor: Colors.red),
+        SnackBar(content: Text(failure), backgroundColor: AppColors.danger600),
       );
       return;
     }
@@ -134,15 +141,6 @@ class _OrgCreateScreenState extends ConsumerState<OrgCreateScreen> {
     context.go(AppRoutes.importWelcome);
   }
 
-  Widget _packOption(String id, String name, String description) =>
-      RadioListTile<String>(
-        value: id,
-        enabled: !_submitting,
-        contentPadding: EdgeInsets.zero,
-        title: Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: description.isEmpty ? null : Text(description),
-      );
-
   /// The timezone is a guess the screen made, not something the user typed,
   /// so only a name counts as work worth keeping.
   bool get _hasUnsavedChanges => _nameController.text.trim().isNotEmpty;
@@ -151,16 +149,28 @@ class _OrgCreateScreenState extends ConsumerState<OrgCreateScreen> {
   Widget build(BuildContext context) {
     // A list that fails to load hides the question, as the web does.
     final packs = ref.watch(orgPacksProvider).value ?? const <VerticalPack>[];
+    final business = packs.where((pack) => pack.id == _vertical).firstOrNull;
     return UnsavedChangesGuard(
       hasUnsavedChanges: () => _hasUnsavedChanges,
       isSaving: _submitting,
       child: Scaffold(
-        backgroundColor: Colors.grey[50],
+        backgroundColor: AppColors.surfaceDim,
         appBar: AppBar(
           title: const Text('New Organization'),
           backgroundColor: Colors.white,
           foregroundColor: Colors.black,
           elevation: 0,
+          actions: [
+            // Nothing to go back to, so this screen carries the way out.
+            if (_firstOrg)
+              IconButton(
+                icon: const Icon(LucideIcons.logOut),
+                onPressed: _submitting
+                    ? null
+                    : () => confirmSignOut(context, ref),
+                tooltip: 'Sign Out',
+              ),
+          ],
         ),
         body: SafeArea(
           child: SingleChildScrollView(
@@ -170,25 +180,37 @@ class _OrgCreateScreenState extends ConsumerState<OrgCreateScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text(
+                    _firstOrg
+                        ? 'It holds your contacts, leads and deals. If your '
+                              'team already uses BottleCRM, ask an '
+                              'administrator to invite you instead.'
+                        : 'It holds your contacts, leads and deals.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   TextFormField(
                     controller: _nameController,
                     autofocus: true,
                     textCapitalization: TextCapitalization.words,
                     enabled: !_submitting,
+                    maxLength: 100,
                     decoration: const InputDecoration(
                       labelText: 'Organization name',
                       hintText: 'e.g. Acme Inc.',
+                      helperText:
+                          'Your business name, or your own name if you work '
+                          'alone.',
+                      helperMaxLines: 2,
+                      counterText: '',
                       border: OutlineInputBorder(),
                     ),
                     validator: (value) {
-                      final name = value?.trim() ?? '';
-                      if (name.isEmpty) return 'Give the organization a name';
-                      // Mirrors the server's `validate_name`, which is the rule
-                      // that actually decides. This only saves a round trip.
-                      if (RegExp(
-                        r'''[~!@#$%^&*()+{}":;'/\[\]]''',
-                      ).hasMatch(name)) {
-                        return 'Letters, numbers, spaces, hyphens and dots only';
+                      if ((value?.trim() ?? '').isEmpty) {
+                        return 'Give the organization a name';
                       }
                       return null;
                     },
@@ -226,44 +248,42 @@ class _OrgCreateScreenState extends ConsumerState<OrgCreateScreen> {
                               }
                             },
                     ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Sets when a day starts here, so "due today" and "overdue" '
-                    'mean what your team expects. You can change it later in '
-                    'Settings.',
-                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                  ),
                   if (packs.isNotEmpty) ...[
-                    const SizedBox(height: 24),
-                    const Text(
-                      'What kind of business is this?',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(height: 20),
+                    DropdownButtonFormField<String>(
+                      initialValue: _vertical,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: 'Kind of business (optional)',
+                        border: const OutlineInputBorder(),
+                        helperText: business == null
+                            ? 'Choose one to start with its pipeline, tags '
+                                  'and sample records. You can change this '
+                                  'later in Settings.'
+                            : '${business.description} Adds a starter '
+                                      'pipeline, tags, fields and sample '
+                                      'records. You can change this later in '
+                                      'Settings.'
+                                  .trim(),
+                        helperMaxLines: 6,
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Sets up a starter pipeline, tags and fields for your '
-                      'industry. You can change everything later.',
-                      style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                    ),
-                    RadioGroup<String>(
-                      groupValue: _vertical,
-                      onChanged: (value) {
-                        if (value != null) setState(() => _vertical = value);
-                      },
-                      child: Column(
-                        children: [
-                          _packOption(
-                            '',
-                            'Skip for now',
-                            'Start with a blank workspace.',
+                      items: [
+                        const DropdownMenuItem(
+                          value: '',
+                          child: Text('Not listed'),
+                        ),
+                        for (final pack in packs)
+                          DropdownMenuItem(
+                            value: pack.id,
+                            child: Text(
+                              pack.name,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                          for (final pack in packs)
-                            _packOption(pack.id, pack.name, pack.description),
-                        ],
-                      ),
+                      ],
+                      onChanged: _submitting
+                          ? null
+                          : (value) => setState(() => _vertical = value ?? ''),
                     ),
                   ],
                   const SizedBox(height: 24),
@@ -280,6 +300,17 @@ class _OrgCreateScreenState extends ConsumerState<OrgCreateScreen> {
                           : const Text('Create organization'),
                     ),
                   ),
+                  if (_firstOrg) ...[
+                    const SizedBox(height: 8),
+                    Center(
+                      child: TextButton(
+                        onPressed: _submitting
+                            ? null
+                            : () => context.push(AppRoutes.accountDelete),
+                        child: const Text('Delete account'),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

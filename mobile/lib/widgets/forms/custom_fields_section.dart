@@ -27,7 +27,7 @@ class CustomFieldsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (definitions.isEmpty) return const SizedBox.shrink();
+    if (definitions.typed.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
