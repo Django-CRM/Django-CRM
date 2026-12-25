@@ -4,8 +4,10 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
+from automation.capture import DATE, SCHEDULE
 from automation.limits import MAX_WAIT_HOURS
 from common.base import BaseOrgModel
+from common.models import Org
 
 ALL = "all"
 ANY = "any"
@@ -44,6 +46,10 @@ class AutomationRule(BaseOrgModel):
     switched_on_at = models.DateTimeField(null=True, blank=True)
     paused_reason = models.CharField(max_length=32, blank=True, default="")
     last_failure_notice_at = models.DateTimeField(null=True, blank=True)
+    # How far a scheduled rule has got: the org's day it last looked at records,
+    # and the last one it looked at, or null once that day is finished.
+    swept_on = models.DateField(null=True, blank=True)
+    swept_to = models.UUIDField(null=True, blank=True)
 
     class Meta:
         db_table = "automation_rule"
@@ -53,6 +59,17 @@ class AutomationRule(BaseOrgModel):
             models.Index(fields=["org", "-created_at"]),
             models.Index(fields=["org", "is_active", "object_key", "position"]),
         ]
+
+    # Rules `engine.run_due` runs, rather than a change to a record.
+    TIMED = Q(wait_hours__isnull=False) | Q(trigger__event__in=[DATE, SCHEDULE])
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # After the row, so `tasks.run_waiting_rules` cannot miss it.
+        if self.wait_hours or self.trigger.get("event") in (DATE, SCHEDULE):
+            Org.objects.filter(pk=self.org_id, has_timed_rules=False).update(
+                has_timed_rules=True
+            )
 
     def __str__(self):
         return self.name

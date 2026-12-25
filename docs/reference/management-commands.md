@@ -172,7 +172,8 @@ deleted; the reason is in the log and the next run tries that account again.
 ## run_waiting_rules
 
 Runs the automation rules whose [wait](../integrations/automation.md#waiting-before-acting) is over, and
-those set off by [a date](../integrations/automation.md#on-a-date).
+those set off by [a date](../integrations/automation.md#on-a-date) or
+[a schedule](../integrations/automation.md#on-a-schedule).
 Celery beat does this every 10 minutes; use the command on a server without beat, from cron:
 
 ```bash

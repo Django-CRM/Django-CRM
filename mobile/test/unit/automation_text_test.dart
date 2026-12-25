@@ -681,6 +681,15 @@ void main() {
       ]);
     });
 
+    test('words a schedule', () {
+      expect([0, 6, null].map(repeatLabel), [
+        'Every Monday',
+        'Every Sunday',
+        'Every day',
+      ]);
+      expect(runsOnChange('schedule'), isFalse);
+    });
+
     test('words a wait, and offers those the server allows', () {
       expect([1, 4, 24, 36, 48].map(waitLabel), [
         '1 hour',

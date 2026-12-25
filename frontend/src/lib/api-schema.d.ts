@@ -7521,6 +7521,7 @@ export interface components {
             events: components["schemas"]["AutomationCatalogueEvent"][];
             has_tags: boolean;
             date_fields: string[];
+            repeats: boolean;
         };
         AutomationCatalogueParent: {
             key: string;

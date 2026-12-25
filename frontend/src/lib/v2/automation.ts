@@ -14,7 +14,10 @@ export type Catalogue = Schemas['AutomationCatalogueResponse'];
 export type CatalogueObject = Schemas['AutomationCatalogueObject'];
 export type Field = Schemas['AutomationCatalogueField'];
 /** An object `set_field` can write to, which may be one the catalogue no longer lists. */
-type TargetObject = Omit<CatalogueObject, 'label_plural' | 'events' | 'has_tags' | 'date_fields'>;
+type TargetObject = Omit<
+  CatalogueObject,
+  'label_plural' | 'events' | 'has_tags' | 'date_fields' | 'repeats'
+>;
 export type Option = {
   value: string;
   label: string;
@@ -35,6 +38,8 @@ type RuleTrigger = {
   to?: RuleValue;
   /** Only on a date trigger: days after the date, negative for before. */
   days?: number;
+  /** Only on a schedule: 0 for Monday to 6 for Sunday, null for every day. */
+  weekday?: number | null;
   // Only on a button trigger.
   label?: string;
   who?: string;
@@ -134,6 +139,7 @@ export function eventOptions(object: CatalogueObject | null | undefined, stored 
       { value: 'updated', label: 'is updated' },
       { value: 'button', label: 'button is clicked' },
       ...(object?.date_fields?.length ? [{ value: 'date', label: 'reaches a date' }] : []),
+      ...(object?.repeats ? [{ value: 'schedule', label: 'matches, every day or week' }] : []),
       ...(object?.events ?? []).map((e) => ({ value: e.key, label: e.label }))
     ],
     stored
@@ -471,6 +477,7 @@ export function blankTrigger(
   object?: { date_fields?: string[] } | null
 ): RuleTrigger {
   if (event === 'date') return { event, field: object?.date_fields?.[0] ?? null, days: -1 };
+  if (event === 'schedule') return { event, weekday: 0 };
   return event === 'button'
     ? { event, label: '', who: 'everyone', confirm: false, ask: null }
     : { event };
@@ -486,8 +493,21 @@ export function triggerSentence(
 
 /** Whether a change to the record sets the rule off, so it can wait or stop later rules. */
 export function runsOnChange(event: string) {
-  return event !== 'button' && event !== 'date';
+  return !['button', 'date', 'schedule'].includes(event);
 }
+
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/** "Every Monday", or "Every day". */
+export function repeatLabel(weekday: unknown) {
+  return `Every ${typeof weekday === 'number' ? (WEEKDAYS[weekday] ?? 'day') : 'day'}`;
+}
+
+/** The days a schedule can run on; null is every day. */
+export const REPEATS = [null, 0, 1, 2, 3, 4, 5, 6].map((d) => ({
+  value: d,
+  label: repeatLabel(d)
+}));
 
 /** "1 day before", "on" or "3 days after". */
 export function dayLabel(days: number) {
@@ -532,6 +552,7 @@ function changeSentence(
     const when = dayLabel(typeof trigger.days === 'number' ? trigger.days : 0);
     return `${when.charAt(0).toUpperCase()}${when.slice(1)} ${on.label}`;
   }
+  if (trigger.event === 'schedule') return repeatLabel(trigger.weekday);
   if (trigger.event !== 'updated') {
     const events = objectOf(catalogue, rule?.object_key ?? '')?.events ?? [];
     const label = events.find((e) => e.key === trigger.event)?.label;
@@ -676,6 +697,8 @@ function readTrigger(raw: unknown): RuleTrigger {
   }
   if (Object.hasOwn(trigger, 'to') && isRuleValue(trigger.to)) t.to = trigger.to;
   if (t.event === 'date') t.days = typeof trigger.days === 'number' ? trigger.days : 0;
+  if (t.event === 'schedule')
+    t.weekday = typeof trigger.weekday === 'number' ? trigger.weekday : null;
   if (t.event === 'button') {
     t.label = textOr(trigger.label, '');
     t.who = textOr(trigger.who, '');

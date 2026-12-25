@@ -180,6 +180,15 @@ describe('ruleBody', () => {
     expect(body.wait_hours).toBeNull();
   });
 
+  it('sends the day of a schedule, every day included, and no wait with it', () => {
+    for (const weekday of [0, null]) {
+      const trigger = { event: 'schedule', weekday };
+      const body = ruleBody({ trigger, wait_hours: 24 }, { create: false });
+      expect(body.trigger).toEqual(trigger);
+      expect(body.wait_hours).toBeNull();
+    }
+  });
+
   it('sends the wait, and none on a button', () => {
     const sent = (event: string) =>
       ruleBody({ trigger: { event }, wait_hours: 24 }, { create: false }).wait_hours;

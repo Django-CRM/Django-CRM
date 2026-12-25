@@ -183,7 +183,7 @@ follow-up task". In the editor this is **Wait before acting**; in the API it is 
 - A rule that is off, paused or over a plan limit when the time is up does nothing. Switching a rule
   off, or changing its trigger or its wait, forgets the records that were waiting.
 - `stop_processing` ends the list when the change happens, not when the wait is over.
-- A button or a [date](#on-a-date) cannot wait: `400`.
+- A button, a [date](#on-a-date) or a [schedule](#on-a-schedule) cannot wait: `400`.
 - The list says how many records each rule is waiting on (`waiting`).
 
 Waits are looked at every 10 minutes by the beat job `automation.tasks.run_waiting_rules`, up to 100
@@ -213,6 +213,24 @@ task is due, if it is not completed, notify its assignees". In the editor choose
   conditions have no old value to read here.
 - The job that looks at [waits](#waiting-before-acting) runs these too, up to 100 per org each time, and
   they need it in the same way.
+
+### On a schedule
+
+From 1.60.0 a rule can run every day or once a week, on every record that matches: "every Monday, remind
+the assignees of each open ticket with high priority". In the editor choose **matches, every day or week**.
+
+```json
+{"event": "schedule", "weekday": 0}
+```
+
+- `weekday` is 0 for Monday to 6 for Sunday; `null`, or leaving it out, is every day.
+- It needs at least one condition, or it would act on every record each time: `400` without one.
+- It runs from 8:00 in the org's time zone and looks at each record once that day. It looks at up to 500
+  records and does up to 100 runs each time the job runs, so a long list takes several passes, and a record
+  changed after it was looked at waits for the next time.
+- Each match is a run of its own. A rule that notifies sends one notification per record, not a summary.
+- As [on a date](#on-a-date), a day nothing ran is not made up for, `stop_processing` does nothing,
+  `wait_hours` is a `400`, and the same job has to run.
 
 ### What sets a rule off
 
@@ -429,7 +447,7 @@ open this deal"); when nobody is left the step is skipped, not failed. Admins ca
   once a day per rule.
 
 Rules do not need the Celery worker to run, except those that
-[wait](#waiting-before-acting) or act [on a date](#on-a-date). Their emails and webhook deliveries do, as elsewhere in
+[wait](#waiting-before-acting) or act [on a date](#on-a-date) or [a schedule](#on-a-schedule). Their emails and webhook deliveries do, as elsewhere in
 the app; see [Email and Celery](../self-hosting/email-and-celery.md).
 
 ## Limits

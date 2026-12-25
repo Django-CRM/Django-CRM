@@ -12,7 +12,7 @@ from collections import Counter
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from automation.capture import BUTTON, CREATED, DATE, UPDATED
+from automation.capture import BUTTON, CREATED, DATE, SCHEDULE, UPDATED
 from automation.conditions import OPERATORS, UPDATE_ONLY
 from automation.limits import MAX_ACTIONS, MAX_CONDITIONS, MAX_DATE_DAYS
 from automation.links import link_specs
@@ -302,11 +302,11 @@ class RuleCheck:
             self.add("trigger", "Choose what sets the rule off.")
             return None
         event, field, to = trigger.get("event"), trigger.get("field"), trigger.get("to")
-        extra = {BUTTON: BUTTON_KEYS, DATE: {"days"}}.get(
+        extra = {BUTTON: BUTTON_KEYS, DATE: {"days"}, SCHEDULE: {"weekday"}}.get(
             event if isinstance(event, str) else None, set()
         )
         self.unknown_keys("trigger", trigger, TRIGGER_KEYS | extra)
-        events = (CREATED, UPDATED, BUTTON, DATE, *self.adapter.EVENTS)
+        events = (CREATED, UPDATED, BUTTON, DATE, SCHEDULE, *self.adapter.EVENTS)
         if event not in events:
             self.add("trigger.event", "Choose what sets the rule off.")
             return None
@@ -314,13 +314,19 @@ class RuleCheck:
             self.date_trigger(trigger)
             return event
         if event != UPDATED:
-            name = {CREATED: "created", BUTTON: "button"}.get(event, "reply")
+            name = {
+                CREATED: "created",
+                BUTTON: "button",
+                SCHEDULE: "scheduled",
+            }.get(event, "reply")
             if field is not None:
                 self.add("trigger.field", f"A {name} trigger takes no field.")
             if to is not None:
                 self.add("trigger.to", f"A {name} trigger takes no value.")
             if event == BUTTON:
                 self.button(trigger)
+            if event == SCHEDULE:
+                self.weekday(trigger.get("weekday"))
             return event
         if field is None:
             if to is not None:
@@ -350,6 +356,10 @@ class RuleCheck:
                 f"{MAX_DATE_DAYS}.",
             )
 
+    def weekday(self, weekday):
+        if weekday is not None and (type(weekday) is not int or not 0 <= weekday <= 6):
+            self.add("trigger.weekday", "Choose a day of the week, or every day.")
+
     def button(self, trigger):
         if not _is_text(trigger.get("label"), MAX_LABEL):
             self.add(
@@ -370,6 +380,11 @@ class RuleCheck:
         if len(conditions) > MAX_CONDITIONS:
             self.add("conditions", f"At most {MAX_CONDITIONS} conditions.")
             return
+        if event == SCHEDULE and not conditions:
+            self.add(
+                "conditions",
+                "Add at least one condition, or it would act on every record each time.",
+            )
         for index, condition in enumerate(conditions):
             self.condition(f"conditions[{index}]", condition, event)
 

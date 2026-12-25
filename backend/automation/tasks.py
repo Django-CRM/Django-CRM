@@ -11,7 +11,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from automation.limits import RUN_RETENTION_DAYS
-from automation.models import FAILED, AutomationRun
+from automation.models import FAILED, AutomationRule, AutomationRun, AutomationWait
 from automation.validation import active_people
 from common.links import frontend_url
 from common.models import Org
@@ -82,18 +82,41 @@ def send_member_email(profile_ids, subject, text, path, org_id, run_id=None, ste
         clear_rls_context()
 
 
+def _has_timed(org) -> bool:
+    return (
+        AutomationRule.objects.filter(AutomationRule.TIMED, org=org).exists()
+        or AutomationWait.objects.filter(org=org).exists()
+    )
+
+
+def _unmark_untimed(org):
+    if _has_timed(org):
+        return
+    with transaction.atomic():
+        # A rule saved meanwhile marks the org under this lock, so either it is
+        # seen here or its mark lands after this one is cleared.
+        Org.objects.select_for_update().get(pk=org.pk)
+        if not _has_timed(org):
+            Org.objects.filter(pk=org.pk).update(has_timed_rules=False)
+
+
 @shared_task
 def run_waiting_rules() -> int:
-    """Run every org's rules whose wait is over (`engine.run_due`)."""
+    """Run every org's rules whose time has come (`engine.run_due`).
+
+    Only the orgs marked as having such a rule are visited, so most cost
+    nothing. The mark goes when the last one does, and a save brings it back.
+    """
     # Imported here, as in `mark_email_failed`.
     from automation.engine import run_due
 
     ran = 0
     try:
-        for org in Org.objects.filter(is_active=True).iterator():
+        for org in Org.objects.filter(is_active=True, has_timed_rules=True).iterator():
             set_rls_context(org.id)
             try:
                 ran += run_due(org)
+                _unmark_untimed(org)
             except Exception:
                 logger.exception("Waiting rules failed for org=%s", org.id)
     finally:

@@ -10,7 +10,7 @@ run's writes, and an org runs at most `RUNS_PER_HOUR` rules an hour.
 
 A rule with `wait_hours` is held as an `AutomationWait` instead, and `run_due`
 runs it when the time comes if the record still matches. `run_due` also runs the
-rules on a date, for the records whose date has come.
+rules on a date, for the records whose date has come, and those on a schedule.
 
 `click` runs one rule whose trigger is a button, as the person who clicked.
 """
@@ -30,14 +30,20 @@ from django.db.models import Q
 from django.utils import timezone
 
 from automation.actions import RunContext, StepFailed, StepSkipped, plan_action
-from automation.capture import DATE, UPDATED
+from automation.capture import DATE, SCHEDULE, UPDATED
 from automation.conditions import (
     UPDATE_ONLY,
     conditions_match,
     trigger_holds,
     trigger_matches,
 )
-from automation.limits import DATE_HOUR, MAX_DEPTH, RUNS_PER_HOUR, WAITS_PER_PASS
+from automation.limits import (
+    DATE_HOUR,
+    LOOKS_PER_PASS,
+    MAX_DEPTH,
+    RUNS_PER_HOUR,
+    WAITS_PER_PASS,
+)
 from automation.models import (
     DONE,
     FAILED,
@@ -152,8 +158,51 @@ def _follow(org, chain, rule, ran, depth):
 
 
 def run_due(org) -> int:
-    """Run the org's waits and dates whose time has come; how many rules ran."""
-    return _run_waits(org) + _run_dates(org)
+    """Run the org's waits, dates and schedules whose time has come; how many
+    rules ran."""
+    return _run_waits(org) + _run_dates(org) + _run_schedules(org)
+
+
+def _todays(org, event):
+    """The org's own time, and its rules on `event` that may act by now."""
+    active = AutomationRule.objects.filter(
+        org=org, is_active=True, paused_reason="", trigger__event=event
+    )
+    keys = set(active.values_list("object_key", flat=True))
+    with org_timezone(org):
+        now = timezone.localtime()
+    if not keys or now.hour < DATE_HOUR:
+        return now, []
+    return now, [
+        rule
+        for key in sorted(keys)
+        for rule in _rules(org, key)
+        if rule.trigger.get("event") == event and _may_act(rule)
+    ]
+
+
+def _full(org, now, ran) -> bool:
+    window = now.replace(minute=0, second=0, microsecond=0)
+    return ran >= WAITS_PER_PASS or _runs_since(org, window) >= RUNS_PER_HOUR
+
+
+def _run_today(org, rule, adapter, record, now) -> bool:
+    """Run `rule` on `record` unless a doubled pass has today; the run itself is
+    the lasting mark (`_done_today`)."""
+    mark = f"automation-date:{rule.pk}:{record.pk}:{now.date()}"
+    if not cache.add(mark, 1, 24 * 60 * 60):
+        return False
+    _run_alone(org, rule, adapter, record)
+    return True
+
+
+def _done_today(org, rule, now):
+    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    return (
+        AutomationRun.objects.filter(org=org, rule=rule, created_at__gte=midnight)
+        .exclude(status=SKIPPED)
+        .values_list("record_id", flat=True)
+    )
 
 
 def _run_dates(org) -> int:
@@ -163,35 +212,68 @@ def _run_dates(org) -> int:
     record. The day is looked at again each pass, so a record added or changed
     later that day still counts, and one past the hourly limit is tried again.
     """
-    active = AutomationRule.objects.filter(
-        org=org, is_active=True, paused_reason="", trigger__event=DATE
-    )
-    keys = set(active.values_list("object_key", flat=True))
-    with org_timezone(org):
-        now = timezone.localtime()
-    if not keys or now.hour < DATE_HOUR:
-        return 0
-    rules = [
-        rule
-        for key in sorted(keys)
-        for rule in _rules(org, key)
-        if rule.trigger.get("event") == DATE and _may_act(rule)
-    ]
-    window = now.replace(minute=0, second=0, microsecond=0)
+    now, rules = _todays(org, DATE)
     ran = 0
     for rule in rules:
         try:
             for adapter, record in _reached(org, rule, now):
-                if ran >= WAITS_PER_PASS or _runs_since(org, window) >= RUNS_PER_HOUR:
+                if _full(org, now, ran):
                     return ran
-                # The run is the lasting mark; this one stops a doubled pass.
-                mark = f"automation-date:{rule.pk}:{record.pk}:{now.date()}"
-                if cache.add(mark, 1, 24 * 60 * 60):
-                    _run_alone(org, rule, adapter, record)
-                    ran += 1
+                ran += _run_today(org, rule, adapter, record, now)
         except Exception:
             logger.exception("Automation rule %s could not run", rule.pk)
     return ran
+
+
+def _run_schedules(org) -> int:
+    """Run the org's scheduled rules whose weekday is today, on every match.
+
+    From `DATE_HOUR` in the org's time zone. Each record is looked at once that
+    day, `LOOKS_PER_PASS` a pass, and `swept_to` keeps the place in between.
+    """
+    now, rules = _todays(org, SCHEDULE)
+    today, looks, ran = now.date(), LOOKS_PER_PASS, 0
+    for rule in rules:
+        begun = rule.swept_on == today
+        if rule.trigger.get("weekday") not in (None, today.weekday()) or (
+            begun and rule.swept_to is None
+        ):
+            continue
+        adapter = adapter_for(org, rule.object_key)
+        if adapter is None or _errors(org, rule):
+            continue
+        ids = adapter.scan(org, rule.swept_to if begun else None, looks)
+        done = set(_done_today(org, rule, now).filter(record_id__in=ids))
+        last, stopped = None, False
+        for pk in ids:
+            try:
+                record = None if pk in done else adapter.load(org, pk)
+                if record is not None and conditions_match(
+                    rule.match,
+                    rule.conditions,
+                    _values(adapter, record, rule.conditions),
+                    {},
+                ):
+                    if _full(org, now, ran):
+                        stopped = True
+                        break
+                    ran += _run_today(org, rule, adapter, record, now)
+            except Exception:
+                logger.exception("Automation rule %s could not run", rule.pk)
+            last = pk
+        if not stopped and len(ids) < looks:
+            _swept(org, rule, today, None)
+        elif last is not None:
+            _swept(org, rule, today, last)
+        looks -= len(ids)
+        if stopped or looks <= 0:
+            break
+    return ran
+
+
+def _swept(org, rule, day, to):
+    # Not a save: the rule itself has not changed.
+    AutomationRule.objects.filter(org=org, pk=rule.pk).update(swept_on=day, swept_to=to)
 
 
 def _reached(org, rule, now):
@@ -203,13 +285,11 @@ def _reached(org, rule, now):
         return
     field = rule.trigger["field"]
     day = now.date() - timedelta(days=rule.trigger["days"])
-    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    done = (
-        AutomationRun.objects.filter(org=org, rule=rule, created_at__gte=midnight)
-        .exclude(status=SKIPPED)
-        .values("record_id")
+    records = (
+        adapter.on_date(org, field, day)
+        .exclude(pk__in=_done_today(org, rule, now))
+        .order_by("pk")
     )
-    records = adapter.on_date(org, field, day).exclude(pk__in=done).order_by("pk")
     for pk in list(records.values_list("pk", flat=True)):
         record = adapter.load(org, pk)
         if record is None:

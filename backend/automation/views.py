@@ -225,6 +225,7 @@ def _object(org, entry, adapter, reachable):
         "events": [{"key": k, "label": v} for k, v in adapter.EVENTS.items()],
         "has_tags": adapter.has_tags,
         "date_fields": adapter.date_fields(org),
+        "repeats": True,
     }
 
 
@@ -322,6 +323,8 @@ class AutomationCatalogueObjectSerializer(serializers.Serializer):
     has_tags = serializers.BooleanField()
     # The keys of the fields a `date` trigger may name.
     date_fields = serializers.ListField(child=serializers.CharField())
+    # Whether a rule may run every day or week on it (`capture.SCHEDULE`).
+    repeats = serializers.BooleanField()
 
 
 class AutomationCataloguePersonSerializer(serializers.Serializer):

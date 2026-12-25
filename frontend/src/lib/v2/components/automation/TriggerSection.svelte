@@ -11,6 +11,7 @@
     switchObject,
     changeHint,
     dayOptions,
+    REPEATS,
     type Catalogue,
     type RuleDraft,
     type RuleValue
@@ -192,6 +193,24 @@
   </div>
   <p class="v2-hint">
     Runs from 8:00 in your organization's time zone, once for each record whose date is that day.
+  </p>
+{/if}
+
+{#if draft.trigger.event === 'schedule'}
+  <div class="tr-line">
+    <select
+      class="v2-input tr-ctl"
+      aria-label="How often"
+      bind:value={draft.trigger.weekday}
+      aria-invalid={error ? 'true' : undefined}
+      aria-describedby={error ? 'trigger-error' : undefined}
+    >
+      {#each REPEATS as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
+    </select>
+  </div>
+  <p class="v2-hint">
+    Runs from 8:00 in your organization's time zone, once for each record that matches "Only if".
+    Add at least one condition.
   </p>
 {/if}
 
