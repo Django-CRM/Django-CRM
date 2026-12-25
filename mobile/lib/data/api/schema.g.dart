@@ -1359,7 +1359,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'POST': <String>{'keys'},
   },
   '/api/leads/sources/{id}/': {
-    'PATCH': <String>{'is_active', 'label'},
+    'PATCH': <String>{'is_active', 'label', 'reminder_minutes'},
   },
   '/api/leads/stages/{id}/': {
     'PUT': <String>{
@@ -1713,6 +1713,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'estimate_number_prefix',
       'invoice_number_prefix',
       'invoice_number_start',
+      'lead_reminder_business_hours',
       'lead_reminder_minutes',
       'logo',
       'name',
@@ -2106,6 +2107,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'reject_disposable_email',
       'rotation_cap',
       'rotation_members',
+      'rotation_pass_on',
       'submit_button_label',
       'success_message',
       'success_mode',
@@ -2133,6 +2135,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'reject_disposable_email',
       'rotation_cap',
       'rotation_members',
+      'rotation_pass_on',
       'submit_button_label',
       'success_message',
       'success_mode',
@@ -13541,6 +13544,7 @@ class LeadSource {
     this.label,
     this.isActive,
     this.order,
+    this.reminderMinutes,
   });
 
   factory LeadSource.fromJson(Map<String, dynamic> json) => LeadSource(
@@ -13550,6 +13554,7 @@ class LeadSource {
     label: _string(json['label']),
     isActive: _bool(json['is_active']),
     order: _int(json['order']),
+    reminderMinutes: _int(json['reminder_minutes']),
   );
 
   /// The object as received, for handing it to its own model.
@@ -13559,6 +13564,7 @@ class LeadSource {
   final String? label;
   final bool? isActive;
   final int? order;
+  final int? reminderMinutes;
 }
 
 class LeadSourceListResponse {
@@ -15505,6 +15511,7 @@ class OrgSettings {
     this.numberPadding,
     this.invoiceNumberStart,
     this.leadReminderMinutes,
+    this.leadReminderBusinessHours,
     this.vertical,
     this.terminology,
     this.memberCount,
@@ -15541,6 +15548,7 @@ class OrgSettings {
     numberPadding: _int(json['number_padding']),
     invoiceNumberStart: _int(json['invoice_number_start']),
     leadReminderMinutes: _int(json['lead_reminder_minutes']),
+    leadReminderBusinessHours: _bool(json['lead_reminder_business_hours']),
     vertical: _string(json['vertical']),
     terminology: _map(json['terminology'], _string),
     memberCount: _int(json['member_count']),
@@ -15575,6 +15583,7 @@ class OrgSettings {
   final int? numberPadding;
   final int? invoiceNumberStart;
   final int? leadReminderMinutes;
+  final bool? leadReminderBusinessHours;
   final String? vertical;
   final Map<String, String>? terminology;
   final int? memberCount;
@@ -21775,6 +21784,7 @@ class WebFormDetail {
     this.assignTo,
     this.rotationMembers,
     this.rotationCap,
+    this.rotationPassOn,
     this.rotationLastAssigned,
     this.notifyProfiles,
     this.leadSource,
@@ -21810,6 +21820,7 @@ class WebFormDetail {
     assignTo: _string(json['assign_to']),
     rotationMembers: _list(json['rotation_members'], _string),
     rotationCap: _int(json['rotation_cap']),
+    rotationPassOn: _bool(json['rotation_pass_on']),
     rotationLastAssigned: _string(json['rotation_last_assigned']),
     notifyProfiles: _list(json['notify_profiles'], _string),
     leadSource: _string(json['lead_source']),
@@ -21851,6 +21862,7 @@ class WebFormDetail {
   final String? assignTo;
   final List<String>? rotationMembers;
   final int? rotationCap;
+  final bool? rotationPassOn;
   final String? rotationLastAssigned;
   final List<String>? notifyProfiles;
   final String? leadSource;

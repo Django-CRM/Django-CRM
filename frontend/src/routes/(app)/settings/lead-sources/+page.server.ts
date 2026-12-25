@@ -52,9 +52,13 @@ export const actions: Actions = {
     const label = form.get('label')?.toString().trim() ?? '';
     if (!label) return fail(400, { rename: { id, error: 'A source needs a name.' } });
     try {
-      await updateLeadSource(event, id, { label });
+      const reminder = form.get('reminder_minutes');
+      await updateLeadSource(event, id, {
+        label,
+        ...(reminder === null ? {} : { reminder_minutes: Number(reminder) || null })
+      });
     } catch (err) {
-      return refused('rename', id, err, 'Could not rename the source.');
+      return refused('rename', id, err, 'Could not save the source.');
     }
     return { renamed: id };
   },

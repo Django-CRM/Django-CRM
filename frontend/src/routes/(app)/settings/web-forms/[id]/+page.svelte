@@ -702,6 +702,28 @@
                 converted or closed. When everyone is passed over, the lead stays unassigned.
               </p>
             </div>
+
+            <!-- Missing from an API older than 1.57.0. -->
+            {#if wf.rotation_pass_on !== undefined}
+              <div class="v2-field" hidden={assignmentMode !== 'rotation'}>
+                <label for="rotation_pass_on">When nobody answers in time</label>
+                <select
+                  id="rotation_pass_on"
+                  name="rotation_pass_on"
+                  class="v2-input"
+                  disabled={!canManage}
+                  value={String(wf.rotation_pass_on)}
+                >
+                  <option value="false">Remind the member who has it</option>
+                  <option value="true">Give the lead to the next member</option>
+                </select>
+                <p class="v2-hint">
+                  Needs the waiting reminder, which sets how long is too long, in
+                  <a href={resolve('settings/organization/edit')}>Organization</a>. A lead moves on
+                  once per enquiry.
+                </p>
+              </div>
+            {/if}
           {/if}
 
           {#if isTicket}

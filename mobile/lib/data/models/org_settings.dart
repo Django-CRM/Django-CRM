@@ -83,6 +83,7 @@ class OrgSettings {
     this.numberPadding = 4,
     this.invoiceNumberStart = 1,
     this.leadReminderMinutes,
+    this.leadReminderBusinessHours,
     this.logoUrl,
     this.memberCount = 0,
     this.createdAt,
@@ -139,6 +140,9 @@ class OrgSettings {
   /// reply: one of [leadReminderChoices], or null for off.
   final int? leadReminderMinutes;
 
+  /// Count that wait in business hours only. Null from a server older than it.
+  final bool? leadReminderBusinessHours;
+
   final String? logoUrl;
   final int memberCount;
   final DateTime? createdAt;
@@ -172,6 +176,7 @@ class OrgSettings {
       numberPadding: w.numberPadding ?? 4,
       invoiceNumberStart: w.invoiceNumberStart ?? 1,
       leadReminderMinutes: w.leadReminderMinutes,
+      leadReminderBusinessHours: w.leadReminderBusinessHours,
       logoUrl: w.logoUrl,
       memberCount: w.memberCount ?? 0,
       createdAt: DateTime.tryParse(w.createdAt ?? '')?.toLocal(),
@@ -264,6 +269,7 @@ Map<String, dynamic> orgSettingsPayload({
   required int invoiceNumberStart,
   int? leadReminderMinutes,
   bool sendLeadReminder = false,
+  bool? leadReminderBusinessHours,
 }) => {
   'name': name.trim(),
   'company_name': companyName.trim(),
@@ -287,6 +293,8 @@ Map<String, dynamic> orgSettingsPayload({
   'number_padding': numberPadding,
   'invoice_number_start': numberDatePart == 'NONE' ? invoiceNumberStart : 1,
   if (sendLeadReminder) 'lead_reminder_minutes': leadReminderMinutes,
+  if (sendLeadReminder && leadReminderBusinessHours != null)
+    'lead_reminder_business_hours': leadReminderBusinessHours,
 };
 
 /// The waits the reminder offers, in minutes, as the API's choices.

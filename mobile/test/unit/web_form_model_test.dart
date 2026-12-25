@@ -614,6 +614,17 @@ void main() {
       expect(sent.containsKey('rotation_last_assigned'), isFalse);
     });
 
+    test('passing a lead on is sent only when the server has it', () {
+      final older = WebForm.fromJson(json).toJson();
+      expect(older.containsKey('rotation_pass_on'), isFalse);
+      final form = WebForm.fromJson({...json, 'rotation_pass_on': false});
+      expect(form.toJson()['rotation_pass_on'], isFalse);
+      expect(
+        form.copyWith(rotationPassOn: true).toJson()['rotation_pass_on'],
+        isTrue,
+      );
+    });
+
     test('a cleared cap is sent as null, meaning no cap', () {
       final sent = WebForm.fromJson(
         json,

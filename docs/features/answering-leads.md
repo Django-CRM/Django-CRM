@@ -95,7 +95,7 @@ logged its first response. An admin sees every active member; a member sees only
 **Business hours** on that page counts only the hours you are open, so a lead that arrives on Friday
 evening and is answered on Monday morning is not a wait of a whole weekend. The hours are the ones
 tickets use, under **Settings, Business hours**; check their time zone first, since they start as 9
-to 5 UTC. The unanswered list, the waiting reminder and the time shown on a lead stay on the clock.
+to 5 UTC. The unanswered list and the time shown on a lead stay on the clock; the waiting reminder has [its own choice](lead-alerts.md#the-waiting-reminder).
 
 ## Outcomes view
 

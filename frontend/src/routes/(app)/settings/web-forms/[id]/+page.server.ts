@@ -136,6 +136,8 @@ function readValues(form: FormData) {
     values.assignment_mode = mode.toString();
     values.rotation_members = form.getAll('rotation_members').map(String).filter(Boolean);
     values.rotation_cap = form.get('rotation_cap')?.toString().trim() || null;
+    const passOn = form.get('rotation_pass_on');
+    if (passOn !== null) values.rotation_pass_on = passOn === 'true';
   }
 
   const secret = form.get('captcha_secret')?.toString().trim();

@@ -223,6 +223,9 @@ class Org(BaseModel):
     lead_reminder_minutes = models.PositiveSmallIntegerField(
         null=True, blank=True, choices=LEAD_REMINDER_CHOICES
     )
+    # Count only the open hours of the org's business calendar, which belongs
+    # to Tickets: with that module off, or no calendar, the clock counts.
+    lead_reminder_business_hours = models.BooleanField(default=False)
     # A wait that began before the reminder was last switched on is never
     # reminded about, so switching it on with a backlog sends no burst. Set
     # by `OrgSettingsSerializer.update`; server-set only.

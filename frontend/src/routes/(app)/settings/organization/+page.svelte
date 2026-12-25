@@ -179,7 +179,10 @@
                 </span>
               </div>
               <Pill tone={org.lead_reminder_minutes ? 'moss' : 'slate'}>
-                {reminderLabel(org.lead_reminder_minutes)}
+                {reminderLabel(org.lead_reminder_minutes)}{org.lead_reminder_minutes &&
+                org.lead_reminder_business_hours
+                  ? ', open hours'
+                  : ''}
               </Pill>
             </div>
           </div>

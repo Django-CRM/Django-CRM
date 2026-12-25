@@ -38,7 +38,14 @@ class TestListing:
         rows = response.json()["sources"]
         assert [r["key"] for r in rows] == [k for k, _ in DEFAULT_SOURCES]
         assert len(rows) == 15
-        assert set(rows[0]) == {"id", "key", "label", "is_active", "order"}
+        assert set(rows[0]) == {
+            "id",
+            "key",
+            "label",
+            "is_active",
+            "order",
+            "reminder_minutes",
+        }
         assert [r["order"] for r in rows] == list(range(15))
 
     def test_retired_sources_are_listed(self, user_client, org_a):

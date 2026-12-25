@@ -90,3 +90,20 @@ describe('move', () => {
     expect(apiRequest).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('the waiting reminder of a source', () => {
+  const sent = () => apiRequest.mock.calls[0][1].body;
+
+  it('is sent with the name, and null follows the organization', async () => {
+    await actions.rename(event({ id: ID, label: 'Ads', reminder_minutes: '5' }));
+    expect(sent()).toEqual({ label: 'Ads', reminder_minutes: 5 });
+    apiRequest.mockClear();
+    await actions.rename(event({ id: ID, label: 'Ads', reminder_minutes: '' }));
+    expect(sent()).toEqual({ label: 'Ads', reminder_minutes: null });
+  });
+
+  it('is left out when the page did not offer it', async () => {
+    await actions.rename(event({ id: ID, label: 'Ads' }));
+    expect(sent()).toEqual({ label: 'Ads' });
+  });
+});

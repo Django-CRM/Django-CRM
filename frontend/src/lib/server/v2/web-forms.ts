@@ -220,6 +220,7 @@ const WRITABLE_FIELDS: (keyof Schemas['WebFormDetailRequest'])[] = [
   'assign_to',
   'rotation_members',
   'rotation_cap',
+  'rotation_pass_on',
   'notify_profiles',
   'lead_source',
   'tags',
