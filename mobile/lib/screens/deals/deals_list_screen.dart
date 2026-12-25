@@ -1019,7 +1019,8 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
         icon: LucideIcons.briefcase,
         title: filters.isEmpty ? 'No deals yet' : 'No results found',
         description: filters.isEmpty
-            ? 'Start by creating your first deal'
+            ? 'A deal is something you hope to sell, with a value and a stage. '
+                  'Add your first one here.'
             : 'Try adjusting your filters',
         actionLabel: filters.isEmpty ? 'Add Deal' : 'Clear filters',
         onAction: filters.isEmpty

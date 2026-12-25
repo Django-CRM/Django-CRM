@@ -49,13 +49,6 @@ class AuthService {
   Organization? get selectedOrganization => _selectedOrganization;
   String? get accessToken => _accessToken;
 
-  /// Check if user needs to select an organization
-  bool get needsOrgSelection =>
-      isLoggedIn &&
-      _organizations != null &&
-      _organizations!.isNotEmpty &&
-      _selectedOrganization == null;
-
   bool get _isTokenExpired {
     if (_accessToken == null) return true;
     try {
