@@ -1,8 +1,10 @@
 """Automation rules, a record of each time one ran, and per-action rotation state."""
 
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
+from automation.limits import MAX_WAIT_HOURS
 from common.base import BaseOrgModel
 
 ALL = "all"
@@ -26,6 +28,12 @@ class AutomationRule(BaseOrgModel):
     is_active = models.BooleanField(default=False)
     position = models.PositiveIntegerField(default=0)
     stop_processing = models.BooleanField(default=False, db_default=False)
+    # Hours between the change and the actions; null acts at once.
+    wait_hours = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(MAX_WAIT_HOURS)],
+    )
     owner = models.ForeignKey(
         "common.Profile",
         on_delete=models.SET_NULL,
@@ -140,6 +148,39 @@ class AutomationRun(BaseOrgModel):
 
     def __str__(self):
         return f"{self.rule_id} {self.status}"
+
+
+class AutomationWait(BaseOrgModel):
+    """A record a rule with `wait_hours` will act on at `due_at`, if it still
+    matches then. One per rule and record: set off again, the wait starts over."""
+
+    rule = models.ForeignKey(
+        AutomationRule, on_delete=models.CASCADE, related_name="waits"
+    )
+    record_id = models.UUIDField()
+    due_at = models.DateTimeField()
+    # The old values the change replaced, which `was` conditions read.
+    previous = models.JSONField(default=dict)
+    depth = models.PositiveSmallIntegerField(default=1)
+    triggered_by = models.ForeignKey(
+        AutomationRun, on_delete=models.SET_NULL, null=True, blank=True
+    )
+
+    class Meta:
+        db_table = "automation_wait"
+        ordering = ("due_at",)
+        indexes = [
+            models.Index(fields=["org", "-created_at"]),
+            models.Index(fields=["org", "due_at"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["rule", "record_id"], name="uniq_automation_wait"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.rule_id} {self.due_at}"
 
 
 class AutomationRotation(BaseOrgModel):

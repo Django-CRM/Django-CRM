@@ -38,9 +38,21 @@ from rest_framework.views import APIView
 from automation.buttons import buttons_for, refusal
 from automation.conditions import OPERATORS, UPDATE_ONLY
 from automation.engine import _may_act, click, try_rule
-from automation.limits import BUTTON_PAUSE_SECONDS, MAX_ACTIONS, MAX_CONDITIONS
+from automation.limits import (
+    BUTTON_PAUSE_SECONDS,
+    MAX_ACTIONS,
+    MAX_CONDITIONS,
+    MAX_WAIT_HOURS,
+)
 from automation.links import link_specs
-from automation.models import DONE, FAILED, SKIPPED, AutomationRule, AutomationRun
+from automation.models import (
+    DONE,
+    FAILED,
+    SKIPPED,
+    AutomationRule,
+    AutomationRun,
+    AutomationWait,
+)
 from automation.objects import adapter_for, automatable, switched_off_module
 from automation.ownership import SENTENCES, owner_problem
 from automation.plan import may_switch_on, runnable
@@ -166,6 +178,12 @@ def _recent_runs(org):
         .annotate(runs=Count("id"), failures=Count("id", filter=Q(status=FAILED)))
     )
     return {row["rule_id"]: (row["runs"], row["failures"]) for row in rows}
+
+
+def _waiting(org):
+    """`{rule id: records it is waiting to act on}`."""
+    rows = AutomationWait.objects.filter(org=org).order_by().values("rule_id")
+    return {row["rule_id"]: row["n"] for row in rows.annotate(n=Count("id"))}
 
 
 def catalogue_field(spec):
@@ -322,6 +340,7 @@ class AutomationCatalogueTagSerializer(serializers.Serializer):
 class AutomationCatalogueLimitsSerializer(serializers.Serializer):
     conditions = serializers.IntegerField()
     actions = serializers.IntegerField()
+    wait_hours = serializers.IntegerField()
 
 
 class CatalogueView(AutomationView):
@@ -385,7 +404,11 @@ class CatalogueView(AutomationView):
                     .order_by("name")
                     .values_list("pk", "name")
                 ],
-                "limits": {"conditions": MAX_CONDITIONS, "actions": MAX_ACTIONS},
+                "limits": {
+                    "conditions": MAX_CONDITIONS,
+                    "actions": MAX_ACTIONS,
+                    "wait_hours": MAX_WAIT_HOURS,
+                },
             }
         )
 
@@ -411,6 +434,7 @@ class RuleListCreateView(AutomationView):
         )
         plan = runnable(org, [rule for rule in rules if rule.is_active])
         recent = _recent_runs(org)
+        waiting = _waiting(org)
         data = RuleSerializer(rules, many=True, context=_context(request)).data
         results = []
         for rule, row in zip(rules, data, strict=True):
@@ -423,6 +447,7 @@ class RuleListCreateView(AutomationView):
                     "status_text": text,
                     "failures_7d": failures,
                     "runs_7d": runs,
+                    "waiting": waiting.get(rule.id, 0),
                 }
             )
         return Response({"summary": plan.summary, "results": results})
@@ -489,7 +514,15 @@ class RuleDetailView(AutomationView):
         )
         if not serializer.is_valid():
             return _invalid(serializer.errors)
-        serializer.save(**(_owned_by(request.profile) if switching_on else {}))
+        before = (rule.trigger, rule.wait_hours, rule.object_key)
+        rule = serializer.save(**(_owned_by(request.profile) if switching_on else {}))
+        # Records held for a rule that is off, or for another trigger, are let go.
+        if not rule.is_active or before != (
+            rule.trigger,
+            rule.wait_hours,
+            rule.object_key,
+        ):
+            rule.waits.all().delete()
         return Response(serializer.data)
 
     @extend_schema(tags=TAGS, responses={204: None})

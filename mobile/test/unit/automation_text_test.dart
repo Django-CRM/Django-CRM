@@ -665,6 +665,18 @@ void main() {
       expect(runsLabel(rowWith(runs: 52, failures: 1)), '52 runs, 1 failed');
     });
 
+    test('words a wait, and offers those the server allows', () {
+      expect([1, 4, 24, 36, 48].map(waitLabel), [
+        '1 hour',
+        '4 hours',
+        '1 day',
+        '36 hours',
+        '2 days',
+      ]);
+      expect(waitOptions(null, 48), [1, 4, 24, 48]);
+      expect(waitOptions(36, 48), [1, 4, 24, 36, 48]);
+    });
+
     test('labels statuses without plan words', () {
       expect(
         [
@@ -747,6 +759,7 @@ void main() {
         'name': 'A',
         'match': 'all',
         'stop_processing': false,
+        'wait_hours': null,
         'trigger': {'event': 'updated', 'field': 'stage_kind', 'to': 'won'},
         'conditions': [
           {'field': 'amount', 'op': 'gt', 'value': '0'},

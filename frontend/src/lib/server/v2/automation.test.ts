@@ -173,6 +173,13 @@ describe('automationSummary', () => {
 });
 
 describe('ruleBody', () => {
+  it('sends the wait, and none on a button', () => {
+    const sent = (event: string) =>
+      ruleBody({ trigger: { event }, wait_hours: 24 }, { create: false }).wait_hours;
+    expect(sent('created')).toBe(24);
+    expect(sent('button')).toBeNull();
+  });
+
   const raw = () => ({
     name: 'A',
     object_key: 'deal',

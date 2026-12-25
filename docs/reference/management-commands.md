@@ -169,6 +169,25 @@ uv run python manage.py purge_deleted_accounts
 It takes no flags and prints how many accounts it deleted. It exits non-zero when one could not be
 deleted; the reason is in the log and the next run tries that account again.
 
+## run_waiting_rules
+
+Runs the automation rules whose [wait](../integrations/automation.md#waiting-before-acting) is over.
+Celery beat does this every 10 minutes; use the command on a server without beat, from cron:
+
+```bash
+uv run python manage.py run_waiting_rules
+```
+
+## remind_waiting_leads
+
+Sends the [waiting reminder](../features/lead-alerts.md#the-waiting-reminder) for leads nobody has
+answered in time. Celery beat does this every minute; use the command on a server without beat,
+from cron:
+
+```bash
+uv run python manage.py remind_waiting_leads
+```
+
 ## send_daily_emails
 
 Sends the [morning email](../features/morning-email.md) in every organization where it is between

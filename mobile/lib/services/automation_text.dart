@@ -344,6 +344,25 @@ String _valueText(AutomationCatalogue c, RuleField? field, dynamic v) {
 }
 
 String triggerSentence(AutomationRule rule, AutomationCatalogue catalogue) {
+  final sentence = _changeSentence(rule, catalogue);
+  final wait = rule.waitHours;
+  return wait == null ? sentence : '$sentence, after ${waitLabel(wait)}';
+}
+
+/// "3 days", or "36 hours" when it is not whole days.
+String waitLabel(int hours) {
+  final (n, unit) = hours % 24 == 0 ? (hours ~/ 24, 'day') : (hours, 'hour');
+  return '$n $unit${n == 1 ? '' : 's'}';
+}
+
+/// The waits to offer, up to the server's limit; one set through the API stays.
+List<int> waitOptions(int? current, int limit) => ({
+  for (final h in const [1, 4, 24, 48, 72, 120, 168, 336, 720, 1440, 2160])
+    if (h <= limit) h,
+  ?current,
+}.toList()..sort());
+
+String _changeSentence(AutomationRule rule, AutomationCatalogue catalogue) {
   final trigger = rule.trigger;
   if (trigger.event == 'created') return 'Created';
   if (trigger.event == 'button') return 'Button "${trigger.label}"';
@@ -481,9 +500,12 @@ String actionSentence(
 }
 
 String runsLabel(AutomationRuleRow row) {
-  if (row.runs7d == 0) return 'No runs';
-  final text = '${row.runs7d} ${row.runs7d == 1 ? 'run' : 'runs'}';
-  return row.failures7d > 0 ? '$text, ${row.failures7d} failed' : text;
+  final runs = row.runs7d;
+  return [
+    runs == 0 ? 'No runs' : '$runs ${runs == 1 ? 'run' : 'runs'}',
+    if (runs > 0 && row.failures7d > 0) '${row.failures7d} failed',
+    if (row.waiting > 0) '${row.waiting} waiting',
+  ].join(', ');
 }
 
 /// A saved rule's status: its list row's, or else what the rule itself says,
@@ -563,6 +585,8 @@ Map<String, dynamic> ruleBody(
     if (create) 'object_key': draft.objectKey,
     'match': draft.match,
     'stop_processing': draft.stopProcessing,
+    // Hidden on a button and kept, in case the trigger goes back.
+    'wait_hours': trigger.event == 'button' ? null : draft.waitHours,
     'trigger': {
       'event': trigger.event,
       if (watching) 'field': field,

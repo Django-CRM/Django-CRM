@@ -73,6 +73,8 @@ export type RuleDraft = {
   conditions: RuleCondition[];
   actions: RuleAction[];
   stop_processing: boolean;
+  /** Hours between the change and the actions; null acts at once. */
+  wait_hours: number | null;
 };
 
 /**
@@ -87,6 +89,7 @@ type RuleLike = {
   conditions?: unknown;
   actions?: unknown;
   stop_processing?: unknown;
+  wait_hours?: unknown;
 };
 
 /** What the editor reads off its page's `form`. */
@@ -467,6 +470,29 @@ export function blankTrigger(event: string): RuleTrigger {
 }
 
 export function triggerSentence(
+  rule: { object_key?: string; trigger?: unknown; wait_hours?: number | null } | null | undefined,
+  catalogue: Catalogue | null | undefined
+) {
+  const sentence = changeSentence(rule, catalogue);
+  return rule?.wait_hours ? `${sentence}, after ${waitLabel(rule.wait_hours)}` : sentence;
+}
+
+/** "3 days", or "36 hours" when it is not whole days. */
+export function waitLabel(hours: number) {
+  const [n, unit] = hours % 24 ? [hours, 'hour'] : [hours / 24, 'day'];
+  return `${n} ${unit}${n === 1 ? '' : 's'}`;
+}
+
+const WAITS = [1, 4, 24, 48, 72, 120, 168, 336, 720, 1440, 2160];
+
+/** The waits to offer, up to the server's limit; one set through the API stays. */
+export function waitOptions(current: number | null, limit: number) {
+  const hours = WAITS.filter((h) => h <= limit);
+  if (current && !hours.includes(current)) hours.push(current);
+  return hours.sort((a, b) => a - b).map((h) => ({ value: h, label: waitLabel(h) }));
+}
+
+function changeSentence(
   rule: { object_key?: string; trigger?: unknown } | null | undefined,
   catalogue: Catalogue | null | undefined
 ) {
@@ -497,11 +523,12 @@ export function triggerSentence(
   return `${base} to ${String(to)}`;
 }
 
-export function runsLabel(row: { runs_7d?: number; failures_7d?: number }) {
+export function runsLabel(row: { runs_7d?: number; failures_7d?: number; waiting?: number }) {
   const runs = row?.runs_7d ?? 0;
-  if (!runs) return 'No runs';
-  const text = `${runs} ${runs === 1 ? 'run' : 'runs'}`;
-  return row.failures_7d ? `${text}, ${row.failures_7d} failed` : text;
+  const parts = [runs ? `${runs} ${runs === 1 ? 'run' : 'runs'}` : 'No runs'];
+  if (runs && row.failures_7d) parts.push(`${row.failures_7d} failed`);
+  if (row?.waiting) parts.push(`${row.waiting} waiting`);
+  return parts.join(', ');
 }
 
 /** Names for a rule's object when the catalogue no longer lists it. */
@@ -684,7 +711,8 @@ function normalise(rule: RuleLike | null | undefined, objectKey: string): RuleDr
     trigger: readTrigger(rule?.trigger),
     conditions: Array.isArray(rule?.conditions) ? rule.conditions.map(readCondition) : [],
     actions: Array.isArray(rule?.actions) ? rule.actions.map(readAction) : [],
-    stop_processing: rule?.stop_processing === true
+    stop_processing: rule?.stop_processing === true,
+    wait_hours: typeof rule?.wait_hours === 'number' ? rule.wait_hours : null
   };
   return JSON.parse(JSON.stringify(draft)) as RuleDraft;
 }

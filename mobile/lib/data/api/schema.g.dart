@@ -191,6 +191,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'position',
       'stop_processing',
       'trigger',
+      'wait_hours',
     },
   },
   '/api/automation/rules/reorder/': {'POST': null},
@@ -206,6 +207,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'position',
       'stop_processing',
       'trigger',
+      'wait_hours',
     },
     'DELETE': <String>{},
   },
@@ -4945,19 +4947,26 @@ class AutomationCatalogueField {
 }
 
 class AutomationCatalogueLimits {
-  const AutomationCatalogueLimits(this.json, {this.conditions, this.actions});
+  const AutomationCatalogueLimits(
+    this.json, {
+    this.conditions,
+    this.actions,
+    this.waitHours,
+  });
 
   factory AutomationCatalogueLimits.fromJson(Map<String, dynamic> json) =>
       AutomationCatalogueLimits(
         json,
         conditions: _int(json['conditions']),
         actions: _int(json['actions']),
+        waitHours: _int(json['wait_hours']),
       );
 
   /// The object as received, for handing it to its own model.
   final Map<String, dynamic> json;
   final int? conditions;
   final int? actions;
+  final int? waitHours;
 }
 
 class AutomationCatalogueLink {
@@ -18592,6 +18601,7 @@ class Rule {
     this.isActive,
     this.position,
     this.stopProcessing,
+    this.waitHours,
     this.owner,
     this.switchedOnAt,
     this.pausedReason,
@@ -18611,6 +18621,7 @@ class Rule {
     isActive: _bool(json['is_active']),
     position: _int(json['position']),
     stopProcessing: _bool(json['stop_processing']),
+    waitHours: _int(json['wait_hours']),
     owner: _object(json['owner'], RuleOwner.fromJson),
     switchedOnAt: _string(json['switched_on_at']),
     pausedReason: _string(json['paused_reason']),
@@ -18630,6 +18641,7 @@ class Rule {
   final bool? isActive;
   final int? position;
   final bool? stopProcessing;
+  final int? waitHours;
   final RuleOwner? owner;
   final String? switchedOnAt;
   final String? pausedReason;
@@ -18662,6 +18674,7 @@ class RuleRow {
     this.isActive,
     this.position,
     this.stopProcessing,
+    this.waitHours,
     this.owner,
     this.switchedOnAt,
     this.pausedReason,
@@ -18671,6 +18684,7 @@ class RuleRow {
     this.statusText,
     this.failures7d,
     this.runs7d,
+    this.waiting,
   });
 
   factory RuleRow.fromJson(Map<String, dynamic> json) => RuleRow(
@@ -18685,6 +18699,7 @@ class RuleRow {
     isActive: _bool(json['is_active']),
     position: _int(json['position']),
     stopProcessing: _bool(json['stop_processing']),
+    waitHours: _int(json['wait_hours']),
     owner: _object(json['owner'], RuleOwner.fromJson),
     switchedOnAt: _string(json['switched_on_at']),
     pausedReason: _string(json['paused_reason']),
@@ -18694,6 +18709,7 @@ class RuleRow {
     statusText: _string(json['status_text']),
     failures7d: _int(json['failures_7d']),
     runs7d: _int(json['runs_7d']),
+    waiting: _int(json['waiting']),
   );
 
   /// The object as received, for handing it to its own model.
@@ -18708,6 +18724,7 @@ class RuleRow {
   final bool? isActive;
   final int? position;
   final bool? stopProcessing;
+  final int? waitHours;
   final RuleOwner? owner;
   final String? switchedOnAt;
   final String? pausedReason;
@@ -18717,6 +18734,7 @@ class RuleRow {
   final String? statusText;
   final int? failures7d;
   final int? runs7d;
+  final int? waiting;
 }
 
 class Run {

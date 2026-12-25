@@ -22,6 +22,8 @@ import {
   triggerSentence,
   blankTrigger,
   runsLabel,
+  waitLabel,
+  waitOptions,
   STATUS,
   recordRoute,
   editorState,
@@ -144,7 +146,7 @@ const catalogue = {
   people: [{ id: 'p1', name: 'Asha' }],
   endpoints: [{ id: 'e1', description: 'hooks.example.com' }],
   tags: [] as { id: string; name: string }[],
-  limits: { conditions: 20, actions: 10 }
+  limits: { conditions: 20, actions: 10, wait_hours: 2160 }
 };
 const ID = '123e4567-e89b-12d3-a456-426614174000';
 
@@ -321,6 +323,7 @@ describe('reply triggers and tags', () => {
       name: 'R',
       match: 'all',
       stop_processing: false,
+      wait_hours: null,
       conditions: [],
       actions: [{ type: 'change_tags', add: ['t1'], remove: [] }]
     };
@@ -404,6 +407,40 @@ describe('withStored', () => {
   });
 });
 
+describe('waiting before acting', () => {
+  it('says the wait after what sets the rule off', () => {
+    const created = { object_key: 'deal', trigger: { event: 'created' } };
+    expect(triggerSentence({ ...created, wait_hours: 72 }, catalogue)).toBe(
+      'Created, after 3 days'
+    );
+    expect(triggerSentence({ ...created, wait_hours: null }, catalogue)).toBe('Created');
+  });
+
+  it('names whole days as days', () => {
+    expect([1, 4, 24, 36, 48].map(waitLabel)).toEqual([
+      '1 hour',
+      '4 hours',
+      '1 day',
+      '36 hours',
+      '2 days'
+    ]);
+  });
+
+  it('offers waits up to the limit, and keeps one set through the API', () => {
+    expect(waitOptions(null, 48).map((o) => o.value)).toEqual([1, 4, 24, 48]);
+    expect(waitOptions(36, 48).map((o) => o.value)).toEqual([1, 4, 24, 36, 48]);
+  });
+
+  it('is part of the draft, so changing it is an unsaved change', () => {
+    const saved = { name: 'R', object_key: 'deal', trigger: { event: 'created' } };
+    const rule = { ...saved, wait_hours: 24 };
+    expect(editorState(rule, 'deal').wait_hours).toBe(24);
+    expect(isDirty({ ...editorState(rule, 'deal'), wait_hours: null }, rule)).toBe(true);
+    // A server that has no waits leaves the key out.
+    expect(isDirty(editorState(saved, 'deal'), saved)).toBe(false);
+  });
+});
+
 describe('triggerSentence', () => {
   const rule = (trigger: Record<string, any>) => ({ object_key: 'deal', trigger });
 
@@ -477,6 +514,10 @@ describe('runs and status', () => {
     expect(runsLabel({ runs_7d: 14, failures_7d: 0 })).toBe('14 runs');
     expect(runsLabel({ runs_7d: 52, failures_7d: 1 })).toBe('52 runs, 1 failed');
     expect(runsLabel({})).toBe('No runs');
+    expect(runsLabel({ waiting: 2 })).toBe('No runs, 2 waiting');
+    expect(runsLabel({ runs_7d: 3, failures_7d: 1, waiting: 4 })).toBe(
+      '3 runs, 1 failed, 4 waiting'
+    );
   });
 
   it('names the five statuses', () => {
@@ -587,7 +628,16 @@ describe('the draft', () => {
   it('copies only the rule keys, deeply', () => {
     const d = editorState(saved, 'deal');
     expect(Object.keys(d).sort()).toEqual(
-      ['actions', 'conditions', 'match', 'name', 'object_key', 'stop_processing', 'trigger'].sort()
+      [
+        'actions',
+        'conditions',
+        'match',
+        'name',
+        'object_key',
+        'stop_processing',
+        'trigger',
+        'wait_hours'
+      ].sort()
     );
     (d.actions[0].to as string[]).push('x');
     expect(saved.actions[0].to).toEqual(['admins']);
@@ -730,6 +780,7 @@ describe('switchObject', () => {
     object_key: 'deal',
     match: 'any',
     stop_processing: true,
+    wait_hours: null,
     trigger: { event: 'updated', field: 'stage_kind', to: 'won' },
     conditions: [{ field: 'amount', op: 'gt', value: 0 }],
     actions: [
@@ -750,6 +801,7 @@ describe('switchObject', () => {
       object_key: 'lead',
       match: 'any',
       stop_processing: true,
+      wait_hours: null,
       trigger: { event: 'updated' },
       conditions: [],
       actions: [

@@ -231,6 +231,9 @@ class AutomationCatalogue {
   final int maxConditions;
   final int maxActions;
 
+  /// The longest a rule may wait; 0 on a server older than 1.58.0.
+  final int maxWaitHours;
+
   const AutomationCatalogue({
     this.objects = const [],
     this.operators = const {},
@@ -241,6 +244,7 @@ class AutomationCatalogue {
     this.tags = const [],
     this.maxConditions = 20,
     this.maxActions = 10,
+    this.maxWaitHours = 0,
   });
 
   /// Reads an `AutomationCatalogueResponse`.
@@ -269,6 +273,7 @@ class AutomationCatalogue {
       ],
       maxConditions: w.limits?.conditions ?? 20,
       maxActions: w.limits?.actions ?? 10,
+      maxWaitHours: w.limits?.waitHours ?? 0,
     );
   }
 }
@@ -365,6 +370,9 @@ class AutomationRule {
   final List<ActionDraft> actions;
   final bool isActive;
   final bool stopProcessing;
+
+  /// Hours between the change and the actions; null acts at once.
+  final int? waitHours;
   final RulePerson? owner;
   final DateTime? switchedOnAt;
   final String pausedReason;
@@ -379,6 +387,7 @@ class AutomationRule {
     this.actions = const [],
     this.isActive = false,
     this.stopProcessing = false,
+    this.waitHours,
     this.owner,
     this.switchedOnAt,
     this.pausedReason = '',
@@ -399,6 +408,7 @@ class AutomationRule {
       actions: _maps(w.actions).map(ActionDraft.fromJson).toList(),
       isActive: w.isActive ?? false,
       stopProcessing: w.stopProcessing ?? false,
+      waitHours: w.waitHours,
       owner: owner == null ? null : RulePerson.fromJson(owner.json),
       switchedOnAt: DateTime.tryParse(w.switchedOnAt ?? ''),
       pausedReason: w.pausedReason ?? '',
@@ -413,6 +423,9 @@ class AutomationRuleRow extends AutomationRule {
   final int runs7d;
   final int failures7d;
 
+  /// Records the rule is waiting to act on.
+  final int waiting;
+
   const AutomationRuleRow({
     required super.id,
     super.name,
@@ -423,6 +436,7 @@ class AutomationRuleRow extends AutomationRule {
     super.actions,
     super.isActive,
     super.stopProcessing,
+    super.waitHours,
     super.owner,
     super.switchedOnAt,
     super.pausedReason,
@@ -430,6 +444,7 @@ class AutomationRuleRow extends AutomationRule {
     this.statusText = '',
     this.runs7d = 0,
     this.failures7d = 0,
+    this.waiting = 0,
   });
 
   /// Reads a `RuleRow`: a `Rule` with its status and last week's counts.
@@ -446,6 +461,7 @@ class AutomationRuleRow extends AutomationRule {
       actions: rule.actions,
       isActive: rule.isActive,
       stopProcessing: rule.stopProcessing,
+      waitHours: rule.waitHours,
       owner: rule.owner,
       switchedOnAt: rule.switchedOnAt,
       pausedReason: rule.pausedReason,
@@ -453,6 +469,7 @@ class AutomationRuleRow extends AutomationRule {
       statusText: w.statusText ?? '',
       runs7d: w.runs7d ?? 0,
       failures7d: w.failures7d ?? 0,
+      waiting: w.waiting ?? 0,
     );
   }
 }
@@ -615,6 +632,7 @@ class RuleDraft {
   List<ConditionDraft> conditions;
   List<ActionDraft> actions;
   bool stopProcessing;
+  int? waitHours;
 
   RuleDraft({
     this.name = '',
@@ -624,6 +642,7 @@ class RuleDraft {
     List<ConditionDraft>? conditions,
     List<ActionDraft>? actions,
     this.stopProcessing = false,
+    this.waitHours,
   }) : trigger = trigger ?? TriggerDraft(),
        conditions = conditions ?? [],
        actions = actions ?? [];
@@ -638,6 +657,7 @@ class RuleDraft {
     conditions: rule.conditions,
     actions: rule.actions,
     stopProcessing: rule.stopProcessing,
+    waitHours: rule.waitHours,
   ).copy();
 
   RuleDraft copy() => RuleDraft(
@@ -648,5 +668,6 @@ class RuleDraft {
     conditions: [for (final c in conditions) c.copy()],
     actions: [for (final a in actions) a.copy()],
     stopProcessing: stopProcessing,
+    waitHours: waitHours,
   );
 }

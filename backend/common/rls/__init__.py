@@ -171,6 +171,7 @@ ORG_SCOPED_TABLES = [
     "automation_rule",
     "automation_run",
     "automation_rotation",
+    "automation_wait",
     "validation_rule",
     "scoring_rule",
     # Saved list views (G29). Private to one profile as well; the views filter

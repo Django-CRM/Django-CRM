@@ -814,6 +814,35 @@ class _AutomationRuleScreenState extends ConsumerState<AutomationRuleScreen> {
               color: AppColors.textSecondary,
             ),
           ),
+        if (catalogue.maxWaitHours > 0 && d.trigger.event != 'button') ...[
+          const SizedBox(height: 8),
+          DropdownButtonFormField<int?>(
+            key: const Key('rule-wait'),
+            initialValue: d.waitHours,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Wait before acting',
+              border: OutlineInputBorder(),
+            ),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('Act at once')),
+              for (final h in waitOptions(d.waitHours, catalogue.maxWaitHours))
+                DropdownMenuItem(value: h, child: Text(waitLabel(h))),
+            ],
+            onChanged: (v) => setState(() => d.waitHours = v),
+          ),
+          if (d.waitHours != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              'The record is checked again then, and nothing happens if it '
+              'no longer matches. If it sets the rule off again first, the '
+              'wait starts over.',
+              style: AppTypography.caption.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ],
         // The section paints its own background, which would hide the ink.
         if (d.trigger.event != 'button')
           Material(
