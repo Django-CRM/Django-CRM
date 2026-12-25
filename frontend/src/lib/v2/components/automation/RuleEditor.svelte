@@ -19,6 +19,7 @@
     ruleStatus,
     switchLabel,
     waitOptions,
+    runsOnChange,
     pausedByModule,
     modulePausedNote,
     STATUS,
@@ -183,7 +184,7 @@
 
         <section class="v2-card au-sec" aria-labelledby="au-then">
           <h2 class="v2-label" id="au-then">Then</h2>
-          {#if waitLimit && draft.trigger.event !== 'button'}
+          {#if waitLimit && runsOnChange(draft.trigger.event)}
             <div class="v2-field au-wait">
               <label for="rule-wait">Wait before acting</label>
               <select id="rule-wait" class="v2-input" bind:value={draft.wait_hours}>
@@ -206,7 +207,7 @@
             bind:actions={draft.actions}
             errors={{ list: errors.rows.actions ?? null, rows: errors.actions }}
           />
-          {#if draft.trigger.event !== 'button'}
+          {#if runsOnChange(draft.trigger.event)}
             <label class="au-stop">
               <input type="checkbox" bind:checked={draft.stop_processing} />
               <span>Stop processing later rules</span>

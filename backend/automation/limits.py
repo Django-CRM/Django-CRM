@@ -12,6 +12,10 @@ RUN_RETENTION_DAYS = 30
 MAX_ANSWER = 500
 # How long a rule may wait before acting.
 MAX_WAIT_HOURS = 90 * 24
+# How far before or after a date a rule may act.
+MAX_DATE_DAYS = 365
+# Rules on a date act from this hour of the org's day.
+DATE_HOUR = 8
 # Waiting runs one org does in one pass, so a backlog leaves room for the rest.
 WAITS_PER_PASS = 100
 # How long one button stays quiet on one record after a click.

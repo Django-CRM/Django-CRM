@@ -23,6 +23,8 @@ import {
   blankTrigger,
   runsLabel,
   waitLabel,
+  dayOptions,
+  runsOnChange,
   waitOptions,
   STATUS,
   recordRoute,
@@ -84,6 +86,7 @@ const deal = {
   ],
   events: [] as { key: string; label: string }[],
   has_tags: false,
+  date_fields: [] as string[],
   fields: [
     f('name', 'Name', 'text'),
     f('amount', 'Amount', 'number'),
@@ -111,6 +114,7 @@ const lead = {
   links: [],
   events: [] as { key: string; label: string }[],
   has_tags: false,
+  date_fields: [] as string[],
   fields: [
     f('title', 'Title', 'text'),
     f('stage', 'Stage', 'choice', {
@@ -128,6 +132,7 @@ const custom = {
   links: [],
   events: [] as { key: string; label: string }[],
   has_tags: false,
+  date_fields: [] as string[],
   fields: [f('name', 'Name', 'text')]
 };
 const catalogue = {
@@ -266,6 +271,7 @@ const ticket = {
   links: [],
   events: [{ key: 'customer_replied', label: 'gets a customer reply' }],
   has_tags: true,
+  date_fields: [] as string[],
   fields: [f('name', 'Subject', 'text')]
 };
 const withTags = {
@@ -404,6 +410,47 @@ describe('withStored', () => {
   it('labels a missing person without the id', () => {
     const out = withStored([{ value: 'p1', label: 'Asha' }], ['p1', 'p9'], { person: true });
     expect(out[1]).toMatchObject({ value: 'p9', label: 'Someone no longer active', gone: true });
+  });
+});
+
+describe('a date trigger', () => {
+  const dated = {
+    ...deal,
+    fields: [...deal.fields, { ...deal.fields[0], key: 'closed_on', label: 'Close date' }],
+    date_fields: ['closed_on']
+  };
+  const withDates = { ...catalogue, objects: [dated] };
+  const rule = (days: number, field = 'closed_on') => ({
+    object_key: 'deal',
+    trigger: { event: 'date', field, days }
+  });
+
+  it('is offered only on an object with a date', () => {
+    expect(eventOptions(dated).map((o) => o.value)).toContain('date');
+    expect(eventOptions(deal).map((o) => o.value)).not.toContain('date');
+    expect(blankTrigger('date', dated)).toEqual({ event: 'date', field: 'closed_on', days: -1 });
+  });
+
+  it('reads as a sentence', () => {
+    expect(triggerSentence(rule(-1), withDates)).toBe('1 day before Close date');
+    expect(triggerSentence(rule(0), withDates)).toBe('On Close date');
+    expect(triggerSentence(rule(3), withDates)).toBe('3 days after Close date');
+    expect(triggerSentence(rule(3, 'gone'), withDates)).toBe('A date that is no longer available');
+  });
+
+  it('keeps its days in the draft, and an offset set through the API on offer', () => {
+    expect(editorState(rule(-45), 'deal').trigger).toEqual(rule(-45).trigger);
+    expect(isDirty(rule(-45), rule(-44))).toBe(true);
+    expect(dayOptions(-45).map((o) => o.value)).toContain(-45);
+  });
+
+  it('does not run on a change', () => {
+    expect(['created', 'updated', 'button', 'date'].map(runsOnChange)).toEqual([
+      true,
+      true,
+      false,
+      false
+    ]);
   });
 });
 

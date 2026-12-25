@@ -12,9 +12,9 @@ from collections import Counter
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from automation.capture import BUTTON, CREATED, UPDATED
+from automation.capture import BUTTON, CREATED, DATE, UPDATED
 from automation.conditions import OPERATORS, UPDATE_ONLY
-from automation.limits import MAX_ACTIONS, MAX_CONDITIONS
+from automation.limits import MAX_ACTIONS, MAX_CONDITIONS, MAX_DATE_DAYS
 from automation.links import link_specs
 from automation.models import ALL, ANY
 from automation.objects import adapter_for, switched_off_module
@@ -302,12 +302,17 @@ class RuleCheck:
             self.add("trigger", "Choose what sets the rule off.")
             return None
         event, field, to = trigger.get("event"), trigger.get("field"), trigger.get("to")
-        extra = BUTTON_KEYS if event == BUTTON else set()
+        extra = {BUTTON: BUTTON_KEYS, DATE: {"days"}}.get(
+            event if isinstance(event, str) else None, set()
+        )
         self.unknown_keys("trigger", trigger, TRIGGER_KEYS | extra)
-        events = (CREATED, UPDATED, BUTTON, *self.adapter.EVENTS)
+        events = (CREATED, UPDATED, BUTTON, DATE, *self.adapter.EVENTS)
         if event not in events:
             self.add("trigger.event", "Choose what sets the rule off.")
             return None
+        if event == DATE:
+            self.date_trigger(trigger)
+            return event
         if event != UPDATED:
             name = {CREATED: "created", BUTTON: "button"}.get(event, "reply")
             if field is not None:
@@ -331,6 +336,19 @@ class RuleCheck:
             if error:
                 self.add("trigger.to", error)
         return event
+
+    def date_trigger(self, trigger):
+        field, days = trigger.get("field"), trigger.get("days")
+        if field not in self.adapter.date_fields(self.org):
+            self.add("trigger.field", "Choose a date field.")
+        if trigger.get("to") is not None:
+            self.add("trigger.to", "A date trigger takes no value.")
+        if type(days) is not int or abs(days) > MAX_DATE_DAYS:
+            self.add(
+                "trigger.days",
+                f"Enter a whole number of days from -{MAX_DATE_DAYS} to "
+                f"{MAX_DATE_DAYS}.",
+            )
 
     def button(self, trigger):
         if not _is_text(trigger.get("label"), MAX_LABEL):

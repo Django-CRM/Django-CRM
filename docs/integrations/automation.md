@@ -183,7 +183,7 @@ follow-up task". In the editor this is **Wait before acting**; in the API it is 
 - A rule that is off, paused or over a plan limit when the time is up does nothing. Switching a rule
   off, or changing its trigger or its wait, forgets the records that were waiting.
 - `stop_processing` ends the list when the change happens, not when the wait is over.
-- A button cannot wait: `400`.
+- A button or a [date](#on-a-date) cannot wait: `400`.
 - The list says how many records each rule is waiting on (`waiting`).
 
 Waits are looked at every 10 minutes by the beat job `automation.tasks.run_waiting_rules`, up to 100
@@ -192,6 +192,27 @@ per org each time. A server without beat runs
 without either, a rule that waits never acts. Waiting runs count toward the org's hourly runs, and
 past that limit they stay for the next hour instead of being skipped. Each wait is taken off the list
 before its rule runs, so nothing acts twice.
+
+### On a date
+
+From 1.59.0 a rule can act a number of days before, on or after a date on the record: "1 day before a
+task is due, if it is not completed, notify its assignees". In the editor choose **reaches a date**.
+
+```json
+{"event": "date", "field": "due_date", "days": -1}
+```
+
+- `field` is one of the object's `date_fields` in the catalogue: a deal's close date, a lead's next
+  follow-up or expected close date, a task's due date, a ticket's closing date, or a date
+  [custom field](#fields). `days` is a whole number from -365 (before) to 365 (after); 0 is the day itself.
+- It acts from 8:00 in the org's time zone, on every record whose date is that day and whose conditions
+  hold, at most once a day per record. A record added or changed later that day still counts.
+- A day nothing ran (the job was off, or the rule was) is not made up for later, so switching a rule on
+  does not act on years of old dates.
+- `stop_processing` does nothing, and `wait_hours` is a `400`: choose the days instead. `was`
+  conditions have no old value to read here.
+- The job that looks at [waits](#waiting-before-acting) runs these too, up to 100 per org each time, and
+  they need it in the same way.
 
 ### What sets a rule off
 
@@ -408,7 +429,7 @@ open this deal"); when nobody is left the step is skipped, not failed. Admins ca
   once a day per rule.
 
 Rules do not need the Celery worker to run, except those that
-[wait](#waiting-before-acting). Their emails and webhook deliveries do, as elsewhere in
+[wait](#waiting-before-acting) or act [on a date](#on-a-date). Their emails and webhook deliveries do, as elsewhere in
 the app; see [Email and Celery](../self-hosting/email-and-celery.md).
 
 ## Limits
@@ -514,7 +535,7 @@ routes:
 
 | Method and path | Does |
 | --- | --- |
-| `GET catalogue/` | objects with their fields, parents, links and extra triggers; operators; action types; the org's active members; its Signed JSON webhooks; its active tags; the condition, action and wait limits |
+| `GET catalogue/` | objects with their fields, date fields, parents, links and extra triggers; operators; action types; the org's active members; its Signed JSON webhooks; its active tags; the condition, action and wait limits |
 | `GET rules/` | the org's rules, each with `status`, `status_text`, `runs_7d`, `failures_7d` and `waiting` |
 | `POST rules/` | create, at the end of the list |
 | `GET rules/<id>/` | one rule |

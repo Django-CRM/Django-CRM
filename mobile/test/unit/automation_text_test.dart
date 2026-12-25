@@ -665,6 +665,22 @@ void main() {
       expect(runsLabel(rowWith(runs: 52, failures: 1)), '52 runs, 1 failed');
     });
 
+    test('words the days around a date, and keeps an offset it was given', () {
+      expect([-1, 0, 1, 3].map(dayLabel), [
+        '1 day before',
+        'on',
+        '1 day after',
+        '3 days after',
+      ]);
+      expect(dayOptions(-45), containsAllInOrder([-60, -45, -30]));
+      expect(['created', 'updated', 'button', 'date'].map(runsOnChange), [
+        true,
+        true,
+        false,
+        false,
+      ]);
+    });
+
     test('words a wait, and offers those the server allows', () {
       expect([1, 4, 24, 36, 48].map(waitLabel), [
         '1 hour',

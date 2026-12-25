@@ -180,6 +180,9 @@ class AutomationObject {
   final List<RuleEvent> events;
   final bool hasTags;
 
+  /// The fields a date trigger may name; empty on a server older than 1.59.0.
+  final List<String> dateFields;
+
   const AutomationObject({
     required this.key,
     required this.label,
@@ -189,6 +192,7 @@ class AutomationObject {
     this.links = const [],
     this.events = const [],
     this.hasTags = false,
+    this.dateFields = const [],
   });
 
   /// Reads an `AutomationCatalogueObject`.
@@ -215,6 +219,7 @@ class AutomationObject {
           RuleEvent.fromJson(e.json),
       ],
       hasTags: w.hasTags ?? false,
+      dateFields: w.dateFields ?? const [],
     );
   }
 }
@@ -283,6 +288,9 @@ class TriggerDraft {
   String? field;
   dynamic to;
 
+  /// Only on a date trigger: days after the date, negative for before.
+  int days;
+
   /// The rest is only on a button trigger.
   String label;
   String who;
@@ -293,6 +301,7 @@ class TriggerDraft {
     this.event = 'created',
     this.field,
     this.to,
+    this.days = 0,
     this.label = '',
     this.who = 'everyone',
     this.confirm = false,
@@ -306,6 +315,7 @@ class TriggerDraft {
       event: _str(m['event'], 'created'),
       field: field is String ? field : null,
       to: _clone(m['to']),
+      days: m['days'] is int ? m['days'] as int : 0,
       label: _str(m['label']),
       who: _str(m['who'], 'everyone'),
       confirm: m['confirm'] == true,
@@ -317,6 +327,7 @@ class TriggerDraft {
     event: event,
     field: field,
     to: _clone(to),
+    days: days,
     label: label,
     who: who,
     confirm: confirm,

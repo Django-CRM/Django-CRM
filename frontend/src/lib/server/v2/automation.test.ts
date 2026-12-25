@@ -173,6 +173,13 @@ describe('automationSummary', () => {
 });
 
 describe('ruleBody', () => {
+  it('sends the days of a date trigger, and no wait with it', () => {
+    const trigger = { event: 'date', field: 'closed_on', days: -1 };
+    const body = ruleBody({ trigger, wait_hours: 24 }, { create: false });
+    expect(body.trigger).toEqual(trigger);
+    expect(body.wait_hours).toBeNull();
+  });
+
   it('sends the wait, and none on a button', () => {
     const sent = (event: string) =>
       ruleBody({ trigger: { event }, wait_hours: 24 }, { create: false }).wait_hours;

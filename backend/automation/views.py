@@ -224,6 +224,7 @@ def _object(org, entry, adapter, reachable):
         ],
         "events": [{"key": k, "label": v} for k, v in adapter.EVENTS.items()],
         "has_tags": adapter.has_tags,
+        "date_fields": adapter.date_fields(org),
     }
 
 
@@ -319,6 +320,8 @@ class AutomationCatalogueObjectSerializer(serializers.Serializer):
     links = AutomationCatalogueLinkSerializer(many=True)
     events = AutomationCatalogueEventSerializer(many=True)
     has_tags = serializers.BooleanField()
+    # The keys of the fields a `date` trigger may name.
+    date_fields = serializers.ListField(child=serializers.CharField())
 
 
 class AutomationCataloguePersonSerializer(serializers.Serializer):
