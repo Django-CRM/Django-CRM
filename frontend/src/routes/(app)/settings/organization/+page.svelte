@@ -28,7 +28,7 @@
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SettingsCrumb from '#lib/v2/components/SettingsCrumb.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
-  import { count, shortDate } from '#lib/v2/format.js';
+  import { count, plural, shortDate } from '#lib/v2/format.js';
   import { exampleNumber, NUMBER_DATE_PARTS } from '#lib/v2/document-numbers.js';
   import { todayIn } from '#lib/v2/dates.js';
   import { FileText, ShieldAlert, Pencil } from '@lucide/svelte';
@@ -56,7 +56,8 @@
 <PageHeader title="Organization">
   {#snippet crumb()}<SettingsCrumb />{/snippet}
   {#snippet sub()}
-    <span class="v2-num">{count(org.member_count)}</span> members · created
+    <span class="v2-num">{count(org.member_count)}</span>
+    {plural(org.member_count, 'member', 'members')} · created
     {shortDate(org.created_at)}
   {/snippet}
   {#snippet actions()}

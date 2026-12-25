@@ -45,6 +45,15 @@ export function count(n: number | string | null | undefined) {
   return Number.isFinite(v) ? v.toLocaleString('en-US') : '—';
 }
 
+/**
+ * The word to put after a number: `one` for exactly 1, `many` for anything
+ * else, so 0 reads as "0 people". Both forms are passed in because some plurals
+ * aren't made by adding an "s" (person, people).
+ */
+export function plural(n: number | string | null | undefined, one: string, many: string) {
+  return Number(n ?? 0) === 1 ? one : many;
+}
+
 export function initials(name: string | null | undefined) {
   return String(name ?? '')
     .trim()

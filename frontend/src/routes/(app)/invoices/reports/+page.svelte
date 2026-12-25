@@ -26,7 +26,7 @@
   import SectionTabs from '#lib/v2/components/SectionTabs.svelte';
   import StatCard from '#lib/v2/components/StatCard.svelte';
   import CurrencySwitch from '#lib/v2/components/CurrencySwitch.svelte';
-  import { money, count } from '#lib/v2/format.js';
+  import { money, count, plural } from '#lib/v2/format.js';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
@@ -79,7 +79,8 @@
   {#snippet sub()}
     {#if canView}
       Last <span class="v2-num">{data.window_months}</span> months ·
-      <span class="v2-num">{count(data.invoice_count)}</span> invoices
+      <span class="v2-num">{count(data.invoice_count)}</span>
+      {plural(data.invoice_count, 'invoice', 'invoices')}
     {:else}
       Financial reports
     {/if}

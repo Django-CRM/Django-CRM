@@ -6,7 +6,7 @@
   import Pill from '#lib/v2/components/Pill.svelte';
   import BulkActionBar from '#lib/v2/components/BulkActionBar.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
-  import { moneyEach, count } from '#lib/v2/format.js';
+  import { moneyEach, count, plural } from '#lib/v2/format.js';
   import { accountBulkActions } from '#lib/v2/bulk.js';
   import { BulkSelection } from '#lib/v2/bulk-selection.svelte.js';
   import { activeChips, activePresetKey } from '#lib/v2/filters.js';
@@ -47,7 +47,8 @@
 <PageHeader title="Accounts">
   {#snippet sub()}
     <!-- The count is the size of the whole result set, not of this page. -->
-    <span class="v2-num">{count(totals.count)}</span> accounts
+    <span class="v2-num">{count(totals.count)}</span>
+    {plural(totals.count, 'account', 'accounts')}
     <!-- `customers` is counted from the rows actually loaded, because the
          accounts endpoint returns no aggregate for it (see the note in
          `lib/server/v2/accounts.js`). Printing it beside a whole-set count

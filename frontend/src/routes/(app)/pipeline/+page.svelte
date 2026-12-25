@@ -11,7 +11,7 @@
   import PipelineSwitcher from '#lib/v2/components/PipelineSwitcher.svelte';
   import BulkActionBar from '#lib/v2/components/BulkActionBar.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
-  import { money, moneyEach, sumByCurrency, count, shortDate } from '#lib/v2/format.js';
+  import { money, moneyEach, sumByCurrency, count, plural, shortDate } from '#lib/v2/format.js';
   import { dealBulkActions } from '#lib/v2/bulk.js';
   import { BulkSelection } from '#lib/v2/bulk-selection.svelte.js';
   import { dealNextStep } from '#lib/v2/deal-next-step.js';
@@ -212,7 +212,8 @@
          deals" preset (empty params), which includes closed stages, so a word
          that was only ever true under the old hardcoded ?open=true would lie
          here as soon as somebody switched presets. -->
-    <span class="v2-num">{count(totals.count)}</span> deals ·
+    <span class="v2-num">{count(totals.count)}</span>
+    {plural(totals.count, 'deal', 'deals')} ·
     <span class="v2-num">{perCurrency(totals.amount_by_currency)}</span> ·
     <span class="v2-num">{perCurrency(totals.weighted_by_currency)}</span> weighted ·
     <span class="v2-num" style="color:var(--v2-rust)">{totals.stalled_count}</span> stalled

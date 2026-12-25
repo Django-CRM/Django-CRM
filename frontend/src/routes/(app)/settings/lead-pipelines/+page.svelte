@@ -18,7 +18,7 @@
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
-  import { count } from '#lib/v2/format.js';
+  import { count, plural } from '#lib/v2/format.js';
   import { LEAD_STATUS_LABEL } from '#lib/v2/enums.js';
   import { ArrowDown, ArrowUp, Columns3, Plus } from '@lucide/svelte';
   import type { PageData, PageProps } from './$types';
@@ -177,7 +177,8 @@
             <div style="flex:1;min-width:0">
               <b style="font-size:14px">{pipeline.name}</b>
               <div class="v2-sub" style="font-size:11.5px;margin-top:3px">
-                <span class="v2-num">{count(pipeline.stages.length)}</span> stages ·
+                <span class="v2-num">{count(pipeline.stages.length)}</span>
+                {plural(pipeline.stages.length, 'stage', 'stages')} ·
                 <span class="v2-num">{count(pipeline.leadCount)}</span>
                 {pipeline.leadCount === 1 ? 'lead' : 'leads'} in them ·
                 <a href={resolve(`leads/board?pipeline=${pipeline.id}`)} style="color:inherit">
