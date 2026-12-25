@@ -775,6 +775,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               color: AppColors.textTertiary,
                             ),
                           ),
+                          TextButton(
+                            onPressed: () => context.push(AppRoutes.taskCreate),
+                            child: const Text('Plan a follow-up'),
+                          ),
                         ],
                       ),
                     ),

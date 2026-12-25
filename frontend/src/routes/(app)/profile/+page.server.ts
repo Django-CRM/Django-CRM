@@ -124,7 +124,7 @@ export const actions: Actions = {
     });
     cookies.set('org', orgId, {
       path: '/',
-      sameSite: 'strict',
+      sameSite: 'lax',
       maxAge: 60 * 60 * 24 * 365
     });
 

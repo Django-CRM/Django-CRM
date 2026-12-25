@@ -51,7 +51,7 @@ function getCookieOptions(maxAge: number): object {
   };
 }
 
-export const load: PageServerLoad = async ({ url, cookies, getClientAddress, request }) => {
+export const load: PageServerLoad = async ({ url, cookies, locals, getClientAddress, request }) => {
   const code = url.searchParams.get('code');
   const returnedState = url.searchParams.get('state');
   const error = url.searchParams.get('error');
@@ -78,7 +78,7 @@ export const load: PageServerLoad = async ({ url, cookies, getClientAddress, req
   // Check if user is already authenticated
   const jwtAccess = cookies.get('jwt_access');
   if (jwtAccess) {
-    throw redirect(307, '/org');
+    throw redirect(307, locals.org ? '/' : '/org');
   }
 
   // Generate OAuth parameters and return login URL

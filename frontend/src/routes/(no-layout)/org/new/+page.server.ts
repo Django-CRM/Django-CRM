@@ -115,7 +115,7 @@ export const actions: Actions = {
       await cookies.set('org', newOrg.id, {
         path: '/',
         httpOnly: true,
-        sameSite: 'strict',
+        sameSite: 'lax',
         secure: env.NODE_ENV === 'production'
       });
 

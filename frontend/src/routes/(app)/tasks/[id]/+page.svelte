@@ -187,8 +187,19 @@
     <span>{task.status}</span>
   {/snippet}
   {#snippet sub()}
-    {[
-      task.related ? `on ${task.related.name}` : 'not attached to a record',
+    {#if task.related}
+      on {task.related.name}
+    {:else if contacts.length}
+      with {#each contacts as person, i (person.id)}{i ? ', ' : ''}<a
+          href={resolve(`contacts/${person.id}`)}
+          style="color:inherit;text-decoration:underline"
+        >
+          {person.name}
+        </a>{/each}
+    {:else}
+      not attached to a record
+    {/if}
+    · {[
       task.due_date ? `due ${relativeDays(task.due_date)}` : 'no due date',
       task.assigned_names.length ? task.assigned_names.join(', ') : 'nobody assigned'
     ].join(' · ')}

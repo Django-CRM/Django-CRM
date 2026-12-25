@@ -9,6 +9,7 @@ import '../data/models/lead.dart' show Priority;
 import '../data/models/task.dart';
 import '../services/api_service.dart';
 import '../services/org_date.dart';
+import 'dashboard_provider.dart';
 
 export '../services/api_service.dart' show ApiResponse;
 
@@ -378,12 +379,18 @@ class TasksNotifier extends AsyncNotifier<TasksListData> {
     }
   }
 
+  /// Home lists tasks and counts the ones due, from its own request.
+  void _homeIsStale() => ref.invalidate(dashboardProvider);
+
   Future<ApiResponse<Map<String, dynamic>>> createTask(
     Map<String, dynamic> data,
   ) async {
     try {
       final response = await _apiService.post(ApiConfig.tasks, data);
-      if (response.success) await refresh();
+      if (response.success) {
+        _homeIsStale();
+        await refresh();
+      }
       return response;
     } catch (e) {
       return ApiResponse(success: false, message: e.toString(), statusCode: 0);
@@ -402,7 +409,10 @@ class TasksNotifier extends AsyncNotifier<TasksListData> {
       // (tasks/views/task_views.py), so a mobile PUT silently wipes them.
       // PATCH only mutates keys present in the payload.
       final response = await _apiService.patch(url, data);
-      if (response.success) await refresh();
+      if (response.success) {
+        _homeIsStale();
+        await refresh();
+      }
       return response;
     } catch (e) {
       return ApiResponse(success: false, message: e.toString(), statusCode: 0);
@@ -420,6 +430,7 @@ class TasksNotifier extends AsyncNotifier<TasksListData> {
       final response = await _apiService.delete(url);
 
       if (response.success || response.statusCode == 204) {
+        _homeIsStale();
         // Any row of its subtasks is gone or no longer names it.
         if (state.value?.tasks.any((t) => t.parentId == taskId) ?? false) {
           await refresh();
@@ -476,6 +487,7 @@ class TasksNotifier extends AsyncNotifier<TasksListData> {
       final response = await _apiService.patch(url, data);
 
       if (response.success) {
+        _homeIsStale();
         final current = state.value;
         if (current != null) {
           state = AsyncValue.data(
