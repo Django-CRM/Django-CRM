@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../core/theme/theme.dart';
 import '../../data/models/models.dart';
 import '../../providers/lookup_provider.dart';
@@ -89,6 +90,10 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
   _RelatedKind? _relatedKind;
   String? _relatedId;
   Map<String, dynamic> _customFields = {};
+
+  /// The server's sentence for each custom field a refused save named, shown
+  /// under that field until it is edited.
+  Map<String, String> _customFieldErrors = const {};
   bool _isLoading = false;
   bool _isFetchingTask = false;
 
@@ -281,6 +286,16 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
 
     if (mounted) {
       setState(() => _isLoading = false);
+
+      setState(
+        () => _customFieldErrors = response.success
+            ? const {}
+            : customFieldRefusal(
+                response.data,
+                ref.read(customFieldDefinitionsProvider('Task')).value ??
+                    const [],
+              ),
+      );
 
       if (response.success) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1092,7 +1107,15 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
             CustomFieldsForm(
               targetModel: 'Task',
               values: _customFields,
-              onChanged: (v) => setState(() => _customFields = v),
+              errors: _customFieldErrors,
+              onChanged: (v) => setState(() {
+                _customFieldErrors = withoutEditedFields(
+                  _customFieldErrors,
+                  _customFields,
+                  v,
+                );
+                _customFields = v;
+              }),
             ),
             const SizedBox(height: 24),
           ],

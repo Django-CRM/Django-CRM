@@ -225,6 +225,45 @@ Map<String, String> customFieldProblems(
   };
 }
 
+/// The server's sentence for each field in [definitions] that a refused save
+/// named, keyed by field key, such as `{'budget': 'Budget is required'}`.
+///
+/// A refused save answers `errors.custom_fields`, such as
+/// `{"budget": "is required"}`, with a message or a list of them per key, as
+/// `saveRefusal` reads it on the web. A key with no field in [definitions] is left out: the form
+/// has nowhere to put it, so the save's own message still carries it.
+Map<String, String> customFieldRefusal(
+  Object? body,
+  List<CustomFieldDefinition> definitions,
+) {
+  final errors = body is Map ? body['errors'] : null;
+  final raw = errors is Map ? errors['custom_fields'] : null;
+  if (raw is! Map) return const {};
+  final result = <String, String>{};
+  for (final def in definitions.typed) {
+    final detail = raw[def.key];
+    final text = detail is List ? detail.join(' ') : detail?.toString();
+    if (text == null || text.trim().isEmpty) continue;
+    result[def.key] = '${def.label} ${text.trim()}';
+  }
+  return result;
+}
+
+/// [errors] less the fields whose value differs between [before] and
+/// [after], so a field's message goes once that field is edited and the
+/// others stay.
+Map<String, String> withoutEditedFields(
+  Map<String, String> errors,
+  Map<String, dynamic> before,
+  Map<String, dynamic> after,
+) {
+  if (errors.isEmpty) return errors;
+  return {
+    for (final entry in errors.entries)
+      if (before[entry.key] == after[entry.key]) entry.key: entry.value,
+  };
+}
+
 /// [values] with an explicit `false` for each checkbox they leave unset. An
 /// unticked box sends nothing otherwise, and the server reads a required
 /// checkbox with no value as missing.
