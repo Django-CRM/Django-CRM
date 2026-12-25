@@ -463,6 +463,8 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
     ].any((s) => s != null && s.trim().isNotEmpty);
     final hasDates =
         lead.lastContacted != null ||
+        (lead.isUnanswered == true && lead.waitingSince != null) ||
+        lead.firstResponseAt != null ||
         lead.nextFollowUp != null ||
         lead.updatedAt != null;
 
@@ -813,6 +815,29 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
           icon: LucideIcons.clock,
           label: 'LAST CONTACT',
           value: _formatDate(lead.lastContacted!),
+        ),
+      );
+    }
+    if (lead.isUnanswered == true && lead.waitingSince != null) {
+      final now = ref.read(clockProvider)();
+      addRow(
+        _InfoRow(
+          icon: LucideIcons.hourglass,
+          label: 'WAITING',
+          value: shortElapsed(now.difference(lead.waitingSince!)),
+        ),
+      );
+    }
+    if (lead.firstResponseAt != null) {
+      final elapsed = shortElapsed(
+        lead.firstResponseAt!.difference(lead.createdAt),
+      );
+      final by = lead.firstResponseBy?.trim() ?? '';
+      addRow(
+        _InfoRow(
+          icon: LucideIcons.timer,
+          label: 'FIRST REPLY',
+          value: by.isEmpty ? elapsed : '$elapsed by $by',
         ),
       );
     }
