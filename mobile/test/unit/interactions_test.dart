@@ -193,6 +193,32 @@ void main() {
       expect(body.containsKey('lead'), isFalse);
     });
 
+    test('an incoming email sends its direction and subject', () {
+      final body = InteractionDraft(
+        target: lead,
+        kind: InteractionKind.email,
+        occurredAt: tapped,
+        origin: 'manual',
+        inbound: true,
+        subject: ' Viewing on Friday ',
+      ).toJson();
+      expect(body['direction'], 'inbound');
+      expect(body['subject'], 'Viewing on Friday');
+    });
+
+    test('a meeting has no direction and a call has no subject', () {
+      Map<String, dynamic> bodyOf(InteractionKind kind) => InteractionDraft(
+        target: lead,
+        kind: kind,
+        occurredAt: tapped,
+        origin: 'manual',
+        inbound: true,
+        subject: 'Viewing',
+      ).toJson();
+      expect(bodyOf(InteractionKind.meeting)['direction'], 'outbound');
+      expect(bodyOf(InteractionKind.call).containsKey('subject'), isFalse);
+    });
+
     test('a ticket is sent as `case`, the API name', () {
       final body = InteractionDraft(
         target: (home: InteractionHome.ticket, id: 't1'),
