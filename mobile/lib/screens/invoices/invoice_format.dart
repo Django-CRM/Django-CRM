@@ -22,7 +22,7 @@ String money(double value, String symbol) =>
 /// when the underlying sum spans more than one currency.
 String compactMoney(double value, String symbol) {
   final absolute = value.abs();
-  if (absolute >= 1000000) {
+  if (absolute >= 999500) {
     return '$symbol${(value / 1000000).toStringAsFixed(1)}M';
   }
   if (absolute >= 1000) {

@@ -14,6 +14,7 @@ import '../../providers/deal_pipelines_provider.dart';
 import '../../providers/deals_provider.dart';
 import '../../providers/lookup_provider.dart';
 import '../../providers/saved_views_provider.dart';
+import '../../services/money_format.dart';
 import '../../widgets/cards/deal_card.dart';
 import '../../widgets/misc/kanban_column.dart';
 import '../../widgets/common/bulk_select.dart';
@@ -238,7 +239,7 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
         title: Text(won ? 'Mark as Won?' : 'Mark as Lost?'),
         content: Text(
           won
-              ? 'Closing "${deal.title}" as Won will lock in ${_formatValue(deal)}. You can still reopen it later.'
+              ? 'Closing "${deal.title}" as Won will lock in ${formatCompactMoney(deal.value, symbol: deal.currency.symbol)}. You can still reopen it later.'
               : 'Closing "${deal.title}" as Lost will move it out of the active pipeline.',
         ),
         actions: [
@@ -259,14 +260,6 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
       ),
     );
     return result ?? false;
-  }
-
-  String _formatValue(Deal deal) {
-    final s = deal.currency.symbol;
-    if (deal.value >= 1000) {
-      return '$s${(deal.value / 1000).toStringAsFixed(0)}K';
-    }
-    return '$s${deal.value.toStringAsFixed(0)}';
   }
 
   // ---------------------------------------------------------------------
@@ -868,18 +861,18 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
             if (primary != null) ...[
               _SummaryChip(
                 icon: LucideIcons.dollarSign,
-                label: _formatCurrency(
+                label: formatCompactMoney(
                   primary.totalValue,
-                  primary.currency.symbol,
+                  symbol: primary.currency.symbol,
                 ),
                 sublabel: summary.loadedSubset ? '~ Pipeline' : 'Pipeline',
               ),
               const SizedBox(width: 8),
               _SummaryChip(
                 icon: LucideIcons.target,
-                label: _formatCurrency(
+                label: formatCompactMoney(
                   primary.weightedValue,
-                  primary.currency.symbol,
+                  symbol: primary.currency.symbol,
                 ),
                 sublabel: 'Forecast',
               ),
@@ -1141,7 +1134,7 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
           const Spacer(),
           if (primary != null)
             Text(
-              '${_formatCurrency(primary.total, primary.currency.symbol)}${mixed ? ' + mix' : ''}',
+              '${formatCompactMoney(primary.total, symbol: primary.currency.symbol)}${mixed ? ' + mix' : ''}',
               style: AppTypography.caption.copyWith(
                 color: AppColors.textSecondary,
                 fontWeight: FontWeight.w500,
@@ -1172,16 +1165,6 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
         ],
       ),
     );
-  }
-
-  String _formatCurrency(double value, String symbol) {
-    if (value >= 1000000) {
-      return '$symbol${(value / 1000000).toStringAsFixed(1)}M';
-    } else if (value >= 1000) {
-      return '$symbol${(value / 1000).toStringAsFixed(0)}K';
-    } else {
-      return '$symbol${value.toStringAsFixed(0)}';
-    }
   }
 }
 
