@@ -214,7 +214,7 @@ class _DealFormScreenState extends ConsumerState<DealFormScreen> {
         customFieldDefinitionsProvider('Opportunity').future,
       );
       if (!mounted) return;
-      setState(() => _customFieldDefs = defs);
+      setState(() => _customFieldDefs = defs.typed);
     } catch (_) {
       // Soft-fail: custom fields are optional.
     }
@@ -249,7 +249,7 @@ class _DealFormScreenState extends ConsumerState<DealFormScreen> {
     setState(() {
       _isFetchingDeal = false;
       final deal = results[0] as Deal?;
-      _customFieldDefs = results[1] as List<CustomFieldDefinition>;
+      _customFieldDefs = (results[1] as List<CustomFieldDefinition>).typed;
       if (deal != null) {
         _existingDeal = deal;
         _populateFromDeal(deal);

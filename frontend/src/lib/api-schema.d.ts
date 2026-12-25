@@ -2487,6 +2487,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/custom-fields/formula-fields/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET what a calculated field's formula may read, on every record type. */
+        get: operations["custom_fields_formula_fields_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dashboard/": {
         parameters: {
             query?: never;
@@ -9870,12 +9887,24 @@ export interface components {
             target_model: components["schemas"]["TargetModelEnum"];
             key: string;
             label: string;
+            /**
+             * @description Required, except with a formula: its result decides.
+             *
+             *     * `text` - Text
+             *     * `textarea` - Textarea
+             *     * `number` - Number
+             *     * `dropdown` - Dropdown
+             *     * `date` - Date
+             *     * `checkbox` - Checkbox
+             */
             field_type: components["schemas"]["FieldTypeEnum"];
             /** @description List of {value, label} pairs for dropdown fields. */
             options: ({
                 value: string;
                 label: string;
             }[] | Record<string, never>) | null;
+            /** @description Makes this a calculated field. Cannot be added to or taken off a field later, and must keep giving the same type. */
+            formula: string;
             is_required: boolean;
             is_filterable: boolean;
             display_order: number;
@@ -9900,12 +9929,24 @@ export interface components {
             target_model: components["schemas"]["TargetModelEnum"];
             key: string;
             label: string;
-            field_type: components["schemas"]["FieldTypeEnum"];
+            /**
+             * @description Required, except with a formula: its result decides.
+             *
+             *     * `text` - Text
+             *     * `textarea` - Textarea
+             *     * `number` - Number
+             *     * `dropdown` - Dropdown
+             *     * `date` - Date
+             *     * `checkbox` - Checkbox
+             */
+            field_type?: components["schemas"]["FieldTypeEnum"];
             /** @description List of {value, label} pairs for dropdown fields. */
             options?: ({
                 value: string;
                 label: string;
             }[] | Record<string, never>) | null;
+            /** @description Makes this a calculated field. Cannot be added to or taken off a field later, and must keep giving the same type. */
+            formula?: string;
             is_required?: boolean;
             is_filterable?: boolean;
             display_order?: number;
@@ -9921,12 +9962,24 @@ export interface components {
             target_model: components["schemas"]["TargetModelEnum"];
             key: string;
             label: string;
+            /**
+             * @description Required, except with a formula: its result decides.
+             *
+             *     * `text` - Text
+             *     * `textarea` - Textarea
+             *     * `number` - Number
+             *     * `dropdown` - Dropdown
+             *     * `date` - Date
+             *     * `checkbox` - Checkbox
+             */
             field_type: components["schemas"]["FieldTypeEnum"];
             /** @description List of {value, label} pairs for dropdown fields. */
             options: ({
                 value: string;
                 label: string;
             }[] | Record<string, never>) | null;
+            /** @description Makes this a calculated field. Cannot be added to or taken off a field later, and must keep giving the same type. */
+            formula: string;
             is_required: boolean;
             is_filterable: boolean;
             display_order: number;
@@ -11016,6 +11069,24 @@ export interface components {
          * @enum {string}
          */
         FormatEnum: "json" | "slack" | "teams";
+        FormulaField: {
+            target_model: string;
+            key: string;
+            label: string;
+            type: components["schemas"]["FormulaFieldTypeEnum"];
+            values: string[];
+        };
+        /**
+         * @description * `number` - number
+         *     * `text` - text
+         *     * `date` - date
+         *     * `checkbox` - checkbox
+         * @enum {string}
+         */
+        FormulaFieldTypeEnum: "number" | "text" | "date" | "checkbox";
+        FormulaFieldsResponse: {
+            fields: components["schemas"]["FormulaField"][];
+        };
         /**
          * @description * `WEEKLY` - Weekly
          *     * `BIWEEKLY` - Bi-weekly
@@ -14111,12 +14182,24 @@ export interface components {
             target_model?: components["schemas"]["TargetModelEnum"];
             key?: string;
             label?: string;
+            /**
+             * @description Required, except with a formula: its result decides.
+             *
+             *     * `text` - Text
+             *     * `textarea` - Textarea
+             *     * `number` - Number
+             *     * `dropdown` - Dropdown
+             *     * `date` - Date
+             *     * `checkbox` - Checkbox
+             */
             field_type?: components["schemas"]["FieldTypeEnum"];
             /** @description List of {value, label} pairs for dropdown fields. */
             options?: ({
                 value: string;
                 label: string;
             }[] | Record<string, never>) | null;
+            /** @description Makes this a calculated field. Cannot be added to or taken off a field later, and must keep giving the same type. */
+            formula?: string;
             is_required?: boolean;
             is_filterable?: boolean;
             display_order?: number;
@@ -23530,6 +23613,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomFieldDeleteResponse"];
+                };
+            };
+        };
+    };
+    custom_fields_formula_fields_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormulaFieldsResponse"];
                 };
             };
         };

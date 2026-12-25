@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/theme.dart';
+import '../../data/models/custom_field_definition.dart';
 import '../../data/models/ticket.dart';
 import '../../data/models/lookup_models.dart';
 import '../../providers/tickets_provider.dart';
@@ -397,7 +398,7 @@ class _TicketFormScreenState extends ConsumerState<TicketFormScreen> {
     return Consumer(
       builder: (context, ref, _) {
         final asyncDefs = ref.watch(customFieldDefinitionsProvider('Case'));
-        final defs = asyncDefs.value ?? const [];
+        final defs = (asyncDefs.value ?? const []).typed;
         if (defs.isEmpty) return const SizedBox.shrink();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

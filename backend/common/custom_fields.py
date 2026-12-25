@@ -168,13 +168,14 @@ def validate_payload(
         )
     all_definitions = list(definitions)
     all_keys = {d.key for d in all_definitions}
-    active_by_key = {d.key: d for d in all_definitions if d.is_active}
+    # A calculated field is worked out when the record is saved, never sent.
+    active_by_key = {d.key: d for d in all_definitions if d.is_active and not d.formula}
 
     cleaned: dict = {}
     errors: dict = {}
 
     # Carry forward existing recognized values the caller cannot change: the
-    # ones it left out, and soft-deleted ones whatever it sent. Values whose
+    # ones it left out, and soft-deleted or calculated ones whatever it sent. Values whose
     # definition was hard-deleted are dropped. The schema is gone.
     for key, value in existing.items():
         if key in all_keys and (key not in value_dict or key not in active_by_key):

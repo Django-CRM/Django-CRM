@@ -169,6 +169,17 @@ final customFieldsProvider =
       CustomFieldsNotifier.new,
     );
 
+/// What a calculated field's formula may read, on every record type.
+final formulaFieldsProvider =
+    FutureProvider.autoDispose<List<api.FormulaField>>((ref) async {
+      final response = await ApiService().get(ApiConfig.formulaFields);
+      if (!response.success || response.data == null) {
+        throw Exception(response.message ?? 'Failed to load the fields');
+      }
+      return api.FormulaFieldsResponse.fromJson(response.data!).fields ??
+          const [];
+    });
+
 // ---------------------------------------------------------------------------
 // Macros, the saved replies
 // ---------------------------------------------------------------------------

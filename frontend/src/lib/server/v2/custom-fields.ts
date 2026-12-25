@@ -33,6 +33,7 @@ type Schemas = components['schemas'];
 type FieldValues = {
   [key: string]: unknown;
   field_type?: string;
+  formula?: string;
   options?: { value?: string; label?: string }[];
 };
 
@@ -40,12 +41,15 @@ export async function getCustomFields({ cookies }: { cookies: Cookies }): Promis
   fields: Schemas['CustomFieldDefinitionRow'][];
   totals: Schemas['CustomFieldTotals'];
   can_edit: boolean;
+  formula_fields: Schemas['FormulaField'][];
 }> {
-  const resp: Schemas['CustomFieldDefinitionListResponse'] = await apiRequest(
-    '/custom-fields/',
-    {},
-    { cookies }
-  );
+  const canEdit = viewerIsAdmin(cookies);
+  const [resp, formulaFields] = await Promise.all([
+    apiRequest('/custom-fields/', {}, { cookies }) as Promise<
+      Schemas['CustomFieldDefinitionListResponse']
+    >,
+    canEdit ? getFormulaFields(cookies) : []
+  ]);
   return {
     fields: resp.definitions ?? [],
     totals: resp.totals ?? {
@@ -54,8 +58,23 @@ export async function getCustomFields({ cookies }: { cookies: Cookies }): Promis
       models_extended: 0,
       required_with_gaps: 0
     },
-    can_edit: viewerIsAdmin(cookies)
+    can_edit: canEdit,
+    formula_fields: formulaFields
   };
+}
+
+/** What a formula may read. Without it the editor still works, with no list to pick from. */
+async function getFormulaFields(cookies: Cookies) {
+  try {
+    const resp: Schemas['FormulaFieldsResponse'] = await apiRequest(
+      '/custom-fields/formula-fields/',
+      {},
+      { cookies }
+    );
+    return resp.fields;
+  } catch {
+    return [];
+  }
 }
 
 /** The fields the serializer accepts on create. `org` is set from the JWT
@@ -108,7 +127,11 @@ function buildBody(allowed: typeof CREATE_FIELDS, values: FieldValues) {
   // `options` is only legal on a dropdown. `validate_definition_options`
   // rejects a non-empty options list on any other type, so this is not
   // defensive noise: sending it turns a valid text field into a 400.
-  if (values.field_type === 'dropdown') {
+  if (values.formula !== undefined) {
+    body.formula = values.formula;
+    body.is_required = false;
+    delete body.field_type;
+  } else if (values.field_type === 'dropdown') {
     const rows = (values.options ?? [])
       .map((o) => ({
         value: o.value ? String(o.value) : slugifyOptionValue(String(o.label ?? '')),

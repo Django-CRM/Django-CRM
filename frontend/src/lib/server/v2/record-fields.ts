@@ -19,10 +19,16 @@ export type FieldDefinition = {
   field_type: string;
   options?: FieldOption[] | Record<string, never> | null;
   is_required?: boolean;
+  /** Set on a calculated field: the server works it out, so it is never an input. */
+  formula?: string;
 };
 
 const optionsOf = (definition: FieldDefinition) =>
   Array.isArray(definition.options) ? definition.options : [];
+
+/** The fields a person fills in, so not the calculated ones. */
+export const typedOnly = <D extends { formula?: string }>(definitions: D[]): D[] =>
+  definitions.filter((d) => !d.formula);
 
 /**
  * Render one stored value for reading.
@@ -92,7 +98,7 @@ export function pairForEdit(
   values: Record<string, unknown> | null | undefined
 ) {
   const stored = values ?? {};
-  return definitions.map((d) => {
+  return typedOnly(definitions).map((d) => {
     const raw = stored[d.key];
     let options = optionsOf(d);
     // A select with no option for the stored value submits nothing and clears it.
@@ -137,7 +143,7 @@ export function collectFromForm(
   definitions: FieldDefinition[]
 ): Record<string, string | boolean | null> {
   const out: Record<string, string | boolean | null> = {};
-  for (const d of definitions) {
+  for (const d of typedOnly(definitions)) {
     const field = `cf_${d.key}`;
     if (d.field_type === 'checkbox') {
       out[d.key] = form.get(field) !== null;

@@ -78,7 +78,13 @@ def custom_field_specs(org, target):
                 for option in definition.options or ()
             )
         specs.append(
-            FieldSpec(CUSTOM_PREFIX + definition.key, definition.label, kind, choices)
+            FieldSpec(
+                CUSTOM_PREFIX + definition.key,
+                definition.label,
+                kind,
+                choices,
+                settable=not definition.formula,
+            )
         )
     return specs
 

@@ -1082,7 +1082,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
     return Consumer(
       builder: (context, ref, _) {
         final asyncDefs = ref.watch(customFieldDefinitionsProvider('Task'));
-        final defs = asyncDefs.value ?? const [];
+        final defs = (asyncDefs.value ?? const []).typed;
         if (defs.isEmpty) return const SizedBox.shrink();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

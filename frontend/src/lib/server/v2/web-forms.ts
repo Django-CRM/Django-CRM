@@ -119,7 +119,7 @@ async function listCustomFields(cookies: Cookies) {
       { cookies }
     );
     return (resp.definitions ?? [])
-      .filter((d) => d.is_active)
+      .filter((d) => d.is_active && !d.formula)
       .map((d) => ({
         id: d.id,
         label: d.label,
