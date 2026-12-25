@@ -9,6 +9,7 @@
    * Pick the kind, then pick the record.
    */
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
+  import RecordPicker from '#lib/v2/components/RecordPicker.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import { enhance } from '#lib/enhance.js';
   import { beginSubmit } from '#lib/v2/submission.js';
@@ -69,6 +70,11 @@
         placeholder="Send the security addendum to Northwind"
       />
     </label>
+
+    <div class="v2-field">
+      <span class="v2-label">Who it is about</span>
+      <RecordPicker name="contacts" target="contact" multiple label="people" />
+    </div>
 
     <div style="display:flex;gap:12px;flex-wrap:wrap">
       <label class="v2-field" style="flex:1;min-width:150px">

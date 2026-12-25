@@ -8,6 +8,7 @@
    * See the action for why that distinction matters here.
    */
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
+  import RecordPicker from '#lib/v2/components/RecordPicker.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import { enhance } from '#lib/enhance.js';
   import { untrack } from 'svelte';
@@ -63,6 +64,20 @@
       <span class="v2-label">Task</span>
       <input class="v2-input" name="title" required maxlength="200" value={values.title ?? ''} />
     </label>
+
+    {#each data.contacts as person (person.id)}
+      <input type="hidden" name="contacts_original" value={person.id} />
+    {/each}
+    <div class="v2-field">
+      <span class="v2-label">Who it is about</span>
+      <RecordPicker
+        name="contacts"
+        target="contact"
+        multiple
+        label="people"
+        selected={data.contacts}
+      />
+    </div>
 
     <div style="display:flex;gap:12px;flex-wrap:wrap">
       <label class="v2-field" style="flex:1;min-width:150px">

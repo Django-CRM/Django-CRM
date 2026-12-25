@@ -15,7 +15,12 @@ import 'package:go_router/go_router.dart';
 void main() {
   late List<Map<String, dynamic>> sent;
 
-  Future<void> pump(WidgetTester tester, List<UserLookup> users) async {
+  Future<void> pump(
+    WidgetTester tester,
+    List<UserLookup> users, {
+    bool create = false,
+    int contactsFail = 0,
+  }) async {
     sent = [];
     final router = GoRouter(
       initialLocation: '/edit',
@@ -26,8 +31,9 @@ void main() {
           routes: [
             GoRoute(
               path: 'edit',
-              builder: (_, _) =>
-                  TaskFormScreen(taskId: 't1', initialTask: _task),
+              builder: (_, _) => create
+                  ? const TaskFormScreen()
+                  : TaskFormScreen(taskId: 't1', initialTask: _task),
             ),
           ],
         ),
@@ -38,6 +44,11 @@ void main() {
         overrides: [
           usersProvider.overrideWithValue(users),
           tasksProvider.overrideWith(() => _FakeTasks(sent)),
+          contactsLookupProvider.overrideWith(
+            () => _FakeContacts(() {
+              return contactsFail-- > 0;
+            }),
+          ),
         ],
         child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
       ),
@@ -78,6 +89,76 @@ void main() {
     await save(tester);
     expect(sent.single['assigned_to'], unorderedEquals(['ann', 'peer']));
   });
+
+  Future<void> tapText(WidgetTester tester, String text) async {
+    await tester.ensureVisible(find.text(text).last);
+    await tester.tap(find.text(text).last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a new task names the person it is about', (tester) async {
+    await pump(tester, const [], create: true);
+    await tester.enterText(find.byType(TextFormField).first, 'Call back');
+    await tapText(tester, 'No contact');
+    await tapText(tester, 'Ravi Shah');
+    await tester.tap(find.textContaining('Done').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Ravi Shah'), findsOneWidget);
+    await tapText(tester, 'Create Task');
+    expect(sent.single['contacts'], ['c1']);
+  });
+
+  testWidgets('an edit that leaves the contacts alone does not send them', (
+    tester,
+  ) async {
+    await pump(tester, const []);
+    await save(tester);
+    expect(sent.single, isNot(contains('contacts')));
+  });
+
+  testWidgets('a contact the list does not hold stays when one is added', (
+    tester,
+  ) async {
+    await pump(tester, const []);
+    await tapText(tester, 'Old Friend');
+    await tapText(tester, 'Mei Lin');
+    await tester.tap(find.textContaining('Done').last);
+    await tester.pumpAndSettle();
+    await save(tester);
+    expect(sent.single['contacts'], unorderedEquals(['old', 'c2']));
+  });
+
+  testWidgets('says so at once when the contacts do not load, and asks again', (
+    tester,
+  ) async {
+    await pump(tester, const [], create: true, contactsFail: 2);
+    await tester.ensureVisible(find.text('No contact'));
+    for (var ask = 0; ask < 2; ask++) {
+      await tester.tap(find.text('No contact'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('No contact'), findsOneWidget);
+      expect(find.text('Could not load contacts'), findsOneWidget);
+    }
+
+    await tapText(tester, 'No contact');
+    expect(find.text('Ravi Shah'), findsOneWidget);
+  });
+}
+
+final _contacts = [
+  const ContactLookup(id: 'c1', firstName: 'Ravi', lastName: 'Shah'),
+  const ContactLookup(id: 'c2', firstName: 'Mei', lastName: 'Lin'),
+];
+
+class _FakeContacts extends ContactsLookupNotifier {
+  _FakeContacts(this.fails);
+
+  final bool Function() fails;
+
+  @override
+  Future<List<ContactLookup>> build() async =>
+      fails() ? throw Exception('offline') : _contacts;
 }
 
 const _peer = UserLookup(
@@ -94,6 +175,9 @@ final _task = Task.fromJson({
   'status': 'New',
   'priority': 'Medium',
   'created_at': '2026-12-01T00:00:00Z',
+  'contacts': [
+    {'id': 'old', 'first_name': 'Old', 'last_name': 'Friend', 'email': ''},
+  ],
   'assigned_to': [
     {
       'id': 'ann',
@@ -107,6 +191,14 @@ final _task = Task.fromJson({
 class _FakeTasks extends TasksNotifier {
   _FakeTasks(this.sent);
   final List<Map<String, dynamic>> sent;
+
+  @override
+  Future<ApiResponse<Map<String, dynamic>>> createTask(
+    Map<String, dynamic> data,
+  ) async {
+    sent.add(data);
+    return ApiResponse(success: true, data: const {}, statusCode: 200);
+  }
 
   @override
   Future<ApiResponse<Map<String, dynamic>>> updateTask(

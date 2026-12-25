@@ -22,7 +22,7 @@ views in `backend/tasks/views/`. The web pages are `frontend/src/routes/(app)/ta
 | `account`, `opportunity`, `case`, `lead`, `project` | What the task is attached to: one of them, or none. See [Attaching a task](#attaching-a-task) |
 | `parent` | The main task, on a subtask. See [Subtasks](#subtasks) |
 | `assigned_to` | Any number of people, or nobody |
-| `contacts` | The people the task is about, shown under **People** on the task's page. The web and phone forms have no field for them; the API and automation rules set them |
+| `contacts` | The people the task is about: any number of contacts, or nobody. The web form calls it **Who it is about**, the phone form **About**. They show at the top of the task's page and link to the person |
 | `teams`, `tags` | On the web, set from the list's [bulk actions](#changing-many-at-once) |
 | `custom_fields` | The org's own fields for tasks |
 
