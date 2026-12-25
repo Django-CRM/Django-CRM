@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../config/api_config.dart';
+import '../../core/theme/theme.dart';
 import '../../data/api/schema.g.dart' as api;
 import '../../data/models/org_settings.dart';
 import '../../providers/auth_provider.dart';
@@ -106,7 +107,7 @@ class _OrgCreateScreenState extends ConsumerState<OrgCreateScreen> {
     if (failure != null) {
       setState(() => _submitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(failure), backgroundColor: Colors.red),
+        SnackBar(content: Text(failure), backgroundColor: AppColors.danger600),
       );
       return;
     }
@@ -153,7 +154,7 @@ class _OrgCreateScreenState extends ConsumerState<OrgCreateScreen> {
       hasUnsavedChanges: () => _hasUnsavedChanges,
       isSaving: _submitting,
       child: Scaffold(
-        backgroundColor: Colors.grey[50],
+        backgroundColor: AppColors.surfaceDim,
         appBar: AppBar(
           title: const Text('New Organization'),
           backgroundColor: Colors.white,
@@ -185,7 +186,10 @@ class _OrgCreateScreenState extends ConsumerState<OrgCreateScreen> {
                               'team already uses BottleCRM, ask an '
                               'administrator to invite you instead.'
                         : 'It holds your contacts, leads and deals.',
-                    style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
