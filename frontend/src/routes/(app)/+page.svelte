@@ -5,7 +5,7 @@
   import Pill from '#lib/v2/components/Pill.svelte';
   import { money, count } from '#lib/v2/format.js';
   import { todayLayout } from '#lib/v2/today-layout.js';
-  import { todayClearText } from '#lib/v2/modules.js';
+  import { isOn, todayClearText } from '#lib/v2/modules.js';
   import { secondsSince, spanText } from '#lib/v2/interactions.js';
   import { t } from '#lib/terminology.js';
   import { Target } from '@lucide/svelte';
@@ -188,6 +188,16 @@
           <div style="font-weight:640;letter-spacing:-0.012em">Inbox zero for today</div>
           <div class="v2-sub" style="margin-top:3px">
             {todayClearText(data.modules)}{later.length ? ' Anything coming up is below.' : ''}
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px">
+            {#if isOn(data.modules, 'tasks')}
+              <a class="v2-btn v2-btn-primary" href={resolve('tasks/new')} style="min-height:44px">
+                Plan a follow-up
+              </a>
+            {/if}
+            <a class="v2-btn" href={resolve('contacts/new')} style="min-height:44px">
+              Add someone
+            </a>
           </div>
         </div>
       </div>

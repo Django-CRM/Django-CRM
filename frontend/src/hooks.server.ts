@@ -14,6 +14,7 @@ import { redirect } from '@sveltejs/kit';
 import axios from 'axios';
 import * as env from '$app/env/public';
 import { isOrgAdmin } from '#lib/admin.js';
+import { rememberPage } from '#lib/server/after-login.js';
 import { describeError } from '#lib/server/log-safe.js';
 import { moduleOffError } from '#lib/server/v2/modules.js';
 import { relayHeaders } from '#lib/server/relay.js';
@@ -244,15 +245,15 @@ export const handle = sequence(
     // Reassigned if we rotate below, so later calls hand on the live token rather
     // than the one we just spent.
     let refreshToken = event.cookies.get('jwt_refresh');
-    const orgId = event.cookies.get('org');
 
     let jwtPayload: JWTPayload | null = null;
 
     // Try to authenticate user (LOCAL JWT DECODE - no API call!)
-    if (accessToken) {
-      jwtPayload = verifyTokenLocally(accessToken);
+    if (accessToken || refreshToken) {
+      jwtPayload = accessToken ? verifyTokenLocally(accessToken) : null;
 
-      // If access token expired, try to refresh
+      // Expired, or gone: the browser drops the access cookie after a day,
+      // while the refresh token is good for fourteen.
       if (!jwtPayload && refreshToken) {
         const refreshed = await refreshAccessToken(refreshToken, event);
         if (refreshed) {
@@ -297,6 +298,10 @@ export const handle = sequence(
         email: jwtPayload.user_email || '',
         profilePhoto: jwtPayload.user_profile_pic || ''
       };
+
+      // The token names its org too, for a request that arrives without the
+      // cookie: older ones are `strict`, which a link in an email does not send.
+      const orgId = event.cookies.get('org') ?? jwtPayload.org_id;
 
       // Check if org cookie is set and token has org context
       if (orgId && !UUID_RE.test(orgId)) {
@@ -413,9 +418,11 @@ export const handle = sequence(
     } else if (!isPublicRoute) {
       // Protected route - require user + org
       if (!jwtPayload) {
+        rememberPage(event);
         throw redirect(307, '/login');
       }
       if (!event.locals.org) {
+        rememberPage(event);
         throw redirect(307, '/org');
       }
     }

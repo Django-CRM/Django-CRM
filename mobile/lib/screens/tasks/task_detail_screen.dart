@@ -13,6 +13,7 @@ import '../../providers/tasks_provider.dart';
 import '../../providers/tickets_provider.dart';
 import '../../config/api_config.dart';
 import '../../services/attachment_upload.dart';
+import '../../routes/app_routes.dart';
 import '../../widgets/common/record_buttons.dart';
 import '../../widgets/common/record_history.dart';
 import '../../widgets/common/common.dart';
@@ -387,6 +388,11 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                 ),
               ),
             ),
+            const SizedBox(height: 16),
+          ],
+
+          if (task.contacts.isNotEmpty) ...[
+            _buildPeopleCard(task.contacts),
             const SizedBox(height: 16),
           ],
 
@@ -806,6 +812,39 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     );
   }
 
+  Widget _buildPeopleCard(List<RelatedEntity> people) {
+    return _buildCard(
+      title: 'People',
+      icon: LucideIcons.contact,
+      child: Column(
+        children: [
+          for (final person in people)
+            InkWell(
+              onTap: () => context.push('${AppRoutes.contacts}/${person.id}'),
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    UserAvatar(name: person.title, size: AvatarSize.sm),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(person.title, style: AppTypography.label),
+                    ),
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: 20,
+                      color: AppColors.textTertiary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildAssigneesList(List<Map<String, dynamic>> assignees) {
     return Column(
       children: [
@@ -1155,6 +1194,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   Future<void> _toggleTaskStatus() async {
     if (_task == null || _isUpdating) return;
 
+    final wasCompleted = _task!.completed;
     setState(() => _isUpdating = true);
 
     final response = await ref
@@ -1170,9 +1210,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                _task!.completed
-                    ? 'Task marked as incomplete'
-                    : 'Task completed',
+                wasCompleted ? 'Task marked as incomplete' : 'Task completed',
               ),
               behavior: SnackBarBehavior.floating,
             ),
