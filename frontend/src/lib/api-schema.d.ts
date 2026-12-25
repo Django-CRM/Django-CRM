@@ -7503,6 +7503,7 @@ export interface components {
         AutomationCatalogueLimits: {
             conditions: number;
             actions: number;
+            wait_hours: number;
         };
         AutomationCatalogueLink: {
             id: string;
@@ -14868,6 +14869,7 @@ export interface components {
             is_active?: boolean;
             position?: number;
             stop_processing?: boolean;
+            wait_hours?: number | null;
         };
         /**
          * @description Write serializer for SalesGoal (create + partial update).
@@ -16524,6 +16526,7 @@ export interface components {
             is_active: boolean;
             position: number;
             stop_processing: boolean;
+            wait_hours: number | null;
             readonly owner: components["schemas"]["RuleOwner"] | null;
             /** Format: date-time */
             readonly switched_on_at: string | null;
@@ -16557,6 +16560,7 @@ export interface components {
             is_active?: boolean;
             position?: number;
             stop_processing?: boolean;
+            wait_hours?: number | null;
         };
         /** @description Response-only: one row of the rule list, a rule with its status. */
         RuleRow: {
@@ -16571,6 +16575,7 @@ export interface components {
             is_active: boolean;
             position: number;
             stop_processing: boolean;
+            wait_hours: number | null;
             readonly owner: components["schemas"]["RuleOwner"] | null;
             /** Format: date-time */
             readonly switched_on_at: string | null;
@@ -16587,6 +16592,8 @@ export interface components {
             readonly status_text: string;
             readonly failures_7d: number;
             readonly runs_7d: number;
+            /** @description Records the rule is waiting to act on */
+            readonly waiting: number;
         };
         /** @description One run as the rule's history shows it. Read only. */
         Run: {

@@ -58,12 +58,14 @@ AutomationCatalogue _catalogue({int maxConditions = 20}) => AutomationCatalogue(
   actions: const ['set_field', 'assign', 'create_task', 'notify', 'webhook'],
   people: const [RulePerson(id: 'p-asha', name: 'Asha')],
   maxConditions: maxConditions,
+  maxWaitHours: 2160,
 );
 
 AutomationRule _rule({
   TriggerDraft? trigger,
   List<ConditionDraft>? conditions,
   bool stopProcessing = false,
+  int? waitHours,
 }) => AutomationRule(
   id: _id,
   name: 'Deal won: onboarding',
@@ -73,6 +75,7 @@ AutomationRule _rule({
   conditions:
       conditions ?? [ConditionDraft(field: 'amount', op: 'gt', value: 0)],
   stopProcessing: stopProcessing,
+  waitHours: waitHours,
   actions: [
     ActionDraft(
       type: 'notify',
@@ -226,7 +229,7 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 Finder _dropdown(String label) => find.ancestor(
   of: find.text(label),
-  matching: find.byWidgetPredicate((w) => w is DropdownButtonFormField),
+  matching: find.byWidgetPredicate((w) => w is DropdownButtonFormField<String>),
 );
 
 Future<void> _openDropdown(WidgetTester tester, String label) =>
@@ -312,6 +315,23 @@ void main() {
     expect(tester.widget<SwitchListTile>(stop).value, isTrue);
   });
 
+  testWidgets('a wait is chosen, saved and cleared', (tester) async {
+    await _open(
+      tester,
+      AppRoutes.settingsAutomationRule(_id),
+      rule: _rule(waitHours: 24),
+    );
+    await _tap(tester, find.byKey(const Key('rule-wait')));
+    await _tap(tester, find.text('3 days').last);
+    await _tap(tester, find.text('Save'));
+    expect(_h.api.calls.last.body['wait_hours'], 72);
+
+    await _tap(tester, find.byKey(const Key('rule-wait')));
+    await _tap(tester, find.text('Act at once').last);
+    await _tap(tester, find.text('Save'));
+    expect(_h.api.calls.last.body['wait_hours'], isNull);
+  });
+
   testWidgets('a rule that stops later rules opens on and can be turned off', (
     tester,
   ) async {
@@ -381,7 +401,7 @@ void main() {
     expect(find.text('Deal updated: Stage changes to Won'), findsOneWidget);
     expect(find.text('Object'), findsNothing);
     expect(
-      find.byWidgetPredicate((w) => w is DropdownButtonFormField),
+      find.byWidgetPredicate((w) => w is DropdownButtonFormField<String>),
       findsNothing,
     );
     expect(find.text('Amount is more than 0'), findsOneWidget);
@@ -561,6 +581,7 @@ void main() {
         'name': 'Deal won: kick-off',
         'match': 'any',
         'stop_processing': false,
+        'wait_hours': null,
         'trigger': {'event': 'updated', 'field': 'stage', 'to': 's-won'},
         'conditions': [
           {'field': 'amount', 'op': 'gt', 'value': 0},

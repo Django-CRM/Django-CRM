@@ -8,6 +8,9 @@ writes are changes of the same chain, processed after it one level deeper,
 up to `MAX_DEPTH`; a rule acts on a record once per chain and never on its own
 run's writes, and an org runs at most `RUNS_PER_HOUR` rules an hour.
 
+A rule with `wait_hours` is held as an `AutomationWait` instead, and `run_due`
+runs it when the time comes if the record still matches.
+
 `click` runs one rule whose trigger is a button, as the person who clicked.
 """
 
@@ -17,6 +20,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
+from decimal import Decimal
 
 from crum import impersonate
 from django.core.cache import cache
@@ -26,9 +30,21 @@ from django.utils import timezone
 
 from automation.actions import RunContext, StepFailed, StepSkipped, plan_action
 from automation.capture import UPDATED
-from automation.conditions import conditions_match, trigger_matches
-from automation.limits import MAX_DEPTH, RUNS_PER_HOUR
-from automation.models import DONE, FAILED, SKIPPED, AutomationRule, AutomationRun
+from automation.conditions import (
+    UPDATE_ONLY,
+    conditions_match,
+    trigger_holds,
+    trigger_matches,
+)
+from automation.limits import MAX_DEPTH, RUNS_PER_HOUR, WAITS_PER_PASS
+from automation.models import (
+    DONE,
+    FAILED,
+    SKIPPED,
+    AutomationRule,
+    AutomationRun,
+    AutomationWait,
+)
 from automation.objects import adapter_for
 from automation.plan import runnable
 from automation.serializers import RULE_KEYS
@@ -130,7 +146,89 @@ def _follow(org, chain, rule, ran, depth):
         try:
             _handle(org, chain, later, depth + 1, run_id, rule.pk)
         except Exception:
-            logger.exception("Rules set off by a click could not run")
+            logger.exception("Rules set off by a run could not run")
+
+
+def run_due(org) -> int:
+    """Run the org's waits whose time has come; how many rules ran.
+
+    A wait is deleted before its rule runs, so a doubled pass or a crash never
+    acts twice. Past the hourly limit the rest stay, for the next hour.
+    """
+    now = timezone.now()
+    due = list(
+        AutomationWait.objects.filter(org=org, due_at__lte=now)
+        .select_related("rule__owner__user")
+        .order_by("due_at")[:WAITS_PER_PASS]
+    )
+    if not due:
+        return 0
+    allowed = {key: {r.pk for r in _rules(org, key)} for key in _keys(due)}
+    window = now.replace(minute=0, second=0, microsecond=0)
+    ran = 0
+    for wait in due:
+        if _runs_since(org, window) >= RUNS_PER_HOUR:
+            break
+        claimed, _ = AutomationWait.objects.filter(
+            org=org, pk=wait.pk, due_at=wait.due_at
+        ).delete()
+        if not claimed or wait.rule_id not in allowed[wait.rule.object_key]:
+            continue
+        try:
+            ran += _run_wait(org, wait)
+        except Exception:
+            logger.exception("Automation rule %s could not run", wait.rule_id)
+    return ran
+
+
+def _keys(waits):
+    return {wait.rule.object_key for wait in waits}
+
+
+def _run_wait(org, wait) -> bool:
+    """Run a claimed wait's rule if its record still matches; whether it ran."""
+    rule = wait.rule
+    adapter = adapter_for(org, rule.object_key)
+    record = adapter.load(org, wait.record_id) if adapter is not None else None
+    if record is None or not _may_act(rule):
+        return False
+    values = _values(adapter, record, [*rule.conditions, rule.trigger])
+    if not trigger_holds(rule.trigger, values.get(rule.trigger.get("field"))):
+        return False
+    if not conditions_match(rule.match, rule.conditions, values, wait.previous):
+        return False
+    chain = Chain()
+    chain.seen.add((rule.pk, str(record.pk)))
+    token = _chain.set(chain)
+    try:
+        done = _run(org, chain, rule, adapter, record, wait.depth, wait.triggered_by_id)
+        if done is not None and wait.depth < MAX_DEPTH:
+            _follow(org, chain, rule, done, wait.depth)
+    finally:
+        _chain.reset(token)
+        if chain.wrote:
+            _prune(org)
+    return True
+
+
+def _hold(org, rule, record, previous, depth, cause):
+    """Hold `rule` on `record` for its `wait_hours`, from now if held already."""
+    read = {c.get("field") for c in rule.conditions if c.get("op") in UPDATE_ONLY}
+    AutomationWait.objects.update_or_create(
+        org=org,
+        rule=rule,
+        record_id=record.pk,
+        defaults={
+            "due_at": timezone.now() + timedelta(hours=rule.wait_hours),
+            "previous": {
+                key: float(old) if isinstance(old, Decimal) else old
+                for key, old in previous.items()
+                if key in read
+            },
+            "depth": depth,
+            "triggered_by_id": cause,
+        },
+    )
 
 
 def try_rule(rule, record, owner=None) -> list[dict]:
@@ -308,7 +406,7 @@ def _may_act(rule):
 
 def _consider(org, chain, rule, change, depth, cause, cause_rule):
     """Run `rule` on `change` if its trigger and conditions match, and answer
-    True when they do, whatever the run's outcome."""
+    True when they do, whatever the run's outcome. A rule that waits is held."""
     if rule.pk == cause_rule:
         return
     if not _may_act(rule) or not trigger_matches(rule.trigger, change):
@@ -327,6 +425,9 @@ def _consider(org, chain, rule, change, depth, cause, cause_rule):
     values = _values(adapter, record, rule.conditions)
     if not conditions_match(rule.match, rule.conditions, values, previous):
         return
+    if rule.wait_hours:
+        _hold(org, rule, record, previous, depth, cause)
+        return True
     window = timezone.now().replace(minute=0, second=0, microsecond=0)
     if _runs_since(org, window) >= RUNS_PER_HOUR:
         _skip(org, chain, rule, adapter, record, depth, cause, window)

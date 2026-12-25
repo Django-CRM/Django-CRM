@@ -321,6 +321,7 @@ def test_create_and_list(admin_client, org_a, org_b, owner):
         "status": "off",
         "status_text": "Off",
         "runs_7d": 0,
+        "waiting": 0,
         "failures_7d": 0,
     }
 
@@ -943,7 +944,7 @@ def test_the_catalogue_offers_only_json_endpoints_and_active_people(
         "webhook",
         "change_tags",
     ]
-    assert body["limits"] == {"conditions": 20, "actions": 10}
+    assert body["limits"] == {"conditions": 20, "actions": 10, "wait_hours": 2160}
     assert body["operators"]["boolean"] == ["true", "false"]
     assert body["update_only_operators"] == ["was", "was_not"]
 

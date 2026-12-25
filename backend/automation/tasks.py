@@ -1,5 +1,5 @@
-"""Background work for rules: the email a notify action sends to members, and
-pruning old runs."""
+"""Background work for rules: the email a notify action sends to members,
+rules that waited, and pruning old runs."""
 
 import logging
 from datetime import timedelta
@@ -80,6 +80,25 @@ def send_member_email(profile_ids, subject, text, path, org_id, run_id=None, ste
             mark_email_failed(org_id, run_id, step)
     finally:
         clear_rls_context()
+
+
+@shared_task
+def run_waiting_rules() -> int:
+    """Run every org's rules whose wait is over (`engine.run_due`)."""
+    # Imported here, as in `mark_email_failed`.
+    from automation.engine import run_due
+
+    ran = 0
+    try:
+        for org in Org.objects.filter(is_active=True).iterator():
+            set_rls_context(org.id)
+            try:
+                ran += run_due(org)
+            except Exception:
+                logger.exception("Waiting rules failed for org=%s", org.id)
+    finally:
+        clear_rls_context()
+    return ran
 
 
 @shared_task
