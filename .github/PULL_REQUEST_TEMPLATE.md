@@ -8,6 +8,7 @@ Fixes #
 
 ## Checklist
 
+- [ ] The issue is assigned to me (comment `/assign` on it to claim it).
 - [ ] The change is focused and does not include unrelated edits.
 - [ ] Relevant backend, frontend and mobile checks pass.
 - [ ] Tests cover new or changed behavior where practical.
