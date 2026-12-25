@@ -43,6 +43,7 @@ const _deal = AutomationObject(
     RuleField(key: 'assigned_to', label: 'Assigned to', type: 'people'),
   ],
   parent: RuleParent(key: 'account', label: 'Account'),
+  dateFields: ['close_date'],
 );
 
 AutomationCatalogue _catalogue({int maxConditions = 20}) => AutomationCatalogue(
@@ -449,6 +450,28 @@ void main() {
       });
     },
   );
+
+  testWidgets('a date trigger takes days and a date, and cannot wait', (
+    tester,
+  ) async {
+    await _open(tester, AppRoutes.settingsAutomationNew);
+    await _choose(tester, 'Object', 'Deal');
+    await _tap(tester, find.text('Deal created'));
+    await _choose(tester, 'When it runs', 'reaches a date');
+    await _tap(tester, find.byKey(const Key('trigger-days')));
+    await _tap(tester, find.text('7 days before').last);
+    await _tap(tester, find.text('Done'));
+    expect(find.text('Deal: 7 days before Close date'), findsOneWidget);
+    expect(find.byKey(const Key('rule-wait')), findsNothing);
+    expect(find.text('Stop processing later rules'), findsNothing);
+
+    await _tap(tester, find.text('Save'));
+    expect(_h.api.calls.single.body['trigger'], {
+      'event': 'date',
+      'field': 'close_date',
+      'days': -7,
+    });
+  });
 
   testWidgets('a button trigger takes a label, an audience and a question', (
     tester,

@@ -44,6 +44,8 @@ class _TriggerSheetState extends State<_TriggerSheet> {
   late String _field;
   late bool _onlyWhen;
   Object? _to;
+  late int _days;
+  String? _date;
   late final TextEditingController _label;
   late final TextEditingController _ask;
   late String _who;
@@ -57,6 +59,9 @@ class _TriggerSheetState extends State<_TriggerSheet> {
     _event = d.event.isEmpty ? 'created' : d.event;
     _field = d.field ?? '';
     _to = d.to;
+    final dates = widget.object.dateFields;
+    _days = d.event == 'date' ? d.days : -1;
+    _date = d.event == 'date' ? d.field : dates.firstOrNull;
     _onlyWhen = d.to != null && d.to != '';
     _label = TextEditingController(text: d.label);
     _ask = TextEditingController(text: d.ask ?? '');
@@ -86,6 +91,12 @@ class _TriggerSheetState extends State<_TriggerSheet> {
       );
       return;
     }
+    if (_event == 'date') {
+      Navigator.of(
+        context,
+      ).pop(TriggerDraft(event: _event, field: _date, days: _days));
+      return;
+    }
     final watching = _event == 'updated' && _field.isNotEmpty;
     Navigator.of(context).pop(
       TriggerDraft(
@@ -94,6 +105,55 @@ class _TriggerSheetState extends State<_TriggerSheet> {
         to: watching && _onlyWhen ? _to : null,
       ),
     );
+  }
+
+  List<Widget> _dateFields() {
+    final fields = withStored([
+      for (final f in widget.object.fields)
+        if (widget.object.dateFields.contains(f.key))
+          RuleOption(value: f.key, label: f.label),
+    ], _date ?? '');
+    return [
+      const SizedBox(height: 16),
+      DropdownButtonFormField<int>(
+        key: const Key('trigger-days'),
+        initialValue: _days,
+        isExpanded: true,
+        decoration: const InputDecoration(
+          labelText: 'Days before or after',
+          border: OutlineInputBorder(),
+        ),
+        items: [
+          for (final d in dayOptions(_days))
+            DropdownMenuItem(value: d, child: Text(dayLabel(d))),
+        ],
+        onChanged: (v) => setState(() => _days = v ?? _days),
+      ),
+      const SizedBox(height: 16),
+      DropdownButtonFormField<String>(
+        key: const Key('trigger-date'),
+        initialValue: _date,
+        isExpanded: true,
+        decoration: const InputDecoration(
+          labelText: 'Date',
+          border: OutlineInputBorder(),
+        ),
+        items: [
+          for (final o in fields)
+            DropdownMenuItem(
+              value: o.value,
+              child: Text(o.label, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: (v) => setState(() => _date = v),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        "Runs from 8:00 in your organization's time zone, once for each "
+        'record whose date is that day.',
+        style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
+      ),
+    ];
   }
 
   List<Widget> _buttonFields() => [
@@ -194,6 +254,7 @@ class _TriggerSheetState extends State<_TriggerSheet> {
           onChanged: (v) => setState(() => _event = v ?? _event),
         ),
         if (_event == 'button') ..._buttonFields(),
+        if (_event == 'date') ..._dateFields(),
         if (_event == 'updated') ...[
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(

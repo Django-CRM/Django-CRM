@@ -7520,6 +7520,7 @@ export interface components {
             links: components["schemas"]["AutomationCatalogueLink"][];
             events: components["schemas"]["AutomationCatalogueEvent"][];
             has_tags: boolean;
+            date_fields: string[];
         };
         AutomationCatalogueParent: {
             key: string;

@@ -14,7 +14,7 @@ export type Catalogue = Schemas['AutomationCatalogueResponse'];
 export type CatalogueObject = Schemas['AutomationCatalogueObject'];
 export type Field = Schemas['AutomationCatalogueField'];
 /** An object `set_field` can write to, which may be one the catalogue no longer lists. */
-type TargetObject = Omit<CatalogueObject, 'label_plural' | 'events' | 'has_tags'>;
+type TargetObject = Omit<CatalogueObject, 'label_plural' | 'events' | 'has_tags' | 'date_fields'>;
 export type Option = {
   value: string;
   label: string;
@@ -33,6 +33,8 @@ type RuleTrigger = {
   event: string;
   field?: string | null;
   to?: RuleValue;
+  /** Only on a date trigger: days after the date, negative for before. */
+  days?: number;
   // Only on a button trigger.
   label?: string;
   who?: string;
@@ -131,6 +133,7 @@ export function eventOptions(object: CatalogueObject | null | undefined, stored 
       { value: 'created', label: 'is created' },
       { value: 'updated', label: 'is updated' },
       { value: 'button', label: 'button is clicked' },
+      ...(object?.date_fields?.length ? [{ value: 'date', label: 'reaches a date' }] : []),
       ...(object?.events ?? []).map((e) => ({ value: e.key, label: e.label }))
     ],
     stored
@@ -463,7 +466,11 @@ export function replacePerson(action: { people?: string[] }): { id: string; seve
 }
 
 /** The trigger an event starts with when it is chosen. */
-export function blankTrigger(event: string): RuleTrigger {
+export function blankTrigger(
+  event: string,
+  object?: { date_fields?: string[] } | null
+): RuleTrigger {
+  if (event === 'date') return { event, field: object?.date_fields?.[0] ?? null, days: -1 };
   return event === 'button'
     ? { event, label: '', who: 'everyone', confirm: false, ask: null }
     : { event };
@@ -475,6 +482,26 @@ export function triggerSentence(
 ) {
   const sentence = changeSentence(rule, catalogue);
   return rule?.wait_hours ? `${sentence}, after ${waitLabel(rule.wait_hours)}` : sentence;
+}
+
+/** Whether a change to the record sets the rule off, so it can wait or stop later rules. */
+export function runsOnChange(event: string) {
+  return event !== 'button' && event !== 'date';
+}
+
+/** "1 day before", "on" or "3 days after". */
+export function dayLabel(days: number) {
+  if (!days) return 'on';
+  const n = Math.abs(days);
+  return `${n} ${n === 1 ? 'day' : 'days'} ${days < 0 ? 'before' : 'after'}`;
+}
+
+const DAYS = [-90, -60, -30, -14, -7, -3, -2, -1, 0, 1, 2, 3, 7, 14, 30, 60, 90];
+
+/** The days to offer around a date; one set through the API stays. */
+export function dayOptions(current: number) {
+  const days = DAYS.includes(current) ? DAYS : [...DAYS, current].sort((a, b) => a - b);
+  return days.map((d) => ({ value: d, label: dayLabel(d) }));
 }
 
 /** "3 days", or "36 hours" when it is not whole days. */
@@ -499,6 +526,12 @@ function changeSentence(
   const trigger = asObject(rule?.trigger) ?? {};
   if (trigger.event === 'created') return 'Created';
   if (trigger.event === 'button') return `Button "${textOr(trigger.label, '')}"`;
+  if (trigger.event === 'date') {
+    const on = fieldOf(objectOf(catalogue, rule?.object_key ?? ''), textOr(trigger.field, ''));
+    if (!on) return 'A date that is no longer available';
+    const when = dayLabel(typeof trigger.days === 'number' ? trigger.days : 0);
+    return `${when.charAt(0).toUpperCase()}${when.slice(1)} ${on.label}`;
+  }
   if (trigger.event !== 'updated') {
     const events = objectOf(catalogue, rule?.object_key ?? '')?.events ?? [];
     const label = events.find((e) => e.key === trigger.event)?.label;
@@ -642,6 +675,7 @@ function readTrigger(raw: unknown): RuleTrigger {
     if (typeof field === 'string' || field === null) t.field = field;
   }
   if (Object.hasOwn(trigger, 'to') && isRuleValue(trigger.to)) t.to = trigger.to;
+  if (t.event === 'date') t.days = typeof trigger.days === 'number' ? trigger.days : 0;
   if (t.event === 'button') {
     t.label = textOr(trigger.label, '');
     t.who = textOr(trigger.who, '');
@@ -787,7 +821,9 @@ export function switchObject(
     ...copy,
     object_key: key,
     trigger:
-      event === 'button' ? copy.trigger : { event: offeredEvents.has(event) ? event : 'created' },
+      event === 'button'
+        ? copy.trigger
+        : blankTrigger(offeredEvents.has(event) ? event : 'created', next),
     conditions: [],
     actions: (copy.actions ?? [])
       .filter((a) => offeredTypes.includes(a.type))

@@ -32,7 +32,8 @@ export function scoredLead(fields: Field[]): CatalogueObject {
     parent: null,
     links: [],
     events: [],
-    has_tags: true
+    has_tags: true,
+    date_fields: []
   };
 }
 
