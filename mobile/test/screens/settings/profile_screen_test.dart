@@ -118,8 +118,26 @@ void main() {
       await tester.tap(row);
       await tester.pumpAndSettle();
 
-      expect(_FakeProfile.saves, [(email: false, push: null)]);
+      expect(_FakeProfile.saves, [(email: false, push: null, daily: null)]);
       expect(tester.widget<SwitchListTile>(row).value, isFalse);
+    });
+
+    testWidgets('the morning email can be turned off', (tester) async {
+      await openProfile(tester);
+      final row = find.widgetWithText(SwitchListTile, 'Morning email');
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+
+      expect(_FakeProfile.saves, [(email: null, push: null, daily: false)]);
+      expect(tester.widget<SwitchListTile>(row).value, isFalse);
+    });
+
+    testWidgets('an older server shows no morning email', (tester) async {
+      await openProfile(tester, bare: true);
+      expect(find.text('Lead alerts by email'), findsOneWidget);
+      expect(find.text('Morning email'), findsNothing);
     });
 
     testWidgets('a refused change is put back and said', (tester) async {
@@ -190,17 +208,21 @@ void main() {
 }
 
 class _FakeProfile extends ProfileNotifier {
-  static final saves = <({bool? email, bool? push})>[];
+  static final saves = <({bool? email, bool? push, bool? daily})>[];
   static var accept = true;
 
   /// A fake, so a widget test stays off the network; the real PATCH is covered
   /// in `profile_lead_alerts_test.dart`.
   @override
-  Future<bool> setLeadAlerts({bool? email, bool? push}) async {
-    saves.add((email: email, push: push));
+  Future<bool> setAlerts({bool? email, bool? push, bool? daily}) async {
+    saves.add((email: email, push: push, daily: daily));
     if (!accept) return false;
     state = AsyncValue.data(
-      state.value!.copyWith(leadAlertsEmail: email, leadAlertsPush: push),
+      state.value!.copyWith(
+        leadAlertsEmail: email,
+        leadAlertsPush: push,
+        dailyEmail: daily,
+      ),
     );
     return true;
   }
@@ -216,6 +238,7 @@ class _FakeProfile extends ProfileNotifier {
     phone: '+1 555 0100',
     teams: const ['Support', 'Onboarding'],
     lastLogin: DateTime.utc(2026, 8, 6, 9, 30),
+    dailyEmail: true,
   );
 }
 

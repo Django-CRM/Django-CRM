@@ -25,6 +25,7 @@ void main() {
               'user': {'id': 'u1', 'email': 'a@b.co', 'name': 'Ada'},
               'lead_alerts_email': true,
               'lead_alerts_push': true,
+              'daily_email': true,
             }),
             200,
           );
@@ -47,7 +48,7 @@ void main() {
     await container.read(profileProvider.future);
     final pending = container
         .read(profileProvider.notifier)
-        .setLeadAlerts(email: false);
+        .setAlerts(email: false);
     await Future<void>.delayed(Duration.zero);
     answers.single.complete(200);
 
@@ -56,13 +57,30 @@ void main() {
     expect(container.read(profileProvider).value!.leadAlertsEmail, isFalse);
   });
 
+  test(
+    'the morning email travels alone and is put back on a refusal',
+    () async {
+      await container.read(profileProvider.future);
+      final pending = container
+          .read(profileProvider.notifier)
+          .setAlerts(daily: false);
+      await Future<void>.delayed(Duration.zero);
+      expect(patches.single, {'daily_email': false});
+      expect(container.read(profileProvider).value!.dailyEmail, isFalse);
+      answers.single.complete(400);
+
+      expect(await pending, isFalse);
+      expect(container.read(profileProvider).value!.dailyEmail, isTrue);
+    },
+  );
+
   test('a refusal puts back only its own switch', () async {
     await container.read(profileProvider.future);
     final notifier = container.read(profileProvider.notifier);
 
-    final first = notifier.setLeadAlerts(email: false);
+    final first = notifier.setAlerts(email: false);
     await Future<void>.delayed(Duration.zero);
-    final second = notifier.setLeadAlerts(push: false);
+    final second = notifier.setAlerts(push: false);
     await Future<void>.delayed(Duration.zero);
 
     answers[0].complete(400);

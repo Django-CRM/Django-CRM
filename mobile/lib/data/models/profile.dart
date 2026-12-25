@@ -30,6 +30,9 @@ class Profile {
   final bool leadAlertsEmail;
   final bool leadAlertsPush;
 
+  /// The morning email. Null from a server older than 1.56.0, which has none.
+  final bool? dailyEmail;
+
   const Profile({
     required this.id,
     required this.user,
@@ -45,6 +48,7 @@ class Profile {
     this.lastLogin,
     this.leadAlertsEmail = true,
     this.leadAlertsPush = true,
+    this.dailyEmail,
   });
 
   /// Reads a `ProfileDetail`. A profile without an id or user throws.
@@ -66,6 +70,7 @@ class Profile {
       lastLogin: DateTime.tryParse(w.lastLogin ?? ''),
       leadAlertsEmail: w.leadAlertsEmail ?? true,
       leadAlertsPush: w.leadAlertsPush ?? true,
+      dailyEmail: w.dailyEmail,
     );
   }
 
@@ -73,6 +78,7 @@ class Profile {
     String? phone,
     bool? leadAlertsEmail,
     bool? leadAlertsPush,
+    bool? dailyEmail,
   }) {
     return Profile(
       id: id,
@@ -89,6 +95,7 @@ class Profile {
       lastLogin: lastLogin,
       leadAlertsEmail: leadAlertsEmail ?? this.leadAlertsEmail,
       leadAlertsPush: leadAlertsPush ?? this.leadAlertsPush,
+      dailyEmail: dailyEmail ?? this.dailyEmail,
     );
   }
 }

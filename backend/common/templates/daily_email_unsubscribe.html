@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Morning email · BottleCRM</title>
+</head>
+<body style="margin:0;padding:48px 16px;background-color:#F5F5F5;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;color:#212121;">
+  <main style="max-width:480px;margin:0 auto;background:#FFFFFF;border-radius:8px;padding:32px;">
+    <p style="margin:0 0 20px 0;font-size:22px;font-weight:700;color:#EA580C;">BottleCRM</p>
+    {% if done %}
+    <h1 style="margin:0 0 12px 0;font-size:20px;">The morning email is off</h1>
+    <p style="margin:0;font-size:16px;line-height:1.6;color:#424242;">You can turn it back on from your profile in BottleCRM.</p>
+    {% else %}
+    <h1 style="margin:0 0 12px 0;font-size:20px;">Turn off the morning email?</h1>
+    <p style="margin:0 0 24px 0;font-size:16px;line-height:1.6;color:#424242;">You will stop getting the list of what you have to do today. Other emails, such as sign-in links, are not affected.</p>
+    <form method="post">
+      <button type="submit" style="padding:14px 28px;background-color:#EA580C;color:#FFFFFF;border:0;border-radius:6px;font-size:16px;font-weight:600;cursor:pointer;">Turn it off</button>
+    </form>
+    {% endif %}
+  </main>
+</body>
+</html>

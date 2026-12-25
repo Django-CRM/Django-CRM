@@ -1756,7 +1756,13 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   },
   '/api/profile/': {
     'GET': <String>{},
-    'PATCH': <String>{'lead_alerts_email', 'lead_alerts_push', 'name', 'phone'},
+    'PATCH': <String>{
+      'daily_email',
+      'lead_alerts_email',
+      'lead_alerts_push',
+      'name',
+      'phone',
+    },
   },
   '/api/profile/calendar-feed/': {
     'GET': <String>{},
@@ -4052,6 +4058,7 @@ class ApiTodayLaterItem {
     this.day,
     this.title,
     this.meta,
+    this.href,
   });
 
   factory ApiTodayLaterItem.fromJson(Map<String, dynamic> json) =>
@@ -4061,6 +4068,7 @@ class ApiTodayLaterItem {
         day: _string(json['day']),
         title: _string(json['title']),
         meta: _string(json['meta']),
+        href: _string(json['href']),
       );
 
   /// The object as received, for handing it to its own model.
@@ -4069,6 +4077,7 @@ class ApiTodayLaterItem {
   final String? day;
   final String? title;
   final String? meta;
+  final String? href;
 }
 
 class ApiTodayQueueItem {
@@ -15667,6 +15676,7 @@ class OwnProfile {
     this.teams,
     this.leadAlertsEmail,
     this.leadAlertsPush,
+    this.dailyEmail,
   });
 
   factory OwnProfile.fromJson(Map<String, dynamic> json) => OwnProfile(
@@ -15684,6 +15694,7 @@ class OwnProfile {
     teams: _list(json['teams'], _string),
     leadAlertsEmail: _bool(json['lead_alerts_email']),
     leadAlertsPush: _bool(json['lead_alerts_push']),
+    dailyEmail: _bool(json['daily_email']),
   );
 
   /// The object as received, for handing it to its own model.
@@ -15701,6 +15712,7 @@ class OwnProfile {
   final List<String>? teams;
   final bool? leadAlertsEmail;
   final bool? leadAlertsPush;
+  final bool? dailyEmail;
 }
 
 class PackApplyReport {
@@ -16549,6 +16561,7 @@ class ProfileDetail {
     this.lastLogin,
     this.leadAlertsEmail,
     this.leadAlertsPush,
+    this.dailyEmail,
   });
 
   factory ProfileDetail.fromJson(Map<String, dynamic> json) => ProfileDetail(
@@ -16567,6 +16580,7 @@ class ProfileDetail {
     lastLogin: _string(json['last_login']),
     leadAlertsEmail: _bool(json['lead_alerts_email']),
     leadAlertsPush: _bool(json['lead_alerts_push']),
+    dailyEmail: _bool(json['daily_email']),
   );
 
   /// The object as received, for handing it to its own model.
@@ -16585,6 +16599,7 @@ class ProfileDetail {
   final String? lastLogin;
   final bool? leadAlertsEmail;
   final bool? leadAlertsPush;
+  final bool? dailyEmail;
 }
 
 class ProfileEmail {

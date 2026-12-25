@@ -111,6 +111,10 @@ class RequireOrgContext:
         # policy, like `personal_access_token`) and sets the context before it
         # reads `task`. See common/views/calendar_feed_views.py.
         "/api/public/calendar/",
+        # Unsubscribe link in the morning email. Anonymous by design: the signed
+        # token is the credential, and the view touches only `profile`, which
+        # has no RLS policy.
+        "/api/public/daily-email/",
         # Customer portal sign-in. Anonymous by design: the caller has no org
         # claim yet, so the view takes the org from the URL and sets the RLS
         # context itself before it reads `contacts`.

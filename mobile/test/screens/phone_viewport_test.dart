@@ -3200,7 +3200,7 @@ void main() {
         tester,
       ) async {
         await pump(tester, orgCreateApp(), textScale: scale);
-        expect(find.text('What kind of business is this?'), findsOneWidget);
+        expect(find.text('Kind of business (optional)'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

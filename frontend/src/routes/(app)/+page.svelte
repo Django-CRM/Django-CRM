@@ -230,8 +230,9 @@
     {#if later.length}
       <div class="v2-label" style="margin:6px 0 9px">Later this week</div>
       {#each later as row (row.id)}
-        <div
-          style="display:flex;gap:13px;align-items:baseline;padding:9px 3px;border-bottom:1px solid var(--v2-line-soft)"
+        <a
+          href={resolve(asInternalPath(row.href))}
+          style="display:flex;gap:13px;align-items:baseline;padding:12px 3px;border-bottom:1px solid var(--v2-line-soft);color:inherit;text-decoration:none"
         >
           <!-- The day is a short word, not a label, sentence case, same as the mocks. -->
           <span class="v2-muted" style="font-size:11.5px;font-weight:650;width:26px;flex:none">
@@ -239,7 +240,7 @@
           </span>
           <span style="flex:1;font-size:13.5px">{row.title}</span>
           <span class="v2-sub" style="font-size:11.5px">{row.meta}</span>
-        </div>
+        </a>
       {/each}
     {/if}
 

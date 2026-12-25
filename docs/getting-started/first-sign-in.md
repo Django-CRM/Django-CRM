@@ -130,7 +130,8 @@ sent (a console backend), so you'd read the link or code from the `backend` cont
 A token minted without an org (any sign-in path except `devlogin --org`) still needs one before
 the app has anything to show. Every org-scoped view requires org context. The SvelteKit frontend
 handles this at its `/org` route: it calls `GET /api/auth/me/` to list the organizations the
-signed-in user has an active profile in, and lets them pick one. Selecting an org calls
+signed-in user has an active profile in, and lets them pick one. Somebody who has none goes straight
+to the form that creates one, on the web and in the phone app. Selecting an org calls
 `POST /api/auth/switch-org/` (`OrgSwitchView`) with the chosen `org_id`; the backend verifies the
 user has an active `Profile` in that org and returns a fresh access/refresh pair with the org
 claim bound in, the same shape `devlogin --org` produces directly. If the presented refresh token
@@ -139,3 +140,11 @@ reused afterward.
 
 The same `/api/auth/switch-org/` endpoint is what a user with access to multiple organizations
 uses later to move between them. It isn't only a first-sign-in step.
+
+## Creating an organization
+
+`POST /api/org/` creates an organization and makes the caller its admin. The name can be up to 100
+characters and may match another customer's. It is refused when it contains a line break or a web
+address, because emails sent to other people carry it, and when the caller already belongs to an
+organization with that name, so a form sent twice makes one organization. The time zone and the kind
+of business are optional, and both can be changed later in Settings.

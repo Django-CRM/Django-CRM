@@ -1,0 +1,29 @@
+{% extends "root_email_template_new.html" %}
+
+{% block preheader %}{{ subject }}{% endblock preheader %}
+
+{% block heading %}{{ subject }}{% endblock heading %}
+
+{% block content_body %}
+{% for item in items %}<p style="margin:0 0 12px 0;">
+  <a href="{{ item.url }}" style="color:#EA580C;">{{ item.title }}</a>{% if item.overdue %}<br>
+  <span style="font-size:13px;color:#757575;">Was due {{ item.due|date:"j M" }}</span>{% endif %}
+</p>
+{% endfor %}
+{% if more %}<p style="margin:0 0 12px 0;">And {{ more }} more.</p>{% endif %}
+{% endblock content_body %}
+
+{% block button_link %}
+<a class="btn-link" href="{{ today_url }}"
+   style="display:inline-block;padding:14px 32px;background-color:#EA580C;color:#ffffff;text-decoration:none;border-radius:6px;font-size:16px;font-weight:600;line-height:1;">
+  Open BottleCRM
+</a>
+{% endblock button_link %}
+
+{% block extra_content %}
+<p style="margin:24px 0 0 0;font-size:13px;line-height:1.6;color:#757575;">
+  You get this on mornings when you have something to do in {{ org_name }}.
+  <a href="{{ unsubscribe_url }}" style="color:#757575;">Turn it off</a>, or change it on
+  <a href="{{ profile_url }}" style="color:#757575;">your profile</a>.
+</p>
+{% endblock extra_content %}

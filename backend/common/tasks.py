@@ -507,3 +507,10 @@ def flush_expired_refresh_tokens():
         expired.delete()
         logger.info("Flushed %s expired refresh token records", count)
     return count
+
+
+@shared_task
+def send_daily_emails():
+    from common.daily_email import send_due
+
+    return send_due()

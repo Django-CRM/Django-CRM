@@ -63,6 +63,14 @@ describe('getToday', () => {
     expect(summary.count).toBe(0);
   });
 
+  it('gives a later row from an older API somewhere to lead', async () => {
+    apiRequest.mockResolvedValue({
+      later: [{ id: 'task-1', href: '/tasks/1' }, { id: 'task-2' }]
+    });
+    const { later } = await getToday(event);
+    expect(later.map((row) => row.href)).toEqual(['/tasks/1', '/']);
+  });
+
   it('reads the unanswered-leads figure off the same response', async () => {
     apiRequest.mockResolvedValue({
       unanswered_leads: { count: 3, oldest_since: '2026-10-24T09:46:00Z' }

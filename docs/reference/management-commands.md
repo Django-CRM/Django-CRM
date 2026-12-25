@@ -169,6 +169,19 @@ uv run python manage.py purge_deleted_accounts
 It takes no flags and prints how many accounts it deleted. It exits non-zero when one could not be
 deleted; the reason is in the log and the next run tries that account again.
 
+## send_daily_emails
+
+Sends the [morning email](../features/morning-email.md) in every organization where it is between
+8:00 and 10:59 now. `celery beat` runs the same job hourly, at 5 past; without beat, run this from
+cron once an hour:
+
+```bash
+uv run python manage.py send_daily_emails
+```
+
+It takes no flags and prints how many emails it sent. Running it again the same morning sends nobody
+a second one. It exits non-zero when one could not be sent; the next run that morning tries it again.
+
 ## advance_missed_recurring_invoices
 
 Moves active recurring-invoice templates past the periods missed while Celery beat was off.

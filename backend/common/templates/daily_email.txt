@@ -1,0 +1,12 @@
+{% autoescape off %}{{ subject }}
+{% for item in items %}
+{{ item.title }}{% if item.overdue %} (was due {{ item.due|date:"j M" }}){% endif %}
+{{ item.url }}
+{% endfor %}{% if more %}
+And {{ more }} more.
+{% endif %}
+Open BottleCRM: {{ today_url }}
+
+You get this on mornings when you have something to do in {{ org_name }}.
+Turn it off: {{ unsubscribe_url }}
+{% endautoescape %}

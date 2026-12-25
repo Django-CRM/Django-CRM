@@ -61,22 +61,6 @@ void main() {
       expect(find.text('Give the organization a name'), findsOneWidget);
     });
 
-    testWidgets('refuses the characters the server refuses', (tester) async {
-      await tester.pumpWidget(_host(const OrgCreateScreen()));
-      await tester.pump();
-
-      await tester.enterText(find.byType(TextFormField), 'Acme & Sons #1');
-      await tester.tap(find.text('Create organization'));
-      await tester.pump();
-
-      // The server's `validate_name` is the rule that decides; this only saves
-      // the round trip.
-      expect(
-        find.text('Letters, numbers, spaces, hyphens and dots only'),
-        findsOneWidget,
-      );
-    });
-
     testWidgets('back after typing a name asks first', (tester) async {
       final router = GoRouter(
         initialLocation: '/picker',
@@ -139,20 +123,79 @@ void main() {
       expect(find.text('the dashboard'), findsNothing);
     });
 
-    testWidgets('accepts an ordinary name', (tester) async {
+    testWidgets('accepts ordinary business names', (tester) async {
+      for (final name in ['Acme Inc.', 'Smith & Sons', "O'Brien (India)"]) {
+        await tester.pumpWidget(_creating(apps: _apps()));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField), name);
+        await tester.tap(find.text('Create organization'));
+        await tester.pumpAndSettle();
+        expect(find.text('the welcome screen'), findsOneWidget, reason: name);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a refused create keeps what was typed and chosen', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_creating(apps: _apps(), createFails: true));
+      await tester.pumpAndSettle();
+      await _create(tester, pick: 'Real estate');
+
+      expect(find.text('Acme Inc.'), findsOneWidget);
+      expect(find.text('Real estate'), findsOneWidget);
+    });
+
+    testWidgets('only a first organization carries its own way out', (
+      tester,
+    ) async {
       await tester.pumpWidget(_host(const OrgCreateScreen()));
       await tester.pump();
+      expect(find.byTooltip('Sign Out'), findsOneWidget);
+      expect(find.text('Delete account'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextFormField), 'Acme Inc.');
-      await tester.tap(find.text('Create organization'));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _host(
+          const OrgCreateScreen(),
+          orgs: const [Organization(id: 'org-1', name: 'Acme')],
+        ),
+      );
       await tester.pump();
+      expect(find.byTooltip('Sign Out'), findsNothing);
+      expect(find.text('Delete account'), findsNothing);
+    });
 
-      // The control: a validator that rejected everything would pass both
-      // tests above.
-      expect(find.text('Give the organization a name'), findsNothing);
+    testWidgets('the picker gives way to it only when there is nothing to '
+        'pick', (tester) async {
+      Future<String> landing(List<Organization> orgs) async {
+        final container = ProviderContainer(
+          overrides: [
+            authProvider.overrideWith(() => _FakeAuth(orgs)),
+            orgPacksProvider.overrideWith((ref) async => const []),
+          ],
+        );
+        addTearDown(container.dispose);
+        final router = container.read(appRouterProvider);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        router.go(AppRoutes.orgSelection);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        final path = router.state.matchedLocation;
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+        return path;
+      }
+
+      expect(await landing(const []), AppRoutes.orgCreate);
       expect(
-        find.text('Letters, numbers, spaces, hyphens and dots only'),
-        findsNothing,
+        await landing(const [Organization(id: 'org-1', name: 'Acme')]),
+        AppRoutes.orgSelection,
       );
     });
   });
@@ -164,8 +207,10 @@ void main() {
       await tester.pumpWidget(_creating(apps: _apps()));
       await tester.pumpAndSettle();
 
-      expect(find.text('What kind of business is this?'), findsOneWidget);
-      expect(find.text('Skip for now'), findsOneWidget);
+      expect(find.text('Kind of business (optional)'), findsOneWidget);
+      await tester.tap(find.text('Not listed'));
+      await tester.pumpAndSettle();
+      expect(find.text('Not listed'), findsWidgets);
       expect(find.text('Professional services'), findsOneWidget);
       expect(find.text('Real estate'), findsOneWidget);
     });
@@ -176,7 +221,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('What kind of business is this?'), findsNothing);
+      expect(find.text('Kind of business (optional)'), findsNothing);
     });
 
     testWidgets('is left out when the pack list fails to load', (tester) async {
@@ -185,7 +230,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('What kind of business is this?'), findsNothing);
+      expect(find.text('Kind of business (optional)'), findsNothing);
       // The form itself still works without it.
       expect(find.text('Create organization'), findsOneWidget);
     });
@@ -301,10 +346,12 @@ Widget _creating({
 Future<void> _create(WidgetTester tester, {String? pick}) async {
   await tester.enterText(find.byType(TextFormField), 'Acme Inc.');
   if (pick != null) {
-    await tester.ensureVisible(find.text(pick));
+    await tester.ensureVisible(find.text('Not listed'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(pick));
-    await tester.pump();
+    await tester.tap(find.text('Not listed'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(pick).last);
+    await tester.pumpAndSettle();
   }
   await tester.ensureVisible(find.text('Create organization'));
   await tester.pumpAndSettle();

@@ -1,19 +1,23 @@
 <script lang="ts">
+  import { tick, untrack } from 'svelte';
   import { resolve } from '$app/paths';
   import '../../../../app.css';
   import '#lib/v2/styles/v2.css';
   import { enhance } from '#lib/enhance.js';
-  import { goto } from '$app/navigation';
   import imgLogo from '#lib/assets/images/logo.png';
-  import { ArrowLeft, Check, AlertCircle } from '@lucide/svelte';
+  import { ArrowLeft, AlertCircle, LogOut } from '@lucide/svelte';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
 
-  let packs = $derived(data?.packs ?? []);
-  let timezones = $derived(data?.timezones ?? [{ name: 'UTC', label: 'UTC' }]);
-
   let isSubmitting = $state(false);
+  let nameInput: HTMLInputElement;
+
+  // Seeded from a refused submission, which is what keeps the typed values when
+  // the page came back without scripts.
+  let orgName = $state(untrack(() => form?.values.org_name ?? ''));
+  let vertical = $state(untrack(() => form?.values.vertical ?? ''));
+  let business = $derived(data.packs.find((pack) => pack.id === vertical));
 
   // Prefilled from the browser, then corrected against the server's list. The
   // two vocabularies differ on aliases, so a detected name that the list does
@@ -23,21 +27,12 @@
   //
   // Starts at UTC so the server-rendered form is correct without JavaScript;
   // the effect below narrows it to the user's own zone once the browser runs.
-  let timezone = $state('UTC');
+  let timezone = $state(untrack(() => form?.values.timezone || 'UTC'));
 
   $effect(() => {
+    if (untrack(() => form)) return;
     const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (detected && timezones.some((z) => z.name === detected)) timezone = detected;
-  });
-
-  // Handle form submission success - redirect after showing success message
-  $effect(() => {
-    if (form?.data) {
-      const timer = setTimeout(() => {
-        goto(resolve('welcome'));
-      }, 1500);
-      return () => clearTimeout(timer);
-    }
+    if (detected && data.timezones.some((z) => z.name === detected)) timezone = detected;
   });
 </script>
 
@@ -54,8 +49,13 @@
 
     <div class="v2-auth-card">
       <div class="v2-auth-head">
-        <h1>Create organisation</h1>
-        <p>Set up a new workspace for your team.</p>
+        <h1>Create your organisation</h1>
+        <p>
+          It holds your contacts, leads and deals.
+          {#if !data.hasOrgs}
+            If your team already uses BottleCRM, ask an administrator to invite you instead.
+          {/if}
+        </p>
       </div>
 
       <form
@@ -63,9 +63,12 @@
         method="POST"
         use:enhance={() => {
           isSubmitting = true;
-          return async ({ update }) => {
+          return async ({ update, result }) => {
             await update();
             isSubmitting = false;
+            if (result.type !== 'failure') return;
+            await tick();
+            if (form?.nameError) nameInput.focus();
           };
         }}
       >
@@ -78,9 +81,20 @@
             class="v2-input"
             placeholder="e.g. Acme Inc."
             required
-            disabled={isSubmitting || !!form?.data}
+            maxlength="100"
+            autocomplete="organization"
+            bind:value={orgName}
+            bind:this={nameInput}
+            aria-invalid={form?.nameError ? 'true' : undefined}
+            aria-describedby={form?.nameError ? 'org_name_error org_name_hint' : 'org_name_hint'}
+            disabled={isSubmitting}
           />
-          <p class="v2-hint">This becomes your workspace name in BottleCRM.</p>
+          {#if form?.nameError}
+            <p class="v2-error" id="org_name_error" role="alert">{form.nameError}</p>
+          {/if}
+          <p class="v2-hint" id="org_name_hint">
+            Your business name, or your own name if you work alone.
+          </p>
         </div>
 
         <div class="v2-field">
@@ -90,92 +104,52 @@
             name="timezone"
             class="v2-input"
             bind:value={timezone}
-            disabled={isSubmitting || !!form?.data}
+            disabled={isSubmitting}
           >
-            {#each timezones as zone (zone.name)}
+            {#each data.timezones as zone (zone.name)}
               <option value={zone.name}>{zone.label}</option>
             {/each}
           </select>
-          <p class="v2-hint">
-            Sets when a day starts here, so "due today" and "overdue" mean what your team expects.
-            You can change it later in Settings.
-          </p>
         </div>
 
-        {#if packs.length > 0}
-          <fieldset class="v2-field pack-choice">
-            <legend>What kind of business is this?</legend>
-            <p class="v2-hint" style="margin-top:0">
-              Installs an industry app: a starter pipeline, tags, fields and sample records. You can
-              change any of it, or remove the app, in Settings › Apps.
+        {#if data.packs.length > 0}
+          <div class="v2-field">
+            <label for="vertical">Kind of business (optional)</label>
+            <select
+              id="vertical"
+              name="vertical"
+              class="v2-input"
+              aria-describedby="vertical_hint"
+              bind:value={vertical}
+              disabled={isSubmitting}
+            >
+              <option value="">Not listed</option>
+              {#each data.packs as pack (pack.id)}
+                <option value={pack.id}>{pack.name}</option>
+              {/each}
+            </select>
+            <p class="v2-hint" id="vertical_hint">
+              {#if business}
+                {business.description} Adds a starter pipeline, tags, fields and sample records.
+              {:else}
+                Choose one to start with its pipeline, tags and sample records.
+              {/if}
+              You can change this later in Settings.
             </p>
-
-            <label class="pack-opt">
-              <input
-                type="radio"
-                name="vertical"
-                value=""
-                checked
-                disabled={isSubmitting || !!form?.data}
-              />
-              <span class="pack-opt-body">
-                <b>Skip for now</b>
-                <span class="v2-hint" style="margin:0">Start with a blank workspace.</span>
-              </span>
-            </label>
-
-            {#each packs as pack (pack.id)}
-              <label class="pack-opt">
-                <input
-                  type="radio"
-                  name="vertical"
-                  value={pack.id}
-                  disabled={isSubmitting || !!form?.data}
-                />
-                <span class="pack-opt-body">
-                  <b>{pack.name}</b>
-                  {#if pack.description}
-                    <span class="v2-hint" style="margin:0">{pack.description}</span>
-                  {/if}
-                </span>
-              </label>
-            {/each}
-          </fieldset>
+          </div>
         {/if}
 
         {#if form?.error}
-          <div class="v2-auth-note v2-auth-note-bad" style="margin-bottom:14px">
+          <div class="v2-auth-note v2-auth-note-bad" role="alert" style="margin-bottom:14px">
             <AlertCircle />
-            <div>
-              <b>Couldn't create organisation</b>
-              <div style="font-weight:400;margin-top:2px">
-                {form.error.name || 'Please try again.'}
-              </div>
-            </div>
+            <div>{form.error}</div>
           </div>
         {/if}
 
-        {#if form?.data}
-          <div class="v2-auth-note v2-auth-note-ok" style="margin-bottom:14px">
-            <Check />
-            <div>
-              <b>Organisation created</b>
-              <div style="font-weight:400;margin-top:2px">Taking you to your workspaces…</div>
-            </div>
-          </div>
-        {/if}
-
-        <button
-          type="submit"
-          class="v2-btn v2-btn-primary v2-btn-block"
-          disabled={isSubmitting || !!form?.data}
-        >
+        <button type="submit" class="v2-btn v2-btn-primary v2-btn-block" disabled={isSubmitting}>
           {#if isSubmitting}
             <span class="v2-spin"></span>
             <span>Creating…</span>
-          {:else if form?.data}
-            <Check size={15} />
-            <span>Created</span>
           {:else}
             <span>Create organisation</span>
           {/if}
@@ -184,52 +158,26 @@
     </div>
 
     <div class="v2-auth-foot">
-      <a href={resolve('org')} style="display:inline-flex;align-items:center;gap:5px">
-        <ArrowLeft size={13} /> Back to organisations
-      </a>
+      {#if data.hasOrgs}
+        <a href={resolve('org')} style="display:inline-flex;align-items:center;gap:5px">
+          <ArrowLeft size={13} /> Back to organisations
+        </a>
+      {:else}
+        <a href={resolve('logout')} style="display:inline-flex;align-items:center;gap:5px">
+          <LogOut size={13} /> Sign out
+        </a>
+        <span class="v2-auth-dot"></span>
+        <a href={resolve('account/delete')}>Delete account</a>
+      {/if}
     </div>
   </div>
 </div>
 
 <style>
-  .pack-choice {
-    border: 1px solid var(--v2-line-soft);
-    border-radius: 8px;
-    padding: 14px 16px;
-  }
-  .pack-choice legend {
-    font-weight: 600;
-    padding: 0 6px;
-  }
-  .pack-opt {
-    display: flex;
-    align-items: flex-start;
-    gap: 9px;
-    padding: 9px 10px;
-    border: 1px solid var(--v2-line);
-    border-radius: 8px;
-    cursor: pointer;
-  }
-  .pack-opt + .pack-opt {
-    margin-top: 7px;
-  }
-  .pack-opt:has(input:checked) {
-    border-color: var(--v2-ember);
-    background: var(--v2-ember-soft);
-  }
-  .pack-opt:has(input:disabled) {
-    cursor: not-allowed;
-    opacity: 0.65;
-  }
-  .pack-opt input[type='radio'] {
-    margin-top: 2px;
-    accent-color: var(--v2-ember);
-    flex: none;
-  }
-  .pack-opt-body {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
+  @media (max-width: 768px) {
+    .v2-input,
+    .v2-btn {
+      min-height: 44px;
+    }
   }
 </style>
