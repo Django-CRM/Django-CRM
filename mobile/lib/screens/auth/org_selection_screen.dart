@@ -134,7 +134,7 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
             Icon(LucideIcons.building2, size: 64, color: Colors.grey[400]),
             const SizedBox(height: 16),
             Text(
-              'No Organizations',
+              'Create your organization',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
@@ -143,8 +143,8 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'You are not a member of any organization yet. Ask an administrator '
-              'to invite you, or start one of your own.',
+              'It holds your contacts, leads and deals. If your team already '
+              'uses BottleCRM, ask an administrator to invite you instead.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, color: Colors.grey[600]),
             ),
