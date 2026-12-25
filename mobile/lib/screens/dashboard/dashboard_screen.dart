@@ -131,7 +131,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     // currency it priced these totals in, alongside them.
     final currencyFormat = NumberFormat.compactCurrency(
       symbol: Currency.fromString(data.revenueMetrics.currency).symbol,
-      decimalDigits: 1,
+      decimalDigits: 0,
     );
 
     final dealsOn = ref.watch(moduleOnProvider('deals'));
@@ -1216,7 +1216,7 @@ class _DashboardGoalRow extends StatelessWidget {
         if (code == null) return currencyFormat.format(value);
         return NumberFormat.compactCurrency(
           symbol: Currency.symbolFor(code),
-          decimalDigits: 1,
+          decimalDigits: 0,
         ).format(value);
     }
   }

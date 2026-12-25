@@ -51,6 +51,25 @@ void main() {
     expect(find.textContaining(r'$'), findsNothing);
   });
 
+  testWidgets('a whole amount prints without a stray decimal', (tester) async {
+    await tester.pumpWidget(
+      host(
+        const DashboardData(
+          revenueMetrics: RevenueMetrics(
+            pipelineValue: 1234567,
+            wonThisMonth: 0,
+            currency: 'USD',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(r'$0'), findsWidgets);
+    expect(find.text(r'$0.0'), findsNothing);
+    expect(find.text(r'$1.23M'), findsOneWidget);
+  });
+
   testWidgets('a stage holding only foreign-currency deals still appears', (
     tester,
   ) async {

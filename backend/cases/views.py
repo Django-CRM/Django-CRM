@@ -712,12 +712,12 @@ class CaseDetailView(APIView):
             content_type=case_content_type,
             object_id=self.cases.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         comments_qs = Comment.objects.filter(
             content_type=case_content_type,
             object_id=self.cases.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         public_comments = comments_qs.filter(is_internal=False)
         internal_notes = comments_qs.filter(is_internal=True)
 
@@ -878,12 +878,12 @@ class CaseDetailView(APIView):
             content_type=case_content_type,
             object_id=self.cases_obj.id,
             org=request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         comments_qs = Comment.objects.filter(
             content_type=case_content_type,
             object_id=self.cases_obj.id,
             org=request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
 
         context.update(
             {

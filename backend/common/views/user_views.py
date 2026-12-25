@@ -93,7 +93,9 @@ class GetTeamsAndUsersView(APIView):
     )
     def get(self, request, *args, **kwargs):
         data = {}
-        teams = Teams.objects.filter(org=request.profile.org).order_by("-id")
+        teams = Teams.objects.filter(org=request.profile.org).order_by(
+            "-created_at", "-id"
+        )
         teams_data = TeamsSerializer(teams, many=True).data
         profiles = Profile.objects.filter(
             is_active=True, org=request.profile.org
@@ -248,7 +250,9 @@ class UsersListView(APIView, CappedLimitOffsetPagination):
                 {"error": True, "errors": "Permission Denied"},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        queryset = Profile.objects.filter(org=request.profile.org).order_by("-id")
+        queryset = Profile.objects.filter(org=request.profile.org).order_by(
+            "user__email", "id"
+        )
         params = request.query_params
         if params:
             if params.get("email"):
@@ -281,18 +285,10 @@ class UsersListView(APIView, CappedLimitOffsetPagination):
         active_users = _with_token_counts(
             ProfileSerializer(results_active_users, many=True).data
         )
-        if results_active_users:
-            offset = queryset_active_users.filter(
-                id__gte=results_active_users[-1].id
-            ).count()
-            if offset == queryset_active_users.count():
-                offset = None
-        else:
-            offset = 0
         context["active_users"] = {
             "active_users_count": self.count,
             "active_users": active_users,
-            "offset": offset,
+            "offset": self.next_offset(results_active_users),
         }
 
         queryset_inactive_users = queryset.filter(is_active=False)
@@ -302,18 +298,10 @@ class UsersListView(APIView, CappedLimitOffsetPagination):
         inactive_users = _with_token_counts(
             ProfileSerializer(results_inactive_users, many=True).data
         )
-        if results_inactive_users:
-            offset = queryset_inactive_users.filter(
-                id__gte=results_inactive_users[-1].id
-            ).count()
-            if offset == queryset_inactive_users.count():
-                offset = None
-        else:
-            offset = 0
         context["inactive_users"] = {
             "inactive_users_count": self.count,
             "inactive_users": inactive_users,
-            "offset": offset,
+            "offset": self.next_offset(results_inactive_users),
         }
 
         context["admin_email"] = settings.ADMIN_EMAIL

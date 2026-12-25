@@ -120,7 +120,8 @@ results end up in the response body is not; check the endpoint you're calling.
 Leads, deals, accounts, contacts, tickets and documents come newest first (`-created_at`, then
 `-id`) unless the endpoint takes an order of its own. From 1.52.1 the `offset` in these replies is
 always where the next page starts (`CappedLimitOffsetPagination.next_offset`); before, it was worked
-out from random ids and could skip or repeat records.
+out from random ids and could skip or repeat records. From 1.54.1 the same holds for teams, and for
+people, who come by email. A record's `comments` and `attachments` come newest first too.
 
 ## Filtering and search
 

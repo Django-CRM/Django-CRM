@@ -800,12 +800,12 @@ class AccountDetailView(APIView):
             content_type=account_content_type,
             object_id=self.account.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=account_content_type,
             object_id=self.account.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         org = profile.org
         account_cases = only_available(
             org, "tickets", visible_cases_qs(profile).filter(account=self.account)
@@ -952,12 +952,12 @@ class AccountDetailView(APIView):
             content_type=account_content_type,
             object_id=self.account_obj.id,
             org=request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=account_content_type,
             object_id=self.account_obj.id,
             org=request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         context.update(
             {
                 "account_obj": AccountSerializer(
