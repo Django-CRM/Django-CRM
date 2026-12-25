@@ -32,7 +32,11 @@ void main() {
             : {'id': accountId, 'name': accountName},
       });
 
-  Future<_FakeContacts> open(WidgetTester tester, Contact stored) async {
+  Future<_FakeContacts> open(
+    WidgetTester tester,
+    Contact stored, {
+    bool isNew = false,
+  }) async {
     final fake = _FakeContacts(stored);
     await tester.pumpWidget(
       ProviderScope(
@@ -51,7 +55,8 @@ void main() {
                 routes: [
                   GoRoute(
                     path: 'edit',
-                    builder: (_, _) => const ContactFormScreen(contactId: 'c1'),
+                    builder: (_, _) =>
+                        ContactFormScreen(contactId: isNew ? null : 'c1'),
                   ),
                 ],
               ),
@@ -70,6 +75,25 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('a new contact opens short, and an edit shows every field', (
+    tester,
+  ) async {
+    await open(tester, contact(), isNew: true);
+    expect(find.text('Account'), findsOneWidget);
+    expect(find.text('Department'), findsNothing);
+    await tester.ensureVisible(find.text('More details'));
+    await tester.tap(find.text('More details'));
+    await tester.pumpAndSettle();
+    expect(find.text('Department'), findsOneWidget);
+    expect(find.text('Notes'), findsOneWidget);
+    expect(find.text('More details'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, contact());
+    expect(find.text('Department'), findsOneWidget);
+    expect(find.text('More details'), findsNothing);
+  });
 
   testWidgets('shows and keeps a linked account the lookup does not carry', (
     tester,

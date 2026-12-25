@@ -1282,8 +1282,8 @@ class _DashboardGoalRow extends StatelessWidget {
   }
 }
 
-/// The web home page's "Bring in your contacts" card, in its words: one line,
-/// and the way to the import welcome screen.
+/// The web home page's "Add your first person" card, in its words: one line,
+/// and the way to the welcome screen.
 class _ImportCard extends StatelessWidget {
   const _ImportCard();
 
@@ -1302,12 +1302,13 @@ class _ImportCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Bring in your contacts',
+            'Add your first person',
             style: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 2),
           Text(
-            'Upload a spreadsheet and your workspace fills up in a minute.',
+            'Someone you spoke to this week is a good start. You can bring in '
+            'a spreadsheet too.',
             style: AppTypography.bodySmall.copyWith(
               color: AppColors.textSecondary,
             ),
@@ -1318,7 +1319,7 @@ class _ImportCard extends StatelessWidget {
               minimumSize: const Size.fromHeight(AppLayout.buttonHeightLarge),
             ),
             onPressed: () => context.push(AppRoutes.importWelcome),
-            child: const Text('Import a spreadsheet'),
+            child: const Text('Add someone'),
           ),
         ],
       ),

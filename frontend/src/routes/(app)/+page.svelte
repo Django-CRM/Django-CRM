@@ -74,7 +74,7 @@
   // card only on the condition that renders it.
   let subText = $derived(
     layout.importCard
-      ? 'Your workspace is new. Start by bringing in your people.'
+      ? 'Your workspace is new. Start with one person you know.'
       : summary.count === 0
         ? waiting
           ? 'Nothing else is due today.'
@@ -96,12 +96,12 @@
     {#if layout.importCard}
       <div class="v2-card" style="margin-bottom:8px">
         <div class="v2-pad" style="padding:20px;text-align:center">
-          <div style="font-weight:640;letter-spacing:-0.012em">Bring in your contacts</div>
+          <div style="font-weight:640;letter-spacing:-0.012em">Add your first person</div>
           <div class="v2-sub" style="margin:3px 0 14px">
-            Upload a spreadsheet and your workspace fills up in a minute.
+            Someone you spoke to this week is a good start. You can bring in a spreadsheet too.
           </div>
           <a class="v2-btn v2-btn-primary" href={resolve('welcome')} style="min-height:44px">
-            Import a spreadsheet
+            Add someone
           </a>
         </div>
       </div>

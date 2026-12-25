@@ -56,6 +56,7 @@ nav:
       - Docker quick start: getting-started/docker-quick-start.md
       - Manual setup: getting-started/manual-setup.md
       - First sign-in: getting-started/first-sign-in.md
+      - Your first person: getting-started/your-first-person.md
       - Demo data and packs: getting-started/demo-data.md
       - Modules: getting-started/modules.md
       - Industry apps: features/industry-apps.md

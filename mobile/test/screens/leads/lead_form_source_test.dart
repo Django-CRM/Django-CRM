@@ -192,23 +192,62 @@ void main() {
       );
     }
 
-    await type('Lead Title *', 'Compiler enquiry');
-    await type('First Name *', 'Grace');
-    await type('Last Name *', 'Hopper');
-    await type('Email *', 'grace@example.com');
-    await type('Company *', 'Navy');
+    await type('First Name', 'Grace');
     await save(tester, 'Create Lead');
 
     final body = fake.creates.single;
+    expect(body['first_name'], 'Grace');
+    // An empty string here is refused by the API.
+    for (final blank in ['last_name', 'email', 'company_name', 'title']) {
+      expect(body.containsKey(blank), isFalse, reason: blank);
+    }
     expect(body.containsKey('source'), isFalse);
     expect(body.containsKey('source_detail'), isFalse);
     expect(body.containsKey('source_ref'), isFalse);
+  });
+
+  testWidgets('a new lead opens short, and shows the rest when asked', (
+    tester,
+  ) async {
+    final fake = await open(tester);
+    expect(find.text('Company (Optional)'), findsOneWidget);
+    expect(find.text('Lead Title (Optional)'), findsNothing);
+
+    await tester.ensureVisible(find.text('More details'));
+    await tester.tap(find.text('More details'));
+    await tester.pumpAndSettle();
+    expect(find.text('More details'), findsNothing);
+    expect(find.text('Lead Title (Optional)'), findsOneWidget);
+    expect(find.text('Sub-source (Optional)'), findsOneWidget);
+
+    await save(tester, 'Create Lead');
+    expect(find.text('Add a first or a last name'), findsOneWidget);
+    expect(fake.creates, isEmpty);
+  });
+
+  testWidgets('an edit shows every field, and clearing one sends null', (
+    tester,
+  ) async {
+    final fake = await open(tester, stored: lead());
+    expect(find.text('More details'), findsNothing);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Analytical Engines'),
+      '',
+    );
+    await save(tester, 'Update Lead');
+    expect(fake.updates.single.containsKey('company_name'), isTrue);
+    expect(fake.updates.single['company_name'], isNull);
   });
 
   testWidgets('an older API hides the sub-source and reference fields', (
     tester,
   ) async {
     await open(tester, answer: const LeadSourcesAnswer.legacy());
+    await tester.ensureVisible(find.text('More details'));
+    await tester.tap(find.text('More details'));
+    await tester.pumpAndSettle();
+    // The control: the section they sit in did open.
+    expect(find.text('Lead Title (Optional)'), findsOneWidget);
     expect(find.text('Sub-source (Optional)'), findsNothing);
     expect(find.text('Reference (Optional)'), findsNothing);
   });
