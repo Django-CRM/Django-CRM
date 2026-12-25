@@ -16,6 +16,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from automation.scoring import scored_by, scoring_on, with_score
 from common import recycle_bin
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
@@ -134,9 +135,12 @@ def lead_list_queryset(profile, params):
     closed ones too, which is what the web list shows; without it both halves
     come back, as the mobile list reads them. ``?unanswered=true`` keeps only
     the leads waiting for an answer (`leads.response`), longest wait first.
+    ``?sort=score`` puts the highest score first instead (`automation.scoring`).
     """
     queryset = (
-        access.visible_leads_qs(profile).exclude(status="converted").order_by("-id")
+        access.visible_leads_qs(profile)
+        .exclude(status="converted")
+        .order_by("-created_at", "-id")
     )
     if params.get("name"):
         name = params.get("name")
@@ -205,6 +209,9 @@ def lead_list_queryset(profile, params):
         queryset = unanswered(queryset, profile.org).order_by("waiting_since", "id")
     else:
         queryset = with_response_state(queryset, profile.org)
+    queryset = with_score(queryset, profile.org)
+    if params.get("sort") == "score":
+        queryset = queryset.order_by("-score", "-created_at", "-id")
     return queryset.distinct()
 
 
@@ -272,20 +279,17 @@ class LeadListView(APIView, CappedLimitOffsetPagination):
             .count(),
         }
 
-    def _next_offset(self, page):
-        """Where the next page starts, None after the last one, 0 for an empty
-        page. Counted from the page itself rather than from ids, so it holds
-        for the unanswered order as well as the default one."""
-        if not page:
-            return 0
-        following = self.offset + len(page)
-        return None if following >= self.count else following
-
     def get_context_data(self, **kwargs):
         queryset = (
             lead_list_queryset(self.request.profile, self.request.query_params)
             .select_related("created_by", "first_response_by__user")
-            .prefetch_related("tags", "assigned_to")
+            .prefetch_related(
+                "tags",
+                "contacts",
+                "assigned_to__user",
+                "teams__created_by",
+                "teams__users__user",
+            )
         )
         context = {}
         queryset_open = queryset.exclude(status="closed")
@@ -293,7 +297,7 @@ class LeadListView(APIView, CappedLimitOffsetPagination):
             queryset_open.distinct(), self.request, view=self
         )
         open_leads = LeadSerializer(results_leads_open, many=True).data
-        offset = self._next_offset(results_leads_open)
+        offset = self.next_offset(results_leads_open)
         context["per_page"] = 10
         page_number = int(self.offset / 10) + 1
         context["page_number"] = page_number
@@ -303,13 +307,14 @@ class LeadListView(APIView, CappedLimitOffsetPagination):
             "offset": offset,
         }
         context["totals"] = self.get_totals(queryset_open)
+        context["scoring"] = scoring_on(self.request.profile.org)
 
         queryset_close = queryset.filter(status="closed")
         results_leads_close = self.paginate_queryset(
             queryset_close.distinct(), self.request, view=self
         )
         close_leads = LeadSerializer(results_leads_close, many=True).data
-        offset = self._next_offset(results_leads_close)
+        offset = self.next_offset(results_leads_close)
 
         context["close_leads"] = {
             "leads_count": self.count,
@@ -351,6 +356,12 @@ class LeadListView(APIView, CappedLimitOffsetPagination):
                 OpenApiParameter.QUERY,
                 description="true: only leads waiting for an answer, longest wait first",
             ),
+            OpenApiParameter(
+                "sort",
+                OpenApiTypes.STR,
+                OpenApiParameter.QUERY,
+                description="score: highest score first",
+            ),
         ],
         responses={
             200: inline_serializer(
@@ -373,6 +384,8 @@ class LeadListView(APIView, CappedLimitOffsetPagination):
                             "unworked_over_a_week": serializers.IntegerField(),
                         },
                     ),
+                    # Whether any scoring rule counts, so `score` is not null.
+                    "scoring": serializers.BooleanField(),
                     "close_leads": inline_serializer(
                         name="LeadListClosedPage",
                         fields={
@@ -591,6 +604,7 @@ class LeadDetailView(APIView):
             )
         else:
             visible = with_response_state(visible, self.request.profile.org)
+            visible = with_score(visible, self.request.profile.org)
         return get_object_or_404(visible, id=pk)
 
     def get_context_data(self, **kwargs):
@@ -599,10 +613,10 @@ class LeadDetailView(APIView):
         lead_content_type = ContentType.objects.get_for_model(Lead)
         comments = Comment.objects.filter(
             content_type=lead_content_type, object_id=self.lead_obj.id
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=lead_content_type, object_id=self.lead_obj.id
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         assigned_data = []
         for each in self.lead_obj.assigned_to.all():
             assigned_dict = {}
@@ -642,12 +656,12 @@ class LeadDetailView(APIView):
             content_type=lead_content_type,
             object_id=self.lead_obj.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=lead_content_type,
             object_id=self.lead_obj.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         if is_org_admin(self.request.profile):
             users = Profile.objects.filter(
                 is_active=True, org=self.request.profile.org
@@ -703,6 +717,7 @@ class LeadDetailView(APIView):
         context["custom_field_definitions"] = CustomFieldDefinitionSerializer(
             custom_field_defs, many=True
         ).data
+        context["score_rules"] = scored_by(self.lead_obj, self.request.profile.org)
         # So a client offers Delete only to someone the delete rule admits.
         # The DELETE itself asks the same rule again.
         context["can_delete"] = access.may_delete_lead(
@@ -745,6 +760,14 @@ class LeadDetailView(APIView):
                     "pipeline_stage": LeadPipelineStageRefSerializer(allow_null=True),
                     "custom_field_definitions": CustomFieldDefinitionSerializer(
                         many=True
+                    ),
+                    "score_rules": inline_serializer(
+                        name="LeadScoreRule",
+                        fields={
+                            "name": serializers.CharField(),
+                            "points": serializers.IntegerField(),
+                        },
+                        many=True,
                     ),
                     "can_delete": serializers.BooleanField(),
                 },
@@ -811,12 +834,12 @@ class LeadDetailView(APIView):
             content_type=lead_content_type,
             object_id=self.lead_obj.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=lead_content_type,
             object_id=self.lead_obj.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         context.update(
             {
                 "lead_obj": LeadSerializer(self.lead_obj).data,

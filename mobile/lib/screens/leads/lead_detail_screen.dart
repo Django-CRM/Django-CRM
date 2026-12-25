@@ -9,6 +9,7 @@ import '../../data/api/schema.g.dart' as api;
 import '../../data/models/interaction.dart';
 import '../../data/models/models.dart';
 import '../../data/models/lead_board.dart' show LeadStageRef;
+import '../../data/models/scoring_rule.dart' show pointsText;
 import '../../providers/auth_provider.dart';
 import '../../providers/duplicates_provider.dart';
 import '../../providers/interactions_provider.dart';
@@ -21,6 +22,7 @@ import '../../services/after_tap.dart';
 import '../../services/attachment_upload.dart';
 import '../../services/org_date.dart';
 import '../../services/campaign_text.dart';
+import '../../services/money_format.dart';
 import '../../widgets/common/record_buttons.dart';
 import '../../widgets/common/personal_data_export.dart';
 import '../../widgets/common/record_history.dart';
@@ -50,6 +52,7 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
   List<CustomFieldDefinition> _customFieldDefinitions = const [];
   List<AssignableUser> _assignableUsers = const [];
   LeadStageRef? _stage;
+  List<({String name, int points})> _scoreRules = const [];
   bool _canDelete = false;
   bool _isLoading = true;
   bool _isAddingNote = false;
@@ -105,6 +108,7 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
           _customFieldDefinitions = detail.customFieldDefinitions;
           _assignableUsers = detail.assignableUsers;
           _stage = detail.stage;
+          _scoreRules = detail.scoreRules;
           _canDelete = detail.canDelete;
         } else if (isInitialLoad) {
           _notFound = notFound;
@@ -478,6 +482,43 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
           // Deal card, most valuable info on a lead. Shown first when present.
           if (hasDeal) ...[
             _buildCard(title: 'Deal', child: _buildDealContent(lead)),
+            const SizedBox(height: 16),
+          ],
+
+          if (lead.score case final score?) ...[
+            _buildCard(
+              title: 'Score $score',
+              child: _scoreRules.isEmpty
+                  ? Text(
+                      'No scoring rule fits this lead yet.',
+                      style: AppTypography.caption.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    )
+                  : Column(
+                      children: [
+                        for (final rule in _scoreRules)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 3),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    rule.name,
+                                    style: AppTypography.body,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  pointsText(rule.points),
+                                  style: AppTypography.label,
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
             const SizedBox(height: 16),
           ],
 
@@ -1017,16 +1058,10 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
       'JPY' => '¥',
       _ => '',
     };
-    String body;
-    if (amount.abs() >= 1000000) {
-      body = '${(amount / 1000000).toStringAsFixed(1)}M';
-    } else if (amount.abs() >= 10000) {
-      body = '${(amount / 1000).toStringAsFixed(0)}K';
-    } else if (amount.abs() >= 1000) {
-      body = '${(amount / 1000).toStringAsFixed(1)}K';
-    } else {
-      body = amount.toStringAsFixed(0);
-    }
+    final body = formatCompactMoney(
+      amount,
+      kDecimals: amount.abs() >= 10000 ? 0 : 1,
+    );
     return prefix.isEmpty ? '$code $body' : '$prefix$body';
   }
 

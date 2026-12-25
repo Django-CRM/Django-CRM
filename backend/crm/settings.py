@@ -594,6 +594,8 @@ SPECTACULAR_SETTINGS = {
         "InvoiceStatusEnum": "invoices.models.INVOICE_STATUS",
         "ContactFormStatusEnum": "common.models.ContactFormSubmission.STATUS_CHOICES",
         "LeadStatusEnum": "common.utils.LEAD_STATUS",
+        # `outcome` is also a field of the account deletion plan
+        "OutcomeEnum": "interactions.models.CALL_OUTCOMES",
     },
 }
 

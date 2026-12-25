@@ -53,6 +53,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     key_expires = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(_("staff status"), default=False)
+    # Set when the owner asked to delete the account (`common.account_deletion`).
+    # Inactive without it means somebody else disabled the account.
+    deletion_requested_at = models.DateTimeField(null=True, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
@@ -112,6 +115,16 @@ class Org(BaseModel):
     name = models.CharField(max_length=100, blank=True, null=True)
     api_key = models.TextField(default=generate_unique_key, unique=True, editable=False)
     is_active = models.BooleanField(default=True)
+    # The org is deleted with this person's account (`common.account_deletion`).
+    deletion_requested_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    # Switched off by that request, so a restore switches it on again.
+    deletion_paused = models.BooleanField(default=False, db_default=False)
 
     # Company Profile (for invoices, documents, etc.)
     company_name = models.CharField(
@@ -451,8 +464,15 @@ class Profile(BaseModel):
     # notification is always written.
     lead_alerts_email = models.BooleanField(default=True, db_default=True)
     lead_alerts_push = models.BooleanField(default=True, db_default=True)
+    # The morning email (`common.daily_email`). Members from before it existed
+    # were left off; everyone since starts with it on.
+    daily_email = models.BooleanField(default=True, db_default=True)
+    daily_email_sent_on = models.DateField(null=True, blank=True, editable=False)
     # A connected app's member rather than a person; see `common.app_members`.
     is_app = models.BooleanField(default=False, db_default=False)
+    # Inactive because this person is deleting their account, not because an
+    # admin decided so. An admin setting the status clears it.
+    deletion_paused = models.BooleanField(default=False, db_default=False)
 
     # `objects` comes first so it is the default manager, which reverse and
     # many-to-many managers copy. The base manager stays plain, so a foreign

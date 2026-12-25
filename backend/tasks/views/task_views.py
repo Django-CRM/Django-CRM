@@ -343,12 +343,12 @@ class TaskDetailView(APIView):
             content_type=task_content_type,
             object_id=self.task_obj.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=task_content_type,
             object_id=self.task_obj.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
 
         assigned_data = self.task_obj.assigned_to.values("id", "user__email")
 
@@ -508,12 +508,12 @@ class TaskDetailView(APIView):
             content_type=task_content_type,
             object_id=self.task_obj.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=task_content_type,
             object_id=self.task_obj.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         context.update(
             {
                 "task_obj": TaskSerializer(self.task_obj).data,

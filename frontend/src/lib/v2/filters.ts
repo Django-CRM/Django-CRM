@@ -88,6 +88,7 @@ export const FILTERS: Record<string, Descriptor> = {
       // Before `mine`, so a view of my own unanswered leads is named for the
       // stronger claim; the owner shows as a chip.
       { key: 'unanswered', label: 'Unanswered', params: { unanswered: 'true' } },
+      { key: 'score', label: 'Best score', params: { sort: 'score' } },
       { key: 'mine', label: 'Mine', params: { assigned_to: '@me' } }
     ],
     fields: [

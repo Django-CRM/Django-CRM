@@ -40,6 +40,7 @@ const KANBAN = {
           full_name: 'Asha Rao',
           company_name: 'Rao & Co',
           rating: 'HOT',
+          score: 20,
           is_follow_up_overdue: true,
           assigned_to: [{ user_details: { email: 'owner@example.com' } }],
           can_move: true
@@ -93,6 +94,7 @@ describe('getLeadBoard', () => {
       name: 'Asha Rao',
       company: 'Rao & Co',
       rating: 'HOT',
+      score: 20,
       owner: 'owner@example.com',
       overdue: true,
       canMove: true

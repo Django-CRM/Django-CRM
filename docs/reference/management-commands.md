@@ -1,6 +1,6 @@
 # Management commands
 
-Every command below is BottleCRM's own. Five live in `common/management/commands/` and one,
+Every command below is BottleCRM's own. Six live in `common/management/commands/` and one,
 `advance_missed_recurring_invoices`, lives in `invoices/management/commands/`. Run
 `uv run python manage.py help` from `backend/` and everything outside the `[common]` and
 `[invoices]` sections comes from Django itself or an installed third-party package
@@ -155,6 +155,32 @@ nothing.
 Output uses ✅/❌/⚠️ markers per model and ends with a summary and a suggested next-steps block
 (create a migration, run `makemigrations`/`migrate`): it never modifies the schema itself, only
 data, and only when `--fix` is passed.
+
+## purge_deleted_accounts
+
+Deletes for good every account whose 30 days are over, and the organizations that go with it. See
+[Deleting an account](../features/deleting-an-account.md). `celery beat` runs the same job daily at
+04:10; without beat, run this from cron once a day:
+
+```bash
+uv run python manage.py purge_deleted_accounts
+```
+
+It takes no flags and prints how many accounts it deleted. It exits non-zero when one could not be
+deleted; the reason is in the log and the next run tries that account again.
+
+## send_daily_emails
+
+Sends the [morning email](../features/morning-email.md) in every organization where it is between
+8:00 and 10:59 now. `celery beat` runs the same job hourly, at 5 past; without beat, run this from
+cron once an hour:
+
+```bash
+uv run python manage.py send_daily_emails
+```
+
+It takes no flags and prints how many emails it sent. Running it again the same morning sends nobody
+a second one. It exits non-zero when one could not be sent; the next run that morning tries it again.
 
 ## advance_missed_recurring_invoices
 

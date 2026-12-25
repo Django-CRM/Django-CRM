@@ -74,7 +74,7 @@
   // card only on the condition that renders it.
   let subText = $derived(
     layout.importCard
-      ? 'Your workspace is new. Start by bringing in your people.'
+      ? 'Your workspace is new. Start with one person you know.'
       : summary.count === 0
         ? waiting
           ? 'Nothing else is due today.'
@@ -96,12 +96,12 @@
     {#if layout.importCard}
       <div class="v2-card" style="margin-bottom:8px">
         <div class="v2-pad" style="padding:20px;text-align:center">
-          <div style="font-weight:640;letter-spacing:-0.012em">Bring in your contacts</div>
+          <div style="font-weight:640;letter-spacing:-0.012em">Add your first person</div>
           <div class="v2-sub" style="margin:3px 0 14px">
-            Upload a spreadsheet and your workspace fills up in a minute.
+            Someone you spoke to this week is a good start. You can bring in a spreadsheet too.
           </div>
           <a class="v2-btn v2-btn-primary" href={resolve('welcome')} style="min-height:44px">
-            Import a spreadsheet
+            Add someone
           </a>
         </div>
       </div>
@@ -230,8 +230,9 @@
     {#if later.length}
       <div class="v2-label" style="margin:6px 0 9px">Later this week</div>
       {#each later as row (row.id)}
-        <div
-          style="display:flex;gap:13px;align-items:baseline;padding:9px 3px;border-bottom:1px solid var(--v2-line-soft)"
+        <a
+          href={resolve(asInternalPath(row.href))}
+          style="display:flex;gap:13px;align-items:baseline;padding:12px 3px;border-bottom:1px solid var(--v2-line-soft);color:inherit;text-decoration:none"
         >
           <!-- The day is a short word, not a label, sentence case, same as the mocks. -->
           <span class="v2-muted" style="font-size:11.5px;font-weight:650;width:26px;flex:none">
@@ -239,7 +240,7 @@
           </span>
           <span style="flex:1;font-size:13.5px">{row.title}</span>
           <span class="v2-sub" style="font-size:11.5px">{row.meta}</span>
-        </div>
+        </a>
       {/each}
     {/if}
 

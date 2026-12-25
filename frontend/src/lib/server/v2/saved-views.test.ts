@@ -51,6 +51,7 @@ function sample(module: string, key: string) {
   if (field?.type === 'boolean' || key === 'open' || key === 'rotten' || key === 'unanswered')
     return 'true';
   if (key === 'pipeline') return UUID;
+  if (key === 'sort') return 'score';
   if (key === 'status') return 'New';
   return 'x';
 }

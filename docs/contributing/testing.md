@@ -40,6 +40,10 @@ full run to about a quarter of the time:
 uv run pytest -n auto --no-cov
 ```
 
+The first worker runs the migrations and the others copy its database. Mark a test that migrates back
+and forth itself with `runs_migrations`: each takes about a minute, and CI spreads them over its
+machines.
+
 Parallel workers must collect identical tests, so a parametrized value can never be random (a
 `uuid4()` in a `parametrize` list fails collection); use a fixed literal instead.
 
@@ -47,7 +51,7 @@ Parallel workers must collect identical tests, so a parametrized value can never
 rather than being silently ignored. Every custom marker you use has to be declared in `pytest.ini`'s
 `markers` list. It doesn't touch markers a plugin registers itself, like `@pytest.mark.django_db`
 (from `pytest-django`). Those work without appearing in `pytest.ini` at all, which is why every
-example on this page uses `django_db` freely alongside the one marker that is declared.
+example on this page uses `django_db` freely alongside the ones that are declared.
 
 ## Markers
 
@@ -107,10 +111,9 @@ conform, so a new endpoint ships with its response described.
 
 Two things to know:
 
-- **Only exercised operations are checked, and CI makes sure that is all of them.** The SQLite run
-  passes `--contract-coverage`, which fails an otherwise green run and lists every JSON success
-  reply in the schema that no test response was checked against. Run it locally the same way:
-  `uv run pytest --no-cov --contract-coverage`.
+- **Only exercised operations are checked, and CI makes sure that is all of them.** It adds up what
+  its four SQLite parts checked, and fails with a list of every JSON success reply in the schema that
+  no test response was checked against. Locally, in one run: `uv run pytest --no-cov --contract-coverage`.
 - **Every field of a model serializer's response is required**, since a `ModelSerializer` always
   sends every field. The `AutoSchema` subclass in `backend/common/custom_openapi.py` marks them so.
   A model serializer that leaves a key out for some callers lists it in
@@ -121,10 +124,9 @@ Two things to know:
 
 `.github/workflows/tests.yml` runs the backend suite three ways:
 
-1. **SQLite**, the fast run that produces coverage, after the migration check:
+1. **SQLite**, the fast run that produces coverage:
    ```bash
-   uv run python manage.py makemigrations --check --dry-run
-   uv run pytest -m "not postgres_only" --tb=short -v --contract-coverage
+   uv run pytest -n auto -m "not postgres_only" --tb=short -v --splits 4 --group <1 to 4>
    ```
 2. **PostgreSQL as the superuser**: the whole suite minus `postgres_only`, for what SQLite cannot
    see (declared string lengths, constraints, real type coercion). RLS is inert under a superuser,
@@ -132,6 +134,10 @@ Two things to know:
 3. **PostgreSQL as `crm_ci`**, a `NOSUPERUSER NOBYPASSRLS` role, running only the `postgres_only`
    tests. This is the run that tests tenant isolation.
 
-The split exists because the shared fixtures insert rows with no `app.current_org` set, which a
+Runs 1 and 2 are each split into four parts by `pytest-split`, on four machines at once. The
+`backend-coverage` job then combines the parts to judge coverage and contract coverage, and
+`backend-lint` runs ruff and the migration check (`makemigrations --check --dry-run`).
+
+Run 3 is separate because the shared fixtures insert rows with no `app.current_org` set, which a
 policy-bound role refuses. The migration check fails the build when a model change is missing its
 migration; see [Pull requests](pull-requests.md#what-ci-runs) for what that means for your workflow.

@@ -73,20 +73,21 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Bring in your contacts'), findsOneWidget);
+    expect(find.text('Add your first person'), findsOneWidget);
     expect(
       find.text(
-        'Upload a spreadsheet and your workspace fills up in a minute.',
+        'Someone you spoke to this week is a good start. You can bring in '
+        'a spreadsheet too.',
       ),
       findsOneWidget,
     );
     final button = find.ancestor(
-      of: find.text('Import a spreadsheet'),
+      of: find.text('Add someone'),
       matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
     );
     expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
 
-    await tester.tap(find.text('Import a spreadsheet'));
+    await tester.tap(find.text('Add someone'));
     await tester.pumpAndSettle();
 
     expect(find.text('the welcome screen'), findsOneWidget);
@@ -107,8 +108,8 @@ void main() {
     testWidgets('$name is not offered it', (tester) async {
       await pump(tester, data);
 
-      expect(find.text('Bring in your contacts'), findsNothing);
-      expect(find.text('Import a spreadsheet'), findsNothing);
+      expect(find.text('Add your first person'), findsNothing);
+      expect(find.text('Add someone'), findsNothing);
       // The control: the dashboard itself did render.
       expect(find.text('Pipeline'), findsOneWidget);
     });

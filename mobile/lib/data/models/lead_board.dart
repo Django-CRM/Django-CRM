@@ -46,6 +46,7 @@ class LeadBoardCard {
     required this.name,
     this.company = '',
     this.rating = '',
+    this.score,
     this.owner = '',
     this.followUpOverdue = false,
     this.canMove = false,
@@ -57,6 +58,9 @@ class LeadBoardCard {
 
   /// `HOT`, `WARM`, `COLD`, or empty.
   final String rating;
+
+  /// Null when no scoring rule counts.
+  final int? score;
 
   /// The first assignee's name or email, or empty when nobody is assigned.
   final String owner;
@@ -78,6 +82,7 @@ class LeadBoardCard {
       name: fullName.isNotEmpty ? fullName : (w.title ?? 'Unnamed lead'),
       company: w.companyName ?? '',
       rating: w.rating ?? '',
+      score: w.score,
       owner: ownerName.isNotEmpty ? ownerName : (details?.email ?? ''),
       followUpOverdue: w.isFollowUpOverdue == true,
       canMove: w.canMove == true,

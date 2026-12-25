@@ -116,6 +116,9 @@
       {/if}
     {/if}
 
+    {#each data.task.assigned_ids as id (id)}
+      <input type="hidden" name="assigned_to_original" value={id} />
+    {/each}
     <label class="v2-field">
       <span class="v2-label">Assign to</span>
       <select

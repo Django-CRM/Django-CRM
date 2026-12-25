@@ -331,6 +331,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           value: profile.hasMarketingAccess ? 'Enabled' : 'Disabled',
         ),
         _sectionHeader('Alerts'),
+        if (profile.dailyEmail case final daily?
+            when ref.watch(moduleOnProvider('tasks')) ||
+                ref.watch(moduleOnProvider('leads')))
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            value: daily,
+            onChanged: (v) => _setAlerts(daily: v),
+            title: const Text('Morning email'),
+            subtitle: Text(
+              'What you have to do today. Only sent when there is something',
+              style: AppTypography.caption.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
         SwitchListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 16),
           value: profile.leadAlertsEmail,
@@ -373,6 +388,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 'Your open tasks in Google Calendar, Outlook or Apple Calendar',
             onTap: () => context.push(AppRoutes.profileCalendarFeed),
           ),
+        _LinkRow(
+          icon: LucideIcons.trash2,
+          label: 'Delete account',
+          detail: 'Deactivated for 30 days, then deleted for good',
+          onTap: () => context.push(AppRoutes.accountDelete),
+        ),
         if (workLinks) _sectionHeader('Where your work shows up'),
         if (ref.watch(moduleOnProvider('goals')))
           _LinkRow(
@@ -399,10 +420,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  Future<void> _setAlerts({bool? email, bool? push}) async {
+  Future<void> _setAlerts({bool? email, bool? push, bool? daily}) async {
     final ok = await ref
         .read(profileProvider.notifier)
-        .setLeadAlerts(email: email, push: push);
+        .setAlerts(email: email, push: push, daily: daily);
     if (ok && push == true) await requestPushPermission();
     if (!mounted || ok) return;
     ScaffoldMessenger.of(context).showSnackBar(

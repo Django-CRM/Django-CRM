@@ -19,11 +19,15 @@ Downstream consumers should import from ``common.testing`` instead.
 """
 
 import contextlib
+import os
+import sqlite3
 from collections.abc import Iterable, Mapping
+from contextlib import closing
 
 import pytest
 from django.apps import apps
 from django.core.exceptions import FieldDoesNotExist
+from django.core.files import locks
 from django.core.signals import request_finished
 from django.db import connection, models
 from rest_framework.test import APIClient
@@ -366,3 +370,79 @@ def org_b_client(user_b, org_b, profile_b):
 @pytest.fixture
 def unauthenticated_client():
     return APIClient()
+
+
+@pytest.fixture(scope="session")
+def django_db_modify_db_settings(
+    django_db_modify_db_settings, tmp_path_factory, request
+):
+    """Under pytest-xdist, run the migrations once and copy the database.
+
+    Building it takes about a minute and every worker needs one. The first
+    worker here builds it as usual and keeps a copy; the rest start from that
+    copy, where Django's own `migrate` then finds nothing left to apply.
+    """
+    if not hasattr(request.config, "workerinput"):
+        return
+    shared = tmp_path_factory.getbasetemp().parent
+    copy = shared / "test-database"
+    creation = connection.creation
+    build, create_empty = creation.create_test_db, creation._create_test_db
+
+    def create_test_db(*args, **kwargs):
+        with open(shared / "test-database.lock", "w") as lock:
+            locks.lock(lock, locks.LOCK_EX)
+            if not copy.exists():
+                name = build(*args, **kwargs)
+                _copy_database(copy)
+                return name
+        creation._create_test_db = create_from_copy
+        return build(*args, **kwargs)
+
+    def create_from_copy(*args, **kwargs):
+        if connection.vendor == "postgresql":
+            connection.settings_dict["TEST"]["TEMPLATE"] = database_copy_name()
+            return create_empty(*args, **kwargs)
+        name = create_empty(*args, **kwargs)
+        connection.close()
+        connection.settings_dict["NAME"] = name
+        connection.ensure_connection()
+        with closing(sqlite3.connect(copy)) as source:
+            source.backup(connection.connection)
+        return name
+
+    creation.create_test_db = create_test_db
+
+
+def database_copy_name():
+    # From the environment's own name: a worker's settings are renamed by now.
+    return f"test_{os.environ.get('DBNAME', 'crm_db')}_copy"
+
+
+def drop_database_copy():
+    """Remove what `_copy_database` made on PostgreSQL, once no worker needs it."""
+    if connection.vendor != "postgresql":
+        return
+    connection.close()
+    with connection._nodb_cursor() as cursor:
+        cursor.execute(f'DROP DATABASE IF EXISTS "{database_copy_name()}"')
+
+
+def _copy_database(copy):
+    """Keep the migrated database in the file `copy`, or on PostgreSQL in a
+    second database, with `copy` only marking that it is there."""
+    if connection.vendor == "postgresql":
+        source = connection.settings_dict["NAME"]
+        drop_database_copy()
+        with connection._nodb_cursor() as cursor:
+            cursor.execute(
+                f'CREATE DATABASE "{database_copy_name()}" TEMPLATE "{source}"'
+            )
+        copy.touch()
+        connection.ensure_connection()
+        return
+    partial = copy.with_suffix(".partial")
+    connection.ensure_connection()
+    with closing(sqlite3.connect(partial)) as target:
+        connection.connection.backup(target)
+    partial.rename(copy)

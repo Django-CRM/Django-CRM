@@ -125,13 +125,15 @@ uv run celery -A crm worker --loglevel=INFO
 
 This process executes tasks queued by the API: sending the emails above, mention notifications,
 team-membership propagation, and more. A separate `celery beat` process is required for anything on
-a schedule: `backend/crm/celery.py` registers `app.conf.beat_schedule` with fifteen periodic
+a schedule: `backend/crm/celery.py` registers `app.conf.beat_schedule` with eighteen periodic
 entries, including recurring-invoice generation and overdue/expired-estimate checks (daily),
 outbound webhook retries and the [waiting-lead reminder](../features/lead-alerts.md#the-waiting-reminder)
 (every minute), SLA breach scanning for cases (every 5 minutes),
 stale-timer cleanup (every 30 minutes), retainer invoices (hourly, at 20 past: each project
-retainer's month is drafted within the hour after the org's own midnight), and nightly cleanup of
-read notifications, expired refresh-token records, webhook delivery logs and automation runs:
+retainer's month is drafted within the hour after the org's own midnight), the
+[morning email](../features/morning-email.md) (hourly, at 5 past), and nightly cleanup of
+read notifications, expired refresh-token records, webhook delivery logs, automation runs and
+[accounts whose 30 days are over](../features/deleting-an-account.md):
 
 ```bash
 cd backend

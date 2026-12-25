@@ -12,6 +12,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from automation.scoring import with_score
 from common.kanban import lock_pipeline, make_only_default, place_in_column
 from common.permissions import HasOrgContext, may_configure
 from common.utils import LEAD_STATUS
@@ -135,6 +136,7 @@ class LeadKanbanView(APIView):
 
         # Apply search/filters
         queryset = self._apply_filters(queryset, request.query_params)
+        queryset = with_score(queryset, request.profile.org)
 
         if pipeline_id:
             # Pipeline-based kanban

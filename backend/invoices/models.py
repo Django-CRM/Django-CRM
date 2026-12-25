@@ -126,6 +126,27 @@ def line_discount(gross, discount_type, discount_value):
     return amount.quantize(CENT, ROUND_HALF_UP)
 
 
+def document_totals(
+    subtotal, discount_type, discount_value, tax_rate, shipping=Decimal("0")
+):
+    """``(discount, tax, total)`` for a document's ``subtotal``.
+
+    The discount and the tax are each rounded to the cent before the total is
+    summed, as the web and mobile forms do, so the figures printed on the
+    document always add up to its total. Shipping is not taxed.
+    """
+    if discount_type == "PERCENTAGE":
+        discount = subtotal * discount_value / Decimal("100")
+    else:
+        discount = Decimal(discount_value)
+    # Never more than the subtotal: the serializers refuse one that is, but
+    # removing a line later can still shrink the subtotal below a flat discount.
+    discount = min(discount.quantize(CENT, ROUND_HALF_UP), subtotal)
+    taxable = subtotal - discount
+    tax = (taxable * tax_rate / Decimal("100")).quantize(CENT, ROUND_HALF_UP)
+    return discount, tax, taxable + tax + shipping
+
+
 class LineAmounts:
     """What a line adds to its document, shared by the three line models.
 
@@ -637,21 +658,13 @@ class Invoice(AssignableMixin, BaseModel):
             lines = self.line_items.all() if self.pk else []
         self.subtotal = sum((item.net_amount for item in lines), Decimal("0"))
 
-        # Calculate discount, never more than the subtotal: the serializers
-        # refuse one that is, but removing a line later can still shrink the
-        # subtotal below a flat discount.
-        if self.discount_type == "PERCENTAGE":
-            discount = self.subtotal * (self.discount_value / Decimal("100"))
-        else:
-            discount = self.discount_value
-        self.discount_amount = min(discount, self.subtotal)
-
-        # Calculate tax on discounted amount
-        taxable = self.subtotal - self.discount_amount
-        self.tax_amount = taxable * (self.tax_rate / Decimal("100"))
-
-        # Calculate total
-        self.total_amount = taxable + self.tax_amount + self.shipping_amount
+        self.discount_amount, self.tax_amount, self.total_amount = document_totals(
+            self.subtotal,
+            self.discount_type,
+            self.discount_value,
+            self.tax_rate,
+            self.shipping_amount,
+        )
 
         # Calculate amount due
         self.amount_due = self.total_amount - self.amount_paid
@@ -1140,16 +1153,9 @@ class Estimate(AssignableMixin, BaseModel):
         line_items = self.line_items.all() if self.pk else []
         self.subtotal = sum((item.net_amount for item in line_items), Decimal("0"))
 
-        # Capped at the subtotal, as on an invoice.
-        if self.discount_type == "PERCENTAGE":
-            discount = self.subtotal * (self.discount_value / Decimal("100"))
-        else:
-            discount = self.discount_value
-        self.discount_amount = min(discount, self.subtotal)
-
-        taxable = self.subtotal - self.discount_amount
-        self.tax_amount = taxable * (self.tax_rate / Decimal("100"))
-        self.total_amount = taxable + self.tax_amount
+        self.discount_amount, self.tax_amount, self.total_amount = document_totals(
+            self.subtotal, self.discount_type, self.discount_value, self.tax_rate
+        )
 
     @property
     def is_expired(self):

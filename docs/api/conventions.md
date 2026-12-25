@@ -117,6 +117,12 @@ field names, and whether the standard DRF envelope or a hand-rolled one is used,
 `limit`/`offset` as query parameters are consistent, but where the resulting count, next-offset and
 results end up in the response body is not; check the endpoint you're calling.
 
+Leads, deals, accounts, contacts, tickets and documents come newest first (`-created_at`, then
+`-id`) unless the endpoint takes an order of its own. From 1.52.1 the `offset` in these replies is
+always where the next page starts (`CappedLimitOffsetPagination.next_offset`); before, it was worked
+out from random ids and could skip or repeat records. From 1.54.1 the same holds for teams, and for
+people, who come by email. A record's `comments` and `attachments` come newest first too.
+
 ## Filtering and search
 
 There is no shared filter backend; `DEFAULT_FILTER_BACKENDS` is not set in `REST_FRAMEWORK`, and

@@ -61,8 +61,8 @@ version an org has, lets an admin update it when the pack offers something new, 
 again. Installing runs `backend/common/packs/applier.py`'s `apply_pack()`, reachable through:
 
 - **The UI**: Settings, then Apps (for an existing org), and the organization creation page (for a
-  brand-new org), in the web app and the mobile app. On creation the picker asks "What kind of
-  business is this?" and defaults to "Skip for now". It is hidden when the pack list cannot be
+  brand-new org), in the web app and the mobile app. On creation the picker asks "Kind of
+  business (optional)" and defaults to "Not listed". It is hidden when the pack list cannot be
   loaded. An app that fails to install never undoes the new org.
 - **The API**: `POST /api/apps/<id>/install/`, restricted to an organization admin, as
   [Industry apps](../features/industry-apps.md#api) describes. Any authenticated member can list

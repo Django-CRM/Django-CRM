@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/models.dart';
+import '../../services/money_format.dart';
 import '../../providers/lookup_provider.dart';
 import '../../providers/org_modules_provider.dart';
 import '../common/common.dart';
@@ -174,7 +175,10 @@ class DealCard extends ConsumerWidget {
                         // large text scale instead of overflowing.
                         Flexible(
                           child: Text(
-                            _formatCurrency(deal.value),
+                            formatCompactMoney(
+                              deal.value,
+                              symbol: deal.currency.symbol,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.h3.copyWith(
@@ -289,17 +293,6 @@ class DealCard extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  String _formatCurrency(double value) {
-    final symbol = deal.currency.symbol;
-    if (value >= 1000000) {
-      return '$symbol${(value / 1000000).toStringAsFixed(1)}M';
-    } else if (value >= 1000) {
-      return '$symbol${(value / 1000).toStringAsFixed(0)}K';
-    } else {
-      return '$symbol${value.toStringAsFixed(0)}';
-    }
   }
 
   Color _getProbabilityColor(int probability) {

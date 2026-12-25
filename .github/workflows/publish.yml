@@ -54,64 +54,61 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # tests.yml is branch-scoped (`push: branches: ['**']`) AND path-filtered, so
-  # a tag push runs no tests of its own and a commit that touched only, say,
-  # README.md (the PyPI long description) or this file ran none either. A
-  # release is exactly the moment nobody is watching CI, so the suite runs here
-  # against the commit actually being shipped.
+  # The suite is not run again here. This job finds the CI run (tests.yml, both
+  # databases and the RLS pass) that already passed on exactly these files, and
+  # stops the release when there is none. A merge commit usually carries the same
+  # files as the branch it merged, so that branch's run counts when the git tree
+  # is identical; otherwise it waits for the run on this commit itself.
   #
-  # This is the SQLite run only. The PostgreSQL corner in tests.yml (a
-  # non-superuser role, the RLS isolation pass) is not repeated here: it is
-  # ~40 lines of service container and role setup that would drift from the
-  # copy that matters. So this gate proves the suite passes, not that RLS
-  # isolation does. Merge to master with that job green before releasing.
-  test:
+  # `event=push` keeps a fork's pull request run from ever counting.
+  ci-passed:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
 
     steps:
       - uses: actions/checkout@v7
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v10.0.1
         with:
-          enable-cache: true
-          cache-dependency-glob: 'backend/uv.lock'
+          fetch-depth: 2
 
-      - name: Install system dependencies (WeasyPrint)
+      - name: Find a passing CI run for these files
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libpango-1.0-0 \
-            libpangocairo-1.0-0 \
-            libgdk-pixbuf-2.0-0 \
-            libffi-dev \
-            shared-mime-info
-
-      - name: Install Python dependencies
-        working-directory: backend
-        run: uv sync --frozen
-
-      # The suite runs with --no-migrations, so nothing else here would catch a
-      # model change shipped without its migration. That reaches a user as a
-      # broken `migrate` on upgrade, which is worse than a failed release.
-      - name: Check for missing migrations
-        working-directory: backend
-        env:
-          DJANGO_SETTINGS_MODULE: crm.test_settings
-          SECRET_KEY: test-secret-key-for-ci
-          ADMIN_EMAIL: admin@test.com
-        run: uv run python manage.py makemigrations --check --dry-run
-
-      - name: Run the test suite
-        working-directory: backend
-        env:
-          DJANGO_SETTINGS_MODULE: crm.test_settings
-          SECRET_KEY: test-secret-key-for-ci
-          ADMIN_EMAIL: admin@test.com
-        run: uv run pytest -n auto -m "not postgres_only" --no-cov --tb=short
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          candidates="$(git rev-parse HEAD)"
+          for parent in $(git rev-parse 'HEAD^@'); do
+            if [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
+              candidates="$candidates $parent"
+            fi
+          done
+          while true; do
+            waiting=no
+            for sha in $candidates; do
+              runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?head_sha=$sha&event=push" \
+                --jq '.workflow_runs[] | "\(.status) \(.conclusion) \(.html_url)"')" || runs=""
+              if passed="$(grep -m1 '^completed success ' <<< "$runs")"; then
+                echo "CI passed on $sha: ${passed##* }"
+                exit 0
+              fi
+              # Only this commit is sure to get a run; a fork's branch never has one.
+              if [ -z "$runs" ]; then
+                if [ "$sha" = "$GITHUB_SHA" ]; then waiting=yes; fi
+              elif grep -qv '^completed ' <<< "$runs"; then
+                waiting=yes
+              fi
+            done
+            if [ "$waiting" = no ]; then
+              echo "::error::CI did not pass for $GITHUB_SHA. Fix it, or re-run CI on that commit and then this workflow."
+              exit 1
+            fi
+            sleep 15
+          done
 
   build:
-    needs: test
+    needs: ci-passed
     runs-on: ubuntu-latest
 
     steps:

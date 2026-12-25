@@ -585,6 +585,7 @@ class ApiTodayView(APIView):
                             "day": serializers.CharField(),
                             "title": serializers.CharField(),
                             "meta": serializers.CharField(),
+                            "href": serializers.CharField(),
                         },
                     ),
                     "unanswered_leads": _UNANSWERED_LEADS,
@@ -855,6 +856,7 @@ class ApiTodayView(APIView):
                         "day": t.due_date.strftime("%a"),
                         "title": t.title,
                         "meta": f"Task · {t.priority}",
+                        "href": f"/tasks/{t.id}",
                     },
                 )
             )
@@ -867,6 +869,7 @@ class ApiTodayView(APIView):
                         "day": o.closed_on.strftime("%a"),
                         "title": f"{o.name} expected to close",
                         "meta": f"{stage_label(o)} · {_fmt_money(o.amount, o.currency)}",
+                        "href": f"/pipeline/{o.id}",
                     },
                 )
             )
@@ -879,6 +882,7 @@ class ApiTodayView(APIView):
                         "day": inv.due_date.strftime("%a"),
                         "title": f"{inv.invoice_title or inv.invoice_number} due",
                         "meta": _fmt_money(inv.total_amount, inv.currency),
+                        "href": f"/invoices/{inv.id}",
                     },
                 )
             )

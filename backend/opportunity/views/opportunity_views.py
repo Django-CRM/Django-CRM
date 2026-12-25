@@ -84,7 +84,7 @@ def deal_list_queryset(profile, params):
     it that way. The list, its totals and the CSV export all start here, so a
     downloaded file holds exactly the deals the page would show.
     """
-    queryset = access.visible_deals_qs(profile).order_by("-id")
+    queryset = access.visible_deals_qs(profile).order_by("-created_at", "-id")
     if params.get("name"):
         queryset = queryset.filter(name__icontains=params.get("name"))
     account = uuid_param(params, "account")
@@ -223,12 +223,7 @@ class OpportunityListView(APIView, CappedLimitOffsetPagination):
         opportunities = OpportunityListSerializer(
             results_opportunities, many=True, context={"stages": stage_index(org.id)}
         ).data
-        if results_opportunities:
-            offset = queryset.filter(id__gte=results_opportunities[-1].id).count()
-            if offset == queryset.count():
-                offset = None
-        else:
-            offset = 0
+        offset = self.next_offset(results_opportunities)
         context["per_page"] = 10
         page_number = int(self.offset / 10) + 1
         context["page_number"] = page_number
@@ -641,12 +636,12 @@ class OpportunityDetailView(APIView):
             content_type=opportunity_content_type,
             object_id=self.opportunity.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=opportunity_content_type,
             object_id=self.opportunity.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         context.update(
             {
                 "comments": CommentSerializer(comments, many=True).data,
@@ -756,12 +751,12 @@ class OpportunityDetailView(APIView):
             content_type=opportunity_content_type,
             object_id=self.opportunity_obj.id,
             org=request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=opportunity_content_type,
             object_id=self.opportunity_obj.id,
             org=request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         context.update(
             {
                 "opportunity_obj": OpportunitySerializer(self.opportunity_obj).data,

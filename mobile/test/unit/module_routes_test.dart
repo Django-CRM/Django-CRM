@@ -16,6 +16,8 @@ const corePaths = {
   '/magic-link/code',
   '/org-selection',
   '/org-selection/new',
+  '/account-deactivated',
+  '/account/delete',
   '/welcome/import',
   '/accounts',
   '/accounts/create',
@@ -89,6 +91,7 @@ void main() {
     expect(keys('/leads/board'), ['leads']);
     expect(keys('/deals/forecast'), ['deals']);
     expect(keys('/more/settings/lead-pipelines/:pipelineId'), ['leads']);
+    expect(keys('/more/settings/scoring-rules/:ruleId'), ['leads']);
     expect(keys('/more/settings/deal-pipelines'), ['deals']);
     expect(keys('/deals/abc/edit'), ['deals']);
     expect(keys('/goals/history'), ['goals']);

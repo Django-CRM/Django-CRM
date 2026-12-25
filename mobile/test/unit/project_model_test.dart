@@ -421,9 +421,32 @@ void main() {
         status: 'active',
         accountId: 'a1',
         accountName: 'Northwind',
+        assigneeId: 'pr1',
+        assigneeName: 'Ada Lovelace',
       ).query,
-      {'search': 'site', 'status': 'active', 'account': 'a1'},
+      {
+        'search': 'site',
+        'status': 'active',
+        'account': 'a1',
+        'assigned_to': 'pr1',
+      },
     );
+  });
+
+  test('a person alone counts as a filter, and clearing it keeps the rest', () {
+    const person = ProjectFilters(assigneeId: 'pr1', assigneeName: 'Ada');
+    expect(person.isEmpty, isFalse);
+    expect(
+      person.copyWith(assigneeId: null, assigneeName: null).isEmpty,
+      isTrue,
+    );
+
+    final both = person.copyWith(accountId: 'a1', accountName: 'Northwind');
+    expect(both.query, {'account': 'a1', 'assigned_to': 'pr1'});
+    expect(both.assigneeName, 'Ada');
+    expect(both.copyWith(assigneeId: null, assigneeName: null).query, {
+      'account': 'a1',
+    });
   });
 
   group('the grouping helpers', () {

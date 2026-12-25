@@ -10,6 +10,12 @@ class AppRoutes {
   static const String orgSelection = '/org-selection';
   static const String orgCreate = '/org-selection/new';
 
+  /// The date a deactivated account goes, and the way back. Signed out.
+  static const String accountDeactivated = '/account-deactivated';
+
+  /// Delete your own account. Needs a session but no org.
+  static const String accountDelete = '/account/delete';
+
   /// The first screen after creating a workspace: import contacts or leads
   /// from a spreadsheet, or skip. The web's `/welcome`. Also where the
   /// dashboard's card sends a workspace that is still empty.
@@ -146,6 +152,14 @@ class AppRoutes {
   static const String settingsRecycleBin = '/more/settings/recycle-bin';
 
   /// The saves the organization refuses. Admin-only, as automation is.
+  static const String settingsScoringRules = '/more/settings/scoring-rules';
+  static const String settingsScoringRuleNew =
+      '/more/settings/scoring-rules/new';
+  static const String settingsScoringRuleDetail =
+      '/more/settings/scoring-rules/:ruleId';
+  static String settingsScoringRule(String id) =>
+      '/more/settings/scoring-rules/$id';
+
   static const String settingsValidationRules =
       '/more/settings/validation-rules';
   static const String settingsValidationRuleNew =

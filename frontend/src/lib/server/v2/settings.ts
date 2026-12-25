@@ -19,6 +19,7 @@
  */
 import { automationSummary } from './automation.js';
 import { validationSummary } from './validation-rules.js';
+import { scoringSummary } from './scoring-rules.js';
 import { getBusinessHours } from './business-hours.js';
 import { getCustomFields } from './custom-fields.js';
 import { getEscalationPolicies } from './escalation.js';
@@ -156,7 +157,8 @@ export async function getSettingsHub(
     automation,
     validationRules,
     leadSources,
-    leadIntakes
+    leadIntakes,
+    scoringRules
   ] = await Promise.all([
     getOrgSettings(event),
     ifOn('tickets', () => getBusinessHours(event)),
@@ -178,7 +180,8 @@ export async function getSettingsHub(
     // Neither throws; false where the API has no such list. Sources are
     // read whatever is switched off: deals use them too.
     leadSourcesSummary(event),
-    ifOn('leads', () => intakesSummary(event))
+    ifOn('leads', () => intakesSummary(event)),
+    ifOn('leads', () => scoringSummary(event))
   ]);
 
   const now = Date.now();
@@ -206,6 +209,7 @@ export async function getSettingsHub(
     automation,
     validationRules,
     leadSources,
-    leadIntakes
+    leadIntakes,
+    scoringRules
   };
 }

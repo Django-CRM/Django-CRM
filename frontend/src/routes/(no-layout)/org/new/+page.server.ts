@@ -5,8 +5,10 @@
 
 import * as env from '$app/env/private';
 import * as publicEnv from '$app/env/public';
+import { fail, redirect } from '@sveltejs/kit';
 import axios from 'axios';
 import { describeError } from '#lib/server/log-safe.js';
+import { myOrgs } from '#lib/server/my-orgs.js';
 import { relayHeaders } from '#lib/server/relay.js';
 import { listPacks, applyPack } from '#lib/server/packs.js';
 import { installApp } from '#lib/server/v2/apps.js';
@@ -22,7 +24,7 @@ export const load: PageServerLoad = async ({ cookies }) => {
   // brand-new user creating their very first org must never have this call
   // break the page. Fall back to an empty list, which renders as just the
   // "Skip for now" option.
-  const [packs, timezones] = await Promise.all([
+  const [packs, timezones, orgs] = await Promise.all([
     listPacks(cookies).catch((err) => {
       const e = err as { message?: unknown; status?: unknown } | null | undefined;
       console.error('Could not load vertical packs:', e?.message, e?.status);
@@ -38,9 +40,10 @@ export const load: PageServerLoad = async ({ cookies }) => {
       const e = err as { message?: unknown; status?: unknown } | null | undefined;
       console.error('Could not load timezones:', e?.message, e?.status);
       return [{ name: 'UTC', label: 'UTC' }];
-    })
+    }),
+    myOrgs(cookies)
   ]);
-  return { packs, timezones };
+  return { packs, timezones, hasOrgs: Boolean(orgs?.length) };
 };
 
 /**
@@ -61,42 +64,28 @@ async function installAtSignup(
 
 export const actions: Actions = {
   default: async ({ request, cookies, locals, getClientAddress }) => {
-    // Get the user from locals
-    const user = locals.user;
-
-    if (!user) {
-      return {
-        error: {
-          name: 'You must be logged in to create an organization'
-        }
-      };
-    }
-
-    // Get the submitted form data
     const formData = await request.formData();
-    const orgName = formData.get('org_name')?.toString();
+    const orgName = formData.get('org_name')?.toString().trim() ?? '';
     // Optional end to end: the field is a select with a value, but the API
     // treats a missing timezone as UTC so a submission without one still works.
-    const timezone = formData.get('timezone')?.toString().trim();
+    const timezone = formData.get('timezone')?.toString().trim() ?? '';
+    // Empty is "Not listed", and means install nothing.
+    const vertical = formData.get('vertical')?.toString() ?? '';
 
-    if (!orgName || orgName.trim().length === 0) {
-      return {
-        error: {
-          name: 'Organization name is required'
-        }
-      };
+    const refuse = (status: number, problem: { nameError?: string; error?: string }) =>
+      fail(status, {
+        nameError: problem.nameError,
+        error: problem.error,
+        values: { org_name: orgName, timezone, vertical }
+      });
+
+    const jwtAccess = cookies.get('jwt_access');
+    if (!locals.user || !jwtAccess) {
+      return refuse(401, { error: 'Please sign in again to create an organisation.' });
     }
+    if (!orgName) return refuse(400, { nameError: 'Give your organisation a name.' });
 
     try {
-      const jwtAccess = cookies.get('jwt_access');
-      if (!jwtAccess) {
-        return {
-          error: {
-            name: 'Authentication required'
-          }
-        };
-      }
-
       const apiUrl = publicEnv.PUBLIC_DJANGO_API_URL;
 
       // Create organization and profile via Django API
@@ -105,7 +94,7 @@ export const actions: Actions = {
       const response = await axios.post<Schemas['OrgCreateResponse']>(
         `${apiUrl}/api/org/`,
         {
-          name: orgName.trim(),
+          name: orgName,
           ...(timezone ? { timezone } : {}),
           ...(signupSource ? { signup_source: signupSource } : {})
         } satisfies Schemas['OrgCreateBodyRequest'],
@@ -130,10 +119,6 @@ export const actions: Actions = {
         secure: env.NODE_ENV === 'production'
       });
 
-      // Optional industry app, chosen in the "What kind of business is this?"
-      // group below. Empty string. The "Skip for now" option, and the
-      // default when nothing is submitted. Means do nothing.
-      const vertical = formData.get('vertical')?.toString();
       if (vertical) {
         // POST /api/apps/<id>/install/ is ADMIN-only and derives its org from
         // request.profile.org, i.e. from the org_id claim on the JWT, never
@@ -215,43 +200,24 @@ export const actions: Actions = {
           );
         }
       }
-
-      // Return success
-      return {
-        data: {
-          name: orgName
-        }
-      };
     } catch (err) {
       // Never log the raw error: its axios `config.headers` carries the JWT.
       console.error('Error creating organization:', describeError(err));
 
-      // A refused name or timezone. The API answers
-      // `{"error": true, "errors": {"name": ["..."]}}`, so the sentences are
-      // under `errors`; the top-level `error` is only the boolean flag.
+      // A refusal is `{"error": true, "errors": {"name": ["..."]}}`: the
+      // sentences are under `errors`, and the top-level `error` is only a flag.
       const failure = err as {
         response?: {
           status?: number;
           data?: { errors?: { name?: string[]; timezone?: string[] } };
         };
       };
-      if (failure.response?.status === 400) {
-        const errors = failure.response.data?.errors;
-        return {
-          error: {
-            name:
-              errors?.name?.[0] ||
-              errors?.timezone?.[0] ||
-              'Organization with this name may already exist'
-          }
-        };
-      }
-
-      return {
-        error: {
-          name: 'An unexpected error occurred while creating the organization.'
-        }
-      };
+      const errors = failure.response?.status === 400 ? failure.response.data?.errors : undefined;
+      if (errors?.name?.[0]) return refuse(400, { nameError: errors.name[0] });
+      if (errors?.timezone?.[0]) return refuse(400, { error: errors.timezone[0] });
+      return refuse(500, { error: 'Something went wrong on our side. Please try again.' });
     }
+
+    redirect(303, '/welcome');
   }
 };

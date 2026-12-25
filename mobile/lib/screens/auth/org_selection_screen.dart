@@ -7,6 +7,7 @@ import '../../core/theme/theme.dart';
 import '../../data/models/auth_response.dart';
 import '../../providers/auth_provider.dart';
 import '../../routes/app_router.dart';
+import '../../widgets/common/confirm_sign_out.dart';
 
 class OrgSelectionScreen extends ConsumerStatefulWidget {
   const OrgSelectionScreen({super.key});
@@ -45,33 +46,6 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
         setState(() {
           _isSelecting = false;
         });
-      }
-    }
-  }
-
-  Future<void> _signOut() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sign Out'),
-        content: const Text('Are you sure you want to sign out?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Sign Out'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true && mounted) {
-      await ref.read(authProvider.notifier).signOut();
-      if (mounted) {
-        context.go(AppRoutes.login);
       }
     }
   }
@@ -130,7 +104,7 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
 
   Widget _buildEmptyState() {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -142,7 +116,7 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'No Organizations',
+              'Create your organization',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
@@ -151,8 +125,8 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'You are not a member of any organization yet. Ask an administrator '
-              'to invite you, or start one of your own.',
+              'It holds your contacts, leads and deals. If your team already '
+              'uses BottleCRM, ask an administrator to invite you instead.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
@@ -188,7 +162,7 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
         actions: [
           IconButton(
             icon: const Icon(LucideIcons.logOut),
-            onPressed: _signOut,
+            onPressed: () => confirmSignOut(context, ref),
             tooltip: 'Sign Out',
           ),
         ],
@@ -284,6 +258,13 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
                       label: const Text('Create an organization'),
                     ),
                   ),
+                TextButton(
+                  onPressed: _isSelecting
+                      ? null
+                      : () => context.push(AppRoutes.accountDelete),
+                  child: const Text('Delete account'),
+                ),
+                const SizedBox(height: 8),
               ],
             ),
     );

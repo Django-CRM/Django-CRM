@@ -1,18 +1,12 @@
 /**
- * Organization Selection Page - API Version
- *
- * Migrated from Prisma to Django REST API
- * Django endpoint: GET /api/auth/me/ (returns user with organizations array)
- *
- * To activate:
- *   mv +page.server.js +page.server.prisma.js
- *   mv +page.server.api.js +page.server.js
+ * Choose an organization. Somebody who has none goes straight to creating one.
  */
 
 import * as publicEnv from '$app/env/public';
 import { redirect, fail } from '@sveltejs/kit';
 import axios from 'axios';
 import { describeError } from '#lib/server/log-safe.js';
+import { myOrgs } from '#lib/server/my-orgs.js';
 import { relayHeaders } from '#lib/server/relay.js';
 import type { components } from '#lib/api-schema.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -21,42 +15,10 @@ type Schemas = components['schemas'];
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const load: PageServerLoad = async ({ cookies, locals }) => {
-  const user = locals.user;
-
-  if (!user) {
-    return { orgs: [] };
-  }
-
-  try {
-    const jwtAccess = cookies.get('jwt_access');
-    if (!jwtAccess) {
-      return { orgs: [] };
-    }
-
-    const apiUrl = publicEnv.PUBLIC_DJANGO_API_URL;
-
-    // Fetch current user with organization memberships
-    // The /api/auth/me/ endpoint returns user data with organizations array
-    const response = await axios.get<Schemas['UserDetail']>(`${apiUrl}/api/auth/me/`, {
-      headers: {
-        Authorization: `Bearer ${jwtAccess}`
-      }
-    });
-
-    const orgs = response.data.organizations.map((org) => ({
-      id: org.id,
-      name: org.name,
-      role: org.role
-    }));
-
-    return { orgs };
-  } catch (error) {
-    // Never log the raw error: its axios `config.headers` carries the JWT.
-    console.error('Error fetching organizations:', describeError(error));
-    // Return empty array so user can create a new organization
-    return { orgs: [] };
-  }
+export const load: PageServerLoad = async ({ cookies }) => {
+  const orgs = await myOrgs(cookies);
+  if (orgs?.length === 0) redirect(303, '/org/new');
+  return { orgs: orgs ?? [], failed: orgs === null };
 };
 
 export const actions: Actions = {

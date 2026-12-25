@@ -94,6 +94,8 @@ class GetProfileAndOrg:
             "/api/auth/logout/",
             "/api/auth/magic-link/request/",
             "/api/auth/magic-link/verify/",
+            "/api/auth/account-deletion/",
+            "/api/auth/account-restore/",
         ]
         if request.path in auth_skip_paths:
             return

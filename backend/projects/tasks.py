@@ -87,7 +87,7 @@ def draft_retainer_invoices():
     Projects and Invoices on. Hourly, so each org's month closes within an
     hour of its own midnight."""
     try:
-        for org in Org.objects.all():
+        for org in Org.objects.filter(is_active=True):
             if not all(module_is_available(org, key) for key in MODULES):
                 continue
             set_rls_context(org.id)

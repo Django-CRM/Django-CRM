@@ -141,6 +141,13 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/apps/{app_id}/remove/': {'POST': null},
   '/api/apps/{app_id}/upgrade/': {'POST': null},
   '/api/attachments/{id}/download/': {'GET': <String>{}},
+  '/api/auth/account-deletion/': {
+    'GET': <String>{},
+    'POST': <String>{'confirm', 'delete_org_ids'},
+  },
+  '/api/auth/account-restore/': {
+    'POST': <String>{'restore_token'},
+  },
   '/api/auth/google/': {
     'POST': <String>{'idToken'},
   },
@@ -204,6 +211,15 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   },
   '/api/automation/rules/{id}/runs/': {'GET': <String>{}},
   '/api/automation/rules/{id}/try/': {'POST': null},
+  '/api/automation/scoring-rules/': {
+    'GET': <String>{},
+    'POST': <String>{'conditions', 'is_active', 'match', 'name', 'points'},
+  },
+  '/api/automation/scoring-rules/{id}/': {
+    'GET': <String>{},
+    'PATCH': <String>{'conditions', 'is_active', 'match', 'name', 'points'},
+    'DELETE': <String>{},
+  },
   '/api/automation/validation-rules/': {
     'GET': <String>{},
     'POST': <String>{
@@ -1740,7 +1756,13 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   },
   '/api/profile/': {
     'GET': <String>{},
-    'PATCH': <String>{'lead_alerts_email', 'lead_alerts_push', 'name', 'phone'},
+    'PATCH': <String>{
+      'daily_email',
+      'lead_alerts_email',
+      'lead_alerts_push',
+      'name',
+      'phone',
+    },
   },
   '/api/profile/calendar-feed/': {
     'GET': <String>{},
@@ -2491,6 +2513,73 @@ class AccountDeleteResponse {
   final Map<String, dynamic> json;
   final bool? error;
   final String? message;
+}
+
+class AccountDeletionError {
+  const AccountDeletionError(this.json, {this.error});
+
+  factory AccountDeletionError.fromJson(Map<String, dynamic> json) =>
+      AccountDeletionError(json, error: _string(json['error']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? error;
+}
+
+class AccountDeletionOrg {
+  const AccountDeletionOrg(
+    this.json, {
+    this.id,
+    this.name,
+    this.otherMembers,
+    this.outcome,
+  });
+
+  factory AccountDeletionOrg.fromJson(Map<String, dynamic> json) =>
+      AccountDeletionOrg(
+        json,
+        id: _string(json['id']),
+        name: _string(json['name']),
+        otherMembers: _int(json['other_members']),
+        outcome: _string(json['outcome']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? name;
+  final int? otherMembers;
+  final String? outcome;
+}
+
+class AccountDeletionPlan {
+  const AccountDeletionPlan(this.json, {this.graceDays, this.organizations});
+
+  factory AccountDeletionPlan.fromJson(Map<String, dynamic> json) =>
+      AccountDeletionPlan(
+        json,
+        graceDays: _int(json['grace_days']),
+        organizations: _list(
+          json['organizations'],
+          (v) => _object(v, AccountDeletionOrg.fromJson),
+        ),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final int? graceDays;
+  final List<AccountDeletionOrg>? organizations;
+}
+
+class AccountDeletionResponse {
+  const AccountDeletionResponse(this.json, {this.deleteAt});
+
+  factory AccountDeletionResponse.fromJson(Map<String, dynamic> json) =>
+      AccountDeletionResponse(json, deleteAt: _string(json['delete_at']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? deleteAt;
 }
 
 class AccountDetailResponse {
@@ -3969,6 +4058,7 @@ class ApiTodayLaterItem {
     this.day,
     this.title,
     this.meta,
+    this.href,
   });
 
   factory ApiTodayLaterItem.fromJson(Map<String, dynamic> json) =>
@@ -3978,6 +4068,7 @@ class ApiTodayLaterItem {
         day: _string(json['day']),
         title: _string(json['title']),
         meta: _string(json['meta']),
+        href: _string(json['href']),
       );
 
   /// The object as received, for handing it to its own model.
@@ -3986,6 +4077,7 @@ class ApiTodayLaterItem {
   final String? day;
   final String? title;
   final String? meta;
+  final String? href;
 }
 
 class ApiTodayQueueItem {
@@ -8622,6 +8714,32 @@ class DeletedWith {
   final int? count;
 }
 
+class DeletionPending {
+  const DeletionPending(
+    this.json, {
+    this.error,
+    this.code,
+    this.deleteAt,
+    this.restoreToken,
+  });
+
+  factory DeletionPending.fromJson(Map<String, dynamic> json) =>
+      DeletionPending(
+        json,
+        error: _string(json['error']),
+        code: _string(json['code']),
+        deleteAt: _string(json['delete_at']),
+        restoreToken: _string(json['restore_token']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? error;
+  final String? code;
+  final String? deleteAt;
+  final String? restoreToken;
+}
+
 class DepositInvoice {
   const DepositInvoice(
     this.json, {
@@ -11809,6 +11927,7 @@ class Lead {
     this.lastOutboundAt,
     this.waitingSince,
     this.isUnanswered,
+    this.score,
   });
 
   factory Lead.fromJson(Map<String, dynamic> json) => Lead(
@@ -11874,6 +11993,7 @@ class Lead {
     lastOutboundAt: _string(json['last_outbound_at']),
     waitingSince: _string(json['waiting_since']),
     isUnanswered: _bool(json['is_unanswered']),
+    score: _int(json['score']),
   );
 
   /// The object as received, for handing it to its own model.
@@ -11933,6 +12053,7 @@ class Lead {
   final String? lastOutboundAt;
   final String? waitingSince;
   final bool? isUnanswered;
+  final int? score;
 }
 
 class LeadAssignee {
@@ -12145,6 +12266,7 @@ class LeadDetailResponse {
     this.countries,
     this.pipelineStage,
     this.customFieldDefinitions,
+    this.scoreRules,
     this.canDelete,
   });
 
@@ -12185,6 +12307,10 @@ class LeadDetailResponse {
           json['custom_field_definitions'],
           (v) => _object(v, CustomFieldDefinition.fromJson),
         ),
+        scoreRules: _list(
+          json['score_rules'],
+          (v) => _object(v, LeadScoreRule.fromJson),
+        ),
         canDelete: _bool(json['can_delete']),
       );
 
@@ -12203,6 +12329,7 @@ class LeadDetailResponse {
   final List<List<String>>? countries;
   final LeadPipelineStageRef? pipelineStage;
   final List<CustomFieldDefinition>? customFieldDefinitions;
+  final List<LeadScoreRule>? scoreRules;
   final bool? canDelete;
 }
 
@@ -12682,6 +12809,7 @@ class LeadKanbanCard {
     this.companyName,
     this.email,
     this.rating,
+    this.score,
     this.opportunityAmount,
     this.currency,
     this.status,
@@ -12702,6 +12830,7 @@ class LeadKanbanCard {
     companyName: _string(json['company_name']),
     email: _string(json['email']),
     rating: _string(json['rating']),
+    score: _int(json['score']),
     opportunityAmount: _string(json['opportunity_amount']),
     currency: _string(json['currency']),
     status: _string(json['status']),
@@ -12722,6 +12851,7 @@ class LeadKanbanCard {
   final String? companyName;
   final String? email;
   final String? rating;
+  final int? score;
   final String? opportunityAmount;
   final String? currency;
   final String? status;
@@ -12885,6 +13015,7 @@ class LeadListResponse {
     this.pageNumber,
     this.openLeads,
     this.totals,
+    this.scoring,
     this.closeLeads,
     this.contacts,
     this.status,
@@ -12902,6 +13033,7 @@ class LeadListResponse {
         pageNumber: _int(json['page_number']),
         openLeads: _object(json['open_leads'], LeadListOpenPage.fromJson),
         totals: _object(json['totals'], LeadListTotals.fromJson),
+        scoring: _bool(json['scoring']),
         closeLeads: _object(json['close_leads'], LeadListClosedPage.fromJson),
         contacts: _list(
           json['contacts'],
@@ -12921,6 +13053,7 @@ class LeadListResponse {
   final int? pageNumber;
   final LeadListOpenPage? openLeads;
   final LeadListTotals? totals;
+  final bool? scoring;
   final LeadListClosedPage? closeLeads;
   final List<LeadContactOption>? contacts;
   final List<List<String>>? status;
@@ -13383,6 +13516,21 @@ class LeadResponseTimesRow {
   final int? within5Minutes;
   final int? within1Hour;
   final int? unansweredNow;
+}
+
+class LeadScoreRule {
+  const LeadScoreRule(this.json, {this.name, this.points});
+
+  factory LeadScoreRule.fromJson(Map<String, dynamic> json) => LeadScoreRule(
+    json,
+    name: _string(json['name']),
+    points: _int(json['points']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? name;
+  final int? points;
 }
 
 class LeadSource {
@@ -15528,6 +15676,7 @@ class OwnProfile {
     this.teams,
     this.leadAlertsEmail,
     this.leadAlertsPush,
+    this.dailyEmail,
   });
 
   factory OwnProfile.fromJson(Map<String, dynamic> json) => OwnProfile(
@@ -15545,6 +15694,7 @@ class OwnProfile {
     teams: _list(json['teams'], _string),
     leadAlertsEmail: _bool(json['lead_alerts_email']),
     leadAlertsPush: _bool(json['lead_alerts_push']),
+    dailyEmail: _bool(json['daily_email']),
   );
 
   /// The object as received, for handing it to its own model.
@@ -15562,6 +15712,7 @@ class OwnProfile {
   final List<String>? teams;
   final bool? leadAlertsEmail;
   final bool? leadAlertsPush;
+  final bool? dailyEmail;
 }
 
 class PackApplyReport {
@@ -16410,6 +16561,7 @@ class ProfileDetail {
     this.lastLogin,
     this.leadAlertsEmail,
     this.leadAlertsPush,
+    this.dailyEmail,
   });
 
   factory ProfileDetail.fromJson(Map<String, dynamic> json) => ProfileDetail(
@@ -16428,6 +16580,7 @@ class ProfileDetail {
     lastLogin: _string(json['last_login']),
     leadAlertsEmail: _bool(json['lead_alerts_email']),
     leadAlertsPush: _bool(json['lead_alerts_push']),
+    dailyEmail: _bool(json['daily_email']),
   );
 
   /// The object as received, for handing it to its own model.
@@ -16446,6 +16599,7 @@ class ProfileDetail {
   final String? lastLogin;
   final bool? leadAlertsEmail;
   final bool? leadAlertsPush;
+  final bool? dailyEmail;
 }
 
 class ProfileEmail {
@@ -18947,6 +19101,68 @@ class SavedViewListResponse {
   final Map<String, dynamic> json;
   final List<SavedView>? savedViews;
   final int? limit;
+}
+
+class ScoringRule {
+  const ScoringRule(
+    this.json, {
+    this.id,
+    this.name,
+    this.match,
+    this.conditions,
+    this.points,
+    this.isActive,
+    this.problem,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory ScoringRule.fromJson(Map<String, dynamic> json) => ScoringRule(
+    json,
+    id: _string(json['id']),
+    name: _string(json['name']),
+    match: _string(json['match']),
+    conditions: _any(json['conditions']),
+    points: _int(json['points']),
+    isActive: _bool(json['is_active']),
+    problem: _string(json['problem']),
+    createdAt: _string(json['created_at']),
+    updatedAt: _string(json['updated_at']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? name;
+  final String? match;
+  final Object? conditions;
+  final int? points;
+  final bool? isActive;
+  final String? problem;
+  final String? createdAt;
+  final String? updatedAt;
+}
+
+class ScoringRuleListResponse {
+  const ScoringRuleListResponse(this.json, {this.results, this.fields});
+
+  factory ScoringRuleListResponse.fromJson(Map<String, dynamic> json) =>
+      ScoringRuleListResponse(
+        json,
+        results: _list(
+          json['results'],
+          (v) => _object(v, ScoringRule.fromJson),
+        ),
+        fields: _list(
+          json['fields'],
+          (v) => _object(v, AutomationCatalogueField.fromJson),
+        ),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<ScoringRule>? results;
+  final List<AutomationCatalogueField>? fields;
 }
 
 class ServiceAgent {

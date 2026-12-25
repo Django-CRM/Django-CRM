@@ -281,7 +281,7 @@ def account_list_queryset(profile, params):
     """
     # The read rule itself, so the list holds exactly what the detail view
     # opens for this caller.
-    queryset = access.visible_accounts_qs(profile).order_by("-id")
+    queryset = access.visible_accounts_qs(profile).order_by("-created_at", "-id")
     if params.get("name"):
         queryset = queryset.filter(name__icontains=params.get("name"))
     if params.get("city"):
@@ -346,14 +346,7 @@ class AccountsListView(APIView, CappedLimitOffsetPagination):
         results_accounts_active = self.paginate_queryset(
             queryset_active.distinct(), self.request, view=self
         )
-        if results_accounts_active:
-            offset = queryset_active.filter(
-                id__gte=results_accounts_active[-1].id
-            ).count()
-            if offset == queryset_active.count():
-                offset = None
-        else:
-            offset = 0
+        offset = self.next_offset(results_accounts_active)
         attach_money_rollups(results_accounts_active, self.request.profile)
         accounts_active = AccountSerializer(results_accounts_active, many=True).data
         context["per_page"] = 10
@@ -370,14 +363,7 @@ class AccountsListView(APIView, CappedLimitOffsetPagination):
         results_accounts_inactive = self.paginate_queryset(
             queryset_inactive.distinct(), self.request, view=self
         )
-        if results_accounts_inactive:
-            offset = queryset_inactive.filter(
-                id__gte=results_accounts_inactive[-1].id
-            ).count()
-            if offset == queryset_inactive.count():
-                offset = None
-        else:
-            offset = 0
+        offset = self.next_offset(results_accounts_inactive)
         attach_money_rollups(results_accounts_inactive, self.request.profile)
         accounts_inactive = AccountSerializer(results_accounts_inactive, many=True).data
 
@@ -814,12 +800,12 @@ class AccountDetailView(APIView):
             content_type=account_content_type,
             object_id=self.account.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=account_content_type,
             object_id=self.account.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         org = profile.org
         account_cases = only_available(
             org, "tickets", visible_cases_qs(profile).filter(account=self.account)
@@ -966,12 +952,12 @@ class AccountDetailView(APIView):
             content_type=account_content_type,
             object_id=self.account_obj.id,
             org=request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=account_content_type,
             object_id=self.account_obj.id,
             org=request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         context.update(
             {
                 "account_obj": AccountSerializer(

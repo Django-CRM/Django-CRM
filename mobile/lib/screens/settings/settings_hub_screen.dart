@@ -86,6 +86,20 @@ class SettingsHubScreen extends StatelessWidget {
                 onTap: () => context.push(AppRoutes.settingsLeadPipelines),
               ),
             ),
+            _ModuleGate(
+              module: 'leads',
+              child: Consumer(
+                builder: (context, ref, _) => ref.watch(isOrgAdminProvider)
+                    ? MenuRow(
+                        icon: LucideIcons.trendingUp,
+                        label: 'Lead scoring',
+                        description: 'Points that put the best leads first',
+                        onTap: () =>
+                            context.push(AppRoutes.settingsScoringRules),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ),
             // Not gated on Leads: deals pick from the same list.
             MenuRow(
               icon: LucideIcons.compass,

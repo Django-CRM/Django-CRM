@@ -120,6 +120,50 @@ def _disabled_account_response():
     )
 
 
+class DeletionPendingSerializer(serializers.Serializer):
+    """Response-only: a 403 to a sign-in by someone deleting their account.
+    `restore_token` is absent once the 30 days are over."""
+
+    error = serializers.CharField()
+    code = serializers.CharField(required=False)
+    delete_at = serializers.DateTimeField(required=False)
+    restore_token = serializers.CharField(required=False)
+
+
+def _inactive_account_response(user, request):
+    """403 for a proven sign-in to an inactive account.
+
+    Only its owner's own deletion request offers it back; an account disabled
+    by anybody else gets the plain refusal.
+    """
+    from common import account_deletion
+    from common.audit_log import audit_log
+    from common.tasks import purge_deleted_accounts
+
+    if not account_deletion.is_pending(user):
+        audit_log.login_failure(user.email, "account_disabled", request)
+        return _disabled_account_response()
+    audit_log.login_failure(user.email, "account_deletion_pending", request)
+    if account_deletion.is_due(user):
+        purge_deleted_accounts.delay()
+        body = {
+            "error": "Your account's 30 days are over and it is being deleted. "
+            "You can sign up again shortly."
+        }
+    else:
+        delete_at = account_deletion.delete_at(user)
+        body = {
+            "error": f"Your account will be deleted on {delete_at.day} "
+            f"{delete_at:%B %Y}. Sign in at {settings.FRONTEND_URL} to restore it.",
+            "delete_at": delete_at.isoformat(),
+            "restore_token": account_deletion.restore_token(user),
+        }
+    return Response(
+        {**body, "code": "account_deletion_pending"},
+        status=status.HTTP_403_FORBIDDEN,
+    )
+
+
 class GoogleOAuthCallbackView(APIView):
     """
     Handle Google OAuth authorization code exchange with PKCE.
@@ -152,7 +196,8 @@ class GoogleOAuthCallbackView(APIView):
                         },
                     ),
                 },
-            )
+            ),
+            403: DeletionPendingSerializer,
         },
     )
     def post(self, request):
@@ -257,8 +302,7 @@ class GoogleOAuthCallbackView(APIView):
             created = True
 
         if not user.is_active:
-            audit_log.login_failure(email, "account_disabled", request)
-            return _disabled_account_response()
+            return _inactive_account_response(user, request)
 
         # Backfill name from Google when the user hasn't set one yet.
         if not user.name and google_name:
@@ -321,7 +365,8 @@ class GoogleIdTokenView(APIView):
                     ),
                     "organizations": AuthOrgSerializer(many=True),
                 },
-            )
+            ),
+            403: DeletionPendingSerializer,
         },
     )
     def post(self, request):
@@ -383,8 +428,7 @@ class GoogleIdTokenView(APIView):
         )
 
         if not user.is_active:
-            audit_log.login_failure(email, "account_disabled", request)
-            return _disabled_account_response()
+            return _inactive_account_response(user, request)
 
         # Backfill name from Google for existing users who don't have one.
         if not user.name and google_name:
@@ -868,7 +912,8 @@ class MagicLinkVerifyView(APIView):
                     "user": serializer.UserDetailSerializer(),
                     "current_org": AuthOrgSerializer(required=False),
                 },
-            )
+            ),
+            403: DeletionPendingSerializer,
         },
     )
     def post(self, request):
@@ -926,8 +971,7 @@ class MagicLinkVerifyView(APIView):
             created = True
 
         if not user.is_active:
-            audit_log.login_failure(email, "account_disabled", request)
-            return _disabled_account_response()
+            return _inactive_account_response(user, request)
 
         if created:
             from common.tasks import send_welcome_email
@@ -967,6 +1011,58 @@ class MagicLinkVerifyView(APIView):
         return Response(response_data, status=status.HTTP_200_OK)
 
 
+class MagicLinkVerifyCodeResponseSerializer(serializers.Serializer):
+    """Response-only: what `signed_in_response` answers."""
+
+    access_token = serializers.CharField()
+    refresh_token = serializers.CharField()
+    user = serializer.UserDetailSerializer()
+    organizations = AuthOrgSerializer(many=True)
+    current_org = AuthOrgSerializer(required=False)
+
+
+def signed_in_response(user, request):
+    """Sign `user`, whose identity the caller has proven, in."""
+    from common.audit_log import audit_log
+
+    user.last_login = timezone.now()
+    user.save(update_fields=["last_login"])
+
+    profiles = list(
+        active_memberships(user).select_related("org", "user").order_by("org__name")
+    )
+    # Same shape the Google flow returns, so a client can offer the same
+    # picker whichever way the user signed in.
+    organizations = [_org_payload(p.org, profile=p) for p in profiles]
+
+    # Bind the session to an org only when there is no choice to make.
+    # Picking `profiles.first()` out of several was an arbitrary answer to
+    # a question only the user can answer: it dropped a three-org admin
+    # into whichever org the database happened to return first, named
+    # nowhere on screen, with the picker suppressed because an org had
+    # already been chosen for them.
+    default_org = None
+    profile = None
+    if len(profiles) == 1:
+        profile = profiles[0]
+        default_org = profile.org
+
+    token = OrgAwareRefreshToken.for_user_and_org(user, default_org, profile)
+
+    audit_log.login_success(user, default_org, request)
+
+    user_serializer = serializer.UserDetailSerializer(user)
+    response_data = {
+        "access_token": str(token.access_token),
+        "refresh_token": str(token),
+        "user": user_serializer.data,
+        "organizations": organizations,
+    }
+    if default_org:
+        response_data["current_org"] = _org_payload(default_org)
+    return Response(response_data, status=status.HTTP_200_OK)
+
+
 class MagicLinkVerifyCodeView(APIView):
     """
     Verify a 6-digit OTP code (mobile flow) and return JWT tokens.
@@ -982,16 +1078,8 @@ class MagicLinkVerifyCodeView(APIView):
         tags=["auth"],
         request=serializer.MagicLinkVerifyCodeSerializer,
         responses={
-            200: inline_serializer(
-                name="MagicLinkVerifyCodeResponse",
-                fields={
-                    "access_token": serializers.CharField(),
-                    "refresh_token": serializers.CharField(),
-                    "user": serializer.UserDetailSerializer(),
-                    "organizations": AuthOrgSerializer(many=True),
-                    "current_org": AuthOrgSerializer(required=False),
-                },
-            )
+            200: MagicLinkVerifyCodeResponseSerializer,
+            403: DeletionPendingSerializer,
         },
     )
     def post(self, request):
@@ -1069,47 +1157,11 @@ class MagicLinkVerifyCodeView(APIView):
             created = True
 
         if not user.is_active:
-            audit_log.login_failure(email, "account_disabled", request)
-            return _disabled_account_response()
+            return _inactive_account_response(user, request)
 
         if created:
             from common.tasks import send_welcome_email
 
             send_welcome_email.delay(str(user.id))
 
-        user.last_login = timezone.now()
-        user.save(update_fields=["last_login"])
-
-        profiles = list(
-            active_memberships(user).select_related("org", "user").order_by("org__name")
-        )
-        # Same shape the Google flow returns, so a client can offer the same
-        # picker whichever way the user signed in.
-        organizations = [_org_payload(p.org, profile=p) for p in profiles]
-
-        # Bind the session to an org only when there is no choice to make.
-        # Picking `profiles.first()` out of several was an arbitrary answer to
-        # a question only the user can answer: it dropped a three-org admin
-        # into whichever org the database happened to return first, named
-        # nowhere on screen, with the picker suppressed because an org had
-        # already been chosen for them.
-        default_org = None
-        profile = None
-        if len(profiles) == 1:
-            profile = profiles[0]
-            default_org = profile.org
-
-        token = OrgAwareRefreshToken.for_user_and_org(user, default_org, profile)
-
-        audit_log.login_success(user, default_org, request)
-
-        user_serializer = serializer.UserDetailSerializer(user)
-        response_data = {
-            "access_token": str(token.access_token),
-            "refresh_token": str(token),
-            "user": user_serializer.data,
-            "organizations": organizations,
-        }
-        if default_org:
-            response_data["current_org"] = _org_payload(default_org)
-        return Response(response_data, status=status.HTTP_200_OK)
+        return signed_in_response(user, request)

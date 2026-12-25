@@ -34,6 +34,7 @@ type OwnProfile = {
   orgs: { id: string; name: string; role: Role; is_current: boolean }[];
   active_token_count: number;
   lead_alerts_email: boolean;
+  daily_email: boolean | null;
   lead_alerts_push: boolean;
 };
 
@@ -112,7 +113,9 @@ export async function getProfile({
       active_token_count,
       // An API older than these fields leaves them out; both default on there.
       lead_alerts_email: u.lead_alerts_email ?? true,
-      lead_alerts_push: u.lead_alerts_push ?? true
+      lead_alerts_push: u.lead_alerts_push ?? true,
+      // Null hides the switch: an API older than 1.56.0 has no morning email.
+      daily_email: u.daily_email ?? null
     },
     org: { name: current?.name || '' }
   };

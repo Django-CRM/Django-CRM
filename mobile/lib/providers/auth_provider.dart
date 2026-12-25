@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../config/api_config.dart';
+import '../data/api/schema.g.dart' as api;
 import '../data/models/auth_response.dart';
+import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import 'accounts_provider.dart';
 import 'analytics_provider.dart';
@@ -64,12 +67,10 @@ class AuthState {
       isAuthenticated = false,
       error = null;
 
-  /// Check if user needs to select an organization
+  /// Signed in without an organization to work in. That includes somebody who
+  /// belongs to none yet: the selection screen is where they create one.
   bool get needsOrgSelection =>
-      isAuthenticated &&
-      organizations != null &&
-      organizations!.isNotEmpty &&
-      selectedOrganization == null;
+      isAuthenticated && organizations != null && selectedOrganization == null;
 
   /// Create a copy with updated fields
   /// Use [clearSelectedOrganization] to explicitly set selectedOrganization to null
@@ -171,6 +172,38 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  /// See [AuthService.deactivated].
+  api.DeletionPending? get deactivated => _authService.deactivated;
+
+  /// Null on success, or the message to show.
+  Future<String?> restoreAccount() async {
+    final failure = await _authService.restoreAccount();
+    if (failure == null) _takeSession();
+    return failure;
+  }
+
+  /// Null on success, when the session is over, or the message to show.
+  Future<String?> deleteAccount(List<String> orgIds) async {
+    final failure = await _authService.deleteAccount(orgIds);
+    if (failure == null) {
+      state = const AuthState.initial();
+      _dropSessionCaches();
+    }
+    return failure;
+  }
+
+  void _takeSession() {
+    state = state.copyWith(
+      isLoading: false,
+      isAuthenticated: true,
+      user: _authService.currentUser,
+      organizations: _authService.organizations,
+      selectedOrganization: _authService.selectedOrganization,
+      // An expired session leaves its org here; kept, it hides the picker.
+      clearSelectedOrganization: _authService.selectedOrganization == null,
+    );
+  }
+
   /// Sync the cached user's name after a successful profile PATCH so the
   /// greeting/profile header updates without a re-login.
   Future<void> updateUserName(String name) async {
@@ -209,13 +242,7 @@ class AuthNotifier extends Notifier<AuthState> {
         );
         return false;
       }
-      state = state.copyWith(
-        isLoading: false,
-        isAuthenticated: true,
-        user: _authService.currentUser,
-        organizations: _authService.organizations,
-        selectedOrganization: _authService.selectedOrganization,
-      );
+      _takeSession();
       return true;
     } catch (e) {
       state = state.copyWith(
@@ -446,3 +473,26 @@ final myEmailProvider = Provider<String?>((ref) {
 final needsOrgSelectionProvider = Provider<bool>((ref) {
   return ref.watch(authProvider).needsOrgSelection;
 });
+
+/// What deleting the signed-in account would do to each organization.
+final accountDeletionPlanProvider =
+    FutureProvider.autoDispose<api.AccountDeletionPlan>((ref) async {
+      final response = await ApiService().get(ApiConfig.accountDeletion);
+      final data = response.data ?? const <String, dynamic>{};
+      if (!response.success) {
+        throw AccountDeletionRefused(
+          api.AccountDeletionError.fromJson(data).error ??
+              'Could not load this. Check your connection and try again.',
+        );
+      }
+      return api.AccountDeletionPlan.fromJson(data);
+    }, retry: (_, _) => null);
+
+/// [message] is safe to show.
+class AccountDeletionRefused implements Exception {
+  final String message;
+  const AccountDeletionRefused(this.message);
+
+  @override
+  String toString() => message;
+}

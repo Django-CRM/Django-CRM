@@ -13,6 +13,7 @@ import '../../providers/duplicates_provider.dart';
 import '../../providers/lookup_provider.dart';
 import '../../widgets/duplicates/duplicate_notice.dart';
 import '../../widgets/forms/custom_fields_section.dart';
+import '../../widgets/forms/more_details_button.dart';
 import '../../widgets/forms/unsaved_changes.dart';
 
 /// Create or edit a contact.
@@ -138,6 +139,9 @@ class _ContactFormScreenState extends ConsumerState<ContactFormScreen> {
     final provider = customFieldDefinitionsProvider('Contact');
     return (watch ? ref.watch(provider) : ref.read(provider)).value ?? const [];
   }
+
+  /// A new contact opens with the main fields only; an edit shows them all.
+  late bool _more = widget.isEditMode;
 
   Map<String, dynamic> _buildPayload() {
     final base =
@@ -311,58 +315,71 @@ class _ContactFormScreenState extends ConsumerState<ContactFormScreen> {
                 },
               ),
             _accountPicker(accounts),
-            _field(_title, 'Job title'),
-            _field(_department, 'Department'),
-            _field(_organization, 'Company'),
-            _field(_linkedin, 'LinkedIn URL', keyboardType: TextInputType.url),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _doNotCall,
-              onChanged: _saving
-                  ? null
-                  : (value) => setState(() => _doNotCall = value),
-              title: const Text('Do not call'),
-              subtitle: Text(
-                'Shown as a warning on the contact',
-                style: AppTypography.caption.copyWith(
+            if (!_more)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: MoreDetailsButton(
+                  onPressed: () => setState(() => _more = true),
+                ),
+              ),
+            if (_more) ...[
+              _field(_title, 'Job title'),
+              _field(_department, 'Department'),
+              _field(_organization, 'Company'),
+              _field(
+                _linkedin,
+                'LinkedIn URL',
+                keyboardType: TextInputType.url,
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _doNotCall,
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() => _doNotCall = value),
+                title: const Text('Do not call'),
+                subtitle: Text(
+                  'Shown as a warning on the contact',
+                  style: AppTypography.caption.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (!widget.isEditMode || _existing?.consent != null) ...[
+                MarketingConsentField(
+                  value: _consent,
+                  onChanged: _saving
+                      ? null
+                      : (value) => setState(() => _consent = value),
+                ),
+                const SizedBox(height: 16),
+              ],
+              Text(
+                'Address',
+                style: AppTypography.label.copyWith(
                   color: AppColors.textSecondary,
                 ),
               ),
-            ),
-            const SizedBox(height: 8),
-            if (!widget.isEditMode || _existing?.consent != null) ...[
-              MarketingConsentField(
-                value: _consent,
-                onChanged: _saving
-                    ? null
-                    : (value) => setState(() => _consent = value),
+              const SizedBox(height: 8),
+              _field(_addressLine, 'Street'),
+              _field(_city, 'City'),
+              _field(_state, 'State'),
+              _field(_postcode, 'Postcode'),
+              _field(
+                _country,
+                'Country code',
+                hint: 'Two letters, e.g. IN',
+                validator: (value) {
+                  final code = value?.trim() ?? '';
+                  if (code.isEmpty) return null;
+                  return RegExp(r'^[A-Za-z]{2}$').hasMatch(code)
+                      ? null
+                      : 'Use the two-letter code, e.g. IN';
+                },
               ),
-              const SizedBox(height: 16),
+              _field(_description, 'Notes', maxLines: 4),
             ],
-            Text(
-              'Address',
-              style: AppTypography.label.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 8),
-            _field(_addressLine, 'Street'),
-            _field(_city, 'City'),
-            _field(_state, 'State'),
-            _field(_postcode, 'Postcode'),
-            _field(
-              _country,
-              'Country code',
-              hint: 'Two letters, e.g. IN',
-              validator: (value) {
-                final code = value?.trim() ?? '';
-                if (code.isEmpty) return null;
-                return RegExp(r'^[A-Za-z]{2}$').hasMatch(code)
-                    ? null
-                    : 'Use the two-letter code, e.g. IN';
-              },
-            ),
-            _field(_description, 'Notes', maxLines: 4),
             CustomFieldsSection(
               definitions: definitions,
               values: _customFields,

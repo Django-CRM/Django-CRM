@@ -286,12 +286,7 @@ class CaseListView(APIView, CappedLimitOffsetPagination):
             context=parent_access_context(self.request.profile, results_cases),
         ).data
 
-        if results_cases:
-            offset = queryset.filter(id__gte=results_cases[-1].id).count()
-            if offset == queryset.count():
-                offset = None
-        else:
-            offset = 0
+        offset = self.next_offset(results_cases)
         context.update(
             {
                 "cases_count": self.count,
@@ -717,12 +712,12 @@ class CaseDetailView(APIView):
             content_type=case_content_type,
             object_id=self.cases.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         comments_qs = Comment.objects.filter(
             content_type=case_content_type,
             object_id=self.cases.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         public_comments = comments_qs.filter(is_internal=False)
         internal_notes = comments_qs.filter(is_internal=True)
 
@@ -883,12 +878,12 @@ class CaseDetailView(APIView):
             content_type=case_content_type,
             object_id=self.cases_obj.id,
             org=request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         comments_qs = Comment.objects.filter(
             content_type=case_content_type,
             object_id=self.cases_obj.id,
             org=request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
 
         context.update(
             {
@@ -1252,12 +1247,7 @@ class CaseActivityListView(APIView, CappedLimitOffsetPagination):
 
         page = self.paginate_queryset(queryset, request, view=self)
         data = ActivitySerializer(page, many=True).data
-        if page:
-            offset = queryset.filter(id__gte=page[-1].id).count()
-            if offset == queryset.count():
-                offset = None
-        else:
-            offset = 0
+        offset = self.next_offset(page)
         return Response({"activities": data, "count": self.count, "offset": offset})
 
 

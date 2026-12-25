@@ -113,7 +113,8 @@ class TestTodayView:
         )
         resp = admin_client.get(self.url)
         assert f"invoice-{inv.id}" not in _ids(resp.data["queue"])
-        assert f"invoice-{inv.id}" in _ids(resp.data["later"])
+        row = next(r for r in resp.data["later"] if r["id"] == f"invoice-{inv.id}")
+        assert row["href"] == f"/invoices/{inv.id}"
 
     def test_paid_invoice_absent(self, admin_client, org_a):
         _set_rls(org_a)
@@ -224,7 +225,23 @@ class TestTodayView:
         )
         resp = admin_client.get(self.url)
         assert f"task-{task.id}" not in _ids(resp.data["queue"])
-        assert f"task-{task.id}" in _ids(resp.data["later"])
+        row = next(r for r in resp.data["later"] if r["id"] == f"task-{task.id}")
+        assert row["href"] == f"/tasks/{task.id}"
+
+    def test_deal_closing_this_week_opens_from_later(
+        self, admin_client, org_a, admin_user
+    ):
+        _set_rls(org_a)
+        deal = Opportunity.objects.create(
+            name="Closing soon",
+            stage="PROSPECTING",
+            closed_on=_today() + _days(3),
+            org=org_a,
+            created_by=admin_user,
+        )
+        rows = admin_client.get(self.url).data["later"]
+        row = next(r for r in rows if r["id"] == f"deal-{deal.id}")
+        assert row["href"] == f"/pipeline/{deal.id}"
 
     def test_cleared_yesterday_counts_completed_task(
         self, admin_client, org_a, admin_user

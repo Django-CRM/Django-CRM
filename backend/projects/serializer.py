@@ -199,7 +199,7 @@ class ProjectDetailSerializer(ProjectListSerializer):
             content_type=ContentType.objects.get_for_model(Project),
             object_id=obj.pk,
             org_id=obj.org_id,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
 
     @extend_schema_field(ProjectRateRowSerializer(many=True))
     def get_rates(self, obj):

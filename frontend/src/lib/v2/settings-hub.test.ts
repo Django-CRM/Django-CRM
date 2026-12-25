@@ -28,6 +28,7 @@ function data(more: Record<string, any> = {}): any {
     helpCenter: { help_center_enabled: false, help_center_slug: '' },
     automation: null,
     validationRules: null,
+    scoringRules: null,
     customObjects: null,
     ...more
   };
@@ -219,6 +220,17 @@ describe('the connected apps row', () => {
     expect(titles(data({ is_organization_admin: false, customObjects: objects }))).not.toContain(
       'Connected apps'
     );
+  });
+
+  it('offers lead scoring to an admin while leads are on', () => {
+    const rules = [{ is_active: true, problem: null }];
+    expect(item(data({ scoringRules: rules }), 'Lead scoring')).toMatchObject({
+      href: '/settings/scoring-rules',
+      value: '1 active rule'
+    });
+    expect(titles(data({ scoringRules: false }))).not.toContain('Lead scoring');
+    expect(titles(data({ is_organization_admin: false }))).not.toContain('Lead scoring');
+    expect(titles(data({ modules: [row('leads', false)] }))).not.toContain('Lead scoring');
   });
 
   it('offers validation rules to an admin, with a count and a warning', () => {

@@ -111,6 +111,10 @@ class SecurityAuditLog(BaseModel):
         ("APP_INSTALLED", "App Installed"),
         ("APP_UPGRADED", "App Updated"),
         ("APP_REMOVED", "App Removed"),
+        ("ACCOUNT_DELETION_REQUESTED", "Account Deletion Requested"),
+        ("ACCOUNT_RESTORED", "Account Restored"),
+        ("ACCOUNT_DELETED", "Account Deleted"),
+        ("ORG_DELETED", "Organization Deleted"),
     )
 
     event_type = models.CharField(max_length=50, choices=EVENT_TYPES, db_index=True)
@@ -588,6 +592,23 @@ class AuditLogger:
                 "owner_name": owner.name or owner.email,
             },
             request=request,
+        )
+
+    def account_deletion(self, event_type, user, request=None):
+        """One of the ``ACCOUNT_*`` events of `common.account_deletion`."""
+        self._log(
+            event_type,
+            user=user,
+            description=dict(SecurityAuditLog.EVENT_TYPES)[event_type],
+            request=request,
+        )
+
+    def org_deleted(self, org_id):
+        """Log an organization deleted with its owner's account."""
+        self._log(
+            "ORG_DELETED",
+            description="Organization deleted",
+            metadata={"org_id": str(org_id)},
         )
 
     def suspicious_activity(self, user, org, activity_type, details, request=None):

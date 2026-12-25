@@ -56,6 +56,7 @@ nav:
       - Docker quick start: getting-started/docker-quick-start.md
       - Manual setup: getting-started/manual-setup.md
       - First sign-in: getting-started/first-sign-in.md
+      - Your first person: getting-started/your-first-person.md
       - Demo data and packs: getting-started/demo-data.md
       - Modules: getting-started/modules.md
       - Industry apps: features/industry-apps.md
@@ -63,6 +64,7 @@ nav:
       - Pipeline: features/pipeline.md
       - Goals: features/goals.md
       - Tasks: features/tasks.md
+      - Morning email: features/morning-email.md
       - Documents: features/documents.md
       - Projects: features/projects.md
       - Proposals: features/proposals.md
@@ -71,6 +73,7 @@ nav:
       - Recycle bin: features/recycle-bin.md
       - Invoices: features/invoices.md
       - Timesheet: features/timesheet.md
+      - Deleting an account: features/deleting-an-account.md
   - Self-hosting:
       - Requirements: self-hosting/requirements.md
       - Production with Docker: self-hosting/docker-production.md
@@ -118,6 +121,7 @@ nav:
       - Lead capture: features/lead-capture.md
       - Answering leads: features/answering-leads.md
       - Lead alerts: features/lead-alerts.md
+      - Lead scoring: features/lead-scoring.md
       - Inbound email: integrations/inbound-email.md
       - Webhooks: integrations/webhooks.md
       - Automation rules: integrations/automation.md

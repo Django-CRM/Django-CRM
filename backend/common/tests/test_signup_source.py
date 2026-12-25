@@ -114,7 +114,7 @@ class TestCreate:
         before = Org.objects.count()
         response = admin_client.post(
             URL,
-            {"name": "Bad & Name", "signup_source": {"utm_source": "x"}},
+            {"name": "https://example.com", "signup_source": {"utm_source": "x"}},
             format="json",
         )
         assert response.status_code == status.HTTP_400_BAD_REQUEST

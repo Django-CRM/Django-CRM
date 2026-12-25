@@ -33,6 +33,7 @@ from django.utils import timezone
 
 from cases.models import Case, EscalationPolicy, TimeEntry
 from cases.tasks import auto_stop_stale_timers, scan_for_breached_cases
+from common.daily_email import send_due
 from common.models import Profile, User
 from common.tasks import set_rls_context
 from conftest import clear_rls_context, rls_org
@@ -44,6 +45,7 @@ from invoices.tasks import (
     generate_recurring_invoices,
     process_payment_reminders,
 )
+from tasks.models import Task
 
 pytestmark = [pytest.mark.postgres_only, pytest.mark.django_db]
 
@@ -270,6 +272,35 @@ def test_check_expired_estimates_expires_in_every_org(org_a, org_b):
         with rls_org(org):
             estimate = Estimate.objects.get(pk=estimates[org.id].pk)
             assert estimate.status == "Expired"
+
+
+def test_the_morning_email_reads_each_orgs_own_tasks(org_a, org_b, mailoutbox):
+    now = timezone.now().replace(hour=9)
+    for org in (org_a, org_b):
+        org.timezone = "UTC"
+        org.save()
+        with rls_org(org):
+            member = _profile(org, f"{org.id}@example.com")
+            Profile.objects.filter(pk=member.pk).update(
+                created_at=now - timedelta(days=3)
+            )
+            task = Task.objects.create(
+                title=f"For {org.id}",
+                status="New",
+                priority="Low",
+                due_date=now.date(),
+                org=org,
+            )
+            task.assigned_to.add(member)
+
+    assert _run_as_worker(send_due, now) == (2, 0)
+
+    assert {m.to[0] for m in mailoutbox} == {
+        f"{o.id}@example.com" for o in (org_a, org_b)
+    }
+    for message in mailoutbox:
+        assert message.subject == "1 thing to do today"
+        assert f"For {message.to[0].split('@')[0]}" in message.body
 
 
 @pytest.mark.django_db(transaction=True)

@@ -75,7 +75,7 @@ class TeamsListView(APIView, CappedLimitOffsetPagination):
     def get_context_data(self, **kwargs):
         params = self.request.query_params
         queryset = self.model.objects.filter(org=self.request.profile.org).order_by(
-            "-id"
+            "-created_at", "-id"
         )
         if params:
             if params.get("team_name"):
@@ -95,16 +95,12 @@ class TeamsListView(APIView, CappedLimitOffsetPagination):
             queryset.distinct(), self.request, view=self
         )
         teams = TeamsSerializer(results_teams, many=True).data
-        if results_teams:
-            offset = queryset.filter(id__gte=results_teams[-1].id).count()
-            if offset == queryset.count():
-                offset = None
-        else:
-            offset = 0
         context["per_page"] = 10
         page_number = int(self.offset / 10) + 1
         context["page_number"] = page_number
-        context.update({"teams_count": self.count, "offset": offset})
+        context.update(
+            {"teams_count": self.count, "offset": self.next_offset(results_teams)}
+        )
         context["teams"] = teams
         return context
 

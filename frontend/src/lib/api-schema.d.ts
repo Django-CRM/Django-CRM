@@ -440,6 +440,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/account-deletion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What deleting your account would mean for each organization. */
+        get: operations["auth_account_deletion_retrieve"];
+        put?: never;
+        /** @description Deactivate your account now and delete it after 30 days. Signs you out everywhere. */
+        post: operations["auth_account_deletion_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/account-restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Take back an account deletion, and sign in. */
+        post: operations["auth_account_restore_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/google/": {
         parameters: {
             query?: never;
@@ -751,6 +786,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/automation/scoring-rules/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["scoring_rules_list"];
+        put?: never;
+        post: operations["automation_scoring_rules_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/automation/scoring-rules/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["automation_scoring_rules_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["automation_scoring_rules_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["automation_scoring_rules_partial_update"];
         trace?: never;
     };
     "/api/automation/validation-rules/": {
@@ -6533,6 +6600,37 @@ export interface components {
             error: boolean;
             message: string;
         };
+        AccountDeletionError: {
+            error: string;
+        };
+        AccountDeletionOrg: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            other_members: number;
+            outcome: components["schemas"]["AccountDeletionOrgOutcomeEnum"];
+        };
+        /**
+         * @description * `leave` - Leave
+         *     * `delete` - Delete
+         *     * `choose` - Choose
+         * @enum {string}
+         */
+        AccountDeletionOrgOutcomeEnum: "leave" | "delete" | "choose";
+        AccountDeletionPlan: {
+            grace_days: number;
+            organizations: components["schemas"]["AccountDeletionOrg"][];
+        };
+        AccountDeletionRequestRequest: {
+            /** @description The word DELETE, typed by the person. */
+            confirm: string;
+            /** @description Every organization to delete with the account: all those whose `outcome` is `delete`, and any the person chose where it is `choose`. */
+            delete_org_ids?: string[];
+        };
+        AccountDeletionResponse: {
+            /** Format: date-time */
+            delete_at: string;
+        };
         AccountDetailEditSwaggerRequest: {
             comment?: string;
             /** Format: binary */
@@ -6626,6 +6724,9 @@ export interface components {
             readonly id: string;
             /** Account Name */
             name: string;
+        };
+        AccountRestoreRequestRequest: {
+            restore_token: string;
         };
         /**
          * @description The shape of `AccountSerializer.rollups`, for the schema.
@@ -7076,6 +7177,7 @@ export interface components {
             day: string;
             title: string;
             meta: string;
+            href: string;
         };
         ApiTodayQueueItem: {
             id: string;
@@ -7390,7 +7492,7 @@ export interface components {
             key: string;
             label: string;
         };
-        /** @description Schema only: one field as ``_field`` builds it. */
+        /** @description Schema only: one field as ``catalogue_field`` builds it. */
         AutomationCatalogueField: {
             key: string;
             label: string;
@@ -10241,6 +10343,17 @@ export interface components {
             count: number;
         };
         /**
+         * @description Response-only: a 403 to a sign-in by someone deleting their account.
+         *     `restore_token` is absent once the 30 days are over.
+         */
+        DeletionPending: {
+            error: string;
+            code?: string;
+            /** Format: date-time */
+            delete_at?: string;
+            restore_token?: string;
+        };
+        /**
          * @description * `link` - link
          *     * `code` - code
          * @enum {string}
@@ -12023,6 +12136,7 @@ export interface components {
             /** Format: date-time */
             readonly waiting_since: string | null;
             readonly is_unanswered: boolean;
+            readonly score: number | null;
         };
         LeadAssignee: {
             /** Format: uuid */
@@ -12156,6 +12270,7 @@ export interface components {
             countries: string[][];
             pipeline_stage: components["schemas"]["LeadPipelineStageRef"] | null;
             custom_field_definitions: components["schemas"]["CustomFieldDefinition"][];
+            score_rules: components["schemas"]["LeadScoreRule"][];
             can_delete: boolean;
         };
         /**
@@ -12353,6 +12468,7 @@ export interface components {
             company_name: string | null;
             email: (string) | null;
             rating: (components["schemas"]["RatingEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
+            readonly score: number | null;
             /**
              * Deal Value
              * Format: decimal
@@ -12426,6 +12542,7 @@ export interface components {
             page_number: number;
             open_leads: components["schemas"]["LeadListOpenPage"];
             totals: components["schemas"]["LeadListTotals"];
+            scoring: boolean;
             close_leads: components["schemas"]["LeadListClosedPage"];
             contacts: components["schemas"]["LeadContactOption"][];
             status: string[][];
@@ -12614,6 +12731,10 @@ export interface components {
             within_5_minutes: number;
             within_1_hour: number;
             unanswered_now: number;
+        };
+        LeadScoreRule: {
+            name: string;
+            points: number;
         };
         /** @description Response-only: one `_row`. */
         LeadSource: {
@@ -12867,6 +12988,7 @@ export interface components {
             email: string;
             code: string;
         };
+        /** @description Response-only: what `signed_in_response` answers. */
         MagicLinkVerifyCodeResponse: {
             access_token: string;
             refresh_token: string;
@@ -13657,7 +13779,7 @@ export interface components {
         OutcomeEnum: "connected" | "no_answer" | "voicemail" | "busy" | "wrong_number";
         /**
          * @description Response-only: `ProfileView`'s profile, which also names the caller's
-         *     teams and their lead alert switches.
+         *     teams and their alert switches.
          *
          *     The teams are not on the shared `ProfileSerializer` (nested into many
          *     records), which keeps the extra query and the wider output on this one
@@ -13681,6 +13803,7 @@ export interface components {
             readonly teams: string[];
             readonly lead_alerts_email: boolean;
             readonly lead_alerts_push: boolean;
+            readonly daily_email: boolean;
         };
         PackApplyReport: {
             created: components["schemas"]["PackCreatedItem"][];
@@ -14610,6 +14733,7 @@ export interface components {
             phone?: string;
             lead_alerts_email?: boolean;
             lead_alerts_push?: boolean;
+            daily_email?: boolean;
         };
         /** @description The whole write body, for the API schema only. */
         PatchedProjectBodyRequest: {
@@ -14800,6 +14924,14 @@ export interface components {
             filters?: {
                 [key: string]: string[];
             };
+        };
+        /** @description A scoring rule as an admin edits it. */
+        PatchedScoringRuleRequest: {
+            name?: string;
+            match?: components["schemas"]["MatchEnum"];
+            conditions?: unknown;
+            points?: number;
+            is_active?: boolean;
         };
         /**
          * @description The article write body, for the schema: the serializer's fields plus
@@ -15394,6 +15526,7 @@ export interface components {
             readonly last_login: string | null;
             lead_alerts_email: boolean;
             lead_alerts_push: boolean;
+            daily_email: boolean;
         };
         ProfileEmail: {
             /** Format: uuid */
@@ -16684,6 +16817,37 @@ export interface components {
          * @enum {string}
          */
         ScopeEnum: "org" | "personal";
+        /** @description A scoring rule as an admin edits it. */
+        ScoringRule: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            match: components["schemas"]["MatchEnum"];
+            conditions: unknown;
+            points: number;
+            is_active: boolean;
+            /** @description Why the rule is skipped while switched on, or null */
+            readonly problem: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /**
+             * Last Modified At
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        ScoringRuleListResponse: {
+            results: components["schemas"]["ScoringRule"][];
+            fields: components["schemas"]["AutomationCatalogueField"][];
+        };
+        /** @description A scoring rule as an admin edits it. */
+        ScoringRuleRequest: {
+            name: string;
+            match?: components["schemas"]["MatchEnum"];
+            conditions?: unknown;
+            points: number;
+            is_active?: boolean;
+        };
         ServiceAgent: {
             /** Format: uuid */
             id: string | null;
@@ -19044,6 +19208,107 @@ export interface operations {
             };
         };
     };
+    auth_account_deletion_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionPlan"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionError"];
+                };
+            };
+        };
+    };
+    auth_account_deletion_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeletionRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AccountDeletionRequestRequest"];
+                "multipart/form-data": components["schemas"]["AccountDeletionRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionError"];
+                };
+            };
+        };
+    };
+    auth_account_restore_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountRestoreRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AccountRestoreRequestRequest"];
+                "multipart/form-data": components["schemas"]["AccountRestoreRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MagicLinkVerifyCodeResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionError"];
+                };
+            };
+        };
+    };
     auth_google_create: {
         parameters: {
             query?: never;
@@ -19065,6 +19330,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoogleIdTokenResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionPending"];
                 };
             };
         };
@@ -19090,6 +19363,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoogleOAuthResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionPending"];
                 };
             };
         };
@@ -19167,6 +19448,14 @@ export interface operations {
                     "application/json": components["schemas"]["MagicLinkVerifyResponse"];
                 };
             };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionPending"];
+                };
+            };
         };
     };
     auth_magic_link_verify_code_create: {
@@ -19190,6 +19479,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MagicLinkVerifyCodeResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionPending"];
                 };
             };
         };
@@ -19567,6 +19864,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutomationRuleReorderResponse"];
+                };
+            };
+        };
+    };
+    scoring_rules_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoringRuleListResponse"];
+                };
+            };
+        };
+    };
+    automation_scoring_rules_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScoringRuleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ScoringRuleRequest"];
+                "multipart/form-data": components["schemas"]["ScoringRuleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoringRule"];
+                };
+            };
+        };
+    };
+    automation_scoring_rules_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoringRule"];
+                };
+            };
+        };
+    };
+    automation_scoring_rules_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    automation_scoring_rules_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedScoringRuleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedScoringRuleRequest"];
+                "multipart/form-data": components["schemas"]["PatchedScoringRuleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoringRule"];
                 };
             };
         };
@@ -24687,6 +25096,8 @@ export interface operations {
                 assigned_to?: string;
                 campaign?: string;
                 marketing_consent?: "given" | "none" | "withdrawn";
+                /** @description score: highest score first */
+                sort?: string;
                 source?: string;
                 status?: "assigned" | "closed" | "converted" | "in process" | "recycled";
                 tags?: string;

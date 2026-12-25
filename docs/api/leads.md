@@ -64,7 +64,8 @@ Filters beyond `source` and `status`, `name`, `salutation`, `assigned_to`, `tags
 with exact match-vs-contains semantics for each, in
 [Conventions: Filtering and search](conventions.md#filtering-and-search), which uses this exact
 endpoint as its example. `?unanswered=true` keeps the leads waiting for an answer, longest wait
-first; see [Unanswered leads](#unanswered-leads). `?campaign=` keeps the leads whose
+first; see [Unanswered leads](#unanswered-leads). `?sort=score` puts the highest
+[score](../features/lead-scoring.md) first. `?campaign=` keeps the leads whose
 `campaign_tags.utm_campaign` is exactly that text.
 
 ## Create a lead
@@ -414,8 +415,8 @@ it became instead: `entity_type` `Contact`, `entity_id` and `link` (`/contacts/<
 `entity_name` the contact's name, and `data.source` still the lead's source.
 
 **Your switches.** `GET /api/profile/` (in `user_obj`) and `GET /api/auth/profile/` carry
-`lead_alerts_email` and `lead_alerts_push`, both `true` by default. `PATCH /api/profile/` with
-either one sets it on the caller's own profile in the token's org, and nobody else's; anything
+`lead_alerts_email` and `lead_alerts_push`, both `true` by default, and from 1.56.0 `daily_email`,
+the [morning email](../features/morning-email.md). `PATCH /api/profile/` with any of them sets it on the caller's own profile in the token's org, and nobody else's; anything
 but a boolean is a `400`.
 
 **The reminder.** `GET /api/org/settings/` carries `lead_reminder_minutes`: `null` (off), `5`,

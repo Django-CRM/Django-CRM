@@ -2,9 +2,9 @@
 
 <div align="center">
 
-![Flutter](https://img.shields.io/badge/Flutter-3.8.1+-02569B?style=for-the-badge&logo=flutter&logoColor=white)
-![Dart](https://img.shields.io/badge/Dart-3.0.0+-0175C2?style=for-the-badge&logo=dart&logoColor=white)
-![Android](https://img.shields.io/badge/Android-API%2031+-3DDC84?style=for-the-badge&logo=android&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-3.50.0+-02569B?style=for-the-badge&logo=flutter&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-3.14.0+-0175C2?style=for-the-badge&logo=dart&logoColor=white)
+![Android](https://img.shields.io/badge/Android-API%2028+-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![iOS](https://img.shields.io/badge/iOS-11.0+-000000?style=for-the-badge&logo=ios&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
 
@@ -54,13 +54,13 @@ BottleCRM Mobile is designed to streamline your sales and customer management pr
 ## 📋 Requirements
 
 ### System Requirements
-- **Flutter SDK**: 3.8.1 or later
-- **Dart SDK**: 3.0.0 or later
+- **Flutter SDK**: 3.50.0 or later
+- **Dart SDK**: 3.14.0 or later (comes with Flutter)
 - **Android Studio/VS Code**: Latest stable version
 - **Git**: For version control
 
 ### Platform Support
-- **Android**: API level 31+ (Android 12+)
+- **Android**: API level 28+ (Android 9+)
 - **iOS**: iOS 11.0+ (for iOS builds)
 - **Web**: Modern browsers (Chrome, Firefox, Safari, Edge)
 - **Desktop**: Windows, macOS, Linux (experimental)

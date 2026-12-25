@@ -17,6 +17,8 @@ import '../screens/objects/object_record_detail_screen.dart';
 import '../screens/objects/object_record_form_screen.dart';
 import '../screens/objects/object_records_screen.dart';
 import '../screens/auth/splash_screen.dart';
+import '../screens/auth/account_deactivated_screen.dart';
+import '../screens/auth/delete_account_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/magic_link_email_screen.dart';
 import '../screens/auth/magic_link_code_screen.dart';
@@ -86,6 +88,8 @@ import '../screens/settings/recycle_bin_screen.dart';
 import '../screens/settings/automation/automation_runs_screen.dart';
 import '../screens/settings/automation/automation_rule_screen.dart';
 import '../screens/settings/automation/automation_rules_screen.dart';
+import '../screens/settings/automation/scoring_rule_screen.dart';
+import '../screens/settings/automation/scoring_rules_screen.dart';
 import '../screens/settings/automation/validation_rule_screen.dart';
 import '../screens/settings/automation/validation_rules_screen.dart';
 import '../screens/settings/webhook_detail_screen.dart';
@@ -134,12 +138,17 @@ const _publicRoutes = [
   AppRoutes.login,
   AppRoutes.magicLinkEmail,
   AppRoutes.magicLinkCode,
+  AppRoutes.accountDeactivated,
 ];
 
 /// Routes that require authentication but not org selection
 // Reachable with a session but no org: the picker, and the screen that
 // creates the org the picker has none of.
-const _authOnlyRoutes = [AppRoutes.orgSelection, AppRoutes.orgCreate];
+const _authOnlyRoutes = [
+  AppRoutes.orgSelection,
+  AppRoutes.orgCreate,
+  AppRoutes.accountDelete,
+];
 
 /// Router Provider
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -165,8 +174,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // Handle org selection routes
       if (_authOnlyRoutes.contains(currentPath)) {
-        // Already on org selection, allow it
-        return null;
+        // With nothing to pick from, the picker is only a step in the way.
+        final noOrgs = authState.organizations?.isEmpty ?? false;
+        return noOrgs && currentPath == AppRoutes.orgSelection
+            ? AppRoutes.orgCreate
+            : null;
       }
 
       // Redirect to org selection if needed
@@ -214,6 +226,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final email = state.uri.queryParameters['email'] ?? '';
           return MagicLinkCodeScreen(email: email);
         },
+      ),
+      GoRoute(
+        path: AppRoutes.accountDeactivated,
+        name: 'accountDeactivated',
+        builder: (context, state) => const AccountDeactivatedScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.accountDelete,
+        name: 'accountDelete',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const DeleteAccountScreen(),
       ),
       GoRoute(
         path: AppRoutes.solutions,
@@ -793,6 +816,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'settingsRecycleBin',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const RecycleBinScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.settingsScoringRules,
+        name: 'settingsScoringRules',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => ModuleGate(
+          path: AppRoutes.settingsScoringRules,
+          child: const ScoringRulesScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.settingsScoringRuleNew,
+        name: 'settingsScoringRuleNew',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => ModuleGate(
+          path: AppRoutes.settingsScoringRuleNew,
+          child: const ScoringRuleScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.settingsScoringRuleDetail,
+        name: 'settingsScoringRuleDetail',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => ModuleGate(
+          path: AppRoutes.settingsScoringRuleDetail,
+          child: ScoringRuleScreen(
+            key: ValueKey('scoring-rule-${state.pathParameters['ruleId']}'),
+            ruleId: state.pathParameters['ruleId'] ?? '',
+          ),
+        ),
       ),
       GoRoute(
         path: AppRoutes.settingsValidationRules,

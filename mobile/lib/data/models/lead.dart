@@ -161,6 +161,9 @@ class Lead {
   final bool? isUnanswered;
   final DateTime? waitingSince;
 
+  /// Points from the org's scoring rules; null when none counts.
+  final int? score;
+
   const Lead({
     required this.id,
     this.title,
@@ -207,6 +210,7 @@ class Lead {
     this.isActive = true,
     this.isUnanswered,
     this.waitingSince,
+    this.score,
   });
 
   /// Full name combining first and last name
@@ -327,6 +331,7 @@ class Lead {
       isActive: w.isActive ?? true,
       isUnanswered: w.isUnanswered,
       waitingSince: DateTime.tryParse(w.waitingSince ?? ''),
+      score: w.score,
     );
   }
 
@@ -408,6 +413,7 @@ class Lead {
     bool? isActive,
     bool? isUnanswered,
     DateTime? waitingSince,
+    int? score,
   }) {
     return Lead(
       id: id ?? this.id,
@@ -455,6 +461,7 @@ class Lead {
       isActive: isActive ?? this.isActive,
       isUnanswered: isUnanswered ?? this.isUnanswered,
       waitingSince: waitingSince ?? this.waitingSince,
+      score: score ?? this.score,
     );
   }
 

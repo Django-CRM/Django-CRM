@@ -49,13 +49,6 @@ class AuthService {
   Organization? get selectedOrganization => _selectedOrganization;
   String? get accessToken => _accessToken;
 
-  /// Check if user needs to select an organization
-  bool get needsOrgSelection =>
-      isLoggedIn &&
-      _organizations != null &&
-      _organizations!.isNotEmpty &&
-      _selectedOrganization == null;
-
   bool get _isTokenExpired {
     if (_accessToken == null) return true;
     try {
@@ -121,6 +114,7 @@ class AuthService {
 
   /// Sign in with Google using ID token flow (same as old app)
   Future<bool> signInWithGoogle() async {
+    _deactivated = null;
     try {
       debugPrint('AuthService: Initiating Google Sign-In...');
 
@@ -155,8 +149,9 @@ class AuthService {
       }, requiresAuth: false);
 
       if (!response.success || response.data == null) {
+        _noteDeactivated(response.data);
         debugPrint(
-          'AuthService: Backend authentication failed: ${response.message}',
+          'AuthService: Backend authentication failed: ${response.statusCode}',
         );
         return false;
       }
@@ -201,6 +196,7 @@ class AuthService {
     required String email,
     required String code,
   }) async {
+    _deactivated = null;
     try {
       debugPrint('AuthService: Verifying magic code for $email...');
       final response = await _apiService.post(ApiConfig.magicLinkVerifyCode, {
@@ -209,71 +205,130 @@ class AuthService {
       }, requiresAuth: false);
 
       if (!response.success || response.data == null) {
+        _noteDeactivated(response.data);
         debugPrint(
-          'AuthService: Magic code verify failed: ${response.message}',
+          'AuthService: Magic code verify failed: ${response.statusCode}',
         );
         return false;
       }
 
-      final data = api.MagicLinkVerifyCodeResponse.fromJson(response.data!);
-      _accessToken = data.accessToken;
-      _refreshToken = data.refreshToken;
-
-      // `UserDetail` carries no name, so a code sign-in has none to cache.
-      final user = data.user;
-      if (user != null) {
-        _currentUser = AuthUser(
-          id: user.id!,
-          email: user.email!,
-          profilePic: user.profilePic,
-        );
-      }
-
-      // `organizations` is a sibling of `user`, not a member of it. Reading it
-      // from inside `user` found nothing, so a code sign-in ended with no org
-      // list at all: the picker needs a non-empty list to appear, so it never
-      // did, while the JWT quietly carried whichever org the server had picked.
-      // The nested read is kept as a fallback in case an older build of the
-      // API is on the other end.
-      final orgs =
-          data.organizations?.map((o) => o.json) ??
-          user?.organizations?.map((o) => o.json);
-      _organizations = orgs?.map(Organization.fromJson).toList();
-
-      // Backend returns `current_org` only when the user already belongs to an
-      // org and its claim is baked into the JWT. Pre-select it so the user
-      // skips org selection.
-      final currentOrg = data.currentOrg;
-      if (currentOrg != null && _organizations != null) {
-        _selectedOrganization = _organizations!.firstWhere(
-          (o) => o.id == currentOrg.id,
-          orElse: () => Organization.fromJson(currentOrg.json),
-        );
-      } else {
-        _selectedOrganization = null;
-      }
-
-      _apiService.setAccessToken(_accessToken);
-      _apiService.setOrganizationId(_selectedOrganization?.id);
-
-      await _saveToStorage();
-      if (_selectedOrganization != null) {
-        await _saveSelectedOrganization();
-      } else {
-        await _clearSelectedOrganization();
-      }
-
+      await _startSession(response.data!);
       debugPrint('AuthService: Magic code sign-in successful');
-      await CrashReporting.applyFromAuth(this);
-      if (_selectedOrganization != null) {
-        unawaited(DeviceRegistration.instance.register());
-      }
       return true;
     } catch (e, stack) {
       debugPrint('AuthService: signInWithMagicCode error: $e');
       debugPrint('Stack: $stack');
       return false;
     }
+  }
+
+  /// Take on the session in a `MagicLinkVerifyCodeResponse`: what an emailed
+  /// code and a restored account are both answered with.
+  Future<void> _startSession(Map<String, dynamic> body) async {
+    final data = api.MagicLinkVerifyCodeResponse.fromJson(body);
+    _accessToken = data.accessToken;
+    _refreshToken = data.refreshToken;
+
+    // `UserDetail` carries no name, so a code sign-in has none to cache.
+    final user = data.user;
+    if (user != null) {
+      _currentUser = AuthUser(
+        id: user.id!,
+        email: user.email!,
+        profilePic: user.profilePic,
+      );
+    }
+
+    // `organizations` is a sibling of `user`, not a member of it. Reading it
+    // from inside `user` found nothing, so a code sign-in ended with no org
+    // list at all: the picker needs a non-empty list to appear, so it never
+    // did, while the JWT quietly carried whichever org the server had picked.
+    // The nested read is kept as a fallback in case an older build of the
+    // API is on the other end.
+    final orgs =
+        data.organizations?.map((o) => o.json) ??
+        user?.organizations?.map((o) => o.json);
+    _organizations = orgs?.map(Organization.fromJson).toList();
+
+    // Backend returns `current_org` only when the user already belongs to an
+    // org and its claim is baked into the JWT. Pre-select it so the user
+    // skips org selection.
+    final currentOrg = data.currentOrg;
+    if (currentOrg != null && _organizations != null) {
+      _selectedOrganization = _organizations!.firstWhere(
+        (o) => o.id == currentOrg.id,
+        orElse: () => Organization.fromJson(currentOrg.json),
+      );
+    } else {
+      _selectedOrganization = null;
+    }
+
+    _apiService.setAccessToken(_accessToken);
+    _apiService.setOrganizationId(_selectedOrganization?.id);
+
+    await _saveToStorage();
+    if (_selectedOrganization != null) {
+      await _saveSelectedOrganization();
+    } else {
+      await _clearSelectedOrganization();
+    }
+
+    await CrashReporting.applyFromAuth(this);
+    if (_selectedOrganization != null) {
+      unawaited(DeviceRegistration.instance.register());
+    }
+  }
+
+  /// The deactivated account behind the last refused sign-in, or the one just
+  /// given up here (with no restore token). Null for any other refusal.
+  api.DeletionPending? get deactivated => _deactivated;
+  api.DeletionPending? _deactivated;
+
+  void _noteDeactivated(Map<String, dynamic>? body) {
+    final refusal = api.DeletionPending.fromJson(body ?? const {});
+    _deactivated = refusal.code == 'account_deletion_pending' ? refusal : null;
+  }
+
+  /// Take the account deletion back and sign in. Null on success, or the
+  /// message to show.
+  Future<String?> restoreAccount() async {
+    const failed = 'Could not restore your account. Try again.';
+    try {
+      final response = await _apiService.post(ApiConfig.accountRestore, {
+        'restore_token': _deactivated?.restoreToken,
+      }, requiresAuth: false);
+      final data = response.data;
+      if (!response.success || data == null) {
+        if (response.statusCode == 0) return response.message;
+        return api.AccountDeletionError.fromJson(data ?? const {}).error ??
+            failed;
+      }
+      await _startSession(data);
+      _deactivated = null;
+      return null;
+    } catch (e) {
+      debugPrint('AuthService: Restore account error: $e');
+      return failed;
+    }
+  }
+
+  /// Give this account up, [orgIds] with it, and sign out. Null on success, or
+  /// the message to show.
+  Future<String?> deleteAccount(List<String> orgIds) async {
+    final response = await _apiService.post(ApiConfig.accountDeletion, {
+      'confirm': 'DELETE',
+      'delete_org_ids': orgIds,
+    }, requiresAuth: true);
+    if (!response.success) {
+      if (response.statusCode == 0) return response.message;
+      return api.AccountDeletionError.fromJson(
+            response.data ?? const {},
+          ).error ??
+          'Could not delete your account. Try again.';
+    }
+    await signOut();
+    _deactivated = api.DeletionPending.fromJson(response.data ?? const {});
+    return null;
   }
 
   /// Handle the Google sign-in answer, a `GoogleIdTokenResponse`.

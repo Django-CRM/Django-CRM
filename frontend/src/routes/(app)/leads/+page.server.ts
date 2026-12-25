@@ -23,7 +23,7 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ cookies, url, locals }) => {
   const params = leadListQuery(url);
 
-  const [{ results, totals, responseLive }, orgPeople, tagList, savedViews, { sources }] =
+  const [{ results, totals, responseLive, scoring }, orgPeople, tagList, savedViews, { sources }] =
     await Promise.all([
       listLeads({ cookies }, params),
       getOrgPeopleAndTeams(cookies),
@@ -40,6 +40,7 @@ export const load: PageServerLoad = async ({ cookies, url, locals }) => {
     leads: results,
     totals,
     responseLive,
+    scoring,
     people: orgPeople.people,
     teams: orgPeople.teams,
     tags: tagList.tags ?? [],

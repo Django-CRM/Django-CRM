@@ -3,12 +3,12 @@
   import '../../../app.css';
   import '#lib/v2/styles/v2.css';
   import imgLogo from '#lib/assets/images/logo.png';
-  import { Building2, LogOut, Plus, ChevronRight } from '@lucide/svelte';
+  import { AlertCircle, LogOut, Plus, ChevronRight } from '@lucide/svelte';
   import { enhance } from '#lib/enhance.js';
   import type { PageProps } from './$types';
 
-  let { data = { orgs: [] } }: PageProps = $props();
-  let orgs = $derived(data?.orgs ?? []);
+  let { data }: PageProps = $props();
+  let orgs = $derived(data.orgs);
 
   let loading = $state(false);
   let selectedOrgId = $state<string | null>(null);
@@ -28,11 +28,7 @@
     <div class="v2-auth-card">
       <div class="v2-auth-head">
         <h1>Choose an organisation</h1>
-        <p>
-          {orgs.length
-            ? "Pick the workspace you'd like to open."
-            : 'Create your first workspace to get started.'}
-        </p>
+        {#if orgs.length}<p>Pick the workspace you'd like to open.</p>{/if}
       </div>
 
       {#if orgs.length > 0}
@@ -75,16 +71,24 @@
           <Plus />
           Create new organisation
         </a>
-      {:else}
-        <div class="v2-state" style="padding:22px 0 8px">
-          <div class="v2-state-icon"><Building2 size={22} /></div>
-          <h3>No organisations yet</h3>
-          <p>Create your first workspace to start using BottleCRM.</p>
-          <a href={resolve('org/new')} class="v2-btn v2-btn-primary">
-            <Plus size={15} />
-            Create organisation
-          </a>
+      {:else if data.failed}
+        <div class="v2-auth-note v2-auth-note-bad" role="alert">
+          <AlertCircle />
+          <div>
+            <b>We couldn't load your organisations</b>
+            <div style="font-weight:400;margin-top:2px">
+              Nothing is lost. Please try again in a moment.
+            </div>
+          </div>
         </div>
+        <a
+          href={resolve('org')}
+          data-sveltekit-reload
+          class="v2-btn v2-btn-primary v2-btn-block"
+          style="margin-top:14px;min-height:44px"
+        >
+          Try again
+        </a>
       {/if}
     </div>
 
@@ -92,6 +96,8 @@
       <a href={resolve('logout')} style="display:inline-flex;align-items:center;gap:5px">
         <LogOut size={13} /> Sign out
       </a>
+      <span class="v2-auth-dot"></span>
+      <a href={resolve('account/delete')}>Delete account</a>
     </div>
   </div>
 </div>

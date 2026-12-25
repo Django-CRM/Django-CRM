@@ -393,7 +393,7 @@ export const handle = sequence(
     const PUBLIC_ROUTES = ['/login', '/logout', '/bounce', '/portal', '/csat', '/help-center'];
 
     // Define semi-protected routes (auth required, but no org)
-    const AUTH_ONLY_ROUTES = ['/org'];
+    const AUTH_ONLY_ROUTES = ['/org', '/account'];
 
     // Check if public route
     const isPublicRoute = PUBLIC_ROUTES.some(

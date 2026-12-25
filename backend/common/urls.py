@@ -1,5 +1,9 @@
 from django.urls import path
 
+from common.views.account_deletion_views import (
+    AccountDeletionView,
+    AccountRestoreView,
+)
 from common.views.app_views import (
     AppInstallView,
     AppListView,
@@ -99,6 +103,12 @@ urlpatterns = [
     path("auth/profile/", ProfileDetailView.as_view(), name="profile_detail"),
     path("auth/switch-org/", OrgSwitchView.as_view(), name="switch_org"),
     path("auth/logout/", LogoutView.as_view(), name="logout"),
+    path(
+        "auth/account-deletion/",
+        AccountDeletionView.as_view(),
+        name="account_deletion",
+    ),
+    path("auth/account-restore/", AccountRestoreView.as_view(), name="account_restore"),
     # Google OAuth callback with PKCE (secure implementation)
     path("auth/google/callback/", GoogleOAuthCallbackView.as_view()),
     # Google ID token auth for mobile apps
