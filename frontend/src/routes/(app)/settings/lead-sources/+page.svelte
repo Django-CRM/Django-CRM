@@ -11,6 +11,7 @@
   import Pill from '#lib/v2/components/Pill.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
   import { count } from '#lib/v2/format.js';
+  import { REMINDER_CHOICES, reminderLabel } from '#lib/v2/lead-alerts.js';
   import type { PageProps, SubmitFunction } from './$types';
 
   let { data, form }: PageProps = $props();
@@ -95,6 +96,17 @@
                 required
                 value={s.label}
               />
+              {#if s.reminder_minutes !== undefined}
+                <label class="v2-label" for="ls-reminder-{s.id}">Waiting reminder</label>
+                <select id="ls-reminder-{s.id}" name="reminder_minutes" class="v2-input">
+                  <option value="" selected={!s.reminder_minutes}>As for the organization</option>
+                  {#each REMINDER_CHOICES as m (m)}
+                    <option value={String(m)} selected={s.reminder_minutes === m}>
+                      {reminderLabel(m)}
+                    </option>
+                  {/each}
+                </select>
+              {/if}
               <div class="ls-actions">
                 <button class="v2-btn v2-btn-primary v2-btn-sm ls-tap" disabled={busy}>Save</button>
                 <button
@@ -114,6 +126,11 @@
                 {#if !s.is_active}<Pill tone="slate">Retired</Pill>{/if}
               </div>
               <span class="v2-sub ls-key">{s.key}</span>
+              {#if s.reminder_minutes}
+                <span class="v2-sub ls-key">
+                  Reminder after {reminderLabel(s.reminder_minutes)}
+                </span>
+              {/if}
             </div>
             {#if data.canEdit}
               <div class="ls-actions">
@@ -123,7 +140,7 @@
                   disabled={busy}
                   onclick={() => (renaming = s.id)}
                 >
-                  Rename
+                  Edit
                 </button>
                 <form method="POST" action="?/retire" use:enhance={() => working()}>
                   <input type="hidden" name="id" value={s.id} />
@@ -164,7 +181,8 @@
     <p class="v2-sub" style="font-size:12px;margin:16px 0 0;max-width:68ch;line-height:1.5">
       A retired source stays on every lead, contact and deal that has it, and can no longer be
       picked for new ones. Spreadsheet imports match a source by its name or by the key under it,
-      and lead webhooks and lead addresses record one of these.
+      and lead webhooks and lead addresses record one of these. A source's own waiting reminder is
+      used while the organization's reminder is on.
     </p>
   </div>
 </div>

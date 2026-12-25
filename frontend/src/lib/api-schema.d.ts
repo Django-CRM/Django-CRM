@@ -12743,6 +12743,7 @@ export interface components {
             label: string;
             is_active: boolean;
             order: number;
+            reminder_minutes: number | null;
         };
         LeadSourceListResponse: {
             sources: components["schemas"]["LeadSource"][];
@@ -13702,6 +13703,7 @@ export interface components {
             number_padding: number;
             invoice_number_start: number;
             lead_reminder_minutes: (components["schemas"]["LeadReminderMinutesEnum"] | components["schemas"]["NullEnum"]) | null;
+            lead_reminder_business_hours: boolean;
             /** @description Pack id applied to this org, e.g. 'real-estate'. Descriptive only. */
             readonly vertical: string;
             /** @description Label overrides, e.g. {'lead.plural': 'Enquiries'}. */
@@ -14670,6 +14672,7 @@ export interface components {
             number_padding?: number;
             invoice_number_start?: number;
             lead_reminder_minutes?: (components["schemas"]["LeadReminderMinutesEnum"] | components["schemas"]["NullEnum"]) | null;
+            lead_reminder_business_hours?: boolean;
         };
         /**
          * @description Public org representation, nested into most CRM records.
@@ -14947,6 +14950,7 @@ export interface components {
         PatchedSourceUpdateRequest: {
             label?: string;
             is_active?: boolean;
+            reminder_minutes?: (components["schemas"]["ReminderMinutesEnum"] | components["schemas"]["NullEnum"]) | null;
         };
         PatchedTaskCommentEditSwaggerRequest: {
             comment?: string;
@@ -15094,6 +15098,7 @@ export interface components {
             assign_to?: string | null;
             rotation_members?: string[];
             rotation_cap?: number | null;
+            rotation_pass_on?: boolean;
             notify_profiles?: string[];
             lead_source?: string;
             tags?: string[];
@@ -16302,6 +16307,14 @@ export interface components {
          * @enum {string}
          */
         ReminderFrequencyEnum: "ONCE" | "WEEKLY" | "CUSTOM";
+        /**
+         * @description * `5` - 5 minutes
+         *     * `15` - 15 minutes
+         *     * `30` - 30 minutes
+         *     * `60` - 60 minutes
+         * @enum {integer}
+         */
+        ReminderMinutesEnum: 5 | 15 | 30 | 60;
         /** @description Per-org reopen policy. Only non-terminal statuses allowed for reopen_to_status. */
         ReopenPolicy: {
             is_enabled: boolean;
@@ -18086,6 +18099,7 @@ export interface components {
             assign_to: string | null;
             rotation_members: string[];
             rotation_cap: number | null;
+            rotation_pass_on: boolean;
             /** Format: uuid */
             readonly rotation_last_assigned: string | null;
             notify_profiles: string[];
@@ -18127,6 +18141,7 @@ export interface components {
             assign_to?: string | null;
             rotation_members?: string[];
             rotation_cap?: number | null;
+            rotation_pass_on?: boolean;
             notify_profiles?: string[];
             lead_source?: string;
             tags?: string[];

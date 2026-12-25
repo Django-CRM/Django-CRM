@@ -73,7 +73,8 @@ export const EDITABLE_FIELDS: (keyof Schemas['PatchedOrgSettingsRequest'])[] = [
  */
 export const BOOLEAN_FIELDS: (keyof Schemas['PatchedOrgSettingsRequest'])[] = [
   'csat_enabled',
-  'auto_close_children_on_parent_close'
+  'auto_close_children_on_parent_close',
+  'lead_reminder_business_hours'
 ];
 
 /**

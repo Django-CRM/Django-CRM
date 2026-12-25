@@ -275,6 +275,7 @@ class WebForm {
     this.rotationMembers = const [],
     this.storedRotationMembers = const [],
     this.rotationCap,
+    this.rotationPassOn,
     this.rotationLastAssigned,
     this.notifyProfiles = const [],
     this.leadSource = '',
@@ -353,6 +354,10 @@ class WebForm {
   /// Most open leads a member may hold before the rotation passes them over.
   /// Null is no cap.
   final int? rotationCap;
+
+  /// Give a lead nobody answered in time to the next member. Null from a
+  /// server older than it.
+  final bool? rotationPassOn;
 
   /// Whoever received the last rotated lead. Read-only: only the server's
   /// submission path moves it, so it is never sent.
@@ -452,6 +457,7 @@ class WebForm {
           UserLookup.fromJson(m.json),
       ],
       rotationCap: w.rotationCap,
+      rotationPassOn: w.rotationPassOn,
       rotationLastAssigned: _member(w.rotationLastAssignedDetails),
       notifyProfiles: w.notifyProfiles ?? const [],
       leadSource: w.leadSource ?? '',
@@ -497,11 +503,14 @@ class WebForm {
       'fields': fields.map((f) => f.toJson()).toList(growable: false),
     };
     // Lead forms only. A ticket form never rotates, and the server refuses
-    // rotation on one, so it sends none of the three.
+    // rotation on one, so it sends none of these.
     if (!isTicket) {
       payload['assignment_mode'] = assignmentMode;
       payload['rotation_members'] = rotationMembers;
       payload['rotation_cap'] = rotationCap;
+      if (rotationPassOn != null) {
+        payload['rotation_pass_on'] = rotationPassOn;
+      }
     }
     if (captchaSecret != null && captchaSecret.trim().isNotEmpty) {
       payload['captcha_secret'] = captchaSecret.trim();
@@ -523,6 +532,7 @@ class WebForm {
     List<String>? rotationMembers,
     int? rotationCap,
     bool clearRotationCap = false,
+    bool? rotationPassOn,
     List<String>? notifyProfiles,
     List<String>? tags,
     String? ticketPriority,
@@ -549,6 +559,7 @@ class WebForm {
       rotationMembers: rotationMembers ?? this.rotationMembers,
       storedRotationMembers: storedRotationMembers,
       rotationCap: clearRotationCap ? null : (rotationCap ?? this.rotationCap),
+      rotationPassOn: rotationPassOn ?? this.rotationPassOn,
       rotationLastAssigned: rotationLastAssigned,
       notifyProfiles: notifyProfiles ?? this.notifyProfiles,
       leadSource: leadSource,

@@ -21,6 +21,22 @@ describe('organization save action', () => {
     apiRequest.mockReset();
   });
 
+  it('sends the reminder clock only when the page offered it', async () => {
+    apiRequest.mockResolvedValue({});
+    const sent = async (fields: Record<string, string>) => {
+      apiRequest.mockClear();
+      await Promise.resolve(actions.save(saveEvent(fields))).catch(() => {});
+      return apiRequest.mock.calls[0][1].body;
+    };
+    expect(await sent({ lead_reminder_business_hours: 'true' })).toEqual({
+      lead_reminder_business_hours: true
+    });
+    expect(await sent({ lead_reminder_business_hours: 'false' })).toEqual({
+      lead_reminder_business_hours: false
+    });
+    expect(await sent({ name: 'Acme' })).not.toHaveProperty('lead_reminder_business_hours');
+  });
+
   it('sends the numbering settings (#802), trimmed', async () => {
     apiRequest.mockResolvedValue({});
     await expect(

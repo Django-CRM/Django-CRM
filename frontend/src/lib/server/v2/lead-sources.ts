@@ -34,7 +34,8 @@ function shape(resp: Schemas['LeadSourceListResponse'] | null | undefined): Lead
       key: s.key,
       label: typeof s.label === 'string' && s.label ? s.label : s.key,
       is_active: s.is_active !== false,
-      order: Number.isFinite(s.order) ? s.order : 0
+      order: Number.isFinite(s.order) ? s.order : 0,
+      reminder_minutes: s.reminder_minutes
     }))
     .sort((a, b) => a.order - b.order);
 }
@@ -122,19 +123,22 @@ export async function createLeadSource(
 }
 
 /**
- * Rename or retire. Only `label` and `is_active` are ever sent; the key never
- * changes, because records store it.
+ * Rename, retire or set the reminder time. The key never changes, because
+ * records store it.
  */
 export async function updateLeadSource(
   { cookies }: Event,
   id: string,
-  values: { label?: string; is_active?: boolean }
+  values: { label?: string; is_active?: boolean; reminder_minutes?: number | null }
 ): Promise<Schemas['LeadSource']> {
   checkId(id);
-  const body: { label?: string; is_active?: boolean } = {};
+  const body: Schemas['PatchedSourceUpdateRequest'] = {};
   if (values.label !== undefined) {
     body.label = String(values.label).trim();
     if (!body.label) throw new Error('A source needs a name.');
+  }
+  if (values.reminder_minutes !== undefined) {
+    body.reminder_minutes = values.reminder_minutes as typeof body.reminder_minutes;
   }
   if (values.is_active !== undefined) body.is_active = values.is_active === true;
   return await apiRequest(`/leads/sources/${id}/`, { method: 'PATCH', body }, { cookies });

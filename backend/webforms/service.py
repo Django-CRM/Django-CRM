@@ -58,7 +58,7 @@ def active_assignee(form):
     return assignee
 
 
-def rotation_assignee(form):
+def rotation_assignee(form, exclude=()):
     """The member a rotation form's next new lead goes to, or None.
 
     Call inside the transaction that inserts the lead. The form row is locked
@@ -75,6 +75,7 @@ def rotation_assignee(form):
     rather than by a stored position is what keeps the turn fair when members
     are added or removed: the cursor names a person, not a list index. When
     nobody is eligible the lead is left unassigned and the cursor stays put.
+    Nobody whose id is in `exclude` is eligible.
     """
     last_id = (
         WebForm.objects.select_for_update()
@@ -82,7 +83,9 @@ def rotation_assignee(form):
         .values_list("rotation_last_assigned_id", flat=True)
         .first()
     )
-    members = form.rotation_members.filter(org_id=form.org_id, is_active=True)
+    members = form.rotation_members.filter(org_id=form.org_id, is_active=True).exclude(
+        id__in=exclude
+    )
     if form.rotation_cap:
         members = members.annotate(
             open_leads=Count(
@@ -106,6 +109,36 @@ def rotation_assignee(form):
     # editing the form, so neither the audit stamps nor `updated_at` move.
     WebForm.objects.filter(pk=form.pk).update(rotation_last_assigned=chosen)
     form.rotation_last_assigned = chosen
+    return chosen
+
+
+@transaction.atomic
+def pass_on(lead):
+    """Give an unanswered `lead` to the next member of its web form's rotation.
+
+    Returns that member, or None when it stays where it is: the lead did not
+    come from a form that passes leads on, nobody else is eligible, or somebody
+    outside the rotation is on it, which means a person placed it there.
+    """
+    kind, _, form_id = (lead.external_source or "").partition(":")
+    if kind != "webform":
+        return None
+    form = WebForm.objects.filter(
+        pk=form_id,
+        org_id=lead.org_id,
+        assignment_mode=WebForm.ASSIGN_ROTATION,
+        rotation_pass_on=True,
+    ).first()
+    if form is None:
+        return None
+    holders = set(lead.assigned_to.values_list("id", flat=True))
+    if holders - set(form.rotation_members.values_list("id", flat=True)):
+        return None
+    chosen = rotation_assignee(form, exclude=holders)
+    if chosen is None:
+        return None
+    lead.assigned_to.remove(*holders)
+    lead.assigned_to.add(chosen)
     return chosen
 
 

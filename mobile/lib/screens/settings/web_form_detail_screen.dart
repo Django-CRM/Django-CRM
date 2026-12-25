@@ -576,6 +576,28 @@ class _WebFormDetailScreenState extends ConsumerState<WebFormDetailScreen> {
                       maxLength: 6,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     ),
+                    if (draft.rotationPassOn != null)
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: draft.rotationPassOn!,
+                        onChanged: isAdmin
+                            ? (v) => setState(
+                                () =>
+                                    _draft = draft.copyWith(rotationPassOn: v),
+                              )
+                            : null,
+                        title: const Text(
+                          'Give a lead nobody answers to the next member',
+                        ),
+                        subtitle: Text(
+                          'Needs the waiting reminder, which sets how long is '
+                          'too long, in Organization. A lead moves on once '
+                          'per enquiry.',
+                          style: AppTypography.caption.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
                   ] else
                     DropdownButtonFormField<String?>(
                       initialValue: draft.assignTo,

@@ -423,6 +423,11 @@ class LeadSource(BaseOrgModel):
     label = models.CharField(max_length=100)
     is_active = models.BooleanField(default=True)
     order = models.IntegerField(default=0)
+    # How long a lead from here may wait before the waiting reminder. Null
+    # means the org's own `lead_reminder_minutes`, which also switches it on.
+    reminder_minutes = models.PositiveSmallIntegerField(
+        null=True, blank=True, choices=Org.LEAD_REMINDER_CHOICES
+    )
 
     class Meta:
         db_table = "lead_source"

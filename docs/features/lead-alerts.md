@@ -79,11 +79,21 @@ has none) is that old, and tells its assignees, or the admins when nobody active
 - A lead whose latest enquiry is more than 24 hours old is left alone, so a scheduler that starts
   late, or after an outage, does not send a burst about old leads.
 - A late or doubled run reminds nobody twice: each reminder claims the lead first.
+- **Business hours.** From 1.57.0, **Count the wait** can be set to **During business hours only**. The
+  minutes then run only while the org is open, on the same calendar tickets use, so a lead that
+  arrives on Friday evening is reminded about on Monday morning. It needs the Tickets module and a
+  calendar with open hours; without them the clock counts.
+- **Per source.** From 1.57.0, an admin can give a lead source its own 5, 15, 30 or 60 minutes under
+  **Settings > Lead sources**, for example 5 for paid ads. It is used while the org's reminder is on.
+- **Passing a lead on.** From 1.57.0, a web form that shares leads in turn can give an unanswered lead
+  to the next member instead of reminding the one who has it. See
+  [Assigning new leads](../integrations/web-forms.md#assigning-new-leads).
 - Nothing is sent while the Leads module is off.
 
 The job needs Celery beat running (`celery -A crm beat`); see
 [Email and Celery](../self-hosting/email-and-celery.md#running-a-worker). Restart beat after the
-upgrade so it picks the new entry up.
+upgrade so it picks the new entry up. A server without beat can run
+`python manage.py remind_waiting_leads` from cron instead, for example every 5 minutes.
 
 ## Push to phones
 

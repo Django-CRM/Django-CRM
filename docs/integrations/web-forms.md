@@ -79,6 +79,7 @@ From django-crm 1.13.0 a lead form assigns each new lead in one of two ways, set
 | `assignment_mode` | `person` or `rotation` |
 | `rotation_members` | Profile ids in the caller's org. A deactivated member cannot be added; one already stored is kept on save, since both clients resend the whole list |
 | `rotation_cap` | Optional, at least 1. The most open leads a member may hold before the rotation passes them over. `null` means no cap |
+| `rotation_pass_on` | From 1.57.0, `false` by default. Give a lead nobody has answered in time to the next member |
 | `rotation_last_assigned` | Read-only: the member who received the last rotated lead |
 | `rotation_members_details`, `rotation_last_assigned_details` | Read-only: `id`, `email`, `name` and `is_active` for each |
 
@@ -105,6 +106,13 @@ How the turn is chosen (`rotation_assignee` in `backend/webforms/service.py`):
   where it was. The notify list is still emailed.
 - **Only new leads rotate.** A repeat address merges into the existing lead and never changes its
   owner.
+
+**When nobody answers in time.** With `rotation_pass_on`, a lead from this form that reaches the
+org's [waiting reminder](../features/lead-alerts.md#the-waiting-reminder) goes to the next eligible
+member, who gets the new lead alert and email, and leaves the member who had it. No reminder is sent
+as well. It moves once per enquiry. It stays where it is, and the usual reminder goes out, when nobody
+else is eligible or when somebody outside the rotation is on the lead, since a person put them there.
+The org's reminder must be on.
 
 On a rotation form `assign_to` is kept but ignored, so switching back to `person` restores it. The
 new lead's `created_by` is the chosen member, or the form's creator when nobody was chosen.

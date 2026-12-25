@@ -27,6 +27,8 @@ export type LeadSource = {
   label: string;
   is_active: boolean;
   order: number;
+  /** Null follows the org's reminder; missing from an API older than 1.57.0. */
+  reminder_minutes?: number | null;
 };
 
 /** @returns the label, the key itself when the list does not have it, or '' */

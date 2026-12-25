@@ -180,6 +180,7 @@ class WebFormDetailSerializer(serializers.ModelSerializer):
             "assign_to",
             "rotation_members",
             "rotation_cap",
+            "rotation_pass_on",
             "rotation_last_assigned",
             "notify_profiles",
             "lead_source",

@@ -8,20 +8,23 @@ from django.db.models import F, Q
 from django.template.loader import render_to_string
 from django.utils import timezone
 
+from business_hours.calendar import add_business_hours
 from common.links import frontend_url
 from common.models import Org, Profile
 from common.modules import module_is_available
 from common.push import push_configured
 from common.tasks import clear_rls_context, set_rls_context
 from leads.alerts import notify_waiting
-from leads.models import Lead
-from leads.response import unanswered
+from leads.models import Lead, LeadSource
+from leads.response import response_calendar, unanswered
 
 logger = logging.getLogger(__name__)
 
 # A lead that has waited longer than this is not reminded about, so a
 # scheduler that starts late cannot send a burst for old leads.
 REMINDER_WINDOW = timedelta(hours=24)
+# How far back a business hours wait is looked for: past any normal closure.
+BUSINESS_WINDOW = timedelta(days=14)
 
 
 @shared_task
@@ -143,13 +146,18 @@ def send_enquired_again_email(org_id, lead_id=None, contact_id=None, channel_lab
 @shared_task
 def remind_waiting_leads():
     """Remind about each lead that has waited `Org.lead_reminder_minutes` for
-    an answer: its members, else the org's admins (`leads.alerts`).
+    an answer: its members, else the org's admins (`leads.alerts`). A lead
+    from a web form that passes leads on goes to the next member instead
+    (`webforms.service.pass_on`), who hears about it as a new lead.
 
     Once per arrival, the latest enquiry else the creation, and only for
     arrivals in the last 24 hours and since the reminder was switched on
     (`Org.lead_reminder_since`). The stamp is a conditional update, so a
     late or doubled beat reminds nobody twice.
     """
+    # Here, not above: the web form service imports this module.
+    from webforms.service import pass_on
+
     now = timezone.now()
     reminded = 0
     pushing = push_configured()
@@ -169,9 +177,16 @@ def remind_waiting_leads():
                         )
                         .update(waiting_reminded_at=now)
                     )
-                    if claimed:
+                    if not claimed:
+                        continue
+                    reminded += 1
+                    chosen = pass_on(lead)
+                    if chosen is None:
                         notify_waiting(lead, pushing=pushing)
-                        reminded += 1
+                    else:
+                        send_email_to_assigned_user.delay(
+                            [str(chosen.id)], str(lead.id), str(org.id)
+                        )
             except Exception:
                 logger.exception("Waiting reminders failed for org=%s", org.id)
     finally:
@@ -180,14 +195,28 @@ def remind_waiting_leads():
 
 
 def _due(org, now):
-    waited = timedelta(minutes=org.lead_reminder_minutes)
-    window = now - REMINDER_WINDOW
+    """The leads to remind about now, the longest waiting first.
+
+    On business hours a lead is due for 24 hours from the moment its wait ran
+    out, so one that arrives as the office closes is reminded about when it
+    opens. On the clock it is due until 24 hours after it arrived.
+    """
+    calendar = response_calendar(org) if org.lead_reminder_business_hours else None
+    window = now - (REMINDER_WINDOW if calendar is None else BUSINESS_WINDOW)
+    per_source = dict(
+        LeadSource.objects.filter(org=org, reminder_minutes__isnull=False).values_list(
+            "key", "reminder_minutes"
+        )
+    )
+    shortest = min([org.lead_reminder_minutes, *per_source.values()])
     # The window again on the stored columns, so older leads drop out before
     # the Coalesce behind `arrival_at` is worked out for them.
     recent = Q(created_at__gt=window) | Q(last_enquiry_at__gt=window)
-    return (
+    leads = (
         unanswered(Lead.objects.filter(recent, is_active=True), org)
-        .filter(arrival_at__lte=now - waited, arrival_at__gt=window)
+        .filter(
+            arrival_at__lte=now - timedelta(minutes=shortest), arrival_at__gt=window
+        )
         .filter(arrival_at__gte=org.lead_reminder_since)
         .filter(
             Q(waiting_reminded_at__isnull=True)
@@ -196,3 +225,8 @@ def _due(org, now):
         .select_related("org")
         .order_by("arrival_at")
     )
+    for lead in leads:
+        minutes = per_source.get(lead.source, org.lead_reminder_minutes)
+        due = add_business_hours(lead.arrival_at, minutes / 60, calendar)
+        if due <= now and (calendar is None or now - due < REMINDER_WINDOW):
+            yield lead

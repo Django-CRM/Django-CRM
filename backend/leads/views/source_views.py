@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from common.lookups import get_scoped_or_404
+from common.models import Org
 from common.permissions import HasOrgContext, may_configure
 from leads.models import LeadSource
 from leads.sources import derive_key, org_sources
@@ -29,6 +30,7 @@ def _row(source) -> dict:
         "label": source.label,
         "is_active": source.is_active,
         "order": source.order,
+        "reminder_minutes": source.reminder_minutes,
     }
 
 
@@ -48,6 +50,7 @@ class LeadSourceSerializer(serializers.Serializer):
     label = serializers.CharField()
     is_active = serializers.BooleanField()
     order = serializers.IntegerField()
+    reminder_minutes = serializers.IntegerField(allow_null=True)
 
 
 _SOURCE_LIST = inline_serializer(
@@ -67,6 +70,9 @@ class SourceCreateSerializer(serializers.Serializer):
 class SourceUpdateSerializer(serializers.Serializer):
     label = serializers.CharField(max_length=LABEL_MAX, required=False)
     is_active = serializers.BooleanField(required=False)
+    reminder_minutes = serializers.ChoiceField(
+        choices=Org.LEAD_REMINDER_CHOICES, allow_null=True, required=False
+    )
 
     def validate_label(self, value):
         if not derive_key(value):
@@ -151,7 +157,11 @@ class LeadSourceDetailView(APIView):
             source.label = label
         if "is_active" in data:
             source.is_active = data["is_active"]
-        source.save(update_fields=["label", "is_active", "updated_at"])
+        if "reminder_minutes" in data:
+            source.reminder_minutes = data["reminder_minutes"]
+        source.save(
+            update_fields=["label", "is_active", "reminder_minutes", "updated_at"]
+        )
         return Response(_row(source))
 
 

@@ -54,6 +54,22 @@ describe('web form save: who new leads go to', () => {
     expect(body.assign_to).toBe('p9');
   });
 
+  it('sends whether to pass a lead on, only when the page offered it', async () => {
+    const rotation: [string, string][] = [
+      ['name', 'Contact us'],
+      ['assignment_mode', 'rotation'],
+      ['rotation_members', 'p1']
+    ];
+    await actions.save(saveEvent([...rotation, ['rotation_pass_on', 'true']]));
+    expect(sentBody().rotation_pass_on).toBe(true);
+    apiRequest.mockClear();
+    await actions.save(saveEvent([...rotation, ['rotation_pass_on', 'false']]));
+    expect(sentBody().rotation_pass_on).toBe(false);
+    apiRequest.mockClear();
+    await actions.save(saveEvent(rotation));
+    expect(sentBody()).not.toHaveProperty('rotation_pass_on');
+  });
+
   it('sends an empty cap box as no cap', async () => {
     await actions.save(
       saveEvent([
