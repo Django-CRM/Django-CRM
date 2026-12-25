@@ -14,6 +14,8 @@ class ProjectFilters {
     this.status,
     this.accountId,
     this.accountName,
+    this.assigneeId,
+    this.assigneeName,
   });
 
   final String search;
@@ -25,13 +27,25 @@ class ProjectFilters {
   /// Shown on the filter button; not sent.
   final String? accountName;
 
-  bool get isEmpty => search.isEmpty && status == null && accountId == null;
+  /// The profile id of someone the project is assigned to.
+  final String? assigneeId;
+
+  /// Shown on the filter button; not sent.
+  final String? assigneeName;
+
+  bool get isEmpty =>
+      search.isEmpty &&
+      status == null &&
+      accountId == null &&
+      assigneeId == null;
 
   ProjectFilters copyWith({
     String? search,
     Object? status = _keep,
     Object? accountId = _keep,
     Object? accountName = _keep,
+    Object? assigneeId = _keep,
+    Object? assigneeName = _keep,
   }) => ProjectFilters(
     search: search ?? this.search,
     status: identical(status, _keep) ? this.status : status as String?,
@@ -41,12 +55,19 @@ class ProjectFilters {
     accountName: identical(accountName, _keep)
         ? this.accountName
         : accountName as String?,
+    assigneeId: identical(assigneeId, _keep)
+        ? this.assigneeId
+        : assigneeId as String?,
+    assigneeName: identical(assigneeName, _keep)
+        ? this.assigneeName
+        : assigneeName as String?,
   );
 
   Map<String, String> get query => {
     if (search.trim().isNotEmpty) 'search': search.trim(),
     'status': ?status,
     'account': ?accountId,
+    'assigned_to': ?assigneeId,
   };
 
   static const _keep = Object();
