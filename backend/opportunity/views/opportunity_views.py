@@ -636,12 +636,12 @@ class OpportunityDetailView(APIView):
             content_type=opportunity_content_type,
             object_id=self.opportunity.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=opportunity_content_type,
             object_id=self.opportunity.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         context.update(
             {
                 "comments": CommentSerializer(comments, many=True).data,
@@ -751,12 +751,12 @@ class OpportunityDetailView(APIView):
             content_type=opportunity_content_type,
             object_id=self.opportunity_obj.id,
             org=request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=opportunity_content_type,
             object_id=self.opportunity_obj.id,
             org=request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         context.update(
             {
                 "opportunity_obj": OpportunitySerializer(self.opportunity_obj).data,

@@ -664,12 +664,12 @@ class ContactDetailView(APIView):
             content_type=contact_content_type,
             object_id=contact_obj.id,
             org=request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=contact_content_type,
             object_id=contact_obj.id,
             org=request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         context.update(
             {
                 "comments": CommentSerializer(comments, many=True).data,
@@ -825,12 +825,12 @@ class ContactDetailView(APIView):
             content_type=contact_content_type,
             object_id=self.contact_obj.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=contact_content_type,
             object_id=self.contact_obj.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         context.update(
             {
                 "contact_obj": ContactSerializer(self.contact_obj).data,

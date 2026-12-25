@@ -603,12 +603,12 @@ class InvoiceDetailView(APIView):
             content_type=invoice_content_type,
             object_id=invoice.id,
             org=request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         comments = Comment.objects.filter(
             content_type=invoice_content_type,
             object_id=invoice.id,
             org=request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
 
         cf_definitions = CustomFieldDefinition.objects.filter(
             org=request.profile.org,

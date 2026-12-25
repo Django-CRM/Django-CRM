@@ -607,10 +607,10 @@ class LeadDetailView(APIView):
         lead_content_type = ContentType.objects.get_for_model(Lead)
         comments = Comment.objects.filter(
             content_type=lead_content_type, object_id=self.lead_obj.id
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=lead_content_type, object_id=self.lead_obj.id
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         assigned_data = []
         for each in self.lead_obj.assigned_to.all():
             assigned_dict = {}
@@ -650,12 +650,12 @@ class LeadDetailView(APIView):
             content_type=lead_content_type,
             object_id=self.lead_obj.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=lead_content_type,
             object_id=self.lead_obj.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         if is_org_admin(self.request.profile):
             users = Profile.objects.filter(
                 is_active=True, org=self.request.profile.org
@@ -828,12 +828,12 @@ class LeadDetailView(APIView):
             content_type=lead_content_type,
             object_id=self.lead_obj.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         attachments = Attachments.objects.filter(
             content_type=lead_content_type,
             object_id=self.lead_obj.id,
             org=self.request.profile.org,
-        ).order_by("-id")
+        ).order_by("-created_at", "-id")
         context.update(
             {
                 "lead_obj": LeadSerializer(self.lead_obj).data,
