@@ -25,7 +25,7 @@
    * does not exist.
    */
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
-  import { count, shortDate } from '#lib/v2/format.js';
+  import { count, plural, shortDate } from '#lib/v2/format.js';
   import { hubGroups } from '#lib/v2/settings-hub.js';
   import { ChevronRight, ShieldAlert } from '@lucide/svelte';
   import type { PageProps } from './$types';
@@ -40,7 +40,8 @@
 
 <PageHeader title="Settings">
   {#snippet sub()}
-    {org.name} · <span class="v2-num">{count(org.member_count)}</span> members · since
+    {org.name} · <span class="v2-num">{count(org.member_count)}</span>
+    {plural(org.member_count, 'member', 'members')} · since
     {shortDate(org.created_at)}
     {#if warnings}
       · <span class="v2-num">{count(warnings)}</span> need a look

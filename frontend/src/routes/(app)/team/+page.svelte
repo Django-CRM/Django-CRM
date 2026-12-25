@@ -25,7 +25,7 @@
   import Pill from '#lib/v2/components/Pill.svelte';
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
-  import { count, relativeDays } from '#lib/v2/format.js';
+  import { count, plural, relativeDays } from '#lib/v2/format.js';
   import { ROLE_LABEL, ROLE_TONE } from '#lib/v2/enums.js';
   import type { SubmitFunction } from '$app/forms';
   import { enhance } from '#lib/enhance.js';
@@ -68,7 +68,8 @@
 {:else}
   <PageHeader title="Team and access">
     {#snippet sub()}
-      <span class="v2-num">{count(data.totals.count)}</span> people ·
+      <span class="v2-num">{count(data.totals.count)}</span>
+      {plural(data.totals.count, 'person', 'people')} ·
       <span class="v2-num">{count(data.totals.admins)}</span> admins
     {/snippet}
     {#snippet actions()}

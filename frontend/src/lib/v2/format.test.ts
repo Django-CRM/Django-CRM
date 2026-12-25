@@ -7,7 +7,8 @@ import {
   relativeTime,
   hoursMinutes,
   sumByCurrency,
-  runTime
+  runTime,
+  plural
 } from '#lib/v2/format.js';
 
 /**
@@ -157,5 +158,21 @@ describe('runTime', () => {
   it('falls back to UTC for a timezone it does not know', () => {
     expect(runTime('2026-10-22T05:12:00Z', 'Not/AZone', now)).toBe('Today 05:12');
     expect(runTime('2026-10-22T05:12:00Z', '', now)).toBe('Today 05:12');
+  });
+});
+
+describe('plural picks the word for a number', () => {
+  it('uses the plural for 0', () => {
+    expect(plural(0, 'person', 'people')).toBe('people');
+  });
+  it('uses the singular for 1', () => {
+    expect(plural(1, 'person', 'people')).toBe('person');
+  });
+  it('uses the plural for 2', () => {
+    expect(plural(2, 'person', 'people')).toBe('people');
+  });
+  it('reads a count the API sent as a string, and treats a missing one as 0', () => {
+    expect(plural('1', 'member', 'members')).toBe('member');
+    expect(plural(null, 'member', 'members')).toBe('members');
   });
 });

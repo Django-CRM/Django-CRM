@@ -25,7 +25,7 @@
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SectionTabs from '#lib/v2/components/SectionTabs.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
-  import { count, relativeDays } from '#lib/v2/format.js';
+  import { count, plural, relativeDays } from '#lib/v2/format.js';
   import { Plus, FileCode, ShieldAlert } from '@lucide/svelte';
   import type { PageProps } from './$types';
 
@@ -92,7 +92,8 @@
 
             <div class="v2-sub" style="font-size:11.5px;margin-top:5px">
               {#if t.used_on_invoices}
-                on <span class="v2-num">{count(t.used_on_invoices)}</span> invoices
+                on <span class="v2-num">{count(t.used_on_invoices)}</span>
+                {plural(t.used_on_invoices, 'invoice', 'invoices')}
               {:else}
                 never used
               {/if}
