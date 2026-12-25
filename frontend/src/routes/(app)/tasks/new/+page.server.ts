@@ -147,6 +147,7 @@ export const actions: Actions = {
         .getAll('assigned_to')
         .map((v) => v.toString())
         .filter(Boolean),
+      contacts: form.getAll('contacts').map(String).filter(Boolean),
       ...(parent ?? {})
     };
 

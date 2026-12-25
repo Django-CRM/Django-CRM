@@ -19,6 +19,7 @@ vi.mock('#lib/server/v2/related-records.js', () => ({
 
 const detail = await import('./[id]/+page.server.js');
 const edit = await import('./[id]/edit/+page.server.js');
+const create = await import('./new/+page.server.js');
 
 const person = (id: string) => ({ id, user_details: { name: id, email: `${id}@x.test` } });
 const event = (body?: FormData) =>
@@ -31,11 +32,12 @@ const event = (body?: FormData) =>
   }) as any;
 
 /** Save the edit form with `chosen` selected, over a task that had `original`. */
-async function save(chosen: string[], original: string[]) {
+async function save(chosen: string[], original: string[], extra: [string, string][] = []) {
   const form = new FormData();
   form.set('title', 'Call');
   for (const id of chosen) form.append('assigned_to', id);
   for (const id of original) form.append('assigned_to_original', id);
+  for (const [name, value] of extra) form.append(name, value);
   await (edit.actions as any).save(event(form)).catch(() => {});
   return apiRequest.mock.calls.find(([, o]) => o?.method === 'PATCH')?.[1].body;
 }
@@ -78,5 +80,29 @@ describe('saving the edit form', () => {
 
   it('can still clear everyone', async () => {
     expect((await save([], ['boss'])).assigned_to).toEqual([]);
+  });
+});
+
+describe('the people a task is about', () => {
+  it('goes with a new task', async () => {
+    const form = new FormData();
+    form.set('title', 'Call');
+    form.append('contacts', 'c1');
+    form.append('contacts', 'c2');
+    await (create.actions as any).create(event(form)).catch(() => {});
+    const [, sent] = apiRequest.mock.calls.find(([, o]) => o?.method === 'POST') as any[];
+    expect(sent.body.contacts).toEqual(['c1', 'c2']);
+  });
+
+  it('is sent on an edit only when it changed, and can be cleared', async () => {
+    const was: [string, string] = ['contacts_original', 'c1'];
+    expect(await save([], [], [was, ['contacts', 'c1']])).not.toHaveProperty('contacts');
+    apiRequest.mockClear();
+    expect((await save([], [], [was])).contacts).toEqual([]);
+    apiRequest.mockClear();
+    expect((await save([], [], [was, ['contacts', 'c1'], ['contacts', 'c2']])).contacts).toEqual([
+      'c1',
+      'c2'
+    ]);
   });
 });

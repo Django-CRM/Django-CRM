@@ -17,7 +17,7 @@ export const load: PageServerLoad = async (event) => {
   // Asked directly: `parent()` would rerun the whole shell load.
   const modulesP = getModules(event);
   const when = (key: string) => modulesP.then((m) => isOn(m?.modules ?? null, key));
-  const [{ task, customFieldInputs }, answer] = await Promise.all([
+  const [{ task, contacts, customFieldInputs }, answer] = await Promise.all([
     getTask(event, event.params.id),
     modulesP
   ]);
@@ -70,6 +70,7 @@ export const load: PageServerLoad = async (event) => {
   return {
     modules: answer?.modules ?? null,
     task,
+    contacts,
     customFields: customFieldInputs,
     // As on the task's page: a member's list holds admins only.
     owners: [...missingOptions(settled.owners, task.assigned_to), ...settled.owners],
@@ -112,6 +113,8 @@ export const actions: Actions = {
     const ids = (name: string) => form.getAll(name).map(String).filter(Boolean);
     const assigned = ids('assigned_to');
     if (!sameIds(assigned, ids('assigned_to_original'))) values.assigned_to = assigned;
+    const about = ids('contacts');
+    if (!sameIds(about, ids('contacts_original'))) values.contacts = about;
 
     /*
      * The parent is only sent when it actually moved.
