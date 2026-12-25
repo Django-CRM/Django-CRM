@@ -113,10 +113,9 @@ The other three count every subtask. "Today" is the current day in the org's tim
 
 The page loads at most 50 tasks and has no next page. In the default view the finished ones are
 taken out after loading, so it can show fewer than 50 rows while more open tasks exist; the line
-under the table says how many of them are showing. The phone app loads more as you scroll. Although
-the web page says **Newest first**, the API sorts by the task's id, which is random
-(`matching_tasks` in `backend/tasks/views/task_views.py`). Use the filters to find a task that
-is not on screen.
+under the table says how many of them are showing. The phone app loads more as you scroll. Tasks are
+listed newest first, by when they were created. Use the filters to find an older task that is not on
+screen.
 
 Tasks that are overdue or due today also appear on Today, for the people who can open them.
 
