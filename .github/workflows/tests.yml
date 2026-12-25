@@ -86,6 +86,8 @@ jobs:
           SECRET_KEY: test-secret-key-for-ci
           ADMIN_EMAIL: admin@test.com
           COVERAGE_FILE: coverage-${{ matrix.group }}.data
+          # Python 3.12's own line events: the same lines, counted much faster.
+          COVERAGE_CORE: sysmon
         run: >-
           uv run pytest -n auto -m "not postgres_only" --tb=short -v
           --splits 4 --group ${{ matrix.group }}
