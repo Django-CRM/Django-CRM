@@ -22,6 +22,7 @@ import '../../services/after_tap.dart';
 import '../../services/attachment_upload.dart';
 import '../../services/org_date.dart';
 import '../../services/campaign_text.dart';
+import '../../services/money_format.dart';
 import '../../widgets/common/record_buttons.dart';
 import '../../widgets/common/personal_data_export.dart';
 import '../../widgets/common/record_history.dart';
@@ -1057,16 +1058,10 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
       'JPY' => '¥',
       _ => '',
     };
-    String body;
-    if (amount.abs() >= 1000000) {
-      body = '${(amount / 1000000).toStringAsFixed(1)}M';
-    } else if (amount.abs() >= 10000) {
-      body = '${(amount / 1000).toStringAsFixed(0)}K';
-    } else if (amount.abs() >= 1000) {
-      body = '${(amount / 1000).toStringAsFixed(1)}K';
-    } else {
-      body = amount.toStringAsFixed(0);
-    }
+    final body = formatCompactMoney(
+      amount,
+      kDecimals: amount.abs() >= 10000 ? 0 : 1,
+    );
     return prefix.isEmpty ? '$code $body' : '$prefix$body';
   }
 

@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/models.dart';
+import '../../services/money_format.dart';
 import '../common/common.dart';
 
 /// Callback fired when a tag pill is tapped, used to set a tag filter.
@@ -351,7 +352,10 @@ class _ValuePill extends StatelessWidget {
           Icon(LucideIcons.dollarSign, size: 11, color: AppColors.success700),
           const SizedBox(width: 2),
           Text(
-            _format(amount),
+            formatCompactMoney(
+              amount,
+              kDecimals: amount.abs() >= 10000 ? 0 : 1,
+            ),
             style: AppTypography.caption.copyWith(
               color: AppColors.success700,
               fontWeight: FontWeight.w600,
@@ -361,12 +365,6 @@ class _ValuePill extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  String _format(double v) {
-    if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(1)}M';
-    if (v >= 1000) return '${(v / 1000).toStringAsFixed(v >= 10000 ? 0 : 1)}K';
-    return v.toStringAsFixed(0);
   }
 }
 
