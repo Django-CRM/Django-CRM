@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -34,6 +35,16 @@ from contacts.models import Contact
 from contacts.serializer import ContactSerializer
 from opportunity.models import Opportunity
 from opportunity.serializer import OpportunitySerializer
+
+# `GET /api/users/?status=`: the values the response's own `status` list offers,
+# the labels the schema documents, and the spelling `UserStatusView` takes.
+STATUS_FILTER = {
+    "true": True,
+    "active": True,
+    "false": False,
+    "in active": False,
+    "inactive": False,
+}
 
 
 def _valid_token_counts_by_profile(org):
@@ -260,7 +271,12 @@ class UsersListView(APIView, CappedLimitOffsetPagination):
             if params.get("role"):
                 queryset = queryset.filter(role=params.get("role"))
             if params.get("status"):
-                queryset = queryset.filter(is_active=params.get("status"))
+                is_active = STATUS_FILTER.get(params.get("status").strip().lower())
+                if is_active is None:
+                    raise ValidationError(
+                        {"status": ["Choose Active or In Active (True or False)."]}
+                    )
+                queryset = queryset.filter(is_active=is_active)
 
         # A not-yet-revoked, unexpired token on a deactivated account is a
         # dormant liability the team page surfaces: it is rejected at login

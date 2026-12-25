@@ -89,6 +89,40 @@ class TestUsersListView:
         roles = [p["role"] for p in active]
         assert all(r == "ADMIN" for r in roles)
 
+    @pytest.mark.parametrize(
+        "value, active",
+        [
+            ("True", True),
+            ("true", True),
+            ("Active", True),
+            ("False", False),
+            ("false", False),
+            ("In Active", False),
+            ("Inactive", False),
+        ],
+    )
+    def test_list_users_with_status_filter(
+        self, admin_client, admin_profile, user_profile, value, active
+    ):
+        """`status` takes the values the list itself offers ("True", "False")
+        and the ones its schema documents ("Active", "In Active")."""
+        user_profile.is_active = False
+        user_profile.save()
+        response = admin_client.get(self.url, {"status": value})
+        assert response.status_code == status.HTTP_200_OK
+        listed = {
+            p["id"]
+            for block in ("active_users", "inactive_users")
+            for p in response.data[block][block]
+        }
+        expected = admin_profile if active else user_profile
+        assert listed == {str(expected.id)}
+
+    def test_list_users_with_unknown_status_is_refused(self, admin_client):
+        response = admin_client.get(self.url, {"status": "zzz"})
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "status" in response.data
+
     def test_create_user_validation_error(self, admin_client, org_a):
         """Creating user with duplicate email returns 400."""
         # First create a user that exists
