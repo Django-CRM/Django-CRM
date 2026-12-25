@@ -5,6 +5,9 @@ These permission classes enforce organization context and access control
 across all API endpoints.
 """
 
+from typing import NamedTuple
+
+from django.db.models import Q
 from rest_framework import permissions
 
 
@@ -51,6 +54,72 @@ def is_org_admin(profile):
         return True
     user = getattr(profile, "user", None)
     return getattr(user, "is_superuser", False) is True
+
+
+class Reach(NamedTuple):
+    """Whose records somebody may open and edit: by assignment (``profiles``)
+    and by creation (``users``)."""
+
+    profiles: frozenset
+    users: frozenset
+
+
+def is_manager(profile):
+    """A team lead: a member who also reads and edits the records of the people
+    in their teams (``reach``). Never an admin of anything."""
+    return getattr(profile, "role", None) == "MANAGER" and not is_org_admin(profile)
+
+
+def reach(profile):
+    """The people whose records ``profile`` works on besides an admin's reach
+    over all of them: itself, and for a manager everybody in the teams they
+    belong to, so a colleague who has left stays covered.
+
+    Every module's access rule asks this, for reading and editing. Deleting
+    stays with admins and the creator. An admin decides who is in a team, so a
+    manager cannot widen their own reach.
+
+    Kept on ``profile``, which lives for one request, since a list asks about
+    every row.
+    """
+    own = Reach(frozenset([profile.pk]), frozenset([profile.user_id]))
+    if not is_manager(profile):
+        return own
+    if hasattr(profile, "_reach"):
+        return profile._reach
+    team = list(
+        type(profile)
+        .objects.filter(
+            org_id=profile.org_id,
+            user_teams__in=profile.user_teams.filter(org_id=profile.org_id),
+        )
+        .values_list("pk", "user_id")
+    )
+    profile._reach = Reach(
+        own.profiles | {pk for pk, _ in team},
+        own.users | {user_id for _, user_id in team},
+    )
+    return profile._reach
+
+
+def offered_people(profile, people):
+    """Of ``people``, whom a record form offers ``profile``: all of them for an
+    admin, else the admins, and for a manager their teams too."""
+    if is_org_admin(profile):
+        return people
+    offered = Q(role="ADMIN")
+    if is_manager(profile):
+        offered |= Q(pk__in=reach(profile).profiles)
+    return people.filter(offered)
+
+
+def is_theirs(profile, record):
+    """Whether ``record`` was created by, or is assigned to, somebody in the
+    ``reach`` of ``profile``."""
+    people = reach(profile)
+    return record.created_by_id in people.users or any(
+        person.pk in people.profiles for person in record.assigned_to.all()
+    )
 
 
 def may_configure(profile):

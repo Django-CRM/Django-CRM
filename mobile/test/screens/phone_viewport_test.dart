@@ -3055,13 +3055,11 @@ void main() {
       );
     });
 
-    testWidgets('flags a rule that gates closes nobody can clear', (
-      tester,
-    ) async {
+    testWidgets('flags a rule that only managers can clear', (tester) async {
       await pump(tester, approvalRulesApp(isAdmin: true));
 
-      expect(find.text('Nobody can clear'), findsOneWidget);
-      expect(find.textContaining('There is no manager role'), findsOneWidget);
+      expect(find.text('Team managers only'), findsOneWidget);
+      expect(find.text(managersOnlyWarning), findsOneWidget);
     });
 
     testWidgets('says nothing about shadowing when no two rules match alike', (
@@ -3081,7 +3079,7 @@ void main() {
       expect(find.text('Never runs'), findsOneWidget);
       expect(find.textContaining('was written later'), findsOneWidget);
       // That row carries three flags at once, which is the widest one gets.
-      expect(find.text('Nobody can clear'), findsOneWidget);
+      expect(find.text('Team managers only'), findsOneWidget);
       expect(find.text('3 waiting'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -3127,8 +3125,8 @@ void main() {
 
       expect(find.text('Cleared by any admin'), findsOneWidget);
 
-      // Switching to the role that matches nobody, with nobody named, is the
-      // configuration that strands every ticket it gates.
+      // Switching to manager with nobody named leaves out every ticket outside
+      // a manager's team.
       //
       // The sheet's scrollable has to be named: every TextField in it carries
       // one of its own, so an unqualified `scrollUntilVisible` finds several
@@ -3145,11 +3143,11 @@ void main() {
       );
       await tester.tap(find.text('Admin'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Manager (matches nobody yet)').last);
+      await tester.tap(find.text('Manager').last);
       await tester.pumpAndSettle();
 
-      expect(find.text('Cleared by nobody'), findsOneWidget);
-      expect(find.textContaining('cannot be closed by anyone'), findsOneWidget);
+      expect(find.text('Cleared by the team’s manager'), findsOneWidget);
+      expect(find.text(managersOnlyWarning), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

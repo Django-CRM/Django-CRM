@@ -17,8 +17,8 @@ when the verbs disagree by accident it is a mistake, not a policy.
 Where they disagree *on purpose*, they now say so. Reading, writing and
 deleting are three rules on three lines, deliberately not one:
 
-    read    admin · creator · assignee · watcher
-    write   admin · creator · assignee
+    read    admin · creator · assignee · their manager · watcher
+    write   admin · creator · assignee · their manager
     delete  admin · creator
 
 Watching is subscribing to a ticket, not being handed the keys to it, so the
@@ -37,7 +37,7 @@ from cases.models import Case
 # backend. The single definition now lives in `common.permissions`, which
 # nothing about cases needs to be imported; this name stays so those four
 # imports keep working and so the cases access rules still read in one place.
-from common.permissions import is_org_admin  # noqa: F401
+from common.permissions import is_org_admin, is_theirs, reach  # noqa: F401
 
 _DENIED = "You do not have Permission to perform this action"
 
@@ -55,8 +55,11 @@ def visible_cases_qs(profile):
     qs = Case.objects.filter(org=profile.org)
     if is_org_admin(profile):
         return qs
+    people = reach(profile)
     return qs.filter(
-        Q(created_by=profile.user) | Q(assigned_to=profile) | Q(watchers=profile)
+        Q(created_by__in=people.users)
+        | Q(assigned_to__in=people.profiles)
+        | Q(watchers=profile)
     ).distinct()
 
 
@@ -70,7 +73,10 @@ def writable_cases_qs(profile):
     qs = Case.objects.filter(org=profile.org)
     if is_org_admin(profile):
         return qs
-    return qs.filter(Q(created_by=profile.user) | Q(assigned_to=profile)).distinct()
+    people = reach(profile)
+    return qs.filter(
+        Q(created_by__in=people.users) | Q(assigned_to__in=people.profiles)
+    ).distinct()
 
 
 _NOT_FOUND = "No such case."
@@ -126,9 +132,7 @@ def has_case_write_access(profile, case):
     """Non-raising form of `write`."""
     if is_org_admin(profile):
         return True
-    if profile.user_id == case.created_by_id:
-        return True
-    return profile.id in {p.id for p in case.assigned_to.all()}
+    return is_theirs(profile, case)
 
 
 def assert_case_write_access(profile, case):

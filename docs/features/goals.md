@@ -92,7 +92,8 @@ phone forms show an admins-only state rather than a disabled form. A goal the ca
 answers `404`, exactly as an id that does not exist does, on every verb, so ids cannot be probed.
 
 The same rule narrows the leaderboard and the history: a member's board is their own standing and
-their teams', not the org's.
+their teams', not the org's. A [manager](managers.md) also reads the goals of each person in their
+teams.
 
 ## History
 

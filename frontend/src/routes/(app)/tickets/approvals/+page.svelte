@@ -50,10 +50,15 @@
    * Only called for rows that are neither yours nor actionable. An own request
    * gets its own banner, so this never has to explain that case.
    */
+  function approverSentence(rule: { approvers: string[]; approver_role: string }) {
+    return [
+      rule.approver_role === 'MANAGER' ? 'the team’s manager' : 'any admin',
+      ...rule.approvers
+    ].join(' or ');
+  }
+
   function blockedReason(a: { rule: { approvers: string[]; approver_role: string } }) {
-    if (a.rule.approvers.length)
-      return `Only ${a.rule.approvers.join(' or ')} can clear this rule.`;
-    return `This rule is cleared by ${a.rule.approver_role.toLowerCase()}s, and you are not one.`;
+    return `This is cleared by ${approverSentence(a.rule)}.`;
   }
 </script>
 
@@ -253,9 +258,7 @@
               ]
                 .filter(Boolean)
                 .join(' · ') || 'Every case'}
-              → cleared by {r.approvers.length
-                ? r.approvers.join(' or ')
-                : `any ${r.approver_role.toLowerCase()}`}
+              → cleared by {approverSentence(r)}
             </span>
           </div>
           {#if r.pending_count}
@@ -267,13 +270,11 @@
       {/each}
     </div>
 
-    <!-- MANAGER is a valid approver_role on the model but not a valid
-         Profile.role, so a rule set to MANAGER currently matches nobody. Said
-         here rather than left for someone to discover via a stuck queue. -->
     {#if rules.some((r: { is_active: boolean; approver_role: string; approvers: string[] }) => r.is_active && r.approver_role === 'MANAGER' && !r.approvers.length)}
       <p class="v2-sub" style="font-size:12px;margin-top:12px">
-        One active rule is cleared by managers, but this org has only admins and members. Nobody can
-        clear it. Name approvers on the rule, or set it to admin.
+        An active rule is cleared by managers alone, and a manager clears only the tickets of people
+        in their own teams. Name approvers too, or a ticket outside every manager’s team can be
+        closed by nobody.
       </p>
     {/if}
   </div>

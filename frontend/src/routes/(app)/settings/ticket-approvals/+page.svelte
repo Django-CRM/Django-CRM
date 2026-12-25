@@ -10,9 +10,9 @@
    * Three states the model permits and the form does not warn about, all
    * flagged on the row here. See `./matching.js`, which owns the rules:
    *
-   * - approver_role MANAGER with no named approvers. Profile.role is only
-   *   ADMIN or USER, so the rule matches nobody and what it gates can never be
-   *   closed by anyone.
+   * - approver_role MANAGER with no named approvers. A manager clears only the
+   *   tickets of people in their teams, so one outside every manager's team
+   *   can never be closed by anyone.
    * - Two active rules with identical conditions. Only one rule gates a given
    *   ticket, and among equals the newest takes every case, so the older is
    *   dead however live it looks.
@@ -37,7 +37,7 @@
   import { missingOptions, missingOption, inactiveOptionLabel } from '#lib/v2/pickers.js';
   import {
     approverSentence,
-    clearableByNobody,
+    onlyManagersClear,
     ruleMatchSentence,
     shadowedRuleIds,
     shadowedBy
@@ -53,14 +53,6 @@
   // the same string for both, and no other v2 page reads either list.
   const MATCH_PRIORITIES = ['Low', 'Normal', 'High', 'Urgent'];
   const MATCH_CASE_TYPES = ['Question', 'Incident', 'Problem'];
-
-  // `ROLE_LABEL` covers `Profile.role` (ADMIN/USER), not the approver-role
-  // vocabulary this form offers (ADMIN/MANAGER). MANAGER is not a real
-  // `Profile.role` value (see the module docstring), so it has no entry in
-  // that map and would render as `undefined`. Labelled here instead.
-  function approverRoleLabel(role: string) {
-    return role === 'MANAGER' ? 'Manager' : (ROLE_LABEL[role] ?? role);
-  }
 
   // `null` when the panel is closed, `'new'` when adding, or the rule object
   // when editing that row. One panel, two modes, so two rows can never be
@@ -147,7 +139,7 @@
                   value={role}
                   selected={current === 'new' ? role === 'ADMIN' : current.approver_role === role}
                 >
-                  {approverRoleLabel(role)}
+                  {ROLE_LABEL[role]}
                 </option>
               {/each}
             </select>
@@ -302,7 +294,7 @@
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                 <b style="font-size:13.5px">{r.name}</b>
                 {#if !r.is_active}<Pill tone="slate">Off</Pill>{/if}
-                {#if clearableByNobody(r)}<Pill tone="rust">Nobody can clear</Pill>{/if}
+                {#if onlyManagersClear(r)}<Pill tone="clay">Team managers only</Pill>{/if}
                 {#if beatenBy}<Pill tone="rust">Never runs</Pill>{/if}
               </div>
 
@@ -313,13 +305,12 @@
                 cleared by {approverSentence(r)}
               </div>
 
-              {#if clearableByNobody(r)}
+              {#if onlyManagersClear(r)}
                 <div class="v2-rule-flag">
                   <TriangleAlert size={14} style="color:var(--v2-rust);flex:none" />
                   <span>
-                    This organisation has admins and members. There is no manager role. With no
-                    named approvers, the first ticket this gates cannot be closed by anyone. Name
-                    approvers, or set it to admin.
+                    A manager clears only the tickets of people in their own teams. Name approvers
+                    too, or a ticket outside every manager’s team can be closed by nobody.
                   </span>
                 </div>
               {/if}

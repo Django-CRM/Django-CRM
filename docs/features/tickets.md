@@ -324,9 +324,9 @@ An approval moves from `pending` to `approved`, `rejected`, or `cancelled`:
 
 - **Approver pool**: `Approval.can_be_acted_on_by` (`backend/cases/approvals.py`) allows anyone
   named in `rule.approvers`, or any org admin (`is_org_admin`, including superusers) when
-  `approver_role == "ADMIN"`. `MANAGER` is a reserved choice on `ApprovalRule` that matches no
-  current `Profile.role` (`ADMIN` or `USER`), so an active `MANAGER` rule with no named `approvers`
-  cannot be cleared; `/tickets/approvals` displays a warning if such a rule exists.
+  `approver_role == "ADMIN"`. With `MANAGER`, a [manager](managers.md) who may edit the ticket, so
+  one outside every manager's teams needs a named approver; `/tickets/approvals` says so when an
+  active `MANAGER` rule names nobody.
 - **Separation of duties**: `ApprovalApproveView.post` and `ApprovalRejectView.post`
   (`backend/cases/approval_views.py`) forbid the requester from approving or rejecting their own
   request (`403`), with no admin exception. Rejecting requires a non-empty `reason`.
@@ -439,9 +439,9 @@ with an active profile in the org):
 
 | Action | Allowed callers | Source |
 | --- | --- | --- |
-| Read a ticket (list, detail, board, activities, tree, export, watch) | Org admin, creator, assignee, or watcher | `visible_cases_qs`, `has_case_read_access` (`backend/cases/access.py`) |
-| Write a ticket (edit, reply, board move, link/unlink parent or article, request approval, log time, start timer) | Org admin, creator, or assignee (watchers get `403`) | `writable_cases_qs`, `assert_case_write_access` (`backend/cases/access.py`) |
-| Delete a ticket (single or bulk) | Org admin or creator (assignees get `403`) | `assert_case_delete_access` (`backend/cases/access.py`), `BulkDeleteCasesView` |
+| Read a ticket (list, detail, board, activities, tree, export, watch) | Org admin, creator, assignee, a [manager](managers.md) of either, or watcher | `visible_cases_qs`, `has_case_read_access` (`backend/cases/access.py`) |
+| Write a ticket (edit, reply, board move, link/unlink parent or article, request approval, log time, start timer) | Org admin, creator, assignee, or a [manager](managers.md) of either (watchers get `403`) | `writable_cases_qs`, `assert_case_write_access` (`backend/cases/access.py`) |
+| Delete a ticket (single or bulk) | Org admin or creator (assignees and managers get `403`) | `assert_case_delete_access` (`backend/cases/access.py`), `BulkDeleteCasesView` |
 | Edit or delete a comment | Org admin or comment author (`request.profile == obj.commented_by`), on a readable ticket | `CaseCommentView` (`backend/cases/views.py`) |
 | Delete an attachment | Org admin or uploader (`request.profile.user_id == obj.created_by_id`), on a readable ticket | `CaseAttachmentView` (`backend/cases/views.py`) |
 | Merge or unmerge two tickets | Org admin, or the creator of **both** tickets | `can_merge_case`, `_can_merge` (`backend/cases/merge_views.py`) |

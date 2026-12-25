@@ -1085,8 +1085,15 @@ class ApiConfig {
   /// Admin-only server-side, 403 for everyone else on both verbs.
   static String get orgUsers => '$apiBaseUrl/users/';
 
-  /// One person's role: PATCH `{"role": "ADMIN"|"USER"}`. Takes the USER id,
-  /// not the profile id.
+  /// The org's teams: GET lists them with their members, POST creates one from
+  /// `{"name", "users"}`. Admin-only server-side.
+  static String get orgTeams => '$apiBaseUrl/teams/';
+
+  /// One team: PATCH replaces its name and members (profile ids).
+  static String orgTeam(String id) => '$apiBaseUrl/teams/$id/';
+
+  /// One person's role: PATCH `{"role": "ADMIN"|"MANAGER"|"USER"}`. Takes
+  /// the USER id, not the profile id.
   static String orgUser(String userId) => '$apiBaseUrl/user/$userId/';
 
   /// Activate or deactivate: POST `{"status": "Active"|"Inactive"}`. Also the

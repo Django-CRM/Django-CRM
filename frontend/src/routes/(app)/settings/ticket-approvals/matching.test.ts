@@ -1,9 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  ROLES_THAT_EXIST,
-  roleClears,
   approverSentence,
-  clearableByNobody,
+  onlyManagersClear,
   ruleMatchSentence,
   ruleSpecificity,
   ruleSignature,
@@ -31,17 +29,6 @@ function rule(over: any = {}) {
   };
 }
 
-describe('roleClears', () => {
-  it('is true for admin, the one role a profile can hold', () => {
-    expect(roleClears(rule())).toBe(true);
-    expect(ROLES_THAT_EXIST).toEqual(['ADMIN']);
-  });
-
-  it('is false for manager, which matches no profile', () => {
-    expect(roleClears(rule({ approver_role: 'MANAGER' }))).toBe(false);
-  });
-});
-
 describe('approverSentence', () => {
   it('names the role when nobody is named', () => {
     expect(approverSentence(rule())).toBe('any admin');
@@ -56,14 +43,11 @@ describe('approverSentence', () => {
     );
   });
 
-  it('is the names alone when the role matches nobody', () => {
+  it('says a manager rule reaches one team, not any manager', () => {
+    expect(approverSentence(rule({ approver_role: 'MANAGER' }))).toBe('the team’s manager');
     expect(approverSentence(rule({ approver_role: 'MANAGER', approvers: [ADA] }))).toBe(
-      'ada@acme.com'
+      'the team’s manager, or ada@acme.com'
     );
-  });
-
-  it('says nobody when the role matches nobody and no one is named', () => {
-    expect(approverSentence(rule({ approver_role: 'MANAGER' }))).toBe('nobody');
   });
 
   it('ignores an approver row with no email rather than printing a blank', () => {
@@ -71,21 +55,21 @@ describe('approverSentence', () => {
   });
 });
 
-describe('clearableByNobody', () => {
+describe('onlyManagersClear', () => {
   it('is a manager rule with no named approvers', () => {
-    expect(clearableByNobody(rule({ approver_role: 'MANAGER' }))).toBe(true);
+    expect(onlyManagersClear(rule({ approver_role: 'MANAGER' }))).toBe(true);
   });
 
   it('is not one with a named approver', () => {
-    expect(clearableByNobody(rule({ approver_role: 'MANAGER', approvers: [ADA] }))).toBe(false);
+    expect(onlyManagersClear(rule({ approver_role: 'MANAGER', approvers: [ADA] }))).toBe(false);
   });
 
   it('is not an admin rule', () => {
-    expect(clearableByNobody(rule())).toBe(false);
+    expect(onlyManagersClear(rule())).toBe(false);
   });
 
   it('is not an inactive rule, which gates nothing to strand', () => {
-    expect(clearableByNobody(rule({ approver_role: 'MANAGER', is_active: false }))).toBe(false);
+    expect(onlyManagersClear(rule({ approver_role: 'MANAGER', is_active: false }))).toBe(false);
   });
 });
 

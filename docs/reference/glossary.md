@@ -19,7 +19,7 @@ they are never used in a permission check or a queryset filter.
 ### Profile
 
 `Profile` (`backend/common/models.py`), a user's membership in one organization: a `(user, org)`
-pair, unique together, carrying that membership's role (`ADMIN`/`USER`, from `ROLES`),
+pair, unique together, carrying that membership's role (`ADMIN`/`MANAGER`/`USER`, from `ROLES`),
 `is_organization_admin`, `has_sales_access`/`has_marketing_access`, and `is_active`. One `User` can
 hold a separate `Profile`, with a separate role, in each organization they belong to.
 `request.profile`, set by the `GetProfileAndOrg` middleware from the JWT on every request, is what

@@ -7,7 +7,8 @@ the attachment download and the link checks (``has_contact_access``).
 
 from django.db.models import Q
 
-from common.permissions import is_org_admin
+from accounts.models import Account
+from common.permissions import is_org_admin, is_theirs, reach
 from contacts.models import Contact
 
 
@@ -35,6 +36,8 @@ def has_contact_access(profile, contact):
     owns the company owns the conversation with the people at it, and there is
     no reading under which that is true for viewing but false for editing.
 
+    A manager works on the contacts of the people in their teams (``reach``).
+
     A Django superuser sees every contact in their own org, as they do every
     account, deal and invoice. The flag is read from ``profile.user``, the
     identity the request authenticated as, so a caller without a request (the
@@ -44,12 +47,15 @@ def has_contact_access(profile, contact):
     """
     if is_org_admin(profile):
         return True
-    if profile.user_id == contact.created_by_id:
+    if is_theirs(profile, contact):
         return True
-    if profile.id in {assignee.id for assignee in contact.assigned_to.all()}:
-        return True
-    my_accounts = set(profile.account_assigned_users.values_list("id", flat=True))
-    return bool(my_accounts & contact_account_ids(contact))
+    return (
+        Account.objects.filter(
+            org_id=profile.org_id, assigned_to__in=reach(profile).profiles
+        )
+        .filter(pk__in=contact_account_ids(contact))
+        .exists()
+    )
 
 
 def may_delete_contact(profile, contact):
@@ -64,10 +70,13 @@ def visible_contacts_qs(profile):
     qs = Contact.objects.filter(org=profile.org)
     if is_org_admin(profile):
         return qs
-    my_accounts = profile.account_assigned_users.values_list("id", flat=True)
+    people = reach(profile)
+    my_accounts = Account.objects.filter(
+        org=profile.org, assigned_to__in=people.profiles
+    ).values("id")
     return qs.filter(
-        Q(created_by=profile.user)
-        | Q(assigned_to=profile)
+        Q(created_by__in=people.users)
+        | Q(assigned_to__in=people.profiles)
         | Q(account_contacts__id__in=my_accounts)
         | Q(account_id__in=my_accounts)
     ).distinct()

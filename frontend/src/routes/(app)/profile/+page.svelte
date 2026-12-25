@@ -168,7 +168,8 @@
               <div class="v2-setting-body">
                 <b>{o.name}</b>
                 <span class="v2-sub" style="font-size:11.5px">
-                  You are {ROLE_LABEL[o.role] === 'Admin' ? 'an admin' : 'a member'} here
+                  You are {o.role === 'ADMIN' ? 'an' : 'a'}
+                  {ROLE_LABEL[o.role].toLowerCase()} here
                 </span>
               </div>
               {#if o.is_current}

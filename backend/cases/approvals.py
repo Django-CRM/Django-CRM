@@ -21,13 +21,11 @@ from django.utils import timezone
 
 from common.base import BaseModel
 from common.models import Org, Profile, Teams
-from common.permissions import is_org_admin
+from common.permissions import is_manager, is_org_admin
 from common.utils import CASE_TYPE, PRIORITY_CHOICE
 
-# Approver roles. Mirrors the spec's ``ADMIN``/``MANAGER`` choices even though
-# the project's ``Profile.role`` only knows ``ADMIN``/``USER`` today, keeping
-# ``MANAGER`` as a reserved value avoids a future schema change when the role
-# model expands. Today, MANAGER simply matches no profiles.
+# Approver roles. A MANAGER approves only the tickets of the people in their
+# teams, the ones they may work on.
 APPROVER_ROLE_CHOICES = (
     ("ADMIN", "Admin"),
     ("MANAGER", "Manager"),
@@ -264,8 +262,11 @@ class Approval(BaseModel):
             # "Admin" means `is_org_admin`, which also admits a superuser's
             # profile, not a literal read of `role`.
             return is_org_admin(profile)
-        if self.rule.approver_role and profile.role == self.rule.approver_role:
-            return True
+        if self.rule.approver_role == "MANAGER":
+            # Imported here: `cases.access` imports this app's models.
+            from cases.access import has_case_write_access
+
+            return is_manager(profile) and has_case_write_access(profile, self.case)
         return False
 
     def can_be_cancelled_by(self, profile) -> bool:

@@ -61,7 +61,7 @@ type TeamPage = {
   forbidden: false;
   active: Member[];
   inactive: Member[];
-  teams: { id: string; name: string; description: string; member_count: number }[];
+  teams: { id: string; name: string; description: string; member_ids: string[] }[];
   roles: string[];
   totals: {
     count: number;
@@ -74,12 +74,10 @@ type TeamPage = {
 };
 
 /**
- * Profile.role is ADMIN | USER, the only two the backend recognises. There is
- * no MANAGER despite ApprovalRule offering it; a picker offering a value the
- * server rejects is worse than not offering it.
+ * The roles the backend accepts, in the order a picker offers them.
  */
 type Role = Schemas['UserCreateSwaggerRequest']['role'];
-export const ROLES: Role[] = ['ADMIN', 'USER'];
+export const ROLES: Role[] = ['USER', 'MANAGER', 'ADMIN'];
 export const isRole = (value: string): value is Role => (ROLES as string[]).includes(value);
 
 /**
@@ -139,8 +137,16 @@ export async function listTeam({
   let usersResp: Schemas['UsersListResponse'];
   let teamsResp: Schemas['TeamsListResponse'];
   try {
-    const usersCall: Promise<Schemas['UsersListResponse']> = apiRequest('/users/', {}, { cookies });
-    const teamsCall: Promise<Schemas['TeamsListResponse']> = apiRequest('/teams/', {}, { cookies });
+    const usersCall: Promise<Schemas['UsersListResponse']> = apiRequest(
+      '/users/?limit=1000',
+      {},
+      { cookies }
+    );
+    const teamsCall: Promise<Schemas['TeamsListResponse']> = apiRequest(
+      '/teams/?limit=1000',
+      {},
+      { cookies }
+    );
     [usersResp, teamsResp] = await Promise.all([usersCall, teamsCall]);
   } catch (err) {
     if (apiStatus(err) === 403) return { forbidden: true };
@@ -167,7 +173,7 @@ export async function listTeam({
     id: t.id,
     name: t.name,
     description: t.description || '',
-    member_count: (t.users ?? []).length
+    member_ids: (t.users ?? []).map((u) => u.id)
   }));
 
   const admins = active.filter((m) => m.role === 'ADMIN');
@@ -190,6 +196,32 @@ export async function listTeam({
     // page mirrors "keep at least one admin" as a hint; the server enforces it.
     last_admin_id: admins.length === 1 ? admins[0].user_id : null
   };
+}
+
+/**
+ * Create a team, or rename one and replace its members. `users` holds profile
+ * ids. The server puts new members on the team's records and takes off whoever
+ * left.
+ */
+export function saveTeam(
+  { cookies }: { cookies: Cookies },
+  id: string | null,
+  body: { name: string; users: string[] }
+): Promise<Schemas['TeamPatchResponse'] | Schemas['TeamCreateResponse']> {
+  if (id) {
+    const saved: Promise<Schemas['TeamPatchResponse']> = apiRequest(
+      `/teams/${id}/`,
+      { method: 'PATCH', body: body satisfies Schemas['PatchedTeamswaggerCreateRequest'] },
+      { cookies }
+    );
+    return saved;
+  }
+  const made: Promise<Schemas['TeamCreateResponse']> = apiRequest(
+    '/teams/',
+    { method: 'POST', body: body satisfies Schemas['TeamswaggerCreateRequest'] },
+    { cookies }
+  );
+  return made;
 }
 
 /**
