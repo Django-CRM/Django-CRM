@@ -46,6 +46,9 @@ class _FakeClient extends http.BaseClient {
 
 const _twoPeople = '''
 {
+  "teams": [
+    {"id": "t1", "name": "North", "users": [{"id": "profile-member"}]}
+  ],
   "active_users": {
     "active_users_count": 2,
     "active_users": [
@@ -141,6 +144,12 @@ void main() {
         throwsA(isA<Exception>()),
       );
     });
+  });
+
+  test('teams come with the profile ids of their members', () async {
+    final data = await container.read(teamProvider.future);
+    expect(data.teams.single.name, 'North');
+    expect(data.teams.single.memberIds, {'profile-member'});
   });
 
   group('reading one person', () {
@@ -257,6 +266,27 @@ void main() {
       expect(body, contains('"USER"'));
     });
 
+    test('a team is created by POST and edited by PATCH', () async {
+      await container.read(teamProvider.future);
+      final notifier = container.read(teamProvider.notifier);
+      await notifier.saveTeam(name: 'North', memberIds: {'profile-member'});
+      await notifier.saveTeam(id: 't1', name: 'North', memberIds: {});
+
+      final post = client.sent.firstWhere((r) => r.method == 'POST');
+      expect(post.url.path, endsWith('/teams/'));
+      expect(jsonDecode(client.bodies[client.sent.indexOf(post)]), {
+        'name': 'North',
+        'users': ['profile-member'],
+      });
+      final patch = client.sent.firstWhere((r) => r.method == 'PATCH');
+      expect(patch.url.path, endsWith('/teams/t1/'));
+      // An empty list, sent, is what empties a team.
+      expect(jsonDecode(client.bodies[client.sent.indexOf(patch)]), {
+        'name': 'North',
+        'users': <String>[],
+      });
+    });
+
     test('a refused write returns the server\'s own message', () async {
       await container.read(teamProvider.future);
       client.status = 400;
@@ -283,10 +313,9 @@ void main() {
     });
   });
 
-  test('only the two roles the backend recognises are offered', () {
-    // ApprovalRule has a MANAGER value; Profile.role does not. Offering it
-    // would be offering a choice the server answers 400 to.
-    expect(teamRoles, ['ADMIN', 'USER']);
+  test('the roles the backend recognises are offered, with their names', () {
+    expect(teamRoles, ['USER', 'MANAGER', 'ADMIN']);
+    expect(teamRoles.map(roleLabel), ['Member', 'Manager', 'Admin']);
   });
 }
 

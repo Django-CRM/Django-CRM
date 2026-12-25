@@ -45,8 +45,8 @@ class _ApprovalRuleFormSheetState
 
   /// Approvers named on the rule who are not in the picker, which offers active
   /// profiles only. Dropping them would narrow the rule as a side effect of
-  /// opening the form, and on a manager rule that leaves it clearable by
-  /// nobody. Kept, labelled, and removable on purpose.
+  /// opening the form, and on a manager rule that leaves tickets nobody can
+  /// close. Kept, labelled, and removable on purpose.
   Map<String, String> get _offListNames => {
     for (final person in widget.existing?.approvers ?? const <UserLookup>[])
       if (!person.isActive) person.id: person.displayName,
@@ -102,12 +102,7 @@ class _ApprovalRuleFormSheetState
       for (final entry in _offListNames.entries)
         if (_approverIds.contains(entry.key)) entry.value,
     ];
-    if (rolesThatExist.contains(_role)) {
-      return named.isEmpty
-          ? 'any admin'
-          : 'any admin, or ${named.join(' or ')}';
-    }
-    return named.isEmpty ? 'nobody' : named.join(' or ');
+    return approverSentenceFor(_role, named);
   }
 
   @override
@@ -115,7 +110,7 @@ class _ApprovalRuleFormSheetState
     final people = ref.watch(usersProvider);
     final teams = ref.watch(teamsProvider);
     final offList = _offListNames;
-    final strandsTickets = _clearedBy == 'nobody';
+    final onlyManagers = _role == 'MANAGER' && _approverIds.isEmpty;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -246,20 +241,16 @@ class _ApprovalRuleFormSheetState
             Text(
               'Cleared by $_clearedBy',
               style: AppTypography.caption.copyWith(
-                color: strandsTickets
-                    ? AppColors.danger600
-                    : AppColors.textSecondary,
+                color: AppColors.textSecondary,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            if (strandsTickets) ...[
+            if (onlyManagers) ...[
               const SizedBox(height: 6),
               Text(
-                'This organization has admins and members. There is no manager '
-                'role, so with nobody named here the first ticket this gates '
-                'cannot be closed by anyone.',
+                managersOnlyWarning,
                 style: AppTypography.caption.copyWith(
-                  color: AppColors.danger600,
+                  color: AppColors.warning600,
                 ),
               ),
             ],

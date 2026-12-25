@@ -17,11 +17,13 @@ class TeamListData {
   const TeamListData({
     this.active = const [],
     this.inactive = const [],
+    this.teams = const [],
     this.forbidden = false,
   });
 
   final List<TeamMember> active;
   final List<TeamMember> inactive;
+  final List<OrgTeam> teams;
   final bool forbidden;
 
   int get adminCount => active.where((m) => m.isAdmin).length;
@@ -49,17 +51,28 @@ class TeamNotifier extends AsyncNotifier<TeamListData> {
   Future<TeamListData> build() => _fetch();
 
   Future<TeamListData> _fetch() async {
-    final response = await _apiService.get(ApiConfig.orgUsers);
+    final [response, teamsResponse] = await Future.wait([
+      _apiService.get('${ApiConfig.orgUsers}?limit=1000'),
+      _apiService.get('${ApiConfig.orgTeams}?limit=1000'),
+    ]);
     if (response.statusCode == 403) {
       return const TeamListData(forbidden: true);
     }
-    if (!response.success || response.data == null) {
-      throw Exception(response.message ?? 'Could not load the team.');
+    for (final r in [response, teamsResponse]) {
+      if (!r.success || r.data == null) {
+        throw Exception(r.message ?? 'Could not load the team.');
+      }
     }
     final data = api.UsersListResponse.fromJson(response.data!);
     return TeamListData(
       active: _members(data.activeUsers?.activeUsers),
       inactive: _members(data.inactiveUsers?.inactiveUsers),
+      teams: [
+        for (final team
+            in api.TeamsListResponse.fromJson(teamsResponse.data!).teams ??
+                const <api.Teams>[])
+          OrgTeam.fromJson(team.json),
+      ],
     );
   }
 
@@ -97,6 +110,20 @@ class TeamNotifier extends AsyncNotifier<TeamListData> {
     final response = await _apiService.patch(ApiConfig.orgUser(userId), {
       'role': role,
     });
+    if (response.success) await refresh();
+    return response;
+  }
+
+  /// Create a team, or with an [id] save its name and replace its members.
+  Future<ApiResponse<Map<String, dynamic>>> saveTeam({
+    String? id,
+    required String name,
+    required Set<String> memberIds,
+  }) async {
+    final body = {'name': name, 'users': memberIds.toList()};
+    final response = id == null
+        ? await _apiService.post(ApiConfig.orgTeams, body)
+        : await _apiService.patch(ApiConfig.orgTeam(id), body);
     if (response.success) await refresh();
     return response;
   }

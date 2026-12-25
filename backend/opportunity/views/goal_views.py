@@ -9,7 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from common.pagination import CappedLimitOffsetPagination
-from common.permissions import HasOrgContext, is_org_admin, may_configure
+from common.permissions import HasOrgContext, is_org_admin, may_configure, reach
 from common.utils import GOAL_TYPES, PERIOD_TYPES
 from common.validators import uuid_param
 from opportunity.models import SalesGoal
@@ -36,7 +36,9 @@ def _visible_to(profile):
     filtered on `org=request.profile.org`, and RLS is underneath that. It is not
     a substitute for either.
     """
-    return Q(assigned_to=profile) | Q(team__in=profile.user_teams.all())
+    return Q(assigned_to__in=reach(profile).profiles) | Q(
+        team__in=profile.user_teams.all()
+    )
 
 
 def _sees_every_goal(request):

@@ -8,12 +8,12 @@ One definition, asked by the detail and mail views (through
 from django.db.models import Q
 
 from accounts.models import Account
-from common.permissions import is_org_admin
+from common.permissions import is_org_admin, is_theirs, reach
 
 
 def has_account_access(profile, account):
     """Org admins (``is_org_admin``, which admits a superuser's profile), the
-    creator, and anyone assigned. Else refused.
+    creator, anyone assigned, and their manager (``reach``). Else refused.
 
     One check, because there were four and they disagreed. ``get``, ``put``,
     ``patch`` and comment ``post`` each compared ``request.profile``, a
@@ -28,9 +28,7 @@ def has_account_access(profile, account):
     """
     if is_org_admin(profile):
         return True
-    if profile.user_id == account.created_by_id:
-        return True
-    return profile.id in {assignee.id for assignee in account.assigned_to.all()}
+    return is_theirs(profile, account)
 
 
 def may_delete_account(profile, account):
@@ -49,4 +47,7 @@ def visible_accounts_qs(profile):
     qs = Account.objects.filter(org=profile.org)
     if is_org_admin(profile):
         return qs
-    return qs.filter(Q(created_by=profile.user) | Q(assigned_to=profile)).distinct()
+    people = reach(profile)
+    return qs.filter(
+        Q(created_by__in=people.users) | Q(assigned_to__in=people.profiles)
+    ).distinct()

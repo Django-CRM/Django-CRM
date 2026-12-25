@@ -13,13 +13,14 @@ difference confirmed the id was real.
 
 from django.db.models import Q
 
-from common.permissions import is_org_admin
+from common.permissions import is_org_admin, is_theirs, reach
 from opportunity.models import Opportunity
 
 
 def has_deal_access(profile, opportunity):
     """Org admins (``is_org_admin``, which admits a superuser's profile), the
-    creator, and anyone assigned. Everyone else is refused.
+    creator, anyone assigned, and their manager (``reach``). Everyone else is
+    refused.
 
     Four copies of this check used to live inline in ``get``, ``put``,
     ``patch`` and ``post``, and all four compared ``request.profile``, a
@@ -31,9 +32,7 @@ def has_deal_access(profile, opportunity):
     """
     if is_org_admin(profile):
         return True
-    if profile.user_id == opportunity.created_by_id:
-        return True
-    return profile.id in {assignee.id for assignee in opportunity.assigned_to.all()}
+    return is_theirs(profile, opportunity)
 
 
 def may_delete_deal(profile, opportunity):
@@ -47,7 +46,10 @@ def visible_deals_qs(profile):
     qs = Opportunity.objects.filter(org=profile.org)
     if is_org_admin(profile):
         return qs
-    return qs.filter(Q(created_by=profile.user) | Q(assigned_to=profile)).distinct()
+    people = reach(profile)
+    return qs.filter(
+        Q(created_by__in=people.users) | Q(assigned_to__in=people.profiles)
+    ).distinct()
 
 
 def get_visible_deal(profile, pk):

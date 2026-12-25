@@ -1273,9 +1273,6 @@ class ApprovalRulesState {
 
   /// Active rules another active rule always beats to the case.
   Set<String> get shadowed => shadowedRuleIds(rules);
-
-  /// Active rules gating closes that nobody in the org can clear.
-  int get stranding => rules.where((r) => r.clearableByNobody).length;
 }
 
 class ApprovalRulesNotifier extends AsyncNotifier<ApprovalRulesState> {

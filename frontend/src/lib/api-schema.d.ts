@@ -15560,10 +15560,11 @@ export interface components {
         };
         /**
          * @description * `ADMIN` - ADMIN
+         *     * `MANAGER` - MANAGER
          *     * `USER` - USER
          * @enum {string}
          */
-        ProfileRoleEnum: "ADMIN" | "USER";
+        ProfileRoleEnum: "ADMIN" | "MANAGER" | "USER";
         /** @description The shape of `Profile.user_details`, for the schema. */
         ProfileUserDetails: {
             /** Format: email */
@@ -30490,7 +30491,7 @@ export interface operations {
         parameters: {
             query?: {
                 email?: string;
-                role?: "ADMIN" | "USER";
+                role?: "ADMIN" | "MANAGER" | "USER";
                 status?: "Active" | "In Active";
             };
             header?: never;

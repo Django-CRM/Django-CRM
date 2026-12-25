@@ -36,6 +36,19 @@
 
   let inviting = $state(false);
   let busy = $state(false);
+  /** The team whose form is open: its id, `'new'`, or none. */
+  let editingTeam = $state<string | null>(null);
+
+  const people = $derived(data.forbidden ? [] : [...data.active, ...data.inactive]);
+
+  const teamSubmit: SubmitFunction = () => {
+    busy = true;
+    return async ({ update, result }) => {
+      await update({ reset: false });
+      busy = false;
+      if (result.type === 'success') editingTeam = null;
+    };
+  };
 
   /** A submit handler that flips `busy` while the action runs. */
   const working: SubmitFunction = () => {
@@ -56,6 +69,48 @@
     };
   };
 </script>
+
+{#snippet teamForm(id: string | null, name: string, memberIds: string[])}
+  <form method="POST" action="?/saveTeam" use:enhance={teamSubmit} class="team-form">
+    {#if id}<input type="hidden" name="id" value={id} />{/if}
+    <label class="v2-label" for="team-name">Team name</label>
+    <input
+      id="team-name"
+      name="name"
+      class="v2-input"
+      required
+      maxlength="100"
+      value={name}
+      style="max-width:320px"
+    />
+    <fieldset>
+      <legend class="v2-label">Members</legend>
+      <!-- Somebody deactivated is offered only while they are in the team, so
+           saving does not drop them: their manager still covers their work. -->
+      {#each people.filter((p) => p.is_active || memberIds.includes(p.id)) as p (p.id)}
+        <label class="team-person">
+          <input type="checkbox" name="users" value={p.id} checked={memberIds.includes(p.id)} />
+          <span>
+            {p.name}{#if p.role !== 'USER'}, {ROLE_LABEL[
+                p.role
+              ].toLowerCase()}{/if}{#if !p.is_active}, deactivated{/if}
+          </span>
+        </label>
+      {/each}
+    </fieldset>
+    {#if form?.team?.error}
+      <p class="v2-sub" role="alert" style="color:var(--v2-rust);font-size:12px">
+        {form.team.error}
+      </p>
+    {/if}
+    <div style="display:flex;gap:8px">
+      <button class="v2-btn v2-btn-primary" disabled={busy}>Save team</button>
+      <button type="button" class="v2-btn" disabled={busy} onclick={() => (editingTeam = null)}>
+        Cancel
+      </button>
+    </div>
+  </form>
+{/snippet}
 
 {#if data.forbidden}
   <PageHeader title="Team and access" />
@@ -127,8 +182,9 @@
               Role
             </label>
             <select id="invite-role" name="role" class="v2-input" style="width:130px">
-              <option value="USER">Member</option>
-              <option value="ADMIN">Admin</option>
+              {#each data.roles as role (role)}
+                <option value={role}>{ROLE_LABEL[role]}</option>
+              {/each}
             </select>
           </div>
           <button class="v2-btn v2-btn-primary" disabled={busy}>Send invite</button>
@@ -250,25 +306,27 @@
                     <span
                       style="display:inline-flex;gap:6px;justify-content:flex-end;flex-wrap:wrap"
                     >
-                      <!-- Role toggle. Two roles, so one button naming the
-                           destination is clearer than a picker. The last admin
+                      <!-- One button per role they do not hold. The last admin
                            cannot be demoted; the server enforces it too. -->
                       <form method="POST" action="?/setRole" use:enhance={working}>
                         <input type="hidden" name="userId" value={m.user_id} />
-                        <input
-                          type="hidden"
-                          name="role"
-                          value={m.role === 'ADMIN' ? 'USER' : 'ADMIN'}
-                        />
-                        <button
-                          class="v2-btn v2-btn-sm"
-                          disabled={busy || (m.role === 'ADMIN' && isLastAdmin)}
-                          title={m.role === 'ADMIN' && isLastAdmin
-                            ? 'The org must keep at least one admin'
-                            : ''}
+                        <span
+                          style="display:inline-flex;gap:6px;justify-content:flex-end;flex-wrap:wrap"
                         >
-                          {m.role === 'ADMIN' ? 'Make member' : 'Make admin'}
-                        </button>
+                          {#each data.roles.filter((r) => r !== m.role) as role (role)}
+                            <button
+                              class="v2-btn v2-btn-sm"
+                              name="role"
+                              value={role}
+                              disabled={busy || (m.role === 'ADMIN' && isLastAdmin)}
+                              title={m.role === 'ADMIN' && isLastAdmin
+                                ? 'The org must keep at least one admin'
+                                : ''}
+                            >
+                              Make {ROLE_LABEL[role].toLowerCase()}
+                            </button>
+                          {/each}
+                        </span>
                       </form>
                       <!-- Activate / deactivate. The last active admin cannot
                            be deactivated; the server refuses it with a 400. -->
@@ -299,8 +357,16 @@
         </table>
       </div>
 
-      <div class="v2-label" style="margin-bottom:10px">Teams</div>
+      <div
+        style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px"
+      >
+        <div class="v2-label">Teams</div>
+        <button class="v2-btn v2-btn-sm" disabled={busy} onclick={() => (editingTeam = 'new')}>
+          New team
+        </button>
+      </div>
       <div class="v2-card" style="overflow:hidden;margin-bottom:14px">
+        {#if editingTeam === 'new'}{@render teamForm(null, '', [])}{/if}
         {#each data.teams as t (t.id)}
           <div class="v2-setting">
             <div class="v2-setting-body">
@@ -308,10 +374,19 @@
               <span class="v2-sub" style="font-size:11.5px">{t.description}</span>
             </div>
             <span class="v2-sub v2-num" style="font-size:12px">
-              {t.member_count}
-              {t.member_count === 1 ? 'member' : 'members'}
+              {t.member_ids.length}
+              {t.member_ids.length === 1 ? 'member' : 'members'}
             </span>
+            <button
+              class="v2-btn v2-btn-sm"
+              aria-label="Edit team {t.name}"
+              disabled={busy}
+              onclick={() => (editingTeam = editingTeam === t.id ? null : t.id)}
+            >
+              Edit
+            </button>
           </div>
+          {#if editingTeam === t.id}{@render teamForm(t.id, t.name, t.member_ids)}{/if}
         {:else}
           <div class="v2-setting">
             <span class="v2-sub" style="font-size:12px">No teams yet.</span>
@@ -320,10 +395,36 @@
       </div>
 
       <p class="v2-sub" style="font-size:11.5px">
-        Roles are Admin and Member, the only two the API recognises. Admins can invite people,
-        change roles and edit org settings; the server refuses to let anyone change their own role
-        or deactivate the last admin. Editing team membership is not available here yet.
+        A member works on their own records. A manager also reads and edits the records of everyone
+        in the teams they belong to. Admins see everything, invite people, change roles and edit org
+        settings. Nobody can change their own role, and the last admin cannot be deactivated.
+        Joining a team adds a person to the records that team is on, and leaving it takes them off.
       </p>
     </div>
   </div>
 {/if}
+
+<style>
+  .team-form {
+    display: grid;
+    gap: 10px;
+    padding: 14px 15px;
+    border-bottom: 1px solid var(--v2-line);
+  }
+  .team-form fieldset {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    max-height: 300px;
+    overflow-y: auto;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .team-person {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    font-size: 13px;
+  }
+</style>

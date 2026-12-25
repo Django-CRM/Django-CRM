@@ -64,7 +64,7 @@ from common.models import (
 from common.module_deletes import delete_refusal
 from common.modules import only_available
 from common.pagination import CappedLimitOffsetPagination
-from common.permissions import HasOrgContext, may_configure
+from common.permissions import HasOrgContext, may_configure, offered_people
 from common.serializer import (
     ActivitySerializer,
     AttachmentsSerializer,
@@ -259,8 +259,7 @@ class CaseListView(APIView, CappedLimitOffsetPagination):
             "contacts", visible_contacts_qs(self.request.profile)
         ).order_by(Lower("first_name"), Lower("last_name"), "id")
         profiles = Profile.objects.filter(is_active=True, org=self.request.profile.org)
-        if not is_org_admin(self.request.profile):
-            profiles = profiles.filter(role="ADMIN")
+        profiles = offered_people(self.request.profile, profiles)
 
         context = {}
 

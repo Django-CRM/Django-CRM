@@ -1252,7 +1252,7 @@ class UserCreateSwaggerSerializer(serializers.Serializer):
     It is swagger for creating or updating user
     """
 
-    ROLE_CHOICES = ["ADMIN", "USER"]
+    ROLE_CHOICES = ["ADMIN", "MANAGER", "USER"]
 
     email = serializers.CharField(max_length=1000, required=True)
     role = serializers.ChoiceField(choices=ROLE_CHOICES, required=True)
