@@ -379,6 +379,49 @@ class TestCaseListView:
         assert "accounts_list" in response.data
         assert "contacts_list" in response.data
 
+    def test_account_and_contact_lists_are_sorted_by_name(
+        self, admin_client, user_client, regular_user, user_profile, org_a
+    ):
+        for name in ["beta", "Gamma", "alpha", "Beta Two"]:
+            account = Account.objects.create(
+                name=name, org=org_a, created_by=regular_user
+            )
+            account.assigned_to.add(user_profile)
+        for first, last in [
+            ("bob", "Young"),
+            ("Carol", "Adams"),
+            ("alice", "Zed"),
+            ("Bob", "adams"),
+        ]:
+            contact = Contact.objects.create(
+                first_name=first, last_name=last, org=org_a, created_by=regular_user
+            )
+            contact.assigned_to.add(user_profile)
+        twins = [
+            Contact.objects.create(
+                first_name="Dan", last_name="Twin", org=org_a, created_by=regular_user
+            )
+            for _ in range(5)
+        ]
+
+        for client in (admin_client, user_client):
+            response = client.get(CASES_LIST_URL)
+            assert response.status_code == status.HTTP_200_OK
+            assert [a["name"] for a in response.data["accounts_list"]] == [
+                "alpha",
+                "beta",
+                "Beta Two",
+                "Gamma",
+            ]
+            contacts = response.data["contacts_list"]
+            assert [(c["first_name"], c["last_name"]) for c in contacts[:4]] == [
+                ("alice", "Zed"),
+                ("Bob", "adams"),
+                ("bob", "Young"),
+                ("Carol", "Adams"),
+            ]
+            assert [c["id"] for c in contacts[4:]] == sorted(str(t.id) for t in twins)
+
 
 @pytest.mark.django_db
 class TestCaseDetailView:

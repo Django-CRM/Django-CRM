@@ -6,6 +6,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Q
+from django.db.models.functions import Lower
 from django.utils import timezone
 from drf_spectacular.utils import (
     PolymorphicProxySerializer,
@@ -252,11 +253,11 @@ class CaseListView(APIView, CappedLimitOffsetPagination):
         # The account read rule itself, which is what the save path accepts.
         accounts = only_token_readable(
             "accounts", visible_accounts_qs(self.request.profile)
-        ).order_by("-id")
+        ).order_by(Lower("name"), "id")
         # The contact read rule itself, which is what the save path accepts.
         contacts = only_token_readable(
             "contacts", visible_contacts_qs(self.request.profile)
-        ).order_by("-id")
+        ).order_by(Lower("first_name"), Lower("last_name"), "id")
         profiles = Profile.objects.filter(is_active=True, org=self.request.profile.org)
         if not is_org_admin(self.request.profile):
             profiles = profiles.filter(role="ADMIN")
