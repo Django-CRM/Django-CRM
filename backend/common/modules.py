@@ -380,6 +380,7 @@ ROUTE_MODULES: dict[str, Requires] = {
     "api/documents/": Requires(("documents",)),
     "api/profile/calendar-feed/": Requires(("tasks",)),
     "api/public/calendar/": Requires(("tasks",)),
+    "api/public/daily-email/": CORE,
     "api/public/csat/": Requires(("tickets",)),
     "api/org/help-center/": Requires(("knowledge_base",)),
     "api/portal/cases/": Requires(("tickets",)),

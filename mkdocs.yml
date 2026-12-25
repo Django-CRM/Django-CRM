@@ -64,6 +64,7 @@ nav:
       - Pipeline: features/pipeline.md
       - Goals: features/goals.md
       - Tasks: features/tasks.md
+      - Morning email: features/morning-email.md
       - Documents: features/documents.md
       - Projects: features/projects.md
       - Proposals: features/proposals.md

@@ -283,7 +283,13 @@ class LeadListView(APIView, CappedLimitOffsetPagination):
         queryset = (
             lead_list_queryset(self.request.profile, self.request.query_params)
             .select_related("created_by", "first_response_by__user")
-            .prefetch_related("tags", "assigned_to")
+            .prefetch_related(
+                "tags",
+                "contacts",
+                "assigned_to__user",
+                "teams__created_by",
+                "teams__users__user",
+            )
         )
         context = {}
         queryset_open = queryset.exclude(status="closed")

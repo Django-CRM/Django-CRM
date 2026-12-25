@@ -7177,6 +7177,7 @@ export interface components {
             day: string;
             title: string;
             meta: string;
+            href: string;
         };
         ApiTodayQueueItem: {
             id: string;
@@ -13778,7 +13779,7 @@ export interface components {
         OutcomeEnum: "connected" | "no_answer" | "voicemail" | "busy" | "wrong_number";
         /**
          * @description Response-only: `ProfileView`'s profile, which also names the caller's
-         *     teams and their lead alert switches.
+         *     teams and their alert switches.
          *
          *     The teams are not on the shared `ProfileSerializer` (nested into many
          *     records), which keeps the extra query and the wider output on this one
@@ -13802,6 +13803,7 @@ export interface components {
             readonly teams: string[];
             readonly lead_alerts_email: boolean;
             readonly lead_alerts_push: boolean;
+            readonly daily_email: boolean;
         };
         PackApplyReport: {
             created: components["schemas"]["PackCreatedItem"][];
@@ -14731,6 +14733,7 @@ export interface components {
             phone?: string;
             lead_alerts_email?: boolean;
             lead_alerts_push?: boolean;
+            daily_email?: boolean;
         };
         /** @description The whole write body, for the API schema only. */
         PatchedProjectBodyRequest: {
@@ -15523,6 +15526,7 @@ export interface components {
             readonly last_login: string | null;
             lead_alerts_email: boolean;
             lead_alerts_push: boolean;
+            daily_email: boolean;
         };
         ProfileEmail: {
             /** Format: uuid */

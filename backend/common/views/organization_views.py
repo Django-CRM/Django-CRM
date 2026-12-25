@@ -103,7 +103,9 @@ class OrgProfileCreateView(APIView):
                 {"error": True, "errors": "An app member cannot create an org."},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        serializer = self.serializer_class(data=request.data)
+        serializer = self.serializer_class(
+            data=request.data, context={"request": request}
+        )
         if serializer.is_valid():
             org_obj = serializer.save(
                 signup_source=clean_signup_source(
@@ -395,7 +397,7 @@ class OrgApiKeyView(APIView):
 
 class OwnProfileSerializer(ProfileSerializer):
     """Response-only: `ProfileView`'s profile, which also names the caller's
-    teams and their lead alert switches.
+    teams and their alert switches.
 
     The teams are not on the shared `ProfileSerializer` (nested into many
     records), which keeps the extra query and the wider output on this one
@@ -410,6 +412,7 @@ class OwnProfileSerializer(ProfileSerializer):
             "teams",
             "lead_alerts_email",
             "lead_alerts_push",
+            "daily_email",
         )
         read_only_fields = fields
 
@@ -466,7 +469,7 @@ class ProfileView(APIView):
             )
 
         # Validate through a serializer that names ONLY phone, name and the
-        # lead alert switches. A bad phone is now a clean 400 (the old code
+        # alert switches. A bad phone is now a clean 400 (the old code
         # wrote request.data straight to the column), and, more importantly,
         # role/org/access flags are not fields here, so no request body can
         # escalate a profile through this self-edit door. See
@@ -476,7 +479,9 @@ class ProfileView(APIView):
         data = update.validated_data
 
         own = [
-            f for f in ("phone", "lead_alerts_email", "lead_alerts_push") if f in data
+            f
+            for f in ("phone", "lead_alerts_email", "lead_alerts_push", "daily_email")
+            if f in data
         ]
         if own:
             for field in own:

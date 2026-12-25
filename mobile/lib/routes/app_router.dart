@@ -174,8 +174,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // Handle org selection routes
       if (_authOnlyRoutes.contains(currentPath)) {
-        // Already on org selection, allow it
-        return null;
+        // With nothing to pick from, the picker is only a step in the way.
+        final noOrgs = authState.organizations?.isEmpty ?? false;
+        return noOrgs && currentPath == AppRoutes.orgSelection
+            ? AppRoutes.orgCreate
+            : null;
       }
 
       // Redirect to org selection if needed

@@ -464,6 +464,10 @@ class Profile(BaseModel):
     # notification is always written.
     lead_alerts_email = models.BooleanField(default=True, db_default=True)
     lead_alerts_push = models.BooleanField(default=True, db_default=True)
+    # The morning email (`common.daily_email`). Members from before it existed
+    # were left off; everyone since starts with it on.
+    daily_email = models.BooleanField(default=True, db_default=True)
+    daily_email_sent_on = models.DateField(null=True, blank=True, editable=False)
     # A connected app's member rather than a person; see `common.app_members`.
     is_app = models.BooleanField(default=False, db_default=False)
     # Inactive because this person is deleting their account, not because an

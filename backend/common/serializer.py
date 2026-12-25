@@ -660,7 +660,7 @@ class OrgProfileCreateSerializer(serializers.ModelSerializer):
     It is for creating organization
     """
 
-    name = serializers.CharField(max_length=255)
+    name = serializers.CharField(max_length=Org._meta.get_field("name").max_length)
 
     class Meta:
         model = Org
@@ -684,13 +684,18 @@ class OrgProfileCreateSerializer(serializers.ModelSerializer):
         }
 
     def validate_name(self, name):
-        if bool(re.search(r"[~\!@#\$%\^&\*\(\)\+{}\":;'/\[\]]", name)):
+        # Every email and PDF the org sends carries the name, so no line breaks
+        # and no links. Anything else is an ordinary business name, and somebody
+        # else already using it is neither a problem nor theirs to know.
+        if re.search(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]|://", name):
             raise serializers.ValidationError(
-                "organization name should not contain any special characters"
+                "Use the name on its own, without a web address or line breaks."
             )
-        if Org.objects.filter(name=name).exists():
+        # A form sent twice would otherwise leave two workspaces.
+        user = self.context["request"].user
+        if active_memberships(user).filter(org__name__iexact=name).exists():
             raise serializers.ValidationError(
-                "Organization already exists with this name"
+                "You already have an organization with this name."
             )
         return name
 
@@ -965,6 +970,7 @@ class ProfileSelfUpdateSerializer(serializers.Serializer):
     )
     lead_alerts_email = serializers.BooleanField(required=False)
     lead_alerts_push = serializers.BooleanField(required=False)
+    daily_email = serializers.BooleanField(required=False)
 
 
 class AttachmentsSerializer(serializers.ModelSerializer):
@@ -1391,6 +1397,7 @@ class ProfileDetailSerializer(serializers.ModelSerializer):
             "last_login",
             "lead_alerts_email",
             "lead_alerts_push",
+            "daily_email",
         ]
 
 

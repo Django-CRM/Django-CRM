@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../data/models/auth_response.dart';
 import '../../providers/auth_provider.dart';
 import '../../routes/app_router.dart';
+import '../../widgets/common/confirm_sign_out.dart';
 
 class OrgSelectionScreen extends ConsumerStatefulWidget {
   const OrgSelectionScreen({super.key});
@@ -44,33 +45,6 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
         setState(() {
           _isSelecting = false;
         });
-      }
-    }
-  }
-
-  Future<void> _signOut() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sign Out'),
-        content: const Text('Are you sure you want to sign out?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Sign Out'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true && mounted) {
-      await ref.read(authProvider.notifier).signOut();
-      if (mounted) {
-        context.go(AppRoutes.login);
       }
     }
   }
@@ -180,7 +154,7 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
         actions: [
           IconButton(
             icon: const Icon(LucideIcons.logOut),
-            onPressed: _signOut,
+            onPressed: () => confirmSignOut(context, ref),
             tooltip: 'Sign Out',
           ),
         ],
