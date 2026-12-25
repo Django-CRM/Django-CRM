@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import {
   displayValue,
   pairForEdit,
+  collectFromForm,
   linkFieldsForEdit,
+  pairForDisplay,
   collectLinks,
   collectAssignees
 } from './record-fields.js';
@@ -41,6 +43,25 @@ describe('pairForEdit', () => {
   it('does not mutate the definition options', () => {
     pairForEdit(statusDefs, { status: 'gone' });
     expect(statusDefs[0].options).toHaveLength(1);
+  });
+});
+
+describe('a calculated field', () => {
+  const defs = [
+    { key: 'hours', label: 'Hours', field_type: 'number', formula: '' },
+    { key: 'late', label: 'Late', field_type: 'checkbox', formula: '{hours} > 40' }
+  ];
+
+  it('is read on the record and is never an input', () => {
+    expect(pairForDisplay(defs, { hours: 50, late: true })[1].value).toBe('Yes');
+    expect(pairForEdit(defs, { hours: 50, late: true }).map((f) => f.key)).toEqual(['hours']);
+  });
+
+  it('is never sent, not even as an unticked checkbox', () => {
+    const form = new FormData();
+    form.set('cf_hours', '3');
+    form.set('cf_late', 'on');
+    expect(collectFromForm(form, defs)).toEqual({ hours: '3' });
   });
 });
 

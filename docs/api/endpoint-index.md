@@ -147,6 +147,7 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/contacts/{id}/personal-data/` | GET, POST |
 | `/api/custom-fields/` | GET, POST |
 | `/api/custom-fields/{id}/` | DELETE, GET, PUT |
+| `/api/custom-fields/formula-fields/` | GET |
 | `/api/dashboard/` | GET |
 | `/api/dashboard/today/` | GET |
 | `/api/devices/` | DELETE, POST |

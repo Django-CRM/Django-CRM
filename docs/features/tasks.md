@@ -61,8 +61,8 @@ Everyone newly added to a task gets an email with a link to it, including you if
 (`notify_newly_assigned` in `backend/tasks/updates.py`). People already on it are not emailed again.
 
 An admin can pick any active member. For anyone else, **Assign to** on the web lists only the people
-whose role is admin (`TaskListView.get_context_data` and `TaskDetailView.get_context_data`), plus
-whoever is already on the task. Taking a name off removes that person; someone who takes themselves
+whose role is admin (`TaskListView.get_context_data` and `TaskDetailView.get_context_data`), a
+[manager's](managers.md) own teams for a manager, plus whoever is already on the task. Taking a name off removes that person; someone who takes themselves
 off can then open the task only if they are an admin, created it or can open its main task. The
 phone app's picker and **Reassign** in the [bulk actions](#changing-many-at-once) list every active
 member, for everyone.
@@ -75,7 +75,8 @@ member, for everyone.
 | Delete it | Yes | Yes | No | No |
 
 The rules are `has_task_access` and `has_task_delete_access` in `backend/tasks/access.py`. There is
-no read-only access: whoever can open a task can change it. Adding a team to a task does not let the
+no read-only access: whoever can open a task can change it. The [manager](managers.md) of a creator or
+assignee can see and edit it too, and not delete it. Adding a team to a task does not let the
 team's members see it, and neither does being able to open the record it is attached to.
 
 Whoever can open a main task can open and edit its subtasks, and its creator can delete them. It

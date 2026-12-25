@@ -5,7 +5,7 @@ vi.mock('#lib/api-helpers.js', () => ({
   apiRequest: (...a: any[]) => apiRequest(...a)
 }));
 
-const { createCustomField, updateCustomField, deactivateCustomField } =
+const { getCustomFields, createCustomField, updateCustomField, deactivateCustomField } =
   await import('#lib/server/v2/custom-fields.js');
 
 const event = { cookies: { get: () => 'token' } } as any;
@@ -37,6 +37,28 @@ describe('createCustomField', () => {
     expect(options.body.target_model).toBe('Case');
     expect(options.body.display_order).toBe(3);
     expect(result.id).toBe('cf1');
+  });
+
+  it('leaves the type of a calculated field to the server', async () => {
+    apiRequest.mockResolvedValue({});
+
+    await createCustomField(event, {
+      ...base,
+      field_type: 'formula',
+      is_required: true,
+      formula: '{amount} * 2'
+    });
+
+    const { body } = apiRequest.mock.calls[0][1];
+    expect(body.formula).toBe('{amount} * 2');
+    expect(body.is_required).toBe(false);
+    expect('field_type' in body).toBe(false);
+  });
+
+  it('sends no formula with a plain field', async () => {
+    apiRequest.mockResolvedValue({});
+    await createCustomField(event, { ...base, formula: undefined });
+    expect('formula' in apiRequest.mock.calls[0][1].body).toBe(false);
   });
 
   it('omits options entirely for a non-dropdown field', async () => {
@@ -172,5 +194,35 @@ describe('deactivateCustomField', () => {
   it('refuses an empty id before making a request', async () => {
     await expect(deactivateCustomField(event, '')).rejects.toThrow(/which/i);
     expect(apiRequest).not.toHaveBeenCalled();
+  });
+});
+
+describe('getCustomFields', () => {
+  const token = (admin: boolean) =>
+    [
+      'h',
+      Buffer.from(JSON.stringify({ is_organization_admin: admin })).toString('base64url'),
+      's'
+    ].join('.');
+  const as = (admin: boolean) => ({ cookies: { get: () => token(admin) } }) as any;
+
+  beforeEach(() => {
+    apiRequest.mockReset();
+    apiRequest.mockImplementation(async (url: string) => {
+      if (url.includes('formula-fields')) throw new Error('down');
+      return { definitions: [], totals: null };
+    });
+  });
+
+  it('still opens for an admin when the formula list cannot be read', async () => {
+    const page = await getCustomFields(as(true));
+    expect(page.can_edit).toBe(true);
+    expect(page.formula_fields).toEqual([]);
+    expect(apiRequest).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not ask for it as a member, who may not read it', async () => {
+    expect((await getCustomFields(as(false))).formula_fields).toEqual([]);
+    expect(apiRequest).toHaveBeenCalledTimes(1);
   });
 });

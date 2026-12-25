@@ -31,6 +31,7 @@ from common.views.calendar_feed_views import (
 from common.views.custom_field_views import (
     CustomFieldDefinitionDetailView,
     CustomFieldDefinitionListCreateView,
+    FormulaFieldsView,
 )
 from common.views.dashboard_views import ActivityListView, ApiHomeView, ApiTodayView
 from common.views.device_views import DeviceTokenView
@@ -227,6 +228,11 @@ urlpatterns = [
         "custom-fields/",
         CustomFieldDefinitionListCreateView.as_view(),
         name="custom_fields_list_create",
+    ),
+    path(
+        "custom-fields/formula-fields/",
+        FormulaFieldsView.as_view(),
+        name="custom_field_formula_fields",
     ),
     path(
         "custom-fields/<uid:pk>/",

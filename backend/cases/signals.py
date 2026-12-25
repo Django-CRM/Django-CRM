@@ -35,7 +35,7 @@ from cases.approvals import closing_date
 from cases.inbound.generated import lookup_token
 from cases.models import Case, InboundMailbox, ReopenPolicy, Solution, TimeEntry
 from cases.workflow import resolve_sla_targets
-from common import history
+from common import calculated, history
 from common.actor import current_actor
 from common.models import Activity, Comment, PortalAccessToken
 from common.portal_tokens import register_portal_token
@@ -638,6 +638,7 @@ def _evaluate_reopen(case, comment):
             sla_paused_at=case.sla_paused_at,
             updated_at=timezone.now(),
         )
+    calculated.refresh(Case, [case.pk], case.org_id)
     _create_activity(
         case,
         "REOPENED",
@@ -706,6 +707,7 @@ def maybe_reopen_for_inbound_email(case, email_message):
             sla_paused_at=case.sla_paused_at,
             updated_at=timezone.now(),
         )
+    calculated.refresh(Case, [case.pk], case.org_id)
     _create_activity(
         case,
         "REOPENED",

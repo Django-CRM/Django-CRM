@@ -37,6 +37,8 @@ function readValues(form: FormData) {
     is_required: form.get('is_required') === 'true',
     is_filterable: form.get('is_filterable') === 'true',
     display_order: form.get('display_order')?.toString() ?? '0',
+    // Only a calculated field's form has the input.
+    formula: form.get('formula')?.toString().trim(),
     options: readOptions(form)
   };
 }

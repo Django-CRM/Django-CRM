@@ -2,7 +2,7 @@ import json
 from decimal import Decimal
 
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import F, Q, Sum
+from django.db.models import F, Sum
 from django.db.models.functions import Round
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
@@ -10,7 +10,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.models import Account
+from accounts.access import visible_accounts_qs
 from accounts.serializer import AccountPickerSerializer, TagsSerializer
 from common import recycle_bin
 from common.custom_fields import custom_field_filter
@@ -198,17 +198,12 @@ class OpportunityListView(APIView, CappedLimitOffsetPagination):
     def get_context_data(self, **kwargs):
         queryset = deal_list_queryset(self.request.profile, self.request.query_params)
         accounts = only_token_readable(
-            "accounts", Account.objects.filter(org=self.request.profile.org)
+            "accounts", visible_accounts_qs(self.request.profile)
         )
         # The contact read rule itself, which is what the save path accepts.
         contacts = only_token_readable(
             "contacts", visible_contacts_qs(self.request.profile)
         )
-        if not is_org_admin(self.request.profile):
-            accounts = accounts.filter(
-                Q(created_by=self.request.profile.user)
-                | Q(assigned_to=self.request.profile)
-            ).distinct()
 
         context = {}
         context["totals"] = self.get_totals(queryset)

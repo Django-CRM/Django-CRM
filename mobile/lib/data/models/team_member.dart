@@ -27,7 +27,7 @@ class TeamMember {
   final String name;
   final String email;
 
-  /// `ADMIN` or `USER`. The server recognises no others.
+  /// One of [teamRoles].
   final String role;
   final bool isActive;
   final DateTime? lastLogin;
@@ -62,7 +62,37 @@ class TeamMember {
   }
 }
 
-/// The two roles the backend accepts. `ApprovalRule` offers a MANAGER value,
-/// but `Profile.role` does not, and offering a value the server rejects is
-/// worse than not offering it.
-const List<String> teamRoles = ['ADMIN', 'USER'];
+/// A team, as `/api/teams/` returns it.
+class OrgTeam {
+  const OrgTeam({
+    required this.id,
+    required this.name,
+    this.memberIds = const {},
+  });
+
+  final String id;
+  final String name;
+
+  /// Profile ids.
+  final Set<String> memberIds;
+
+  factory OrgTeam.fromJson(Map<String, dynamic> json) {
+    final w = api.Teams.fromJson(json);
+    return OrgTeam(
+      id: w.id ?? '',
+      name: w.name ?? '',
+      memberIds: {
+        for (final person in w.users ?? const <api.Profile>[]) ?person.id,
+      },
+    );
+  }
+}
+
+/// The roles the backend accepts, in the order a picker offers them.
+const List<String> teamRoles = ['USER', 'MANAGER', 'ADMIN'];
+
+String roleLabel(String role) => switch (role) {
+  'ADMIN' => 'Admin',
+  'MANAGER' => 'Manager',
+  _ => 'Member',
+};

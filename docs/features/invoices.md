@@ -61,6 +61,8 @@ recurring invoices:
 - **Org admins** see and act on every record in their organization.
 - **Other org members** see and act only on records they created (`created_by`) or are assigned to
   (`assigned_to`).
+- A **[manager](managers.md)** also sees and acts on the records of the people in their teams, but
+  does not delete them.
 - Records a caller may not open, and records from another organization, answer `404` (`Invoice not found` /
   `Estimate not found` / `Recurring invoice not found`), matching missing IDs.
 - **Reports and account statements** (`/api/invoices/reports/*`, `/api/invoices/statements/*`) are

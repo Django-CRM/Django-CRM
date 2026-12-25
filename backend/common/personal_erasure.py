@@ -20,6 +20,7 @@ from django.db.models import Q, TextField
 from django.db.models.functions import Cast
 from django.utils import timezone
 
+from common import calculated
 from common.personal_data import moved_to_account, person_records
 from common.recycle_bin import forget_people
 
@@ -287,6 +288,7 @@ def _erase_tickets(traces, org, contacts, leads):
     _clean_rows(traces, Approval.objects.filter(case__in=every), "note", "reason")
     kept = Case.objects.filter(pk__in=[t.pk for t in shared])
     _clean_rows(traces, kept, "name", "description")
+    calculated.refresh(Case, [t.pk for t in shared], org.pk)
     _clean_rows(traces, _on(Comment, org, shared), "comment")
     _clean_rows(
         traces,
@@ -428,6 +430,8 @@ def erase(record):
         _clean_rows(
             traces, _on(Comment, org, list(model.objects.filter(pk__in=ids))), "comment"
         )
+        # A calculated field may have joined a name or an address into its text.
+        calculated.refresh(model, ids, org.pk)
     _clean_logs(traces, org, kept_ids)
 
     forget_people(org, people, traces)

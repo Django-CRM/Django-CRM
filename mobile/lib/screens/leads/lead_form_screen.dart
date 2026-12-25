@@ -289,7 +289,7 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _customFieldDefs = defs;
+        _customFieldDefs = defs.typed;
         _seedCustomFieldControllers();
       });
     } catch (_) {
@@ -342,7 +342,7 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
       _isFetchingLead = false;
       if (detail != null) {
         _existingLead = detail.lead;
-        _customFieldDefs = detail.customFieldDefinitions;
+        _customFieldDefs = detail.customFieldDefinitions.typed;
         _populateFromLead(detail.lead);
         _seedCustomFieldControllers();
         _baseline = _snapshot();

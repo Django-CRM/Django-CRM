@@ -307,12 +307,16 @@ export const PAYMENT_TERMS_LABEL: Record<string, string> = {
 };
 
 /**
- * common.Profile.role. Two values, and that is the whole set. ADMIN and USER.
+ * common.Profile.role. MANAGER works on the records of the people in their teams.
  * Role is server-derived from the profile; nothing the browser sends decides
  * it. This map exists to label a value the API gave us, never to offer one.
  */
-export const ROLE_LABEL: Record<string, string> = { ADMIN: 'Admin', USER: 'Member' };
-export const ROLE_TONE: Record<string, Tone> = { ADMIN: 'clay', USER: 'slate' };
+export const ROLE_LABEL: Record<string, string> = {
+  ADMIN: 'Admin',
+  MANAGER: 'Manager',
+  USER: 'Member'
+};
+export const ROLE_TONE: Record<string, Tone> = { ADMIN: 'clay', MANAGER: 'ink', USER: 'slate' };
 
 /* ── ticket handling configuration ──────────────────────────────────────── */
 
@@ -403,6 +407,10 @@ export const FIELD_TYPE_LABEL: Record<string, string> = {
   date: 'Date',
   checkbox: 'Checkbox'
 };
+
+/** The form's choice for a calculated field. Never sent: the server takes the
+ * type from the formula's result. */
+export const FORMULA_TYPE = 'formula';
 
 /** The statuses a reopened ticket may come back as.
  *

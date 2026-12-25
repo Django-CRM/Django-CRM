@@ -506,7 +506,9 @@ class WebFormDetailSerializer(serializers.ModelSerializer):
                     }
                 )
             custom_field = row.get("custom_field")
-            if custom_field is not None and custom_field.target_model != custom_model:
+            if custom_field is not None and (
+                custom_field.target_model != custom_model or custom_field.formula
+            ):
                 raise serializers.ValidationError(
                     {"fields": {"custom_field": NO_SUCH_CUSTOM_FIELD}}
                 )

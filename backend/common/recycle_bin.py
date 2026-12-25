@@ -26,6 +26,7 @@ from django.db import IntegrityError, connection, models, router, transaction
 from django.db.models.deletion import Collector
 from django.utils import timezone
 
+from common import calculated
 from common.models import Activity, Attachments, Comment, DeletedRecord, RecordChange
 from common.modules import available_modules, model_module
 from common.object_registry import BUILT_IN
@@ -341,6 +342,9 @@ def restore(entry, profile):
             "be restored."
         ) from None
     _link_again(entry, rows)
+    for row in shown:
+        # A formula may have changed while the record was in the bin.
+        calculated.refresh(type(row), [row.pk], entry.org_id)
     entry.delete()
 
     leads = {row.lead_id for row in rows.get(Interaction, ()) if row.lead_id}

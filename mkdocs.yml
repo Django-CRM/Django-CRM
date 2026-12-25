@@ -73,6 +73,8 @@ nav:
       - Recycle bin: features/recycle-bin.md
       - Invoices: features/invoices.md
       - Timesheet: features/timesheet.md
+      - Managers: features/managers.md
+      - Calculated fields: features/calculated-fields.md
       - Deleting an account: features/deleting-an-account.md
   - Self-hosting:
       - Requirements: self-hosting/requirements.md

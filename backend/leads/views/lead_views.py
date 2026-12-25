@@ -31,7 +31,7 @@ from common.models import (
 )
 from common.modules import module_is_available
 from common.pagination import CappedLimitOffsetPagination
-from common.permissions import HasOrgContext, is_org_admin
+from common.permissions import HasOrgContext, is_org_admin, offered_people
 from common.serializer import (
     AttachmentsSerializer,
     CustomFieldDefinitionSerializer,
@@ -662,14 +662,10 @@ class LeadDetailView(APIView):
             object_id=self.lead_obj.id,
             org=self.request.profile.org,
         ).order_by("-created_at", "-id")
-        if is_org_admin(self.request.profile):
-            users = Profile.objects.filter(
-                is_active=True, org=self.request.profile.org
-            ).order_by("user__email")
-        else:
-            users = Profile.objects.filter(
-                role="ADMIN", org=self.request.profile.org
-            ).order_by("user__email")
+        users = offered_people(
+            self.request.profile,
+            Profile.objects.filter(is_active=True, org=self.request.profile.org),
+        ).order_by("user__email")
         team_ids = [user.id for user in self.lead_obj.get_team_users]
         all_user_ids = [user.id for user in users]
         users_excluding_team_id = set(all_user_ids) - set(team_ids)

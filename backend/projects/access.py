@@ -6,17 +6,15 @@ exist, so views look it up through `visible_projects_qs` in one step.
 
 from django.db.models import Q
 
-from common.permissions import is_org_admin
+from common.permissions import is_org_admin, is_theirs, reach
 from projects.models import Project
 
 
 def has_project_access(profile, project):
-    """Admins, the creator and anyone assigned may read and edit."""
+    """Admins, the creator, anyone assigned and their manager may read and edit."""
     if is_org_admin(profile):
         return True
-    if profile.user_id == project.created_by_id:
-        return True
-    return project.assigned_to.filter(pk=profile.pk).exists()
+    return is_theirs(profile, project)
 
 
 def may_delete_project(profile, project):
@@ -38,7 +36,10 @@ def visible_projects_qs(profile):
     qs = Project.objects.filter(org=profile.org)
     if is_org_admin(profile):
         return qs
-    return qs.filter(Q(created_by=profile.user) | Q(assigned_to=profile)).distinct()
+    people = reach(profile)
+    return qs.filter(
+        Q(created_by__in=people.users) | Q(assigned_to__in=people.profiles)
+    ).distinct()
 
 
 def get_visible_project(profile, pk):

@@ -26,20 +26,20 @@ library;
 import '../api/schema.g.dart' as api;
 import 'lookup_models.dart';
 
-/// The `approver_role` values a profile can actually hold.
-///
-/// `APPROVER_ROLE_CHOICES` offers ADMIN and MANAGER; `Profile.role` is only
-/// ADMIN or USER. MANAGER is reserved for a role model that does not exist yet,
-/// so today it matches nobody, which is why a MANAGER rule with no named
-/// approvers gates closes that no one can clear.
-const List<String> rolesThatExist = ['ADMIN'];
+/// Everyone who can clear a rule: [role]'s holders and the people [named].
+String approverSentenceFor(String role, List<String> named) => [
+  role == 'MANAGER' ? 'the team’s manager' : 'any admin',
+  if (named.isNotEmpty) named.join(' or '),
+].join(', or ');
 
-/// What the approver-role picker offers, which is the model's list, not the
-/// list that works. MANAGER is offered because the column accepts it and
-/// hiding it would rewrite a rule already set to it.
+const String managersOnlyWarning =
+    'A manager clears only the tickets of people in their own teams. Name '
+    'approvers too, or a ticket outside every manager’s team can be closed by '
+    'nobody.';
+
 const List<({String value, String label})> approverRoleChoices = [
   (value: 'ADMIN', label: 'Admin'),
-  (value: 'MANAGER', label: 'Manager (matches nobody yet)'),
+  (value: 'MANAGER', label: 'Manager'),
 ];
 
 const List<String> approvalPriorities = ['Low', 'Normal', 'High', 'Urgent'];
@@ -103,8 +103,6 @@ class ApprovalRule {
     );
   }
 
-  bool get roleClears => rolesThatExist.contains(approverRole);
-
   /// The named approvers' labels, blanks dropped.
   List<String> get approverNames => approvers
       .map((a) => a.email.trim().isNotEmpty ? a.email.trim() : a.displayName)
@@ -112,22 +110,14 @@ class ApprovalRule {
       .toList(growable: false);
 
   /// Everyone who can clear this rule, as the sentence a person would say.
-  String get approverSentence {
-    final named = approverNames;
-    if (roleClears) {
-      return named.isEmpty
-          ? 'any admin'
-          : 'any admin, or ${named.join(' or ')}';
-    }
-    return named.isEmpty ? 'nobody' : named.join(' or ');
-  }
+  String get approverSentence =>
+      approverSentenceFor(approverRole, approverNames);
 
-  /// True when this rule gates closes that nobody in the org can clear.
-  ///
-  /// Only meaningful for an active rule: an inactive one gates nothing, so it
-  /// cannot strand anything.
-  bool get clearableByNobody =>
-      isActive && !roleClears && approverNames.isEmpty;
+  /// True when only a manager can clear this rule. A manager clears the tickets
+  /// of the people in their teams, so one outside every manager's team is
+  /// stuck. An inactive rule gates nothing.
+  bool get onlyManagersClear =>
+      isActive && approverRole == 'MANAGER' && approverNames.isEmpty;
 
   /// What the rule matches, as the sentence a person would say.
   String get matchSentence {

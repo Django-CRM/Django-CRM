@@ -72,17 +72,6 @@ void main() {
     });
   });
 
-  group('roleClears', () {
-    test('is true for admin, the one role a profile can hold', () {
-      expect(build().roleClears, isTrue);
-      expect(rolesThatExist, ['ADMIN']);
-    });
-
-    test('is false for manager, which matches no profile', () {
-      expect(build(ruleJson(approverRole: 'MANAGER')).roleClears, isFalse);
-    });
-  });
-
   group('approverSentence', () {
     test('names the role when nobody is named', () {
       expect(build().approverSentence, 'any admin');
@@ -106,25 +95,22 @@ void main() {
       );
     });
 
-    test('is the names alone when the role matches nobody', () {
-      final rule = build(
-        ruleJson(approverRole: 'MANAGER', approvers: [approverJson()]),
-      );
-      expect(rule.approverSentence, 'ada@acme.com');
-    });
-
-    test('says nobody when the role matches nobody and no one is named', () {
+    test('says a manager rule reaches one team, not any manager', () {
       expect(
         build(ruleJson(approverRole: 'MANAGER')).approverSentence,
-        'nobody',
+        'the team’s manager',
       );
+      final named = build(
+        ruleJson(approverRole: 'MANAGER', approvers: [approverJson()]),
+      );
+      expect(named.approverSentence, 'the team’s manager, or ada@acme.com');
     });
   });
 
-  group('clearableByNobody', () {
+  group('onlyManagersClear', () {
     test('is a manager rule with no named approvers', () {
       expect(
-        build(ruleJson(approverRole: 'MANAGER')).clearableByNobody,
+        build(ruleJson(approverRole: 'MANAGER')).onlyManagersClear,
         isTrue,
       );
     });
@@ -133,16 +119,16 @@ void main() {
       final rule = build(
         ruleJson(approverRole: 'MANAGER', approvers: [approverJson()]),
       );
-      expect(rule.clearableByNobody, isFalse);
+      expect(rule.onlyManagersClear, isFalse);
     });
 
     test('is not an admin rule', () {
-      expect(build().clearableByNobody, isFalse);
+      expect(build().onlyManagersClear, isFalse);
     });
 
     test('is not an inactive rule, which gates nothing to strand', () {
       final rule = build(ruleJson(approverRole: 'MANAGER', isActive: false));
-      expect(rule.clearableByNobody, isFalse);
+      expect(rule.onlyManagersClear, isFalse);
     });
   });
 

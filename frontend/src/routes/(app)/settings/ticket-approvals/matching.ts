@@ -25,16 +25,6 @@
  * `mobile/lib/data/models/approval_rule.dart` carries the same rules.
  */
 
-/**
- * The `approver_role` values that any profile can actually hold.
- *
- * `APPROVER_ROLE_CHOICES` offers ADMIN and MANAGER; `Profile.role` is only
- * ADMIN or USER. MANAGER is reserved for a role model that does not exist yet,
- * so today it matches nobody, which is why a MANAGER rule with no named
- * approvers gates tickets that no one can close.
- */
-export const ROLES_THAT_EXIST = ['ADMIN'];
-
 /** The fields of an approval rule row (`getApprovalRules`) these read. */
 type MatchingRule = {
   id: string;
@@ -47,10 +37,6 @@ type MatchingRule = {
   created_at: string | null;
 };
 
-export function roleClears(rule: MatchingRule | null | undefined) {
-  return ROLES_THAT_EXIST.includes(rule?.approver_role ?? '');
-}
-
 /** The named approvers' emails, blanks dropped. */
 function namedApprovers(rule: MatchingRule | null | undefined) {
   return (rule?.approvers ?? []).map((a) => a?.email).filter(Boolean);
@@ -59,20 +45,20 @@ function namedApprovers(rule: MatchingRule | null | undefined) {
 /** Everyone who can clear this rule, as the sentence a person would say. */
 export function approverSentence(rule: MatchingRule | null | undefined) {
   const named = namedApprovers(rule);
-  if (roleClears(rule)) {
-    return named.length ? `any admin, or ${named.join(' or ')}` : 'any admin';
-  }
-  return named.length ? named.join(' or ') : 'nobody';
+  const role = rule?.approver_role === 'MANAGER' ? 'the team’s manager' : 'any admin';
+  return named.length ? `${role}, or ${named.join(' or ')}` : role;
 }
 
 /**
- * True when this rule gates closes that no one in the org can clear.
+ * True when only a manager can clear this rule. A manager clears the tickets of
+ * the people in their teams, so one outside every manager's team is stuck.
  *
- * Only meaningful for an active rule: an inactive one gates nothing, so it
- * cannot strand anything.
+ * Only meaningful for an active rule: an inactive one gates nothing.
  */
-export function clearableByNobody(rule: MatchingRule | null | undefined) {
-  return Boolean(rule?.is_active) && !roleClears(rule) && namedApprovers(rule).length === 0;
+export function onlyManagersClear(rule: MatchingRule | null | undefined) {
+  return Boolean(
+    rule?.is_active && rule.approver_role === 'MANAGER' && !namedApprovers(rule).length
+  );
 }
 
 /** What the rule matches, as the sentence a person would say. */

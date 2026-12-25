@@ -346,7 +346,7 @@ class _WebFormDetailScreenState extends ConsumerState<WebFormDetailScreen> {
         final model = customFieldModelFor(draft.target);
         final customFields = allCustomFields
             .where((d) => d.targetModel == model && d.isActive)
-            .toList(growable: false);
+            .typed;
         // Stored rotation members the chips cannot offer, for the same reason.
         final offListMembers = draft.storedRotationMembers
             .where((m) => !profiles.any((p) => p.id == m.id))

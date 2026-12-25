@@ -90,7 +90,8 @@ An admin can also have the assignees reminded when a lead has waited 5, 15, 30 o
 **Leads, Response time** (`/leads/response-times`) shows, per person, over the last 7, 30 or 90
 days: leads answered, the median time to first response, the share answered within 5 minutes and
 within an hour, and how many leads assigned to them are waiting now. A lead counts for whoever
-logged its first response. An admin sees every active member; a member sees only their own row.
+logged its first response. An admin sees every active member, a [manager](managers.md) the people
+in their teams, and a member only their own row.
 
 **Business hours** on that page counts only the hours you are open, so a lead that arrives on Friday
 evening and is answered on Monday morning is not a wait of a whole weekend. The hours are the ones
@@ -106,7 +107,7 @@ closed or moved to a lost stage; a recycled lead is open again. Each lead counts
 assigned to it now, so a lead with two assignees counts for both. Win and loss dates are recorded
 from the upgrade onward, since nothing recorded them before, and the view shows the date it
 measures from. An admin sees every active member and the org's totals, counting each lead once; a
-member sees only their own row. It is on the web only.
+[manager](managers.md) sees the people in their teams, and a member only their own row. It is on the web only.
 
 ## Older servers
 
