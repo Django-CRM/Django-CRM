@@ -9,6 +9,8 @@
    *
    * `leading` renders before the title block. An avatar or record mark. It is
    * centred against the text so it sits beside the name, not the crumb.
+   *
+   * `title` also names the browser tab.
    */
   let {
     title,
@@ -30,6 +32,10 @@
     actions?: Snippet;
   } = $props();
 </script>
+
+<svelte:head>
+  <title>{title} · BottleCRM</title>
+</svelte:head>
 
 <header
   class="v2-header"
