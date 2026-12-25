@@ -20,6 +20,7 @@
   import { beginSubmit } from '#lib/v2/submission.js';
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
+  import MoreDetails from '#lib/v2/components/MoreDetails.svelte';
   import DuplicateNotice from '#lib/v2/components/DuplicateNotice.svelte';
   import { LEAD_STATUSES, LEAD_STATUS_LABEL, INDUSTRIES, industryLabel } from '#lib/v2/enums.js';
   import { sourceOptions } from '#lib/v2/lead-sources.js';
@@ -122,7 +123,7 @@
     <a href={resolve('leads')}>Leads</a> ›
   {/snippet}
   {#snippet sub()}
-    A name and a company is enough to start. The rest can wait.
+    A name is enough to start. The rest can wait.
   {/snippet}
 </PageHeader>
 
@@ -204,19 +205,6 @@
       {#if show('email')}<p class="v2-error" id="e-email">{errors.email}</p>{/if}
     </div>
     <div class="v2-field">
-      <label for="f-owner">Owner</label>
-      <select id="f-owner" name="assigned_to" class="v2-input" bind:value={form.assigned_to}>
-        <option value="">Unassigned</option>
-        {#each data.owners as o (o.id)}
-          <option value={o.id}>{o.name}</option>
-        {/each}
-      </select>
-    </div>
-    <div class="v2-field">
-      <label for="f-jobtitle">Job title</label>
-      <input id="f-jobtitle" name="job_title" class="v2-input" bind:value={form.job_title} />
-    </div>
-    <div class="v2-field">
       <label for="f-phone">Phone</label>
       <input
         id="f-phone"
@@ -230,88 +218,6 @@
       {#if show('phone')}<p class="v2-error" id="e-phone">{errors.phone}</p>{/if}
     </div>
     <div class="v2-field">
-      <label for="f-website">Website</label>
-      <input id="f-website" name="website" class="v2-input" bind:value={form.website} />
-    </div>
-    <div class="v2-field">
-      <label for="f-status">Status</label>
-      <select id="f-status" name="status" class="v2-input" bind:value={form.status}>
-        {#each LEAD_STATUSES.filter((s) => s !== 'converted') as s (s)}
-          <option value={s}>{LEAD_STATUS_LABEL[s]}</option>
-        {/each}
-      </select>
-      <p class="v2-hint">
-        Converting is a significant, largely irreversible step: it creates an Account, a Contact and
-        an Opportunity that nothing undoes if the status changes back, and it requires an email
-        address that nothing else here does. Set the status here to something else, and convert once
-        the lead is real.
-      </p>
-    </div>
-    <div class="v2-field">
-      <label for="f-source">Source</label>
-      <select id="f-source" name="source" class="v2-input" bind:value={form.source}>
-        <option value="">Not specified</option>
-        {#each sourceOptions(data.sources, form.source) as s (s.key)}
-          <option value={s.key}>{s.label}</option>
-        {/each}
-      </select>
-    </div>
-    <div class="v2-field">
-      <label for="f-source-detail">Sub-source</label>
-      <input
-        id="f-source-detail"
-        name="source_detail"
-        class="v2-input"
-        maxlength="100"
-        placeholder="e.g. Zillow, Spring open day"
-        bind:value={form.source_detail}
-      />
-    </div>
-    <div class="v2-field">
-      <label for="f-source-ref">Reference</label>
-      <input
-        id="f-source-ref"
-        name="source_ref"
-        class="v2-input"
-        maxlength="255"
-        bind:value={form.source_ref}
-      />
-      <p class="v2-hint">An ad, listing or campaign id, if the lead came with one.</p>
-    </div>
-    <ConsentSelect bind:value={form.marketing_consent} />
-    <div class="v2-field">
-      <label for="f-industry">Industry</label>
-      <select id="f-industry" name="industry" class="v2-input" bind:value={form.industry}>
-        <option value="">Not specified</option>
-        {#each INDUSTRIES as ind (ind)}
-          <option value={ind}>{industryLabel(ind)}</option>
-        {/each}
-      </select>
-    </div>
-    <div class="v2-field">
-      <label for="f-amount">Estimated value</label>
-      <input
-        id="f-amount"
-        name="opportunity_amount"
-        class="v2-input v2-num"
-        type="number"
-        step="any"
-        bind:value={form.opportunity_amount}
-        onblur={() => (touched.opportunity_amount = true)}
-        aria-invalid={show('opportunity_amount') ? 'true' : undefined}
-        aria-describedby={show('opportunity_amount') ? 'e-amount' : 'h-amount'}
-      />
-      {#if show('opportunity_amount')}
-        <p class="v2-error" id="e-amount">{errors.opportunity_amount}</p>
-      {:else}
-        <p class="v2-hint" id="h-amount">
-          {Number(form.opportunity_amount) > 0
-            ? money(Number(form.opportunity_amount), data.org.currency)
-            : 'What the deal would be worth if it lands.'}
-        </p>
-      {/if}
-    </div>
-    <div class="v2-field">
       <label for="f-notes">Notes</label>
       <textarea
         id="f-notes"
@@ -320,6 +226,99 @@
         rows="4"
         bind:value={form.description}></textarea>
     </div>
+
+    <MoreDetails problem={Boolean(errors.opportunity_amount || result?.error)}>
+      <div class="v2-field">
+        <label for="f-owner">Owner</label>
+        <select id="f-owner" name="assigned_to" class="v2-input" bind:value={form.assigned_to}>
+          <option value="">Unassigned</option>
+          {#each data.owners as o (o.id)}
+            <option value={o.id}>{o.name}</option>
+          {/each}
+        </select>
+      </div>
+      <div class="v2-field">
+        <label for="f-jobtitle">Job title</label>
+        <input id="f-jobtitle" name="job_title" class="v2-input" bind:value={form.job_title} />
+      </div>
+      <div class="v2-field">
+        <label for="f-website">Website</label>
+        <input id="f-website" name="website" class="v2-input" bind:value={form.website} />
+      </div>
+      <div class="v2-field">
+        <label for="f-status">Status</label>
+        <select id="f-status" name="status" class="v2-input" bind:value={form.status}>
+          {#each LEAD_STATUSES.filter((s) => s !== 'converted') as s (s)}
+            <option value={s}>{LEAD_STATUS_LABEL[s]}</option>
+          {/each}
+        </select>
+        <p class="v2-hint">You can convert the lead to a contact and a deal once it is real.</p>
+      </div>
+      <div class="v2-field">
+        <label for="f-source">Source</label>
+        <select id="f-source" name="source" class="v2-input" bind:value={form.source}>
+          <option value="">Not specified</option>
+          {#each sourceOptions(data.sources, form.source) as s (s.key)}
+            <option value={s.key}>{s.label}</option>
+          {/each}
+        </select>
+      </div>
+      <div class="v2-field">
+        <label for="f-source-detail">Sub-source</label>
+        <input
+          id="f-source-detail"
+          name="source_detail"
+          class="v2-input"
+          maxlength="100"
+          placeholder="e.g. Zillow, Spring open day"
+          bind:value={form.source_detail}
+        />
+      </div>
+      <div class="v2-field">
+        <label for="f-source-ref">Reference</label>
+        <input
+          id="f-source-ref"
+          name="source_ref"
+          class="v2-input"
+          maxlength="255"
+          bind:value={form.source_ref}
+        />
+        <p class="v2-hint">An ad, listing or campaign id, if the lead came with one.</p>
+      </div>
+      <ConsentSelect bind:value={form.marketing_consent} />
+      <div class="v2-field">
+        <label for="f-industry">Industry</label>
+        <select id="f-industry" name="industry" class="v2-input" bind:value={form.industry}>
+          <option value="">Not specified</option>
+          {#each INDUSTRIES as ind (ind)}
+            <option value={ind}>{industryLabel(ind)}</option>
+          {/each}
+        </select>
+      </div>
+      <div class="v2-field">
+        <label for="f-amount">Estimated value</label>
+        <input
+          id="f-amount"
+          name="opportunity_amount"
+          class="v2-input v2-num"
+          type="number"
+          step="any"
+          bind:value={form.opportunity_amount}
+          onblur={() => (touched.opportunity_amount = true)}
+          aria-invalid={show('opportunity_amount') ? 'true' : undefined}
+          aria-describedby={show('opportunity_amount') ? 'e-amount' : 'h-amount'}
+        />
+        {#if show('opportunity_amount')}
+          <p class="v2-error" id="e-amount">{errors.opportunity_amount}</p>
+        {:else}
+          <p class="v2-hint" id="h-amount">
+            {Number(form.opportunity_amount) > 0
+              ? money(Number(form.opportunity_amount), data.org.currency)
+              : 'What the deal would be worth if it lands.'}
+          </p>
+        {/if}
+      </div>
+    </MoreDetails>
 
     <RecordFieldInputs
       fields={data.customFields ?? []}

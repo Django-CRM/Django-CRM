@@ -361,20 +361,30 @@
   </div>
 {:else if deals.length === 0}
   <div class="v2-scroll">
-    <EmptyState
-      title="No deals here"
-      body={isOn(data.modules, 'leads')
-        ? 'Nothing matches this view. Start a deal from an account you are already talking to, convert a lead that is ready, or clear a filter to see more.'
-        : 'Nothing matches this view. Start a deal from an account you are already talking to, or clear a filter to see more.'}
-    >
-      {#snippet icon()}<Columns3 size={21} />{/snippet}
-      {#snippet actions()}
-        <a class="v2-btn v2-btn-primary" href={resolve('pipeline/new')}>New deal</a>
-        {#if isOn(data.modules, 'leads')}
-          <a class="v2-btn" href={resolve('leads')}>Go to leads</a>
-        {/if}
-      {/snippet}
-    </EmptyState>
+    {#if isFiltered}
+      <EmptyState title="No deals match" body="Clear the filters to see every deal you can open.">
+        {#snippet icon()}<Columns3 size={21} />{/snippet}
+        {#snippet actions()}
+          <a class="v2-btn v2-btn-primary" href={resolve('pipeline')}>Clear filters</a>
+          <a class="v2-btn" href={resolve('pipeline/new')}>New deal</a>
+        {/snippet}
+      </EmptyState>
+    {:else}
+      <EmptyState
+        title="No deals yet"
+        body={isOn(data.modules, 'leads')
+          ? 'A deal is something you hope to sell, with a value and a stage. Add one, or convert a lead that is ready to buy.'
+          : 'A deal is something you hope to sell, with a value and a stage. Add your first one here.'}
+      >
+        {#snippet icon()}<Columns3 size={21} />{/snippet}
+        {#snippet actions()}
+          <a class="v2-btn v2-btn-primary" href={resolve('pipeline/new')}>New deal</a>
+          {#if isOn(data.modules, 'leads')}
+            <a class="v2-btn" href={resolve('leads')}>Go to leads</a>
+          {/if}
+        {/snippet}
+      </EmptyState>
+    {/if}
   </div>
 {:else}
   <div class="v2-scroll">
