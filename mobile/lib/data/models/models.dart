@@ -9,7 +9,6 @@ export 'deal.dart';
 export 'deal_pipeline.dart';
 export 'task.dart';
 export 'ticket.dart';
-export 'activity.dart';
 export 'comment.dart';
 export 'lookup_models.dart';
 export 'custom_field_definition.dart';
