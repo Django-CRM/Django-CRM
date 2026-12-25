@@ -28,9 +28,7 @@ def _cents(value):
 
 def pre_tax_total(estimate):
     """The subtotal less the document discount, each to the cent half up, as
-    the clients work it out. `Estimate.recalculate_totals` leaves the discount
-    unrounded in memory and the column rounds it on save, so rounding here
-    gives the same deposit before and after a reload."""
+    the clients work it out."""
     return _cents(estimate.subtotal) - _cents(estimate.discount_amount)
 
 

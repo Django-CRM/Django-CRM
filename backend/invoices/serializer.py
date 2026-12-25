@@ -31,6 +31,7 @@ from invoices.models import (
     Product,
     RecurringInvoice,
     RecurringInvoiceLineItem,
+    document_totals,
     line_discount,
     line_gross,
 )
@@ -1779,16 +1780,11 @@ class RecurringInvoiceCreateSerializer(serializers.ModelSerializer):
         )
         instance.subtotal = subtotal
 
-        # Capped at the subtotal, as on an invoice.
-        if instance.discount_type == "PERCENTAGE":
-            discount_amount = subtotal * (instance.discount_value / Decimal("100"))
-        else:
-            discount_amount = instance.discount_value
-        discount_amount = min(discount_amount, subtotal)
-
-        taxable = subtotal - discount_amount
-        instance.total_amount = taxable + (
-            taxable * (instance.tax_rate / Decimal("100"))
+        _discount, _tax, instance.total_amount = document_totals(
+            subtotal,
+            instance.discount_type,
+            instance.discount_value,
+            instance.tax_rate,
         )
 
     def create(self, validated_data):
