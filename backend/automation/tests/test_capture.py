@@ -194,16 +194,17 @@ def test_no_active_rule_means_no_old_row_query(
     monkeypatch.setattr("common.history._touch", lambda buffer, record: None)
     lead = Lead.objects.create(org=org_a, title="Quiet")
 
-    with django_assert_num_queries(2) as quiet:
+    # The save, the check for rules and the read of the calculated fields.
+    with django_assert_num_queries(3) as quiet:
         lead.title = "Still quiet"
         lead.save()
     assert not any(_reads_old_row(q, "lead") for q in quiet.captured_queries)
     assert not any(q["sql"].startswith("SAVEPOINT") for q in quiet.captured_queries)
 
     _rule(org_a, "lead")
-    # Four of the eleven are the savepoints around capture's reads, and one
+    # Four of the twelve are the savepoints around capture's reads, and one
     # reads the org's lead sources for the field catalogue.
-    with django_assert_num_queries(11) as watched:
+    with django_assert_num_queries(12) as watched:
         lead.title = "Watched"
         lead.save()
     assert sum(_reads_old_row(q, "lead") for q in watched.captured_queries) == 1

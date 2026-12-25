@@ -1010,6 +1010,8 @@ class ApiConfig {
   /// `include_counts=false` unless you need `records_missing_value`: computing
   /// it costs a full scan of the org's records per definition.
   static String get customFieldDefinitions => '$apiBaseUrl/custom-fields/';
+  static String get formulaFields =>
+      '$apiBaseUrl/custom-fields/formula-fields/';
 
   /// Saved replies. GET lists the ones visible to the caller: every org macro
   /// plus their own personal ones, never anybody else's. `?active=true` for

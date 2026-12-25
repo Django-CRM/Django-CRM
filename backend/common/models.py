@@ -1264,6 +1264,11 @@ class CustomFieldDefinition(BaseModel):
         null=True,
         help_text="List of {value, label} pairs for dropdown fields.",
     )
+    formula = models.TextField(
+        blank=True,
+        default="",
+        help_text="Set on a calculated field, whose value the server works out.",
+    )
     is_required = models.BooleanField(default=False)
     is_filterable = models.BooleanField(default=False)
     display_order = models.PositiveIntegerField(default=0)

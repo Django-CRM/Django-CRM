@@ -31,19 +31,17 @@ class CustomFieldsScreen extends ConsumerWidget {
     WidgetRef ref,
     CustomFieldDefinition? existing,
   ) async {
-    final draft = await showCustomFieldFormSheet(context, existing);
-    if (draft == null || !context.mounted) return;
     final notifier = ref.read(customFieldsProvider.notifier);
-    final error = existing == null
-        ? await notifier.createField(draft)
-        : await notifier.updateField(existing.id, draft);
-    if (!context.mounted) return;
+    final saved = await showCustomFieldFormSheet(
+      context,
+      existing,
+      onSave: (draft) => existing == null
+          ? notifier.createField(draft)
+          : notifier.updateField(existing.id, draft),
+    );
+    if (saved != true || !context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          error ?? (existing == null ? 'Field added' : 'Field saved'),
-        ),
-      ),
+      SnackBar(content: Text(existing == null ? 'Field added' : 'Field saved')),
     );
   }
 
@@ -344,10 +342,7 @@ class _FieldRow extends StatelessWidget {
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              StatusBadge(
-                label: field.fieldType.label,
-                color: AppColors.gray500,
-              ),
+              StatusBadge(label: field.typeLabel, color: AppColors.gray500),
               if (!field.isActive)
                 StatusBadge(label: 'Turned off', color: AppColors.gray500),
               if (field.isRequired)
@@ -364,6 +359,16 @@ class _FieldRow extends StatelessWidget {
                 ),
             ],
           ),
+          if (field.formula.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              field.formula,
+              style: AppTypography.caption.copyWith(
+                color: AppColors.textSecondary,
+                fontFamily: 'monospace',
+              ),
+            ),
+          ],
           // Only worth saying when it is a problem. A count on an optional
           // field is just "records saved before this existed", which is not
           // news; on a required one it is the gap the banner warns about.

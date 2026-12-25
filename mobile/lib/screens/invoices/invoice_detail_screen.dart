@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../config/api_config.dart';
 import '../../core/theme/theme.dart';
+import '../../data/models/custom_field_definition.dart';
 import '../../data/models/invoice.dart';
 import '../../providers/invoices_provider.dart';
 import '../../services/attachment_upload.dart';
@@ -439,18 +440,19 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
         values: invoice.customFields,
       ),
       const SizedBox(height: 12),
-      Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: SizedBox(
-          width: double.infinity,
-          height: 46,
-          child: OutlinedButton.icon(
-            onPressed: _busy ? null : () => _editFields(invoice),
-            icon: const Icon(LucideIcons.pencil, size: 16),
-            label: const Text('Edit fields'),
+      if (invoice.customFieldDefinitions.typed.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: OutlinedButton.icon(
+              onPressed: _busy ? null : () => _editFields(invoice),
+              icon: const Icon(LucideIcons.pencil, size: 16),
+              label: const Text('Edit fields'),
+            ),
           ),
         ),
-      ),
     ]);
   }
 

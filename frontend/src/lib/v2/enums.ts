@@ -408,6 +408,10 @@ export const FIELD_TYPE_LABEL: Record<string, string> = {
   checkbox: 'Checkbox'
 };
 
+/** The form's choice for a calculated field. Never sent: the server takes the
+ * type from the formula's result. */
+export const FORMULA_TYPE = 'formula';
+
 /** The statuses a reopened ticket may come back as.
  *
  * `ReopenPolicySerializer.NON_TERMINAL_STATUSES` in

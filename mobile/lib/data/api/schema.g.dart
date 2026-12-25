@@ -782,6 +782,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'POST': <String>{
       'display_order',
       'field_type',
+      'formula',
       'is_active',
       'is_filterable',
       'is_required',
@@ -791,11 +792,13 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'target_model',
     },
   },
+  '/api/custom-fields/formula-fields/': {'GET': <String>{}},
   '/api/custom-fields/{id}/': {
     'GET': <String>{},
     'PUT': <String>{
       'display_order',
       'field_type',
+      'formula',
       'is_active',
       'is_filterable',
       'is_required',
@@ -8369,6 +8372,7 @@ class CustomFieldDefinition {
     this.label,
     this.fieldType,
     this.options,
+    this.formula,
     this.isRequired,
     this.isFilterable,
     this.displayOrder,
@@ -8386,6 +8390,7 @@ class CustomFieldDefinition {
         label: _string(json['label']),
         fieldType: _string(json['field_type']),
         options: _any(json['options']),
+        formula: _string(json['formula']),
         isRequired: _bool(json['is_required']),
         isFilterable: _bool(json['is_filterable']),
         displayOrder: _int(json['display_order']),
@@ -8402,6 +8407,7 @@ class CustomFieldDefinition {
   final String? label;
   final String? fieldType;
   final Object? options;
+  final String? formula;
   final bool? isRequired;
   final bool? isFilterable;
   final int? displayOrder;
@@ -8443,6 +8449,7 @@ class CustomFieldDefinitionRow {
     this.label,
     this.fieldType,
     this.options,
+    this.formula,
     this.isRequired,
     this.isFilterable,
     this.displayOrder,
@@ -8461,6 +8468,7 @@ class CustomFieldDefinitionRow {
         label: _string(json['label']),
         fieldType: _string(json['field_type']),
         options: _any(json['options']),
+        formula: _string(json['formula']),
         isRequired: _bool(json['is_required']),
         isFilterable: _bool(json['is_filterable']),
         displayOrder: _int(json['display_order']),
@@ -8478,6 +8486,7 @@ class CustomFieldDefinitionRow {
   final String? label;
   final String? fieldType;
   final Object? options;
+  final String? formula;
   final bool? isRequired;
   final bool? isFilterable;
   final int? displayOrder;
@@ -10008,6 +10017,48 @@ class ForecastUser {
   final Map<String, dynamic> json;
   final String? id;
   final String? name;
+}
+
+class FormulaField {
+  const FormulaField(
+    this.json, {
+    this.targetModel,
+    this.key,
+    this.label,
+    this.type,
+    this.values,
+  });
+
+  factory FormulaField.fromJson(Map<String, dynamic> json) => FormulaField(
+    json,
+    targetModel: _string(json['target_model']),
+    key: _string(json['key']),
+    label: _string(json['label']),
+    type: _string(json['type']),
+    values: _list(json['values'], _string),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? targetModel;
+  final String? key;
+  final String? label;
+  final String? type;
+  final List<String>? values;
+}
+
+class FormulaFieldsResponse {
+  const FormulaFieldsResponse(this.json, {this.fields});
+
+  factory FormulaFieldsResponse.fromJson(Map<String, dynamic> json) =>
+      FormulaFieldsResponse(
+        json,
+        fields: _list(json['fields'], (v) => _object(v, FormulaField.fromJson)),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<FormulaField>? fields;
 }
 
 class GlobalSearchHit {

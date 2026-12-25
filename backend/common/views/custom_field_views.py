@@ -12,6 +12,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from common import calculated
 from common.models import CustomFieldDefinition
 from common.object_registry import all_objects, built_in_objects
 from common.permissions import HasOrgContext, may_configure
@@ -169,8 +170,46 @@ class CustomFieldDefinitionListCreateView(APIView):
                 {"error": True, "errors": serializer.errors},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        serializer.save(org=org)
+        definition = serializer.save(org=org)
+        if definition.formula:
+            calculated.queue(org.id, definition.target_model)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class FormulaFieldsView(APIView):
+    """GET what a calculated field's formula may read, on every record type."""
+
+    permission_classes = (IsAuthenticated, HasOrgContext)
+
+    @extend_schema(
+        tags=["CustomFields"],
+        responses={
+            200: inline_serializer(
+                name="FormulaFieldsResponse",
+                fields={
+                    "fields": inline_serializer(
+                        name="FormulaField",
+                        many=True,
+                        fields={
+                            "target_model": serializers.CharField(),
+                            "key": serializers.CharField(),
+                            "label": serializers.CharField(),
+                            "type": serializers.ChoiceField(
+                                choices=["number", "text", "date", "checkbox"]
+                            ),
+                            "values": serializers.ListField(
+                                child=serializers.CharField()
+                            ),
+                        },
+                    )
+                },
+            )
+        },
+    )
+    def get(self, request, *args, **kwargs):
+        if not may_configure(request.profile):
+            return _admin_required()
+        return Response({"fields": calculated.readable_fields(request.profile.org)})
 
 
 class CustomFieldDefinitionDetailView(APIView):
@@ -218,7 +257,10 @@ class CustomFieldDefinitionDetailView(APIView):
                 {"error": True, "errors": serializer.errors},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        before = (obj.formula, obj.is_active)
         serializer.save()
+        if obj.formula and obj.is_active and before != (obj.formula, True):
+            calculated.queue(obj.org_id, obj.target_model)
         return Response(serializer.data)
 
     @extend_schema(
