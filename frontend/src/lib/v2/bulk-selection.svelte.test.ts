@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-// Vitest does not compile runes here, and the class only needs a plain field.
+// vitest.config.js has no Svelte plugin, so runes are not compiled even in a
+// `.svelte.test.ts` file, and the class only needs a plain field.
 vi.stubGlobal('$state', <T>(value: T) => value);
 const { BulkSelection } = await import('./bulk-selection.svelte.js');
 
@@ -14,6 +15,15 @@ describe('BulkSelection', () => {
     expect([bulk.ids, bulk.all]).toEqual([['b'], false]);
   });
 
+  it('picks the rest of a part picked page, and unpicks a fully picked one', () => {
+    const bulk = new BulkSelection(() => [{ id: 'a' }, { id: 'b' }]);
+    bulk.toggle('a');
+    bulk.toggleAll();
+    expect([bulk.ids, bulk.all]).toEqual([['a', 'b'], true]);
+    bulk.toggleAll();
+    expect([bulk.ids, bulk.all]).toEqual([[], false]);
+  });
+
   it('clears after a change, and keeps the rows when it was refused', () => {
     const bulk = new BulkSelection(() => [{ id: 'a' }]);
     bulk.toggle('a');
@@ -21,6 +31,24 @@ describe('BulkSelection', () => {
     expect([bulk.ids, bulk.banner]).toEqual([['a'], 'No such tag.']);
     bulk.done({ ok: true, kind: 'update', summary: { updated: 1 }, left: [] });
     expect([bulk.ids, bulk.banner]).toEqual([[], '1 updated']);
+  });
+
+  it('keeps the rows and says to try again when a failure has no message', () => {
+    const bulk = new BulkSelection(() => [{ id: 'a' }]);
+    bulk.toggle('a');
+    bulk.done({ left: ['a'] });
+    expect([bulk.ids, bulk.banner]).toEqual([['a'], 'That did not go through. Try again.']);
+  });
+
+  it('asks for nothing when the list has no matching URL', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const bulk = new BulkSelection(() => [{ id: 'a' }]);
+    bulk.toggleAll();
+    bulk.banner = '1 updated';
+    await bulk.pickMatching();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect([bulk.ids, bulk.banner]).toEqual([['a'], '1 updated']);
   });
 
   describe('every match', () => {
@@ -90,6 +118,33 @@ describe('BulkSelection', () => {
       bulk.toggleAll();
       await bulk.pickMatching();
       expect([bulk.ids, bulk.banner]).toEqual([['a'], 'Not now.']);
+    });
+
+    it('picks nothing and says to try again when the request fails', async () => {
+      const { bulk, fetchMock } = list();
+      fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      await bulk.pickMatching();
+      expect([bulk.ids, bulk.banner]).toEqual([[], 'Could not select them all. Try again.']);
+    });
+
+    it('picks nothing and says to try again when the answer is not JSON', async () => {
+      const { bulk, fetchMock } = list();
+      fetchMock.mockResolvedValueOnce(new Response('<h1>Bad Gateway</h1>', { status: 502 }));
+      bulk.toggleAll();
+      await bulk.pickMatching();
+      expect([bulk.ids, bulk.more, bulk.banner]).toEqual([
+        ['a'],
+        3,
+        'Could not select them all. Try again.'
+      ]);
+    });
+
+    it('shows no message for a failed answer that comes after the filter changed', async () => {
+      const { bulk, state } = list({ error: 'Not now.' }, 400);
+      const asking = bulk.pickMatching();
+      state.query = '?q=y';
+      await asking;
+      expect([bulk.ids, bulk.banner]).toEqual([[], '']);
     });
 
     it('keeps what a stopped run did not reach', async () => {
