@@ -68,10 +68,6 @@
   ];
 </script>
 
-<svelte:head>
-  <title>Add your first person · BottleCRM</title>
-</svelte:head>
-
 <PageHeader title="Add your first person" center width="720px">
   {#snippet sub()}Start with someone you spoke to this week, or bring in a spreadsheet.{/snippet}
   {#snippet actions()}
