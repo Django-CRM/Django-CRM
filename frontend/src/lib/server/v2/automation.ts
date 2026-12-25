@@ -264,13 +264,15 @@ export function ruleBody(raw: unknown, { create }: { create: boolean }) {
       'field',
       'to',
       'days',
+      'weekday',
       'label',
       'who',
       'confirm',
       'ask'
     ]);
-  // The editor hides the wait on a button or a date and keeps it, in case the trigger goes back.
-  if (['button', 'date'].includes(String(record(body.trigger ?? {}).event))) body.wait_hours = null;
+  // The editor hides the wait on these and keeps it, in case the trigger goes back.
+  if (['button', 'date', 'schedule'].includes(String(record(body.trigger ?? {}).event)))
+    body.wait_hours = null;
   if (Object.hasOwn(source, 'conditions')) {
     body.conditions = list(source.conditions).map((c) => pick(c, ['field', 'op', 'value']));
   }

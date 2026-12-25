@@ -89,6 +89,11 @@ List<RuleOption> eventOptions(AutomationObject? object, [String stored = '']) =>
       const RuleOption(value: 'button', label: 'button is tapped'),
       if (object?.dateFields.isNotEmpty ?? false)
         const RuleOption(value: 'date', label: 'reaches a date'),
+      if (object?.repeats ?? false)
+        const RuleOption(
+          value: 'schedule',
+          label: 'matches, every day or week',
+        ),
       for (final e in object?.events ?? const <RuleEvent>[])
         RuleOption(value: e.key, label: e.label),
     ], stored);
@@ -353,7 +358,22 @@ String triggerSentence(AutomationRule rule, AutomationCatalogue catalogue) {
 
 /// Whether a change to the record sets the rule off, so it can wait or stop
 /// later rules.
-bool runsOnChange(String event) => event != 'button' && event != 'date';
+bool runsOnChange(String event) =>
+    !const ['button', 'date', 'schedule'].contains(event);
+
+const _weekdays = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+/// "Every Monday", or "Every day" for null.
+String repeatLabel(int? weekday) =>
+    'Every ${weekday == null ? 'day' : _weekdays[weekday % 7]}';
 
 /// "1 day before", "on" or "3 days after".
 String dayLabel(int days) {
@@ -393,6 +413,7 @@ String _changeSentence(AutomationRule rule, AutomationCatalogue catalogue) {
     final when = dayLabel(trigger.days);
     return '${when[0].toUpperCase()}${when.substring(1)} ${on.label}';
   }
+  if (trigger.event == 'schedule') return repeatLabel(trigger.weekday);
   if (trigger.event == 'button') return 'Button "${trigger.label}"';
   if (trigger.event != 'updated') {
     final events = objectOf(catalogue, rule.objectKey)?.events;
@@ -613,13 +634,14 @@ Map<String, dynamic> ruleBody(
     if (create) 'object_key': draft.objectKey,
     'match': draft.match,
     'stop_processing': draft.stopProcessing,
-    // Hidden on a button or a date and kept, in case the trigger goes back.
+    // Hidden on these and kept, in case the trigger goes back.
     'wait_hours': runsOnChange(trigger.event) ? draft.waitHours : null,
     'trigger': {
       'event': trigger.event,
       if (watching) 'field': field,
       if (watching && trigger.to != null && trigger.to != '') 'to': trigger.to,
       if (trigger.event == 'date') ...{'field': field, 'days': trigger.days},
+      if (trigger.event == 'schedule') 'weekday': trigger.weekday,
       if (trigger.event == 'button') ...{
         'label': trigger.label,
         'who': trigger.who,

@@ -44,6 +44,7 @@ const _deal = AutomationObject(
   ],
   parent: RuleParent(key: 'account', label: 'Account'),
   dateFields: ['close_date'],
+  repeats: true,
 );
 
 AutomationCatalogue _catalogue({int maxConditions = 20}) => AutomationCatalogue(
@@ -470,6 +471,28 @@ void main() {
       'event': 'date',
       'field': 'close_date',
       'days': -7,
+    });
+  });
+
+  testWidgets('a schedule takes a day, or every day, and cannot wait', (
+    tester,
+  ) async {
+    await _open(tester, AppRoutes.settingsAutomationNew);
+    await _choose(tester, 'Object', 'Deal');
+    await _tap(tester, find.text('Deal created'));
+    await _choose(tester, 'When it runs', 'matches, every day or week');
+    expect(find.text('Every Monday'), findsOneWidget);
+    await _tap(tester, find.byKey(const Key('trigger-weekday')));
+    await _tap(tester, find.text('Every day').last);
+    await _tap(tester, find.text('Done'));
+    expect(find.text('Deal: Every day'), findsOneWidget);
+    expect(find.byKey(const Key('rule-wait')), findsNothing);
+    expect(find.text('Stop processing later rules'), findsNothing);
+
+    await _tap(tester, find.text('Save'));
+    expect(_h.api.calls.single.body['trigger'], {
+      'event': 'schedule',
+      'weekday': null,
     });
   });
 

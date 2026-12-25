@@ -1,7 +1,7 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from automation.capture import BUTTON, DATE
+from automation.capture import BUTTON, DATE, SCHEDULE
 from automation.limits import MAX_ANSWER
 from automation.models import AutomationRule, AutomationRun
 from automation.objects import switched_off_module
@@ -131,7 +131,11 @@ class RuleSerializer(serializers.ModelSerializer):
         current = self.instance or AutomationRule()
         trigger = attrs.get("trigger", current.trigger)
         event = trigger.get("event") if isinstance(trigger, dict) else None
-        if attrs.get("wait_hours", current.wait_hours) and event in (BUTTON, DATE):
+        if attrs.get("wait_hours", current.wait_hours) and event in (
+            BUTTON,
+            DATE,
+            SCHEDULE,
+        ):
             raise serializers.ValidationError(
                 {"wait_hours": ["Only a rule set off by a change can wait."]}
             )

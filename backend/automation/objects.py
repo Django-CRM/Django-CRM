@@ -183,6 +183,13 @@ class Adapter:
             return None
         return records.filter(**{key: day})
 
+    def scan(self, org, after, limit) -> list:
+        """Up to `limit` ids of the org's records, in id order past `after`."""
+        records = self.entry.records(org).order_by("pk")
+        if after is not None:
+            records = records.filter(pk__gt=after)
+        return list(records.values_list("pk", flat=True)[:limit])
+
     def date_fields(self, org) -> list[str]:
         """The keys of the date fields a rule may act before, on or after."""
         return [

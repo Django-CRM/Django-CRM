@@ -167,7 +167,7 @@ class _AutomationRuleScreenState extends ConsumerState<AutomationRuleScreen> {
                 field: next!.dateFields.first,
                 days: -1,
               )
-            : TriggerDraft(event: event);
+            : TriggerDraft(event: event, weekday: d.trigger.weekday);
       }
       d.conditions = [];
       d.actions = [
@@ -628,7 +628,7 @@ class _AutomationRuleScreenState extends ConsumerState<AutomationRuleScreen> {
       text = t.label.isEmpty
           ? 'Set the button label'
           : '${object.label} button "${t.label}"';
-    } else if (t.event == 'date') {
+    } else if (t.event == 'date' || t.event == 'schedule') {
       final sentence = triggerSentence(
         AutomationRule(id: '', objectKey: d.objectKey, trigger: t),
         catalogue,

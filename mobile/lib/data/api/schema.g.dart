@@ -5004,6 +5004,7 @@ class AutomationCatalogueObject {
     this.events,
     this.hasTags,
     this.dateFields,
+    this.repeats,
   });
 
   factory AutomationCatalogueObject.fromJson(Map<String, dynamic> json) =>
@@ -5027,6 +5028,7 @@ class AutomationCatalogueObject {
         ),
         hasTags: _bool(json['has_tags']),
         dateFields: _list(json['date_fields'], _string),
+        repeats: _bool(json['repeats']),
       );
 
   /// The object as received, for handing it to its own model.
@@ -5040,6 +5042,7 @@ class AutomationCatalogueObject {
   final List<AutomationCatalogueEvent>? events;
   final bool? hasTags;
   final List<String>? dateFields;
+  final bool? repeats;
 }
 
 class AutomationCatalogueParent {

@@ -230,6 +230,9 @@ class Org(BaseModel):
     # reminded about, so switching it on with a backlog sends no burst. Set
     # by `OrgSettingsSerializer.update`; server-set only.
     lead_reminder_since = models.DateTimeField(default=timezone_now, db_default=Now())
+    # Whether `automation.tasks.run_waiting_rules` has to visit the org. True until
+    # a visit finds no rule that waits or runs at a time; saving one sets it again.
+    has_timed_rules = models.BooleanField(default=True, db_default=True)
 
     # Public help center at `/help-center/<slug>` on the app frontend. Off by default:
     # it publishes the org's approved, published articles to anyone, search

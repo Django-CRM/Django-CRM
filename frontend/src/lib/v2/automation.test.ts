@@ -24,6 +24,7 @@ import {
   runsLabel,
   waitLabel,
   dayOptions,
+  REPEATS,
   runsOnChange,
   waitOptions,
   STATUS,
@@ -87,6 +88,7 @@ const deal = {
   events: [] as { key: string; label: string }[],
   has_tags: false,
   date_fields: [] as string[],
+  repeats: false,
   fields: [
     f('name', 'Name', 'text'),
     f('amount', 'Amount', 'number'),
@@ -115,6 +117,7 @@ const lead = {
   events: [] as { key: string; label: string }[],
   has_tags: false,
   date_fields: [] as string[],
+  repeats: false,
   fields: [
     f('title', 'Title', 'text'),
     f('stage', 'Stage', 'choice', {
@@ -133,6 +136,7 @@ const custom = {
   events: [] as { key: string; label: string }[],
   has_tags: false,
   date_fields: [] as string[],
+  repeats: false,
   fields: [f('name', 'Name', 'text')]
 };
 const catalogue = {
@@ -272,6 +276,7 @@ const ticket = {
   events: [{ key: 'customer_replied', label: 'gets a customer reply' }],
   has_tags: true,
   date_fields: [] as string[],
+  repeats: false,
   fields: [f('name', 'Subject', 'text')]
 };
 const withTags = {
@@ -451,6 +456,34 @@ describe('a date trigger', () => {
       false,
       false
     ]);
+  });
+});
+
+describe('a schedule', () => {
+  const rule = (weekday: number | null) => ({
+    object_key: 'deal',
+    trigger: { event: 'schedule', weekday }
+  });
+
+  it('is offered only where the server can run one', () => {
+    const repeats = { ...deal, repeats: true };
+    expect(eventOptions(repeats).map((o) => o.value)).toContain('schedule');
+    expect(eventOptions(deal).map((o) => o.value)).not.toContain('schedule');
+    expect(blankTrigger('schedule')).toEqual({ event: 'schedule', weekday: 0 });
+    expect(runsOnChange('schedule')).toBe(false);
+  });
+
+  it('reads as a sentence', () => {
+    expect(triggerSentence(rule(0), catalogue)).toBe('Every Monday');
+    expect(triggerSentence(rule(6), catalogue)).toBe('Every Sunday');
+    expect(triggerSentence(rule(null), catalogue)).toBe('Every day');
+    expect(REPEATS).toHaveLength(8);
+  });
+
+  it('keeps its day in the draft', () => {
+    expect(editorState(rule(4), 'deal').trigger).toEqual(rule(4).trigger);
+    expect(editorState(rule(null), 'deal').trigger).toEqual(rule(null).trigger);
+    expect(isDirty(rule(0), rule(null))).toBe(true);
   });
 });
 

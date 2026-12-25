@@ -46,6 +46,7 @@ class _TriggerSheetState extends State<_TriggerSheet> {
   Object? _to;
   late int _days;
   String? _date;
+  int? _weekday;
   late final TextEditingController _label;
   late final TextEditingController _ask;
   late String _who;
@@ -62,6 +63,7 @@ class _TriggerSheetState extends State<_TriggerSheet> {
     final dates = widget.object.dateFields;
     _days = d.event == 'date' ? d.days : -1;
     _date = d.event == 'date' ? d.field : dates.firstOrNull;
+    _weekday = d.event == 'schedule' ? d.weekday : 0;
     _onlyWhen = d.to != null && d.to != '';
     _label = TextEditingController(text: d.label);
     _ask = TextEditingController(text: d.ask ?? '');
@@ -95,6 +97,10 @@ class _TriggerSheetState extends State<_TriggerSheet> {
       Navigator.of(
         context,
       ).pop(TriggerDraft(event: _event, field: _date, days: _days));
+      return;
+    }
+    if (_event == 'schedule') {
+      Navigator.of(context).pop(TriggerDraft(event: _event, weekday: _weekday));
       return;
     }
     final watching = _event == 'updated' && _field.isNotEmpty;
@@ -155,6 +161,30 @@ class _TriggerSheetState extends State<_TriggerSheet> {
       ),
     ];
   }
+
+  List<Widget> _scheduleFields() => [
+    const SizedBox(height: 16),
+    DropdownButtonFormField<int?>(
+      key: const Key('trigger-weekday'),
+      initialValue: _weekday,
+      isExpanded: true,
+      decoration: const InputDecoration(
+        labelText: 'How often',
+        border: OutlineInputBorder(),
+      ),
+      items: [
+        for (final d in const [null, 0, 1, 2, 3, 4, 5, 6])
+          DropdownMenuItem(value: d, child: Text(repeatLabel(d))),
+      ],
+      onChanged: (v) => setState(() => _weekday = v),
+    ),
+    const SizedBox(height: 8),
+    Text(
+      "Runs from 8:00 in your organization's time zone, once for each record "
+      'that matches "Only if". Add at least one condition.',
+      style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
+    ),
+  ];
 
   List<Widget> _buttonFields() => [
     const SizedBox(height: 16),
@@ -255,6 +285,7 @@ class _TriggerSheetState extends State<_TriggerSheet> {
         ),
         if (_event == 'button') ..._buttonFields(),
         if (_event == 'date') ..._dateFields(),
+        if (_event == 'schedule') ..._scheduleFields(),
         if (_event == 'updated') ...[
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(

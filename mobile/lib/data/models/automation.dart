@@ -183,6 +183,10 @@ class AutomationObject {
   /// The fields a date trigger may name; empty on a server older than 1.59.0.
   final List<String> dateFields;
 
+  /// Whether a rule may run every day or week; false on a server older than
+  /// 1.60.0.
+  final bool repeats;
+
   const AutomationObject({
     required this.key,
     required this.label,
@@ -193,6 +197,7 @@ class AutomationObject {
     this.events = const [],
     this.hasTags = false,
     this.dateFields = const [],
+    this.repeats = false,
   });
 
   /// Reads an `AutomationCatalogueObject`.
@@ -220,6 +225,7 @@ class AutomationObject {
       ],
       hasTags: w.hasTags ?? false,
       dateFields: w.dateFields ?? const [],
+      repeats: w.repeats ?? false,
     );
   }
 }
@@ -291,6 +297,9 @@ class TriggerDraft {
   /// Only on a date trigger: days after the date, negative for before.
   int days;
 
+  /// Only on a schedule: 0 for Monday to 6 for Sunday, null for every day.
+  int? weekday;
+
   /// The rest is only on a button trigger.
   String label;
   String who;
@@ -302,6 +311,7 @@ class TriggerDraft {
     this.field,
     this.to,
     this.days = 0,
+    this.weekday,
     this.label = '',
     this.who = 'everyone',
     this.confirm = false,
@@ -316,6 +326,7 @@ class TriggerDraft {
       field: field is String ? field : null,
       to: _clone(m['to']),
       days: m['days'] is int ? m['days'] as int : 0,
+      weekday: m['weekday'] is int ? m['weekday'] as int : null,
       label: _str(m['label']),
       who: _str(m['who'], 'everyone'),
       confirm: m['confirm'] == true,
@@ -328,6 +339,7 @@ class TriggerDraft {
     field: field,
     to: _clone(to),
     days: days,
+    weekday: weekday,
     label: label,
     who: who,
     confirm: confirm,
