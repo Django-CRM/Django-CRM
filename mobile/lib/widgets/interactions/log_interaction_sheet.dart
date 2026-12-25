@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/theme.dart';
 import '../../data/models/interaction.dart';
@@ -61,6 +63,12 @@ class _LogInteractionSheetState extends State<LogInteractionSheet> {
 
   late InteractionKind _kind = widget.tap?.kind ?? InteractionKind.call;
   CallOutcome? _outcome;
+  bool _inbound = false;
+
+  /// Null means now, read when it is saved.
+  DateTime? _when;
+  String? _whenError;
+  final _subject = TextEditingController();
   final _note = TextEditingController();
   late final TextEditingController _minutes;
 
@@ -84,6 +92,7 @@ class _LogInteractionSheetState extends State<LogInteractionSheet> {
 
   @override
   void dispose() {
+    _subject.dispose();
     _note.dispose();
     _minutes.dispose();
     super.dispose();
@@ -96,6 +105,36 @@ class _LogInteractionSheetState extends State<LogInteractionSheet> {
     return who.isEmpty
         ? 'Log this ${tap.kind.noun}?'
         : 'Log this ${tap.kind.noun} to $who?';
+  }
+
+  Future<void> _pickWhen() async {
+    final now = widget.clock();
+    final initial = _when ?? now;
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2000),
+      lastDate: now,
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    if (time == null || !mounted) return;
+    final picked = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+    // The time picker can't be limited, so today still offers later hours.
+    final future = picked.isAfter(widget.clock());
+    setState(() {
+      _whenError = future ? 'That time is in the future.' : null;
+      if (!future) _when = picked;
+    });
   }
 
   Future<void> _submit() async {
@@ -117,11 +156,13 @@ class _LogInteractionSheetState extends State<LogInteractionSheet> {
     final draft = InteractionDraft(
       target: widget.target,
       kind: _kind,
-      occurredAt: widget.tap?.tappedAt ?? widget.clock(),
+      occurredAt: widget.tap?.tappedAt ?? _when ?? widget.clock(),
       origin: widget.tap == null ? 'manual' : 'phone_tap',
+      inbound: _inbound,
       durationSeconds: seconds,
       durationEstimated: estimated,
       outcome: _kind == InteractionKind.call ? _outcome : null,
+      subject: _subject.text,
       body: _note.text,
     );
     setState(() {
@@ -176,6 +217,18 @@ class _LogInteractionSheetState extends State<LogInteractionSheet> {
                     label: (k) => k.label,
                     onSelected: (k) => setState(() => _kind = k ?? _kind),
                   ),
+                  if (_kind.hasDirection) ...[
+                    const SizedBox(height: 12),
+                    Text('Direction', style: AppTypography.labelSmall),
+                    const SizedBox(height: 6),
+                    _chips<bool>(
+                      options: const [false, true],
+                      selected: _inbound,
+                      label: (inbound) => inbound ? 'Incoming' : 'Outgoing',
+                      onSelected: (inbound) =>
+                          setState(() => _inbound = inbound ?? _inbound),
+                    ),
+                  ],
                 ],
                 if (_kind == InteractionKind.call) ...[
                   const SizedBox(height: 12),
@@ -204,6 +257,19 @@ class _LogInteractionSheetState extends State<LogInteractionSheet> {
                           ? 'Estimated from your time away'
                           : null,
                     ),
+                  ),
+                ],
+                if (widget.tap == null) ...[
+                  const SizedBox(height: 12),
+                  _whenField(),
+                ],
+                if (_kind.hasSubject) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _subject,
+                    inputFormatters: [LengthLimitingTextInputFormatter(200)],
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(labelText: 'Subject'),
                   ),
                 ],
                 const SizedBox(height: 12),
@@ -261,6 +327,38 @@ class _LogInteractionSheetState extends State<LogInteractionSheet> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _whenField() {
+    final when = _when;
+    return InkWell(
+      onTap: _saving ? null : _pickWhen,
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: 'When',
+          errorText: _whenError,
+          suffixIcon: when == null
+              ? const Icon(LucideIcons.calendar, size: 18)
+              : IconButton(
+                  icon: const Icon(LucideIcons.x, size: 18),
+                  tooltip: 'Use the current time',
+                  onPressed: _saving
+                      ? null
+                      : () => setState(() {
+                          _when = null;
+                          _whenError = null;
+                        }),
+                ),
+        ),
+        child: Text(
+          when == null
+              ? 'Now'
+              : '${DateFormat('d MMM yyyy').format(when)}, '
+                    '${TimeOfDay.fromDateTime(when).format(context)}',
+          style: AppTypography.body,
         ),
       ),
     );
