@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 const apiRequest = vi.fn();
 vi.mock('#lib/api-helpers.js', () => ({
-  apiRequest: (...a: any[]) => apiRequest(...a)
+  apiRequest: (...a: unknown[]) => apiRequest(...a)
 }));
 const { listBin, restoreFromBin, deleteFromBin, BIN_PAGE } = await import('./recycle-bin.js');
 
