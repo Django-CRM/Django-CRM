@@ -109,7 +109,7 @@ def task_list_queryset(profile, params):
 
 def matching_tasks(profile, params):
     """Every task the caller may open that matches the query, subtasks too."""
-    queryset = visible_tasks_qs(profile).order_by("-id")
+    queryset = visible_tasks_qs(profile).order_by("-created_at", "-id")
     if params.get("title"):
         queryset = queryset.filter(title__icontains=params.get("title"))
     # Repeatable: `?status=New&status=In Progress` is the only way to
@@ -206,12 +206,7 @@ class TaskListView(APIView, CappedLimitOffsetPagination):
         # rows and renders FKs as {id, name}. Detail view still uses
         # TaskSerializer for the full nested payload.
         tasks = TaskListSerializer(results_tasks, many=True).data
-        if results_tasks:
-            offset = queryset.filter(id__gte=results_tasks[-1].id).count()
-            if offset == queryset.count():
-                offset = None
-        else:
-            offset = 0
+        offset = self.next_offset(results_tasks)
         context.update(
             {
                 "tasks_count": self.count,

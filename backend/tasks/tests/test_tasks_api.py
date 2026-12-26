@@ -1,8 +1,11 @@
 import json
+import uuid
+from datetime import timedelta
 
 import pytest
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import timezone
 
 from accounts.models import Account
 from cases.models import Case
@@ -30,6 +33,36 @@ class TestTaskListView:
         data = response.json()
         assert "tasks" in data
         assert data["tasks_count"] >= 1
+
+    @pytest.mark.parametrize("client_name", ["admin_client", "user_client"])
+    def test_list_is_newest_first_across_pages(
+        self, request, client_name, regular_user, org_a
+    ):
+        client = request.getfixturevalue(client_name)
+        now = timezone.now()
+        # Ids run against the creation order, so sorting by id fails every time.
+        for number in range(1, 6):
+            task = Task.objects.create(
+                id=uuid.UUID(int=100 - number),
+                title=f"Task {number}",
+                status="New",
+                priority="Low",
+                org=org_a,
+                created_by=regular_user,
+            )
+            Task.objects.filter(pk=task.pk).update(
+                created_at=now - timedelta(days=10 - number)
+            )
+
+        titles, offsets, offset = [], [], 0
+        while offset is not None and len(offsets) < 5:
+            data = client.get("/api/tasks/", {"limit": 2, "offset": offset}).json()
+            titles += [row["title"] for row in data["tasks"]]
+            offset = data["offset"]
+            offsets.append(offset)
+
+        assert titles == ["Task 5", "Task 4", "Task 3", "Task 2", "Task 1"]
+        assert offsets == [2, 4, None]
 
     def test_create_task(self, admin_client, org_a):
         response = admin_client.post(
