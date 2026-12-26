@@ -63,6 +63,7 @@ nav:
       - Private apps: features/private-apps.md
       - Pipeline: features/pipeline.md
       - Goals: features/goals.md
+        - Saved views: features/saved-views.md
       - Tasks: features/tasks.md
       - Morning email: features/morning-email.md
       - Documents: features/documents.md
