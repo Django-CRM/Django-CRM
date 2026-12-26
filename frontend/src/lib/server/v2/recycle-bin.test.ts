@@ -5,7 +5,7 @@ vi.mock('#lib/api-helpers.js', () => ({
 }));
 const { listBin, restoreFromBin, deleteFromBin, BIN_PAGE } = await import('./recycle-bin.js');
 
-const cookies = { get: () => 'token' } as any;
+const cookies = { get: () => 'token' } as unknown as import('@sveltejs/kit').Cookies;
 beforeEach(() => {
   apiRequest.mockReset();
 });
