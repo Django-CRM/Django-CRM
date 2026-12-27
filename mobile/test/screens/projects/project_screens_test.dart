@@ -180,6 +180,10 @@ void main() {
           builder: (_, s) =>
               Text('new task on ${s.uri.queryParameters['project']}'),
         ),
+        GoRoute(
+          path: '/timesheet/report',
+          builder: (_, _) => const Text('time report'),
+        ),
       ],
     );
     await tester.pumpWidget(
@@ -1611,6 +1615,91 @@ void main() {
 
       expect(find.widgetWithText(ChoiceChip, 'Project'), findsNothing);
       expect(find.widgetWithText(ChoiceChip, 'Account'), findsOneWidget);
+    });
+
+    testWidgets(
+      'names the project it is narrowed to, sends it, and clears back to every '
+      'project',
+      (tester) async {
+        final reportUrl = ApiConfig.timeReport(start: '', end: '', groupBy: '');
+        server.routes['GET ${_path(reportUrl)}'] = (_) => _json({
+          'start': '2026-10-01',
+          'end': '2026-10-30',
+          'group_by': 'agent',
+          'rows': <Map<String, dynamic>>[],
+          'totals': <String, dynamic>{},
+          'currencies': <String>[],
+        });
+        await pump(tester, const TimeReportScreen());
+
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(TimeReportScreen)),
+        );
+        container
+            .read(timeReportFiltersProvider.notifier)
+            .setProject(_pid, 'Website rebuild');
+        await tester.pumpAndSettle();
+
+        expect(find.text('Website rebuild'), findsOneWidget);
+        expect(
+          server.sent('GET', reportUrl).last.url.queryParameters['project'],
+          _pid,
+        );
+
+        await tester.tap(find.byTooltip('Show every project'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Website rebuild'), findsNothing);
+        expect(
+          server
+              .sent('GET', reportUrl)
+              .last
+              .url
+              .queryParameters
+              .containsKey('project'),
+          isFalse,
+        );
+      },
+    );
+
+    testWidgets('the Time tab links to the report for that project', (
+      tester,
+    ) async {
+      await pump(tester, const ProjectDetailScreen(projectId: _pid));
+
+      await openTab(tester, 'Time');
+      await tester.tap(find.text('Who logged it'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('time report'), findsOneWidget);
+      final filters = ProviderScope.containerOf(
+        tester.element(find.text('time report')),
+      ).read(timeReportFiltersProvider);
+      expect(filters.projectId, _pid);
+      expect(filters.projectName, 'Website rebuild');
+    });
+
+    testWidgets('opening the report from the timesheet shows every project', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const TimesheetScreen(),
+        overrides: [timesheetProvider.overrideWith(_FakeTimesheet.new)],
+      );
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(TimesheetScreen)),
+      );
+      container
+          .read(timeReportFiltersProvider.notifier)
+          .setProject(_pid, 'Website rebuild');
+
+      await tester.tap(find.byTooltip('Time report'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('time report'), findsOneWidget);
+      expect(container.read(timeReportFiltersProvider).projectId, isNull);
     });
   });
 
