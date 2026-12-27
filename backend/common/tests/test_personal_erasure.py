@@ -99,6 +99,8 @@ def _tables_with(*words):
     found = set()
     for model in apps.get_models(include_auto_created=True):
         for row in model._base_manager.values():
+            # A hash's random salt can spell a short name.
+            row.pop("password", None)
             text = json.dumps(row, default=str).casefold()
             found |= {model._meta.label for word in words if word.casefold() in text}
     return found
