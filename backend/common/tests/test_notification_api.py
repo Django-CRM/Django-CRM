@@ -4,7 +4,7 @@ Mirrors the request flow from the SvelteKit frontend: JWT in Authorization
 header, no special org header, recipient filter enforced server-side.
 """
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 
 from django.test import TestCase
@@ -111,6 +111,23 @@ class TestList(NotificationAPIBase):
         # unread_count is the *global* unread, not since-scoped
         assert data["unread_count"] == 2
 
+    def test_since_that_is_not_a_moment_is_refused(self):
+        for since in ("banana", "2026-02-30T10:00:00Z", "0001-01-01T00:00:00+05:00"):
+            r = self.client.get("/api/notifications/", {"since": since})
+            assert r.status_code == 400, since
+            assert "since" in r.json()
+
+    def test_since_without_an_offset_is_in_the_orgs_timezone(self):
+        self.org_a.timezone = "Asia/Kolkata"
+        self.org_a.save()
+        row = self._bulk(self.profile_a, 1)[0]
+        Notification.objects.filter(pk=row.pk).update(
+            created_at=datetime(2026, 8, 1, 12, 0, tzinfo=UTC)
+        )
+        for since, count in (("2026-08-01T17:29:00", 1), ("2026-08-01T17:31:00", 0)):
+            r = self.client.get("/api/notifications/", {"since": since})
+            assert r.json()["count"] == count, since
+
     def test_limit_clamps_to_max(self):
         self._bulk(self.profile_a, 3)
         r = self.client.get("/api/notifications/?limit=2")
@@ -204,6 +221,17 @@ class TestReadAll(NotificationAPIBase):
         new.refresh_from_db()
         assert old.read_at is not None
         assert new.read_at is None
+
+    def test_before_that_is_not_a_moment_marks_nothing(self):
+        row = self._bulk(self.profile_a, 1)[0]
+        for before in ("banana", "2026-02-30T10:00:00Z", 5, ["2026-08-01"]):
+            r = self.client.post(
+                "/api/notifications/read-all/", {"before": before}, format="json"
+            )
+            assert r.status_code == 400, before
+            assert "before" in r.json()
+        row.refresh_from_db()
+        assert row.read_at is None
 
     def test_does_not_touch_other_users(self):
         # Seeded as org B: the insert check compares against the session

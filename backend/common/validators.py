@@ -184,6 +184,38 @@ def date_param(params, field: str):
     return validate_date(value, field)
 
 
+def datetime_param(params, field: str):
+    """A single moment-valued parameter, aware, or ``None`` when absent or blank.
+
+    ``date_param`` for a column compared to the second. ``parse_datetime``
+    answers ``None`` to text it cannot read and raises ``ValueError`` on a
+    moment that does not exist, and both are a 400 here. So is one that UTC
+    cannot hold, which would raise ``OverflowError`` in the query. One without
+    an offset is in the active timezone, the org's.
+    """
+    value = params.get(field)
+    if value in (None, ""):
+        return None
+    try:
+        moment = parse_datetime(str(value).strip())
+        if moment is not None:
+            if timezone.is_naive(moment):
+                moment = timezone.make_aware(moment)
+            moment = moment.astimezone(datetime.UTC)
+    except (ValueError, OverflowError):
+        moment = None
+    if moment is None:
+        raise DRFValidationError(
+            {
+                field: [
+                    f"'{value}' is not a valid date and time. "
+                    "Use ISO 8601, such as 2026-08-01T12:00:00Z."
+                ]
+            }
+        )
+    return moment
+
+
 def decimal_param(params, field: str):
     """A single number-valued query parameter, or ``None`` when absent or blank.
 
