@@ -10,6 +10,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/time_entry.dart';
 import '../../data/models/timesheet.dart';
+import '../../providers/time_report_provider.dart';
 import '../../providers/timesheet_provider.dart';
 import '../../routes/app_router.dart';
 
@@ -90,7 +91,12 @@ class _TimesheetScreenState extends ConsumerState<TimesheetScreen> {
             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             icon: const Icon(LucideIcons.chartColumn, size: 20),
             tooltip: 'Time report',
-            onPressed: () => context.push(AppRoutes.timeReport),
+            onPressed: () {
+              // The report keeps its filters between visits, so open it on
+              // every project.
+              ref.read(timeReportFiltersProvider.notifier).clearProject();
+              context.push(AppRoutes.timeReport);
+            },
           ),
         ],
       ),

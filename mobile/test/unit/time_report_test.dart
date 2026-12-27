@@ -1,6 +1,7 @@
 import 'package:bottle_crm/config/api_config.dart';
 import 'package:bottle_crm/data/models/time_report.dart';
 import 'package:bottle_crm/providers/time_report_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The time report: what the API sends, and what the screen asks it for.
@@ -208,6 +209,63 @@ void main() {
 
       expect(filters.copyWith(clearBillable: true).billable, isNull);
       expect(filters.copyWith(groupBy: 'ticket').billable, 'false');
+    });
+
+    test('the URL carries the project only when one is picked', () {
+      final withProject = ApiConfig.timeReport(
+        start: '2026-08-01',
+        end: '2026-08-31',
+        groupBy: 'agent',
+        project: 'p1',
+      );
+      final withoutProject = ApiConfig.timeReport(
+        start: '2026-08-01',
+        end: '2026-08-31',
+        groupBy: 'project',
+      );
+
+      expect(Uri.parse(withProject).queryParameters['project'], 'p1');
+      expect(
+        Uri.parse(withoutProject).queryParameters.containsKey('project'),
+        isFalse,
+      );
+    });
+
+    test('the project filter can be cleared and survives other changes', () {
+      final filters = TimeReportFilters(
+        start: DateTime(2026, 1, 1),
+        end: DateTime(2026, 2, 1),
+        projectId: 'p1',
+        projectName: 'Website rebuild',
+      );
+
+      final regrouped = filters.copyWith(groupBy: 'ticket');
+      expect(regrouped.projectId, 'p1');
+      expect(regrouped.projectName, 'Website rebuild');
+
+      final cleared = filters.copyWith(clearProject: true);
+      expect(cleared.projectId, isNull);
+      expect(cleared.projectName, isNull);
+    });
+
+    test('setProject sets both and clearing twice is a no-op', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(timeReportFiltersProvider.notifier);
+
+      notifier.setProject('p1', 'Website rebuild');
+      final narrowed = container.read(timeReportFiltersProvider);
+      expect(narrowed.projectId, 'p1');
+      expect(narrowed.projectName, 'Website rebuild');
+
+      notifier.clearProject();
+      final before = container.read(timeReportFiltersProvider);
+      expect(before.projectId, isNull);
+      expect(before.projectName, isNull);
+
+      notifier.clearProject();
+      final after = container.read(timeReportFiltersProvider);
+      expect(identical(before, after), isTrue);
     });
   });
 }

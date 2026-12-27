@@ -658,9 +658,9 @@ class ApiConfig {
   /// Where the time went over a window: totals by agent, ticket, account or
   /// project.
   ///
-  /// `groupBy` is one of agent/ticket/account/project and `billable`, when
-  /// given, is
-  /// the string 'true' or 'false'; the API rejects anything else rather than
+  /// `groupBy` is one of agent/ticket/account/project, `billable`, when given,
+  /// is the string 'true' or 'false', and `project`, when given, narrows the
+  /// report to one project id; the API rejects anything else rather than
   /// guessing, so the caller passes what the picker chose and nothing else.
   ///
   /// The CSV export beside this endpoint is deliberately not wired up here.
@@ -671,12 +671,16 @@ class ApiConfig {
     required String end,
     required String groupBy,
     String? billable,
+    String? project,
   }) {
     final query = StringBuffer(
       'start=$start&end=$end&group_by=${Uri.encodeQueryComponent(groupBy)}',
     );
     if (billable != null) {
       query.write('&billable=${Uri.encodeQueryComponent(billable)}');
+    }
+    if (project != null) {
+      query.write('&project=${Uri.encodeQueryComponent(project)}');
     }
     return '$apiBaseUrl/time-entries/report/?$query';
   }

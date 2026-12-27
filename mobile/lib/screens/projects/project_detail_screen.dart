@@ -19,6 +19,7 @@ import '../../providers/lookup_provider.dart';
 import '../../providers/org_modules_provider.dart';
 import '../../providers/projects_provider.dart';
 import '../../providers/tasks_provider.dart';
+import '../../providers/time_report_provider.dart';
 import '../../routes/app_routes.dart';
 import '../../services/attachment_upload.dart';
 import '../../widgets/cards/task_row.dart';
@@ -585,6 +586,11 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     return null;
   }
 
+  void _openTimeReport(Project p) {
+    ref.read(timeReportFiltersProvider.notifier).setProject(p.id, p.name);
+    context.push(AppRoutes.timeReport);
+  }
+
   Widget _timeTab(Project p) {
     final entries = _entries;
     final running = _myRunning;
@@ -600,7 +606,15 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
           _stat('Billable', hoursText(p.burn.billableHours)),
         ],
       ),
-      const SizedBox(height: 12),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => _openTimeReport(p),
+          icon: const Icon(LucideIcons.users, size: 16),
+          label: const Text('Who logged it'),
+        ),
+      ),
+      const SizedBox(height: 8),
       if (running != null)
         RunningTimerCard(
           entry: running,
