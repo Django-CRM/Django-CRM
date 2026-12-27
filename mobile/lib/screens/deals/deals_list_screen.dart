@@ -16,6 +16,7 @@ import '../../providers/lookup_provider.dart';
 import '../../providers/saved_views_provider.dart';
 import '../../services/money_format.dart';
 import '../../widgets/cards/deal_card.dart';
+import '../../widgets/misc/confirm_deal_close.dart';
 import '../../widgets/misc/kanban_column.dart';
 import '../../widgets/common/bulk_select.dart';
 import '../../widgets/common/common.dart';
@@ -189,14 +190,14 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
     if (deal.stage == newStage.code) return;
     final previous = _pipeline?.stageByCode(deal.stage);
 
-    // Closed stages are destructive. Confirm before firing.
+    DateTime? closedOn;
     if (newStage.isClosed) {
-      final confirmed = await _confirmCloseStage(deal, newStage);
-      if (!confirmed) return;
+      closedOn = await confirmDealClose(context, deal, newStage);
+      if (closedOn == null || !mounted) return;
     }
 
     final board = ref.read(dealBoardProvider.notifier);
-    final result = await board.moveDeal(deal, newStage);
+    final result = await board.moveDeal(deal, newStage, closedOn: closedOn);
     if (!mounted) return;
 
     if (!result.success) {
@@ -223,43 +224,19 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
             ? null
             : SnackBarAction(
                 label: 'Undo',
-                onPressed: () {
-                  board.moveDeal(movedDeal(deal, newStage), previous);
+                onPressed: () async {
+                  final deals = ref.read(dealsProvider.notifier);
+                  final undone = await board.moveDeal(
+                    movedDeal(deal, newStage),
+                    previous,
+                  );
+                  if (undone.success && closedOn != null) {
+                    await deals.setCloseDate(deal.id, deal.closeDate);
+                  }
                 },
               ),
       ),
     );
-  }
-
-  Future<bool> _confirmCloseStage(Deal deal, DealPipelineStage target) async {
-    final won = target.isWon;
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(won ? 'Mark as Won?' : 'Mark as Lost?'),
-        content: Text(
-          won
-              ? 'Closing "${deal.title}" as Won will lock in ${formatCompactMoney(deal.value, symbol: deal.currency.symbol)}. You can still reopen it later.'
-              : 'Closing "${deal.title}" as Lost will move it out of the active pipeline.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              won ? 'Mark Won' : 'Mark Lost',
-              style: TextStyle(
-                color: won ? AppColors.success600 : AppColors.danger600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-    return result ?? false;
   }
 
   // ---------------------------------------------------------------------

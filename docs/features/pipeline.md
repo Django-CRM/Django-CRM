@@ -126,17 +126,19 @@ two people counts in full for both, so the rows can add up to more than the mont
 sees figures for the deals they can open, with no split by person.
 
 
-A deal is won or lost by moving it to a stage of that kind. On the web, use the deal's edit form, or
-select it in the list and set its stage.
+A deal is won or lost by moving it to a stage of that kind. On its page, on the web or the phone,
+choose the stage and check the day it closed, which is filled in with today. The web edit form and
+the list's **Set stage** do it too, and on the phone you can drag its card to the won column.
 
 | Moving to | Needs |
 | --- | --- |
 | A won stage | A close date, and an amount above 0 |
 | A lost stage | A close date |
 
-The edit form refuses to save without them. A board move or a bulk change fills in today when the
-deal has no close date, and keeps the date it has otherwise, so check that an expected date is still
-right. Nothing fills in a missing amount: the move to a won stage is refused.
+The day matters: a deal counts in the month it closed. The edit form refuses to save without a close
+date, and a bulk change that picks no day fills in today only when the deal has none, keeping the
+date it has otherwise, so check there that an expected date is still right. Nothing fills in a
+missing amount: the move to a won stage is refused.
 
 `closed_by` records who closed the deal. Saving the edit form of a deal that is already closed
 records whoever saved it last. Moving a deal back to an open stage reopens it. On the board or in

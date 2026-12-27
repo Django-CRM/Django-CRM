@@ -217,6 +217,43 @@ void main() {
       },
     );
 
+    test('a close sends the day it closed and the card takes it', () async {
+      final board = await container.read(dealBoardProvider.future);
+      final deal = board.column('PROSPECTING').cards.first.deal;
+
+      await container
+          .read(dealBoardProvider.notifier)
+          .moveDeal(deal, stage('SIGNED'), closedOn: DateTime(2026, 12, 7));
+
+      expect(jsonDecode(client.bodies.last), {
+        'column_id': 'SIGNED',
+        'closed_on': '2026-12-07',
+      });
+      final after = container.read(dealBoardProvider).value!;
+      expect(
+        after
+            .column('SIGNED')
+            .cards
+            .firstWhere((c) => c.deal.id == 'd1')
+            .deal
+            .closeDate,
+        DateTime(2026, 12, 7),
+      );
+    });
+
+    test('putting a close date back patches only that field', () async {
+      await container.read(dealBoardProvider.future);
+
+      final result = await container
+          .read(dealsProvider.notifier)
+          .setCloseDate('d1', null);
+
+      final patch = client.sent.lastWhere((r) => r.method == 'PATCH');
+      expect(patch.url.path, '/api/opportunities/d1/');
+      expect(jsonDecode(client.bodies.last), {'closed_on': null});
+      expect(result.success, isTrue);
+    });
+
     test('a refused move leaves the board as it was', () async {
       client.moveStatus = 404;
       client.moveBody = '{"detail": "Not found."}';

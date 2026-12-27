@@ -10,6 +10,7 @@ import 'package:bottle_crm/providers/deal_pipelines_provider.dart';
 import 'package:bottle_crm/providers/deals_provider.dart';
 import 'package:bottle_crm/screens/deals/deals_list_screen.dart';
 import 'package:bottle_crm/services/api_service.dart';
+import 'package:bottle_crm/services/org_date.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,6 +102,63 @@ void main() {
       expect(dealsNotifier.stageUpdates, [('deal-prospecting', 'DEMO_BOOKED')]);
       // The card changes column at once.
       expect(find.text('No deals in Prospecting'), findsOneWidget);
+    });
+
+    testWidgets('a drop on a won stage asks which day it closed', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1600, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final dealsNotifier = _FakeDealsNotifier(DealsListData());
+      await tester.pumpWidget(
+        _testApp(dealsNotifier, board: _boardOf([_deal(stage: _demo)])),
+      );
+      await tester.pumpAndSettle();
+
+      await _scrollBoardOneColumn(tester);
+      await _dragDealToStage(tester, 'Demo booked Deal', 2);
+      expect(dealsNotifier.stageUpdates, isEmpty);
+      expect(find.text('Closed on'), findsOneWidget);
+      await tester.tap(find.text('Mark Won'));
+      await tester.pumpAndSettle();
+
+      expect(dealsNotifier.stageUpdates, [('deal-demo-booked', 'SIGNED')]);
+      expect(dealsNotifier.closedOns, [orgToday()]);
+
+      // Undo reopens it and puts the expected date back.
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(dealsNotifier.stageUpdates.last, (
+        'deal-demo-booked',
+        'DEMO_BOOKED',
+      ));
+      expect(dealsNotifier.closedOns.last, isNull);
+      expect(dealsNotifier.closeDates, [
+        ('deal-demo-booked', DateTime(2026, 6, 1)),
+      ]);
+    });
+
+    testWidgets('cancelling a drop on a won stage moves nothing', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1600, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final dealsNotifier = _FakeDealsNotifier(DealsListData());
+      await tester.pumpWidget(
+        _testApp(dealsNotifier, board: _boardOf([_deal(stage: _demo)])),
+      );
+      await tester.pumpAndSettle();
+
+      await _scrollBoardOneColumn(tester);
+      await _dragDealToStage(tester, 'Demo booked Deal', 2);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(dealsNotifier.stageUpdates, isEmpty);
     });
 
     testWidgets('clears the selection after a successful move', (tester) async {
@@ -497,6 +555,7 @@ final _partners = DealPipeline.fromJson({
 });
 
 final _prospecting = _pipeline.stages[0];
+final _demo = _pipeline.stages[1];
 final _lost = _pipeline.stages[3];
 
 Widget _testApp(
@@ -520,6 +579,15 @@ Widget _testApp(
 
 Future<void> _switchToListView(WidgetTester tester) async {
   await tester.tap(find.byType(IconButton).at(1));
+  await tester.pumpAndSettle();
+}
+
+/// Brings the second column to the left edge, with the third beside it.
+Future<void> _scrollBoardOneColumn(WidgetTester tester) async {
+  await tester.drag(
+    find.byType(DragTarget<Deal>).first,
+    const Offset(-1372, 0),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -603,6 +671,8 @@ class _FakeDealsNotifier extends DealsNotifier {
   final DealsListData initialData;
   final String? updateError;
   final List<(String id, String code)> stageUpdates = [];
+  final List<DateTime?> closedOns = [];
+  final List<(String id, DateTime? date)> closeDates = [];
   final List<String> pipelineChoices = [];
   int loadMoreCalls = 0;
 
@@ -627,12 +697,23 @@ class _FakeDealsNotifier extends DealsNotifier {
   @override
   Future<({String? error, bool success})> updateDealStage(
     String id,
-    DealPipelineStage stage,
-  ) async {
+    DealPipelineStage stage, {
+    DateTime? closedOn,
+  }) async {
     stageUpdates.add((id, stage.code));
+    closedOns.add(closedOn);
     if (updateError != null) {
       return (success: false, error: updateError);
     }
+    return (success: true, error: null);
+  }
+
+  @override
+  Future<({String? error, bool success})> setCloseDate(
+    String id,
+    DateTime? date,
+  ) async {
+    closeDates.add((id, date));
     return (success: true, error: null);
   }
 }

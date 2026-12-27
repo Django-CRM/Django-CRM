@@ -551,10 +551,9 @@ class DealsNotifier extends AsyncNotifier<DealsListData> {
   /// sends. Three things follow from that, none of which the deal edit path
   /// could do:
   ///
-  /// * Dropping into Closed Won or Closed Lost stamps `closed_by`, and fills
-  ///   `closed_on` when the deal never carried an expected close date. On the
-  ///   edit path a deal with no close date was refused outright, so a drag to
-  ///   Won on a fresh deal could not succeed at all.
+  /// * Dropping into a won or lost stage stamps `closed_by`, and saves
+  ///   [closedOn] as the day it closed. The server refuses [closedOn] with an
+  ///   open stage.
   /// * A won deal still has to record an amount. The server answers 400 naming
   ///   the field, which the caller shows; there is no amount to collect
   ///   mid-drag, so the deal has to be opened.
@@ -567,11 +566,13 @@ class DealsNotifier extends AsyncNotifier<DealsListData> {
   /// stage of the deal's own pipeline.
   Future<({bool success, String? error})> updateDealStage(
     String id,
-    DealPipelineStage stage,
-  ) async {
+    DealPipelineStage stage, {
+    DateTime? closedOn,
+  }) async {
     try {
       final response = await _apiService.patch(ApiConfig.opportunityMove(id), {
         'column_id': stage.code,
+        if (closedOn != null) 'closed_on': _formatDate(closedOn),
       });
 
       if (response.success && response.data != null) {
@@ -581,7 +582,10 @@ class DealsNotifier extends AsyncNotifier<DealsListData> {
           final current = state.value;
           if (current != null) {
             final updatedDeals = current.deals
-                .map((d) => d.id == id ? movedDeal(d, stage) : d)
+                .map(
+                  (d) =>
+                      d.id == id ? movedDeal(d, stage, closedOn: closedOn) : d,
+                )
                 .toList();
             state = AsyncValue.data(current.copyWith(deals: updatedDeals));
           }
@@ -596,6 +600,23 @@ class DealsNotifier extends AsyncNotifier<DealsListData> {
     } catch (e) {
       return (success: false, error: 'Failed to update stage: ${e.toString()}');
     }
+  }
+
+  /// Set only the close date, null to clear it. Undoing a close puts the
+  /// expected date back this way, since the move endpoint keeps the date.
+  Future<({bool success, String? error})> setCloseDate(
+    String id,
+    DateTime? date,
+  ) async {
+    final response = await _apiService.patch('${ApiConfig.opportunities}$id/', {
+      'closed_on': date == null ? null : _formatDate(date),
+    });
+    return (
+      success: response.success,
+      error: response.success
+          ? null
+          : response.message ?? 'Failed to update the close date',
+    );
   }
 
   /// Delete a deal, local state mutation (no full refresh).
@@ -644,15 +665,17 @@ String _withQuery(String url, Map<String, Object> query) => Uri.parse(url)
 
 /// [deal] as it is right after a move into [stage]. A move restarts the stage
 /// clock, so the aging badge goes, and the server sets the stage's odds.
-Deal movedDeal(Deal deal, DealPipelineStage stage) => deal.copyWith(
-  stage: stage.code,
-  stageLabel: stage.label,
-  stageKind: stage.kind,
-  probability: dealStageProbability(stage.code, stage.kind),
-  daysInStageServer: 0,
-  agingStatus: 'green',
-  updatedAt: DateTime.now(),
-);
+Deal movedDeal(Deal deal, DealPipelineStage stage, {DateTime? closedOn}) =>
+    deal.copyWith(
+      closeDate: closedOn,
+      stage: stage.code,
+      stageLabel: stage.label,
+      stageKind: stage.kind,
+      probability: dealStageProbability(stage.code, stage.kind),
+      daysInStageServer: 0,
+      agingStatus: 'green',
+      updatedAt: DateTime.now(),
+    );
 
 /// The deal board, read from `GET /opportunities/kanban/` with the list's
 /// pipeline and filters (`DealsNotifier.filterQuery`), as the web board reads
@@ -691,14 +714,17 @@ class DealBoardNotifier extends AsyncNotifier<DealBoard> {
   /// here at once; on failure the board is left as it was.
   Future<({bool success, String? error})> moveDeal(
     Deal deal,
-    DealPipelineStage stage,
-  ) async {
+    DealPipelineStage stage, {
+    DateTime? closedOn,
+  }) async {
     final result = await ref
         .read(dealsProvider.notifier)
-        .updateDealStage(deal.id, stage);
+        .updateDealStage(deal.id, stage, closedOn: closedOn);
     final board = state.value;
     if (result.success && board != null) {
-      state = AsyncValue.data(board.withMove(movedDeal(deal, stage)));
+      state = AsyncValue.data(
+        board.withMove(movedDeal(deal, stage, closedOn: closedOn)),
+      );
     }
     return result;
   }
