@@ -208,7 +208,7 @@
     display: flex;
     gap: 16px;
     margin: 10px 0 4px;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
   }
   .stmt-section {
     margin-top: 18px;
@@ -224,7 +224,7 @@
   }
   .stmt-note p {
     margin: 6px 0 0;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
   }
   @media (max-width: 768px) {
     .stmt-period .v2-field {

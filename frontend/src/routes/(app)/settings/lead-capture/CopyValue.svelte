@@ -46,10 +46,10 @@
     border: 1px solid var(--v2-line);
     border-radius: var(--v2-radius);
     padding: 9px 11px;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     word-break: break-all;
   }
   .cv-btn {
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
 </style>

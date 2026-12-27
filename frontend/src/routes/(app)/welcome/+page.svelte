@@ -71,7 +71,9 @@
 <PageHeader title="Add your first person" center width="720px">
   {#snippet sub()}Start with someone you spoke to this week, or bring in a spreadsheet.{/snippet}
   {#snippet actions()}
-    <a class="v2-btn v2-btn-quiet" href={resolve('')} style="min-height:44px">Skip for now</a>
+    <a class="v2-btn v2-btn-quiet" href={resolve('')} style="min-height:var(--v2-tap)">
+      Skip for now
+    </a>
   {/snippet}
 </PageHeader>
 
@@ -263,7 +265,7 @@
   }
   .row .v2-btn,
   .later {
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   .later {
     margin-top: 9px;

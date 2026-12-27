@@ -14,6 +14,7 @@
   import CustomFieldsCard from '#lib/v2/components/CustomFieldsCard.svelte';
   import RecordHistory from '#lib/v2/components/RecordHistory.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
+  import NextSteps from '#lib/v2/components/NextSteps.svelte';
   import RecordButtons from '#lib/v2/components/RecordButtons.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
   import StatCard from '#lib/v2/components/StatCard.svelte';
@@ -106,8 +107,8 @@
 <RecordButtons object="account" record={account} />
 
 <div class="v2-scroll">
-  <div class="v2-pad" style="padding-bottom:32px">
-    <div class="v2-stats" style="margin-bottom:16px">
+  <div class="v2-pad" style="padding-top:12px;padding-bottom:32px">
+    <div class="v2-stats" style="margin-bottom:12px">
       {#if dealsOn}
         <StatCard
           label="Revenue won"
@@ -181,6 +182,14 @@
       duplicates={data.duplicates.duplicates}
     />
 
+    {#if isOn(data.modules, 'tasks')}
+      <NextSteps
+        tasks={data.tasks}
+        timeZone={data.org.timezone}
+        error={form?.steps?.error ?? null}
+      />
+    {/if}
+
     {#if data.customFields?.length}
       <div style="margin-bottom:16px">
         <CustomFieldsCard fields={data.customFields} flush />
@@ -207,11 +216,11 @@
               style="display:flex;gap:12px;align-items:center;padding:11px 15px;border-bottom:1px solid var(--v2-line-soft);color:inherit;text-decoration:none"
             >
               <div style="flex:1;min-width:0">
-                <div style="font-weight:550;font-size:13px">{d.name}</div>
+                <div style="font-weight:550;font-size:var(--v2-text-md)">{d.name}</div>
                 <!-- `closed_on` is labelled "Expected Close Date" on the model
                    and means two different things depending on the stage. Bare,
                    it reads as though an open deal already closed. -->
-                <div class="v2-sub" style="font-size:11.5px">
+                <div class="v2-sub" style="font-size:var(--v2-text-xs)">
                   {d.stage_label}{d.closed_on
                     ? CLOSED_KINDS.includes(d.stage_kind ?? '')
                       ? ` · closed ${shortDate(d.closed_on)}`
@@ -222,12 +231,12 @@
               {#if d.aging_status === 'red' && !CLOSED_KINDS.includes(d.stage_kind ?? '')}
                 <Pill tone="rust">{d.days_in_current_stage}d</Pill>
               {/if}
-              <span class="v2-num" style="font-weight:600;font-size:13px">
+              <span class="v2-num" style="font-weight:600;font-size:var(--v2-text-md)">
                 {money(d.amount, d.currency)}
               </span>
             </a>
           {:else}
-            <p class="v2-sub" style="padding:14px 15px;font-size:12.5px">
+            <p class="v2-sub" style="padding:14px 15px;font-size:var(--v2-text-sm)">
               No deals yet. Create one when there is something real to sell.
             </p>
           {/each}
@@ -252,10 +261,13 @@
               href={resolve(`contacts/${c.id}`)}
               style="flex:1;min-width:0;color:inherit;text-decoration:none"
             >
-              <div style="font-weight:550;font-size:13px">{c.first_name} {c.last_name}</div>
+              <div style="font-weight:550;font-size:var(--v2-text-md)">
+                {c.first_name}
+                {c.last_name}
+              </div>
               <!-- title and department. The mock showed a "relationship"
                    (Champion / Blocker); Contact has no such field. -->
-              <div class="v2-sub" style="font-size:11.5px">
+              <div class="v2-sub" style="font-size:var(--v2-text-xs)">
                 {[c.title, c.department].filter(Boolean).join(' · ') || 'No title recorded'}
               </div>
             </a>
@@ -271,7 +283,7 @@
             {/if}
           </div>
         {:else}
-          <p class="v2-sub" style="padding:14px 15px;font-size:12.5px">
+          <p class="v2-sub" style="padding:14px 15px;font-size:var(--v2-text-sm)">
             Nobody here yet. <a href={resolve(`contacts/new?account=${account.id}`)}>
               Add the person
             </a> you actually talk to.
@@ -293,12 +305,12 @@
               href={resolve(`tickets/${t.id}`)}
               style="display:flex;gap:12px;align-items:center;padding:11px 15px;border-bottom:1px solid var(--v2-line-soft);color:inherit;text-decoration:none"
             >
-              <span style="flex:1;font-size:13px;min-width:0">{t.name}</span>
-              <span class="v2-sub" style="font-size:11.5px">{t.status}</span>
+              <span style="flex:1;font-size:var(--v2-text-md);min-width:0">{t.name}</span>
+              <span class="v2-sub" style="font-size:var(--v2-text-xs)">{t.status}</span>
               <Pill tone={PRIORITY_TONE[t.priority]}>{t.priority}</Pill>
             </a>
           {:else}
-            <p class="v2-sub" style="padding:14px 15px;font-size:12.5px">
+            <p class="v2-sub" style="padding:14px 15px;font-size:var(--v2-text-sm)">
               No tickets. <a href={resolve(`tickets/new?account=${account.id}`)}>Raise one</a> if something
               is wrong.
             </p>
@@ -320,16 +332,21 @@
               href={resolve(`invoices/${inv.id}`)}
               style="display:flex;gap:12px;align-items:center;padding:11px 15px;border-bottom:1px solid var(--v2-line-soft);color:inherit;text-decoration:none"
             >
-              <span class="v2-num" style="font-size:12.5px">{inv.invoice_number}</span>
+              <span class="v2-num" style="font-size:var(--v2-text-sm)">{inv.invoice_number}</span>
               <Pill tone={inv.past_due ? 'rust' : INVOICE_STATUS_TONE[inv.status]}>
                 {inv.past_due ? 'Past due' : invoiceStatusLabel(inv.status)}
               </Pill>
-              <span class="v2-num" style="margin-left:auto;font-weight:600;font-size:13px">
+              <span
+                class="v2-num"
+                style="margin-left:auto;font-weight:600;font-size:var(--v2-text-md)"
+              >
                 {money(inv.past_due ? inv.amount_due : inv.total_amount, inv.currency)}
               </span>
             </a>
           {:else}
-            <p class="v2-sub" style="padding:14px 15px;font-size:12.5px">Nothing billed yet.</p>
+            <p class="v2-sub" style="padding:14px 15px;font-size:var(--v2-text-sm)">
+              Nothing billed yet.
+            </p>
           {/each}
         </section>
       {/if}

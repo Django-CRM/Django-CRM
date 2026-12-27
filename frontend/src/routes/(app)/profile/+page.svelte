@@ -145,12 +145,12 @@
               <Avatar {name} size={46} />
               <div style="min-width:0">
                 <div style="font-weight:640;font-size:15px">{name}</div>
-                <div class="v2-sub" style="font-size:12.5px">{p.user_details.email}</div>
+                <div class="v2-sub" style="font-size:var(--v2-text-sm)">{p.user_details.email}</div>
               </div>
             </div>
             <dl class="v2-kv">
               <dt>Phone</dt>
-              <dd class="v2-num" style="font-size:12px">{p.phone || '—'}</dd>
+              <dd class="v2-num" style="font-size:var(--v2-text-sm)">{p.phone || '—'}</dd>
               <dt>Teams</dt>
               <dd>{p.teams.join(', ') || '—'}</dd>
               <dt>Joined</dt>
@@ -167,7 +167,7 @@
             <div class="v2-setting">
               <div class="v2-setting-body">
                 <b>{o.name}</b>
-                <span class="v2-sub" style="font-size:11.5px">
+                <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                   You are {o.role === 'ADMIN' ? 'an' : 'a'}
                   {ROLE_LABEL[o.role].toLowerCase()} here
                 </span>
@@ -190,7 +190,7 @@
         {#if switchError}
           <p class="v2-error" style="margin-top:9px">{switchError}</p>
         {/if}
-        <p class="v2-sub" style="font-size:11.5px;margin-top:11px">
+        <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:11px">
           Switching organisation signs you in again with a new token. Which org you are in decides
           which records exist for you at all, so it is not a filter you can toggle.
         </p>
@@ -203,7 +203,7 @@
             <div class="v2-setting-body">
               <b>Role</b>
               <!-- Displayed, never editable from here. -->
-              <span class="v2-sub" style="font-size:11.5px">
+              <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                 Set by an admin. You cannot change your own role.
               </span>
             </div>
@@ -216,12 +216,12 @@
           <a class="v2-setting" href={resolve('profile/tokens')}>
             <div class="v2-setting-body">
               <b>API tokens</b>
-              <span class="v2-sub" style="font-size:11.5px">
+              <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                 Each one signs in as you, with your role.
               </span>
             </div>
             <KeyRound size={14} style="color:var(--v2-slate);flex:none" />
-            <span class="v2-num" style="font-size:13px;font-weight:600">
+            <span class="v2-num" style="font-size:var(--v2-text-md);font-weight:600">
               {count(p.active_token_count)}
             </span>
           </a>
@@ -229,7 +229,7 @@
             <a class="v2-setting" href={resolve('profile/calendar-feed')}>
               <div class="v2-setting-body">
                 <b>Calendar feed</b>
-                <span class="v2-sub" style="font-size:11.5px">
+                <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                   Your open tasks in Google Calendar, Outlook or Apple Calendar.
                 </span>
               </div>
@@ -243,7 +243,7 @@
                    anyone who signed in with an emailed code. Nothing in the
                    payload says which was used, so this states what holds for
                    both rather than guessing. -->
-              <span class="v2-sub" style="font-size:11.5px">
+              <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                 {p.user_details.email}, by Google or an emailed code. There is no password to
                 change.
               </span>
@@ -252,7 +252,7 @@
           <a class="v2-setting" href={resolve('account/delete')}>
             <div class="v2-setting-body">
               <b>Delete account</b>
-              <span class="v2-sub" style="font-size:11.5px">
+              <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                 Deactivated for 30 days, then deleted for good.
               </span>
             </div>
@@ -276,7 +276,7 @@
               <label class="v2-setting">
                 <div class="v2-setting-body">
                   <b>Morning email</b>
-                  <span class="v2-sub" style="font-size:11.5px">
+                  <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                     What you have to do today. Only sent when there is something.
                   </span>
                 </div>
@@ -289,7 +289,7 @@
               <label class="v2-setting">
                 <div class="v2-setting-body">
                   <b>Lead alerts by email</b>
-                  <span class="v2-sub" style="font-size:11.5px">
+                  <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                     An email when a lead is assigned to you or enquires again.
                   </span>
                 </div>
@@ -298,7 +298,7 @@
               <label class="v2-setting">
                 <div class="v2-setting-body">
                   <b>Lead alerts on the phone</b>
-                  <span class="v2-sub" style="font-size:11.5px">
+                  <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                     A push to the BottleCRM app. In-app notifications are always kept.
                     <a href={DOCS_LEAD_ALERTS} target="_blank" rel="noopener noreferrer">
                       Read more
@@ -310,7 +310,9 @@
             {/if}
             <div style="padding:12px 16px;display:flex;gap:10px;align-items:center">
               <button class="v2-btn v2-btn-primary" type="submit">Save alerts</button>
-              {#if alertsSaved}<span class="v2-sub" style="font-size:12px">Saved.</span>{/if}
+              {#if alertsSaved}<span class="v2-sub" style="font-size:var(--v2-text-sm)">
+                  Saved.
+                </span>{/if}
               {#if alertsError}<span class="v2-error">{alertsError}</span>{/if}
             </div>
           </form>
@@ -323,7 +325,7 @@
               <a class="v2-setting" href={resolve(asInternalPath(row.path))}>
                 <div class="v2-setting-body">
                   <b>{labelOf(data.modules, row.key)}</b>
-                  <span class="v2-sub" style="font-size:11.5px">{row.body}</span>
+                  <span class="v2-sub" style="font-size:var(--v2-text-xs)">{row.body}</span>
                 </div>
               </a>
             {/each}

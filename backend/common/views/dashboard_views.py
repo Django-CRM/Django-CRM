@@ -386,13 +386,12 @@ class ApiHomeView(APIView):
             )
         )["total"]
 
-        # Won this month (use timezone-aware datetime for updated_at comparison)
-        now = timezone.now()
-        first_day_of_month = now.replace(
-            day=1, hour=0, minute=0, second=0, microsecond=0
-        )
+        # By close date, as sales goals count it: editing an old deal does not
+        # win it again.
+        month_start = timezone.localdate().replace(day=1)
+        next_month = (month_start + timedelta(days=32)).replace(day=1)
         won_opps = opportunities.filter(
-            stage_kind_q(WON), updated_at__gte=first_day_of_month
+            stage_kind_q(WON), closed_on__gte=month_start, closed_on__lt=next_month
         )
         won_opps_with_currency = won_opps.filter(in_org_currency)
         won_this_month = won_opps_with_currency.aggregate(

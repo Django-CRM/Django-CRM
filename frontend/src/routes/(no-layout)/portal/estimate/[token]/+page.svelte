@@ -324,7 +324,7 @@
     margin: 22px 0;
     padding: 18px 20px;
     border: 1px solid var(--v2-line);
-    border-radius: 8px;
+    border-radius: 6px;
     background: var(--v2-line-soft);
   }
   .amount-label {
@@ -353,9 +353,9 @@
     align-items: flex-start;
     margin: 0 0 22px;
     padding: 13px 16px;
-    border: 1px solid var(--v2-ember-line);
-    border-radius: 8px;
-    background: var(--v2-ember-soft);
+    border: 1px solid var(--v2-accent-line);
+    border-radius: 6px;
+    background: var(--v2-accent-soft);
     color: var(--v2-rust);
   }
   .formerr :global(svg) {
@@ -375,9 +375,9 @@
     flex-wrap: wrap;
     margin: 22px 0;
     padding: 17px 20px;
-    border: 1px solid var(--v2-ember-line);
-    border-radius: 8px;
-    background: var(--v2-ember-soft);
+    border: 1px solid var(--v2-accent-line);
+    border-radius: 6px;
+    background: var(--v2-accent-soft);
   }
   .decide-copy b,
   .confirm b {
@@ -429,7 +429,7 @@
     border-radius: 6px;
   }
   .field input:focus {
-    outline: 2px solid var(--v2-ember);
+    outline: 2px solid var(--v2-accent);
     outline-offset: -1px;
   }
   .field-note {
@@ -445,7 +445,7 @@
     margin: 22px 0;
     padding: 16px 18px;
     border: 1px solid var(--v2-line);
-    border-radius: 8px;
+    border-radius: 6px;
     color: var(--v2-moss);
   }
   .decided.no,

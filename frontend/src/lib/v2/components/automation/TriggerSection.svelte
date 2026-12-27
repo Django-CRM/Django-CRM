@@ -279,7 +279,7 @@
     align-items: center;
     gap: 8px;
     margin-top: 8px;
-    font-size: 13.5px;
+    font-size: var(--v2-text-md);
   }
   .tr-ctl {
     width: auto;
@@ -289,9 +289,9 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 44px;
+    min-height: var(--v2-tap);
     margin-top: 4px;
-    font-size: 13.5px;
+    font-size: var(--v2-text-md);
   }
   .tr-check input {
     width: 18px;

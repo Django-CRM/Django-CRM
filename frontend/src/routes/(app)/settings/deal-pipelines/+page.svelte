@@ -164,7 +164,7 @@
           <div style="flex:1;min-width:0">
             <b style="font-size:14px">{pipeline.name}</b>
             {#if pipeline.is_default}<Pill tone="slate">Default</Pill>{/if}
-            <div class="v2-sub" style="font-size:11.5px;margin-top:3px">
+            <div class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:3px">
               <span class="v2-num">{count(pipeline.stages.length)}</span>
               {plural(pipeline.stages.length, 'stage', 'stages')} ·
               <a
@@ -194,7 +194,7 @@
         {/if}
       </div>
       {#if pipeline.is_default}
-        <p class="v2-sub" style="font-size:11.5px;margin:-6px 0 14px;max-width:64ch">
+        <p class="v2-sub" style="font-size:var(--v2-text-xs);margin:-6px 0 14px;max-width:64ch">
           The default pipeline is where a deal lands when nothing names another one, so it cannot be
           deleted.
         </p>

@@ -17,8 +17,8 @@
   class="v2-card"
   style="padding:15px 16px;margin-bottom:18px;border-color:color-mix(in srgb, var(--v2-moss) 40%, var(--v2-line))"
 >
-  <div style="font-weight:650;font-size:13px">{title}</div>
-  <p class="v2-sub" style="font-size:12px;margin:4px 0 12px;line-height:1.5">
+  <div style="font-weight:650;font-size:var(--v2-text-md)">{title}</div>
+  <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 12px;line-height:1.5">
     This is the only time the key is shown. Paste it into the tool that sends your leads; if it is
     lost, replace it.
     {#if replaced}

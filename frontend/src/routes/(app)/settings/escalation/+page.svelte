@@ -224,7 +224,7 @@
                 {/each}
               </select>
             {:else}
-              <div style="font-size:13px">{current.priority}</div>
+              <div style="font-size:var(--v2-text-md)">{current.priority}</div>
               <p class="v2-hint">Fixed after creation. One policy per priority.</p>
             {/if}
           </div>
@@ -472,10 +472,10 @@
         <div class="v2-escalation-banner">
           <BellOff size={17} style="color:var(--v2-clay);flex:none;margin-top:1px" />
           <div>
-            <div style="font-weight:600;font-size:13px">
+            <div style="font-weight:600;font-size:var(--v2-text-md)">
               <span class="v2-num">{count(unheard)}</span> breaches in the last 30 days told nobody
             </div>
-            <p class="v2-sub" style="font-size:12px;margin:4px 0 0">
+            <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 0">
               {deadCount === 0
                 ? 'Some halves of these policies resolve to no recipient.'
                 : `${deadCount} of ${policies.length} policies do nothing at all when a ticket breaches.`}
@@ -489,7 +489,7 @@
         {#each policies as p (p.id)}
           {@const first = escalationOutcome(p, 'first_response')}
           {@const res = escalationOutcome(p, 'resolution')}
-          <div class="v2-card" style="padding:15px 16px;opacity:{p.is_active ? 1 : 0.62}">
+          <div class="v2-card" style="padding:15px 16px" class:v2-off={!p.is_active}>
             <div
               style="display:flex;gap:9px;align-items:center;margin-bottom:12px;justify-content:space-between"
             >
@@ -499,7 +499,7 @@
                 <!-- The promise itself. Naming the source of each number means
                      "4h" never reads as a deliberate choice when it is just the
                      built-in default nobody has changed. -->
-                <span class="v2-sub" style="font-size:11.5px">
+                <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                   {targetLabel(p, 'first_response')} reply · {targetLabel(p, 'next_response')} next reply
                   · {targetLabel(p, 'resolution')} resolve
                 </span>
@@ -538,7 +538,9 @@
             <div class="v2-escalation-halves">
               {#each [{ label: 'Missed first response', note: teamIgnoredNote(p, 'first_response'), o: first, n: p.breaches_last_30d.first_response }, { label: 'Missed resolution', note: teamIgnoredNote(p, 'resolution'), o: res, n: p.breaches_last_30d.resolution }] as half (half.label)}
                 <div class="v2-escalation-half">
-                  <div class="v2-label" style="font-size:10px;margin-bottom:5px">{half.label}</div>
+                  <div class="v2-label" style="font-size:var(--v2-text-xs);margin-bottom:5px">
+                    {half.label}
+                  </div>
                   <div style="display:flex;gap:7px;align-items:flex-start">
                     {#if half.o.dead}
                       <TriangleAlert
@@ -546,7 +548,11 @@
                         style="color:var(--v2-clay);flex:none;margin-top:2px"
                       />
                     {/if}
-                    <span style="font-size:13px;{half.o.dead ? 'color:var(--v2-slate)' : ''}">
+                    <span
+                      style="font-size:var(--v2-text-md);{half.o.dead
+                        ? 'color:var(--v2-slate)'
+                        : ''}"
+                    >
                       {half.o.text}
                     </span>
                   </div>
@@ -556,11 +562,11 @@
                          A team set on this policy does nothing on this half, and
                          the outcome sentence alone cannot say so without naming
                          a team the half does not use. -->
-                    <div class="v2-sub" style="font-size:11.5px;margin-top:4px">
+                    <div class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:4px">
                       {half.note}
                     </div>
                   {/if}
-                  <div class="v2-sub" style="font-size:11.5px;margin-top:6px">
+                  <div class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:6px">
                     <span class="v2-num">{count(half.n)}</span>
                     in the last 30 days{half.o.dead && half.n > 0 ? ', none of them acted on' : ''}
                   </div>
@@ -576,7 +582,7 @@
              so a priority with no policy contributes no row and no number
              anywhere, and its breaches escalate to nobody with nothing on the
              page saying so. -->
-        <p class="v2-sub" style="font-size:11.5px;margin-top:16px;max-width:64ch">
+        <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:16px;max-width:64ch">
           {joinWithAnd(availablePriorities)}
           {availablePriorities.length === 1 ? 'has' : 'have'} no policy, so breaches at
           {availablePriorities.length === 1 ? 'that priority' : 'those priorities'} escalate to nobody
@@ -584,7 +590,7 @@
         </p>
       {/if}
 
-      <p class="v2-sub" style="font-size:11.5px;margin-top:16px;max-width:64ch">
+      <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:16px;max-width:64ch">
         First response and resolution targets are measured on
         <a href={resolve('settings/business-hours')} style="color:inherit">business hours</a>, so a
         breach counts working time only, and time spent waiting on the customer does not count at

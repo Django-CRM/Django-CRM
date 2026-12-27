@@ -16,7 +16,7 @@
 
 <div class="v2-root v2-auth">
   <div class="v2-auth-box" style="text-align:center">
-    <div class="v2-spin" style="width:24px;height:24px;margin:0 auto;color:var(--v2-ember)"></div>
+    <div class="v2-spin" style="width:24px;height:24px;margin:0 auto;color:var(--v2-accent)"></div>
     <p class="v2-sub" style="margin-top:12px">Signing you in…</p>
   </div>
 </div>

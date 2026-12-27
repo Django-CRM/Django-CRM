@@ -98,16 +98,16 @@
     width: 100%;
     padding: 9px 11px;
     font: inherit;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     color: var(--v2-ink);
     background: var(--v2-card);
-    border: 1px solid var(--v2-line);
-    border-radius: 8px;
+    border: 1px solid var(--v2-control);
+    border-radius: 6px;
     resize: vertical;
     line-height: 1.5;
   }
   .cc-input:focus {
-    outline: 2px solid var(--v2-ember);
+    outline: 2px solid var(--v2-accent);
     outline-offset: -1px;
   }
   .cc-actions {
@@ -116,6 +116,20 @@
     gap: 8px;
     margin-top: 8px;
     flex-wrap: wrap;
+  }
+  @media (min-width: 1000px) {
+    .cc {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .cc-input {
+      flex: 1;
+      min-width: 0;
+    }
+    .cc-actions {
+      margin-top: 0;
+    }
   }
   .cc-attach {
     cursor: pointer;
@@ -136,7 +150,7 @@
   }
   .cc-err {
     color: var(--v2-rust);
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     overflow-wrap: anywhere;
   }
   @media (max-width: 768px) {

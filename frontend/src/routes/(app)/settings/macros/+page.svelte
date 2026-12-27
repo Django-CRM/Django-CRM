@@ -275,7 +275,7 @@
             {@render macro(m)}
           {/each}
         </div>
-        <p class="v2-sub" style="font-size:11.5px;margin-top:11px">
+        <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:11px">
           Personal macros are visible only to you. Nobody else in the organisation, admins included,
           sees this list.
         </p>
@@ -289,11 +289,13 @@
               <div class="v2-setting-body">
                 <code class="v2-token">{p.token}</code>
               </div>
-              <span class="v2-sub" style="font-size:11.5px;text-align:right">{p.resolves}</span>
+              <span class="v2-sub" style="font-size:var(--v2-text-xs);text-align:right">
+                {p.resolves}
+              </span>
             </div>
           {/each}
         </div>
-        <p class="v2-sub" style="font-size:11.5px;margin-top:11px;line-height:1.5">
+        <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:11px;line-height:1.5">
           These seven are the whole set. Anything else between percent signs is left exactly as
           written and goes out that way. The server does not guess, on purpose, so a typo is visible
           in the composer rather than a blank in the customer's inbox.
@@ -304,12 +306,12 @@
 </div>
 
 {#snippet macro(m: MacroRow)}
-  <div class="v2-card" style="padding:14px 16px;opacity:{m.is_active ? 1 : 0.62}">
+  <div class="v2-card" style="padding:14px 16px" class:v2-off={!m.is_active}>
     <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
-      <b style="font-size:13.5px">{m.title}</b>
+      <b style="font-size:var(--v2-text-md)">{m.title}</b>
       {#if !m.is_active}<Pill tone="slate">Off</Pill>{/if}
       {#if m.unknown_placeholders.length}<Pill tone="rust">Broken placeholder</Pill>{/if}
-      <span class="v2-sub" style="font-size:11.5px;margin-left:auto">
+      <span class="v2-sub" style="font-size:var(--v2-text-xs);margin-left:auto">
         used <span class="v2-num">{count(m.usage_count)}</span> times · {relativeDays(m.updated_at)}
       </span>
     </div>
@@ -351,7 +353,7 @@
     {/if}
 
     {#if m.owner}
-      <div class="v2-sub" style="font-size:11px;margin-top:8px">
+      <div class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:8px">
         {MACRO_SCOPE_LABEL[m.scope]} · {m.owner.name}
       </div>
     {/if}
@@ -405,7 +407,7 @@
 
 <style>
   .v2-macro-body {
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
     line-height: 1.55;
     white-space: pre-wrap;
@@ -413,7 +415,7 @@
   }
   .v2-token {
     font-family: var(--v2-mono);
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     background: var(--v2-hover);
     border-radius: 3px;
     padding: 1px 4px;
@@ -426,8 +428,8 @@
   .v2-macro-body .v2-token {
     padding: 1px 0;
   }
-  /* Rust, not ember: a broken placeholder is a fact about the macro, not a
-     button. Ember stays reserved for things you act on. */
+  /* Rust, not accent: a broken placeholder is a fact about the macro, not a
+     button. Accent stays reserved for things you act on. */
   .v2-token-bad {
     color: var(--v2-rust);
     text-decoration: underline wavy;
@@ -439,7 +441,7 @@
     align-items: center;
     gap: 6px;
     margin-top: 10px;
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
   }
   /* A pill never wraps; an assignee list has to, or it pushes the card wider
      than a phone. */
@@ -458,7 +460,7 @@
     gap: 7px;
     align-items: flex-start;
     margin-top: 10px;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
     line-height: 1.45;
   }

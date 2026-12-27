@@ -480,7 +480,7 @@
   }
   .pf-error {
     color: var(--v2-rust);
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     margin: 0 0 14px;
   }
   .pf-row {
@@ -493,7 +493,7 @@
     min-width: 0;
   }
   .pf-hint {
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     margin: -6px 0 16px;
   }
   .pf-set {
@@ -517,7 +517,7 @@
     align-items: center;
     gap: 8px;
     min-height: 36px;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     cursor: pointer;
     min-width: 0;
     overflow-wrap: anywhere;
@@ -530,7 +530,7 @@
   }
   .pf-static {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     font-weight: 500;
     overflow-wrap: anywhere;
   }

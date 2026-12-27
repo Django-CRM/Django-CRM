@@ -203,7 +203,7 @@
     padding: 6px 9px;
     border-radius: 5px;
     color: inherit;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     text-decoration: none;
     overflow-wrap: anywhere;
   }
@@ -214,7 +214,7 @@
     font-weight: 600;
   }
   .v2-saved-note {
-    font-size: 11px;
+    font-size: var(--v2-text-xs);
     font-weight: 400;
   }
   .v2-saved-actions {
@@ -236,12 +236,12 @@
   }
   .v2-saved-empty {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
   }
   .v2-saved-error {
     margin: 0;
     color: var(--v2-rust);
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
   }
 
   /* Same move as FilterBar's menus: below the phone breakpoint an absolutely

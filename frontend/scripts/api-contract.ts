@@ -10,7 +10,7 @@
  * A call whose path is built at run time is held to the weaker rule that its
  * reply and body types come from the schema at all. Runs in `pnpm check`.
  */
-import { dirname, join } from 'node:path';
+import { dirname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
@@ -60,7 +60,7 @@ const schemaDeclared = (type: ts.Type, seen = new Set<ts.Type>()): boolean => {
     ...(type.aliasSymbol?.declarations ?? []),
     ...(type.getSymbol()?.declarations ?? [])
   ];
-  if (decls.some((d) => SCHEMA_FILES.includes(d.getSourceFile().fileName))) return true;
+  if (decls.some((d) => SCHEMA_FILES.includes(normalize(d.getSourceFile().fileName)))) return true;
   if (type.isUnionOrIntersection()) {
     return type.types.every(
       (t) => t.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null) || schemaDeclared(t, seen)
@@ -170,7 +170,8 @@ const problems: string[] = [];
 let held = 0;
 
 for (const source of program.getSourceFiles()) {
-  const file = source.fileName;
+  // TypeScript names files with `/` on every system, `join` with `\` on Windows.
+  const file = normalize(source.fileName);
   if (!file.startsWith(join(ROOT, 'src')) || /\.(test|d)\.ts$/.test(file)) continue;
   const visit = (node: ts.Node) => {
     if (

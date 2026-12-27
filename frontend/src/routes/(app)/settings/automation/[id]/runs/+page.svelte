@@ -153,7 +153,7 @@
   }
   .rn-sum {
     list-style: none;
-    min-height: 44px;
+    min-height: var(--v2-tap);
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -175,7 +175,7 @@
     transform: rotate(180deg);
   }
   .rn-when {
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
     min-width: 110px;
   }
@@ -187,12 +187,12 @@
   }
   .rn-body {
     padding: 0 14px 12px;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
   }
   .rn-notes {
     flex-basis: 100%;
     min-width: 0;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     overflow-wrap: anywhere;
   }
   .rn-notes > span {
@@ -215,7 +215,7 @@
   }
   .rn-st {
     flex: none;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
   }
   .rn-failed .rn-st {
@@ -229,7 +229,7 @@
     padding: 24px 0;
   }
   .rn-tap {
-    min-height: 44px;
+    min-height: var(--v2-tap);
     display: inline-flex;
     align-items: center;
   }

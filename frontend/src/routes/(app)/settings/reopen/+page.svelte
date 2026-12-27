@@ -149,7 +149,7 @@
           <div class="v2-setting">
             <div class="v2-setting-body">
               <b>Reopen on customer reply</b>
-              <span class="v2-sub" style="font-size:11.5px">
+              <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                 Off means a reply is filed on the closed ticket and nothing else happens.
               </span>
             </div>
@@ -158,18 +158,20 @@
           <div class="v2-setting">
             <div class="v2-setting-body">
               <b>Window</b>
-              <span class="v2-sub" style="font-size:11.5px">
+              <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                 Counted from when the ticket was closed, in calendar days.
               </span>
             </div>
-            <span class="v2-num" style="font-size:13px">{p.reopen_window_days} days</span>
+            <span class="v2-num" style="font-size:var(--v2-text-md)">
+              {p.reopen_window_days} days
+            </span>
           </div>
           <div class="v2-setting">
             <div class="v2-setting-body">
               <b>Comes back as</b>
               <!-- Must be a non-terminal status: reopening a ticket into a
                    closed status would close it again on arrival. -->
-              <span class="v2-sub" style="font-size:11.5px">
+              <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                 Has to be a status that counts as open.
               </span>
             </div>
@@ -178,7 +180,7 @@
           <div class="v2-setting">
             <div class="v2-setting-body">
               <b>Tell the assignee</b>
-              <span class="v2-sub" style="font-size:11.5px">
+              <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                 The person the ticket was assigned to when it closed.
               </span>
             </div>
@@ -194,7 +196,7 @@
         <div class="v2-card" style="padding:15px 16px">
           <div style="display:flex;gap:10px;align-items:flex-start">
             <RotateCcw size={16} style="color:var(--v2-slate);flex:none;margin-top:2px" />
-            <p class="v2-sub" style="font-size:12.5px;margin:0;line-height:1.5">
+            <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:0;line-height:1.5">
               {#if p.is_enabled}
                 A reply inside the window puts the ticket back in the queue as
                 <b style="font-weight:600;color:var(--v2-ink)">{p.reopen_to_status}</b>, keeping its
@@ -217,8 +219,13 @@
             <div style="display:flex;gap:10px;align-items:flex-start">
               <MailX size={16} style="color:var(--v2-clay);flex:none;margin-top:2px" />
               <div>
-                <div style="font-weight:600;font-size:13px">Nothing is counting the misses</div>
-                <p class="v2-sub" style="font-size:12.5px;margin:5px 0 0;line-height:1.5">
+                <div style="font-weight:600;font-size:var(--v2-text-md)">
+                  Nothing is counting the misses
+                </div>
+                <p
+                  class="v2-sub"
+                  style="font-size:var(--v2-text-sm);margin:5px 0 0;line-height:1.5"
+                >
                   With reopening off, a reply to a closed ticket is filed and nothing else happens,
                   and nothing records it as having missed anything. The figure above is a zero
                   because nothing is measured, not because nothing is being lost.
@@ -231,11 +238,14 @@
             <div style="display:flex;gap:10px;align-items:flex-start">
               <MailX size={16} style="color:var(--v2-clay);flex:none;margin-top:2px" />
               <div>
-                <div style="font-weight:600;font-size:13px">
+                <div style="font-weight:600;font-size:var(--v2-text-md)">
                   <span class="v2-num">{count(p.replies_after_window_30d)}</span> replies arrived too
                   late
                 </div>
-                <p class="v2-sub" style="font-size:12.5px;margin:5px 0 0;line-height:1.5">
+                <p
+                  class="v2-sub"
+                  style="font-size:var(--v2-text-sm);margin:5px 0 0;line-height:1.5"
+                >
                   They landed on tickets closed more than
                   <span class="v2-num">{p.reopen_window_days}</span> days earlier, so no ticket came back
                   and nobody was told. Those customers are still waiting.
@@ -245,7 +255,7 @@
           </div>
         {/if}
 
-        <p class="v2-sub" style="font-size:11.5px;margin-top:14px">
+        <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:14px">
           Which addresses accept replies at all is set in
           <a href={resolve('settings/inbound-email')} style="color:inherit">inbound email</a>.
         </p>

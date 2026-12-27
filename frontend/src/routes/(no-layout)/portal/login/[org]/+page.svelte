@@ -76,7 +76,7 @@
   .card {
     background: var(--v2-card, #fff);
     border: 1px solid var(--v2-rule, #e5e7eb);
-    border-radius: 10px;
+    border-radius: var(--v2-radius);
     padding: 28px 24px;
   }
   h1 {
@@ -103,7 +103,7 @@
     font-size: 16px;
     padding: 12px;
     border: 1px solid var(--v2-rule, #d1d5db);
-    border-radius: 8px;
+    border-radius: 6px;
   }
   #code {
     letter-spacing: 8px;
@@ -117,7 +117,7 @@
     min-height: 46px;
     font-size: 15px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 6px;
     background: var(--v2-ink, #111827);
     color: #fff;
     cursor: pointer;

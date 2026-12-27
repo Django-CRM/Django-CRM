@@ -5,7 +5,7 @@
    * A status pill. Tinted background, never a solid fill. Solid reads as a
    * button, and only actions get solid colour.
    *
-   * Ember is deliberately not an available tone: it belongs to actions and
+   * Accent is deliberately not an available tone: it belongs to actions and
    * to "this needs you now", never to a status a record happens to be in.
    */
   let {
@@ -29,7 +29,7 @@
   let color = $derived(VAR[tone] ?? VAR.slate);
 </script>
 
-<span class="v2-pill" style="color:{color};background:color-mix(in srgb, {color} 12%, transparent)">
-  {#if dot}<i class="v2-pill-dot" style="background:{color}"></i>{/if}
+<span class="v2-pill" style="--tone:{color}">
+  {#if dot}<i class="v2-pill-dot"></i>{/if}
   {@render children()}
 </span>

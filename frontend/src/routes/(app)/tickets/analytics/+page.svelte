@@ -139,7 +139,7 @@
       <div class="v2-card" style="padding:16px 18px 14px;margin-bottom:18px">
         <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:14px">
           <div class="v2-label">Opened and closed, per day</div>
-          <span class="v2-sub" style="font-size:11.5px;margin-left:auto">
+          <span class="v2-sub" style="font-size:var(--v2-text-xs);margin-left:auto">
             <i class="v2-swatch v2-swatch-in"></i>opened
             <i class="v2-swatch" style="margin-left:10px"></i>closed
           </span>
@@ -164,7 +164,7 @@
         <!-- First response -->
         <div class="v2-card" style="padding:16px 18px">
           <div class="v2-label" style="margin-bottom:4px">First response, against target</div>
-          <p class="v2-sub" style="font-size:11.5px;margin:0 0 14px">
+          <p class="v2-sub" style="font-size:var(--v2-text-xs);margin:0 0 14px">
             Each priority carries its own target from the escalation policy, so each one is scored
             against its own promise.
           </p>
@@ -172,10 +172,10 @@
             {@const pct = attainment(r)}
             <div style="margin-bottom:14px">
               <div
-                style="display:flex;align-items:baseline;gap:8px;font-size:12.5px;margin-bottom:5px"
+                style="display:flex;align-items:baseline;gap:8px;font-size:var(--v2-text-sm);margin-bottom:5px"
               >
                 <b style="font-weight:600">{r.priority}</b>
-                <span class="v2-sub" style="font-size:11.5px">
+                <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                   target {duration(r.target_minutes)} · median {duration(r.median_minutes)}
                 </span>
                 <span
@@ -207,7 +207,7 @@
         <!-- Mix -->
         <div class="v2-card" style="padding:16px 18px">
           <div class="v2-label" style="margin-bottom:4px">What the queue is made of</div>
-          <p class="v2-sub" style="font-size:11.5px;margin:0 0 14px">
+          <p class="v2-sub" style="font-size:var(--v2-text-xs);margin:0 0 14px">
             Incidents and problems are work; questions are usually a gap in the knowledge base.
           </p>
           {#each data.byType as t (t.case_type)}
@@ -215,9 +215,11 @@
               (t.count / data.byType.reduce((a, x) => a + x.count, 0)) * 100
             )}
             <div style="margin-bottom:13px">
-              <div style="display:flex;align-items:baseline;font-size:12.5px;margin-bottom:5px">
+              <div
+                style="display:flex;align-items:baseline;font-size:var(--v2-text-sm);margin-bottom:5px"
+              >
                 <span>{t.case_type}</span>
-                <span class="v2-sub v2-num" style="margin-left:auto;font-size:12px">
+                <span class="v2-sub v2-num" style="margin-left:auto;font-size:var(--v2-text-sm)">
                   {t.count} · {share}%
                 </span>
               </div>
@@ -226,7 +228,7 @@
           {/each}
 
           {#if isOn(data.modules, 'knowledge_base') && data.byType.find((t) => t.case_type === 'Question')}
-            <p class="v2-sub" style="font-size:11.5px;margin:16px 0 0">
+            <p class="v2-sub" style="font-size:var(--v2-text-xs);margin:16px 0 0">
               <a href={resolve('solutions')} style="color:inherit">
                 {data.byType.find((t) => t.case_type === 'Question')?.count} questions in this window
               </a>. The ones that repeat belong in the knowledge base.
@@ -240,7 +242,7 @@
              same way: per priority, against that priority's own target. -->
         <div class="v2-card" style="padding:16px 18px">
           <div class="v2-label" style="margin-bottom:4px">Next response, against target</div>
-          <p class="v2-sub" style="font-size:11.5px;margin:0 0 14px">
+          <p class="v2-sub" style="font-size:var(--v2-text-xs);margin:0 0 14px">
             The wait after a customer writes back, once the first reply has gone. Counted around the
             clock, against each priority's <a
               href={resolve('settings/escalation')}
@@ -253,10 +255,10 @@
             {@const pct = attainment(r)}
             <div style="margin-bottom:14px">
               <div
-                style="display:flex;align-items:baseline;gap:8px;font-size:12.5px;margin-bottom:5px"
+                style="display:flex;align-items:baseline;gap:8px;font-size:var(--v2-text-sm);margin-bottom:5px"
               >
                 <b style="font-weight:600">{r.priority}</b>
-                <span class="v2-sub" style="font-size:11.5px">
+                <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                   target {duration(minutesOf(r.target_hours))} · median {duration(
                     minutesOf(r.median_hours)
                   )}
@@ -291,7 +293,7 @@
         <div class="v2-card" style="padding:16px 18px">
           <div class="v2-label" style="margin-bottom:4px">Customer satisfaction</div>
           {#if data.csat.count === 0}
-            <p class="v2-sub" style="font-size:11.5px;margin:0">
+            <p class="v2-sub" style="font-size:var(--v2-text-xs);margin:0">
               No ratings came back in this window. A survey goes to the ticket's contact when it
               closes, if surveys are switched on in <a
                 href={resolve('settings/organization')}
@@ -301,7 +303,7 @@
               </a>.
             </p>
           {:else}
-            <p class="v2-sub" style="font-size:11.5px;margin:0 0 10px">
+            <p class="v2-sub" style="font-size:var(--v2-text-xs);margin:0 0 10px">
               What customers answered in the survey sent when their ticket closed, on a scale of 1
               to 5.
             </p>
@@ -309,7 +311,7 @@
               <span class="v2-stat-value" style="margin:0">
                 {data.csat.average == null ? '—' : data.csat.average.toFixed(1)}
               </span>
-              <span class="v2-sub" style="font-size:12px">
+              <span class="v2-sub" style="font-size:var(--v2-text-sm)">
                 average from <span class="v2-num">{count(data.csat.count)}</span>
                 {data.csat.count === 1 ? 'rating' : 'ratings'}
               </span>
@@ -317,9 +319,11 @@
             {#each RATINGS as rating (rating)}
               {@const n = data.csat.distribution[rating] ?? 0}
               <div style="margin-bottom:11px">
-                <div style="display:flex;align-items:baseline;font-size:12.5px;margin-bottom:5px">
+                <div
+                  style="display:flex;align-items:baseline;font-size:var(--v2-text-sm);margin-bottom:5px"
+                >
                   <span>{rating} out of 5</span>
-                  <span class="v2-sub v2-num" style="margin-left:auto;font-size:12px">
+                  <span class="v2-sub v2-num" style="margin-left:auto;font-size:var(--v2-text-sm)">
                     {n} · {ratingShare(n)}%
                   </span>
                 </div>
@@ -382,7 +386,7 @@
     -->
       <div style="display:flex;gap:9px;align-items:flex-start;margin-top:16px">
         <Clock size={15} style="color:var(--v2-slate);flex:none;margin-top:2px" />
-        <p class="v2-sub" style="font-size:12px;margin:0">
+        <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:0">
           {#if totals.business_hours_applied}
             These figures count elapsed time around the clock, evenings and weekends included. Each
             ticket's own SLA deadline is counted inside {totals.calendar_name}, so a reply on time

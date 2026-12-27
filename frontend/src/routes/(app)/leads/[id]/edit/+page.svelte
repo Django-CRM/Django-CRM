@@ -431,7 +431,7 @@
         <p>
           An Account, a Contact and an Opportunity, with this lead's comments and attachments moved
           across. The lead stays as a converted record, and this is the last time you can change its
-          status. There is no endpoint that undoes any of it.
+          status. None of it can be undone.
         </p>
         <p style="margin-top:6px">
           Any other change on this form, aside from custom fields, is dropped when it saves
@@ -529,9 +529,7 @@
   .req,
   .locked {
     margin-left: 6px;
-    font-size: 10px;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+    font-size: var(--v2-text-sm);
     color: var(--v2-clay);
   }
   .locked {
@@ -549,7 +547,7 @@
   }
   .consequence p {
     margin: 4px 0 0;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     color: var(--v2-slate);
     max-width: 62ch;
   }

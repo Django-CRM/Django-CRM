@@ -102,7 +102,7 @@
       style="padding-top:18px;padding-bottom:32px;max-width:760px;margin-left:auto;margin-right:auto"
     >
       {#if form?.error}
-        <p style="color:var(--v2-rust);font-size:12.5px;margin:0 0 14px">{form.error}</p>
+        <p style="color:var(--v2-rust);font-size:var(--v2-text-sm);margin:0 0 14px">{form.error}</p>
       {/if}
 
       {#if data.article.is_published}
@@ -188,7 +188,7 @@
 <style>
   .lead {
     margin: 0;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
   }
   .tags {
@@ -201,11 +201,11 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    min-height: 44px;
+    min-height: var(--v2-tap);
     padding: 0 13px;
-    border: 1px solid var(--v2-rule);
+    border: 1px solid var(--v2-line);
     border-radius: 999px;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     cursor: pointer;
   }
   .tag:has(input:checked) {
@@ -234,10 +234,8 @@
   }
   .f > span {
     display: block;
-    font-size: 11px;
+    font-size: var(--v2-text-sm);
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--v2-slate);
     margin-bottom: 5px;
   }
@@ -245,7 +243,7 @@
     display: block;
     margin-top: 5px;
     font-style: normal;
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     color: var(--v2-slate);
     line-height: 1.5;
   }
@@ -255,10 +253,10 @@
     width: 100%;
     padding: 8px 10px;
     font: inherit;
-    font-size: 13.5px;
+    font-size: var(--v2-text-md);
     color: var(--v2-ink);
     background: var(--v2-card);
-    border: 1px solid var(--v2-line);
+    border: 1px solid var(--v2-control);
     border-radius: 6px;
   }
   select:disabled {
@@ -272,13 +270,13 @@
   input:focus,
   select:focus,
   textarea:focus {
-    outline: 2px solid var(--v2-ember);
+    outline: 2px solid var(--v2-accent);
     outline-offset: -1px;
   }
   .notice {
     margin: 0 0 14px;
     padding: 10px 12px;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     line-height: 1.5;
     color: var(--v2-clay);
     background: color-mix(in srgb, var(--v2-clay) 8%, transparent);

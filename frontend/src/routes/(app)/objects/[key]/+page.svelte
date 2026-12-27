@@ -193,13 +193,13 @@
   .ol-search .v2-input {
     flex: 1;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   .ol-search .v2-btn {
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   .ol-foot {
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     padding-bottom: 12px;
   }
   .ol-pager {

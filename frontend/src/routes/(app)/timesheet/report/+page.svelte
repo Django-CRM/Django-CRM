@@ -136,7 +136,7 @@
     <button class="v2-btn v2-btn-primary filters-go">Apply</button>
   </form>
   {#if filters.project}
-    <p class="v2-sub" style="font-size:12px;margin:8px 0 0">
+    <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:8px 0 0">
       One project's time only.
       <a href={resolve(`projects/${filters.project}`)}>Open the project</a> ·
       <a href={resolve('timesheet/report')}>Show all time</a>
@@ -166,7 +166,7 @@
 <div class="v2-scroll">
   <div class="v2-pad" style="padding-bottom:32px">
     {#if report.rows.length === 0}
-      <p class="v2-sub" style="font-size:12.5px">
+      <p class="v2-sub" style="font-size:var(--v2-text-sm)">
         No time logged in this window. Widen the dates, or clear the billable filter.
       </p>
     {:else}

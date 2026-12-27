@@ -265,12 +265,12 @@
     margin: 22px 0;
     padding: 18px 20px;
     border: 1px solid var(--v2-line);
-    border-radius: 8px;
+    border-radius: 6px;
     background: var(--v2-line-soft);
   }
   .amount.overdue {
-    border-color: var(--v2-ember-line);
-    background: var(--v2-ember-soft);
+    border-color: var(--v2-accent-line);
+    background: var(--v2-accent-soft);
   }
   .amount-label {
     font-size: 10px;
@@ -287,7 +287,7 @@
     line-height: 1.1;
   }
   .amount.overdue .amount-value {
-    color: var(--v2-ember);
+    color: var(--v2-accent);
   }
   .amount-sub {
     margin-top: 5px;
@@ -303,7 +303,7 @@
     margin: 22px 0;
     padding: 16px 18px;
     border: 1px solid var(--v2-line);
-    border-radius: 8px;
+    border-radius: 6px;
   }
   .pay p {
     margin: 7px 0 0;

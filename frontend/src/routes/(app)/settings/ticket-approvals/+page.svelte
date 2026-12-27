@@ -281,24 +281,27 @@
     <!-- The list reads as cumulative and is not. Worth one line above it,
          since every row below describes a gate and only one of them is ever
          the gate for a given ticket. -->
-    <p class="v2-sub" style="font-size:11.5px;margin:0 0 10px">
+    <p class="v2-sub" style="font-size:var(--v2-text-xs);margin:0 0 10px">
       A ticket is gated by one rule, the most specific that matches it. The others are fallbacks for
       the tickets it misses.
     </p>
     <div style="display:flex;flex-direction:column;gap:9px">
       {#each rules as r (r.id)}
         {@const beatenBy = shadowed.has(r.id) ? shadowedBy(r, rules) : null}
-        <div class="v2-card" style="padding:14px 16px;opacity:{r.is_active ? 1 : 0.62}">
+        <div class="v2-card" style="padding:14px 16px" class:v2-off={!r.is_active}>
           <div style="display:flex;gap:11px;align-items:flex-start">
             <div style="flex:1;min-width:0">
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                <b style="font-size:13.5px">{r.name}</b>
+                <b style="font-size:var(--v2-text-md)">{r.name}</b>
                 {#if !r.is_active}<Pill tone="slate">Off</Pill>{/if}
                 {#if onlyManagersClear(r)}<Pill tone="clay">Team managers only</Pill>{/if}
                 {#if beatenBy}<Pill tone="rust">Never runs</Pill>{/if}
               </div>
 
-              <div class="v2-sub" style="font-size:12.5px;margin-top:5px;white-space:normal">
+              <div
+                class="v2-sub"
+                style="font-size:var(--v2-text-sm);margin-top:5px;white-space:normal"
+              >
                 <b style="font-weight:600;color:var(--v2-ink)">Gates</b>
                 {ruleMatchSentence(r)}
                 <b style="font-weight:600;color:var(--v2-ink)">→</b>
@@ -333,7 +336,7 @@
                 <a
                   href={resolve('tickets/approvals')}
                   class="v2-sub"
-                  style="font-size:12px;display:inline-flex;align-items:center;gap:2px"
+                  style="font-size:var(--v2-text-sm);display:inline-flex;align-items:center;gap:2px"
                 >
                   <span class="v2-num">{count(r.pending_count)}</span> waiting
                   <ChevronRight size={13} />
@@ -392,7 +395,7 @@
     gap: 7px;
     align-items: flex-start;
     margin-top: 9px;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
     line-height: 1.45;
   }

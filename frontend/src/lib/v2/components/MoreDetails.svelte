@@ -25,7 +25,7 @@
   }
   .more summary {
     display: inline-flex;
-    min-height: 44px;
+    min-height: var(--v2-tap);
     list-style: none;
   }
   .more summary::-webkit-details-marker {

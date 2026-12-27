@@ -74,7 +74,7 @@
       style="padding-top:18px;padding-bottom:36px;max-width:62ch;margin-left:auto;margin-right:auto"
     >
       {#if form?.error}
-        <p style="color:var(--v2-rust);font-size:12.5px;margin:0 0 14px" role="alert">
+        <p style="color:var(--v2-rust);font-size:var(--v2-text-sm);margin:0 0 14px" role="alert">
           {form.error}
         </p>
       {/if}
@@ -137,7 +137,7 @@
           />
         </label>
       </div>
-      <p class="v2-sub" style="font-size:11.5px;margin:-6px 0 16px">
+      <p class="v2-sub" style="font-size:var(--v2-text-xs);margin:-6px 0 16px">
         Category groups the catalogue; leave it blank and the product sits under "Uncategorised". A
         SKU is optional but must be unique here if you set one.
       </p>

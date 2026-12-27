@@ -93,3 +93,42 @@ describe('apiRequest and a switched-off module', () => {
     expect(logged).toHaveBeenCalled();
   });
 });
+
+describe('apiRequest when the connection does not open', () => {
+  const failed = (syscall: string) =>
+    new TypeError('fetch failed', { cause: Object.assign(new Error('x'), { syscall }) });
+  let logged: MockInstance;
+  beforeEach(() => {
+    logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    logged.mockRestore();
+  });
+
+  it('tries once more, since nothing was sent', async () => {
+    const fetched = vi
+      .fn()
+      .mockRejectedValueOnce(failed('connect'))
+      .mockResolvedValue({ ok: true, status: 200, json: async () => ({ done: true }) });
+    vi.stubGlobal('fetch', fetched);
+    await expect(apiRequest('/x/', { method: 'POST', body: {} }, { cookies })).resolves.toEqual({
+      done: true
+    });
+    expect(fetched).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up after the second failure', async () => {
+    const fetched = vi.fn().mockRejectedValue(failed('connect'));
+    vi.stubGlobal('fetch', fetched);
+    await expect(apiRequest('/x/', {}, { cookies })).rejects.toThrow('fetch failed');
+    expect(fetched).toHaveBeenCalledTimes(2);
+  });
+
+  it('never repeats a request that may have arrived', async () => {
+    const fetched = vi.fn().mockRejectedValue(failed('read'));
+    vi.stubGlobal('fetch', fetched);
+    await expect(apiRequest('/x/', { method: 'POST', body: {} }, { cookies })).rejects.toThrow();
+    expect(fetched).toHaveBeenCalledTimes(1);
+  });
+});

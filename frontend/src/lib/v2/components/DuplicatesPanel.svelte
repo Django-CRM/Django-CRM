@@ -37,7 +37,9 @@
     {#each duplicates as d (d.id)}
       <div class="row">
         <div style="flex:1;min-width:0">
-          <a href={resolve(`${module}/${d.id}`)}>{d.name}</a>
+          <a style="display:inline-block;padding-block:4px" href={resolve(`${module}/${d.id}`)}>
+            {d.name}
+          </a>
           <span class="v2-sub"> · same {d.matched_on}</span>
         </div>
         {#if canDelete || d.can_delete}
@@ -48,7 +50,7 @@
       </div>
     {/each}
     {#if noneMergeable}
-      <p class="v2-sub" style="font-size:11.5px;margin:4px 0 0">
+      <p class="v2-sub" style="font-size:var(--v2-text-xs);margin:4px 0 0">
         Only an admin or whoever created one of them can merge these.
       </p>
     {/if}
@@ -70,7 +72,7 @@
     gap: 10px;
     flex-wrap: wrap;
     padding: 6px 0;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     line-height: 1.55;
     overflow-wrap: anywhere;
   }

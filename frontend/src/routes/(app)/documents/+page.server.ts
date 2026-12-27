@@ -1,5 +1,6 @@
 import { listDocuments, FILTER_FIELDS } from '#lib/server/v2/documents.js';
 import { readFilters, buildFilterQuery } from '#lib/server/v2/filter-params.js';
+import { listView } from '#lib/server/v2/list-view.js';
 import type { PageServerLoad } from './$types';
 
 /**
@@ -30,5 +31,6 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
   const params = buildFilterQuery(FILTER_FIELDS, filters);
   const includeArchived = url.searchParams.get('archived') === '1';
   if (!includeArchived && !params.has('status')) params.set('status', 'active');
-  return await listDocuments({ cookies }, params);
+  const view = listView({ cookies, url }, 'documents', ['cards', 'table']);
+  return { ...(await listDocuments({ cookies }, params)), view };
 };

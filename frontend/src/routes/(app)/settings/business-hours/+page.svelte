@@ -130,9 +130,9 @@
                 <label for="bh-day-0-open">Week</label>
                 {#each hourRows as row, i (row.key)}
                   <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
-                    <span style="width:84px;font-size:13px;flex:none">{row.day}</span>
+                    <span style="width:84px;font-size:var(--v2-text-md);flex:none">{row.day}</span>
                     <label
-                      style="display:flex;gap:6px;align-items:center;font-size:12px;font-weight:400;flex:none"
+                      style="display:flex;gap:6px;align-items:center;font-size:var(--v2-text-sm);font-weight:400;flex:none"
                     >
                       <input
                         type="checkbox"
@@ -173,10 +173,10 @@
           <div class="v2-bh-banner">
             <TriangleAlert size={17} style="color:var(--v2-clay);flex:none;margin-top:1px" />
             <div>
-              <div style="font-weight:600;font-size:13px">
+              <div style="font-weight:600;font-size:var(--v2-text-md)">
                 Every day is closed, and the clock still runs
               </div>
-              <p class="v2-sub" style="font-size:12px;margin:4px 0 0">
+              <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 0">
                 A four-hour target expires four hours after the ticket arrives, weekend or not. The
                 engine drops a calendar that never opens rather than treating it as permanently
                 shut, so open at least one day to make this calendar count.
@@ -191,21 +191,21 @@
               <div class="v2-setting-body">
                 <b>{d.day}</b>
                 {#if d.day === todayName}
-                  <span class="v2-sub" style="font-size:11px">today</span>
+                  <span class="v2-sub" style="font-size:var(--v2-text-xs)">today</span>
                 {/if}
               </div>
               {#if d.open && d.close}
-                <span class="v2-num" style="font-size:13px">{d.open} - {d.close}</span>
+                <span class="v2-num" style="font-size:var(--v2-text-md)">{d.open} - {d.close}</span>
               {:else}
                 <!-- Named, not blank. A blank cell reads as missing data. -->
-                <span class="v2-sub" style="font-size:12.5px">Closed</span>
+                <span class="v2-sub" style="font-size:var(--v2-text-sm)">Closed</span>
               {/if}
             </div>
           {/each}
         </div>
 
         {#if calendar.is_default}
-          <p class="v2-sub" style="font-size:11.5px;margin-top:11px">
+          <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:11px">
             This is the default calendar, so it applies to every ticket that does not have a more
             specific one.
           </p>
@@ -262,7 +262,7 @@
           <!-- The POST is idempotent on date and answers 200 with the row that
                was already stored, so the name just typed was discarded. Silence
                here reads as a successful rename. -->
-          <p class="v2-sub" style="margin-bottom:12px;font-size:12px">
+          <p class="v2-sub" style="margin-bottom:12px;font-size:var(--v2-text-sm)">
             That date was already a holiday, called
             <b style="font-weight:600">{form.holidayAlreadyNamed}</b>. The name you typed was not
             saved: remove it and add it again to rename it.
@@ -274,9 +274,11 @@
             <div class="v2-setting">
               <div class="v2-setting-body">
                 <b>{h.name}</b>
-                <span class="v2-sub" style="font-size:11.5px">{relativeDays(h.date)}</span>
+                <span class="v2-sub" style="font-size:var(--v2-text-xs)">
+                  {relativeDays(h.date)}
+                </span>
               </div>
-              <span class="v2-num" style="font-size:12.5px">{shortDate(h.date)}</span>
+              <span class="v2-num" style="font-size:var(--v2-text-sm)">{shortDate(h.date)}</span>
               {#if data.can_edit}
                 <ConfirmAction
                   action="?/removeHoliday"
@@ -288,7 +290,7 @@
               {/if}
             </div>
           {:else}
-            <p class="v2-sub" style="padding:14px 16px;font-size:12.5px;margin:0">
+            <p class="v2-sub" style="padding:14px 16px;font-size:var(--v2-text-sm);margin:0">
               No holidays set. Targets will keep running on public holidays.
             </p>
           {/each}
@@ -299,8 +301,8 @@
         >
           <Clock size={16} style="color:var(--v2-slate);flex:none;margin-top:1px" />
           <div>
-            <div style="font-weight:600;font-size:13px">What this changes</div>
-            <p class="v2-sub" style="font-size:12px;margin:4px 0 0">
+            <div style="font-weight:600;font-size:var(--v2-text-md)">What this changes</div>
+            <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 0">
               {#if alwaysOn}
                 <!-- The claim above this branch is false when nothing is open:
                      `_has_any_open_window` is what decides whether the calendar
@@ -321,7 +323,7 @@
                 so the weekend does not spend a four-hour target.
               {/if}
             </p>
-            <p class="v2-sub" style="font-size:12px;margin:8px 0 0">
+            <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:8px 0 0">
               <a href={resolve('tickets/analytics')} style="color:inherit">Service analytics</a> is measured
               on this calendar.
             </p>

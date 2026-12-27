@@ -218,15 +218,13 @@
   }
   .ri-req {
     margin-left: 6px;
-    font-size: 10px;
+    font-size: var(--v2-text-sm);
     font-weight: 500;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
     color: var(--v2-clay);
   }
   .ri-label {
     display: block;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     font-weight: 600;
     margin-bottom: 5px;
     padding: 0;
@@ -241,8 +239,8 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 44px;
-    font-size: 13.5px;
+    min-height: var(--v2-tap);
+    font-size: var(--v2-text-md);
     cursor: pointer;
   }
   .ri-check input,
@@ -262,11 +260,11 @@
   .ri-tag {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--v2-tap);
     padding: 0 13px;
     border: 1px solid var(--v2-line);
     border-radius: 999px;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     font-weight: 400;
     cursor: pointer;
   }
@@ -284,7 +282,7 @@
     pointer-events: none;
   }
   .ri-tag:has(input:focus-visible) {
-    outline: 2px solid var(--v2-ember);
+    outline: 2px solid var(--v2-accent);
     outline-offset: 1px;
   }
   .ri-person span {

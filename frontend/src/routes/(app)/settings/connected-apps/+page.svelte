@@ -113,17 +113,17 @@
           class="v2-card"
           style="outline:none;padding:15px 16px;margin-bottom:18px;border-color:color-mix(in srgb, var(--v2-moss) 40%, var(--v2-line))"
         >
-          <div style="font-weight:650;font-size:13px">
+          <div style="font-weight:650;font-size:var(--v2-text-md)">
             {form.revealed.how === 'replaced' ? 'New key for' : 'Connected'}
             {form.revealed.name}
           </div>
-          <p class="v2-sub" style="font-size:12px;margin:4px 0 10px">
+          <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 10px">
             {KEY_NOTICE}
           </p>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <code
               class="v2-num"
-              style="flex:1;min-width:0;background:var(--v2-bg-sunk);border:1px solid var(--v2-line);border-radius:var(--v2-radius);padding:9px 11px;font-size:12.5px;word-break:break-all"
+              style="flex:1;min-width:0;background:var(--v2-bg-sunk);border:1px solid var(--v2-line);border-radius:var(--v2-radius);padding:9px 11px;font-size:var(--v2-text-sm);word-break:break-all"
             >
               {form.revealed.key}
             </code>
@@ -238,7 +238,7 @@
               <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap">
                 <div style="min-width:0">
                   <div style="font-weight:650;font-size:14px;word-break:break-word">{app.name}</div>
-                  <div class="v2-sub" style="font-size:12px">
+                  <div class="v2-sub" style="font-size:var(--v2-text-sm)">
                     Connected {shortDate(app.connected_at)}{app.connected_by
                       ? ` by ${app.connected_by.name}`
                       : ''}
@@ -267,7 +267,10 @@
               </div>
 
               {#if app.installed_by_app}
-                <p class="v2-sub" style="font-size:12px;margin:8px 0 0;overflow-wrap:anywhere">
+                <p
+                  class="v2-sub"
+                  style="font-size:var(--v2-text-sm);margin:8px 0 0;overflow-wrap:anywhere"
+                >
                   Installed by the {app.installed_by_app.name} app.
                   <a href={resolve(asInternalPath('/settings/apps'))}>Manage it in Apps</a>
                   to remove it.
@@ -275,7 +278,7 @@
               {/if}
 
               <dl
-                style="display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font-size:12.5px;margin:10px 0 0"
+                style="display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font-size:var(--v2-text-sm);margin:10px 0 0"
               >
                 <dt class="v2-muted">Last used</dt>
                 <dd style="margin:0">
@@ -316,7 +319,7 @@
                   style="margin-top:12px;padding-top:12px;border-top:1px solid var(--v2-line)"
                 >
                   <input type="hidden" name="id" value={app.id} />
-                  <p style="font-size:12.5px;margin:0 0 10px">
+                  <p style="font-size:var(--v2-text-sm);margin:0 0 10px">
                     {confirming.action === 'replace'
                       ? replaceSentence(app.name)
                       : disconnectSentence(app.name)}

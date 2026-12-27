@@ -705,7 +705,12 @@ export async function updateDeal(
 export async function moveDeal(
   { cookies }: { cookies: Cookies },
   id: string,
-  { columnId, aboveId, belowId }: { columnId: string; aboveId?: string; belowId?: string }
+  {
+    columnId,
+    aboveId,
+    belowId,
+    closedOn
+  }: { columnId: string; aboveId?: string; belowId?: string; closedOn?: string }
 ): Promise<Schemas['OpportunityMoveResponse']> {
   return await apiRequest(
     `/opportunities/${id}/move/`,
@@ -714,7 +719,8 @@ export async function moveDeal(
       body: {
         column_id: columnId,
         ...(aboveId ? { above_id: aboveId } : {}),
-        ...(belowId ? { below_id: belowId } : {})
+        ...(belowId ? { below_id: belowId } : {}),
+        ...(closedOn ? { closed_on: closedOn } : {})
       }
     },
     { cookies }

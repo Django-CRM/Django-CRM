@@ -174,7 +174,7 @@
     padding: 0 14px;
     font-size: 14px;
     border: 1px solid var(--v2-rule, #d1d5db);
-    border-radius: 8px;
+    border-radius: 6px;
     background: none;
     cursor: pointer;
   }
@@ -190,7 +190,7 @@
     padding: 0 14px;
     font-size: 14px;
     border: 1px solid var(--v2-rule, #d1d5db);
-    border-radius: 8px;
+    border-radius: 6px;
     text-decoration: none;
     color: inherit;
   }
@@ -198,7 +198,7 @@
     margin-top: 14px;
     padding: 12px 14px;
     border: 1px solid var(--v2-rule, #e5e7eb);
-    border-radius: 10px;
+    border-radius: var(--v2-radius);
     background: var(--v2-rule, #f9fafb);
   }
   .deflect-head {
@@ -219,7 +219,7 @@
     /* Padding rather than min-height: these stack, and 44px of dead space per
        row pushes the Send button off a 390px screen. */
     padding: 10px 12px;
-    border-radius: 8px;
+    border-radius: 6px;
     background: var(--v2-paper, #fff);
     text-decoration: none;
     color: inherit;
@@ -251,7 +251,7 @@
   }
   .compose {
     border: 1px solid var(--v2-rule, #e5e7eb);
-    border-radius: 10px;
+    border-radius: var(--v2-radius);
     padding: 18px 16px;
     margin-bottom: 20px;
   }
@@ -273,7 +273,7 @@
     font-size: 16px;
     padding: 11px;
     border: 1px solid var(--v2-rule, #d1d5db);
-    border-radius: 8px;
+    border-radius: 6px;
   }
   .filters {
     display: flex;
@@ -312,7 +312,7 @@
     display: block;
     padding: 14px 16px;
     border: 1px solid var(--v2-rule, #e5e7eb);
-    border-radius: 10px;
+    border-radius: var(--v2-radius);
     text-decoration: none;
     color: inherit;
   }

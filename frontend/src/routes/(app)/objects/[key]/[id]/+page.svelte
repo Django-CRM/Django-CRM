@@ -116,14 +116,14 @@
       />
 
       {#if tags.length > 0}
-        <div class="v2-label" style="margin:22px 0 10px">Tags</div>
+        <div class="v2-label" style="margin:16px 0 6px">Tags</div>
         <div class="tags">
           {#each tags as tag (tag.id)}<Pill>{tag.name}</Pill>{/each}
         </div>
       {/if}
 
       {#if data.linkFields.length > 0}
-        <div class="v2-label" style="margin:22px 0 10px">Links</div>
+        <div class="v2-label" style="margin:16px 0 6px">Links</div>
         <div class="v2-card cf">
           {#each data.linkFields as f (f.key)}
             {@const entry = record.links?.[f.key] ?? { records: [], hidden: 0 }}
@@ -153,7 +153,7 @@
 
       {#if data.matches}
         {@const m = data.matches}
-        <div class="v2-label" id="matches" style="margin:22px 0 10px">
+        <div class="v2-label" id="matches" style="margin:16px 0 6px">
           {m.state === 'ok' ? m.heading : 'Matches'}
         </div>
         {#if form?.matchError}
@@ -189,7 +189,7 @@
 
       <RelatedRecords related={relatedView(data.related)} error={form?.related?.error} />
 
-      <div class="v2-label" style="margin:22px 0 10px">Photos</div>
+      <div class="v2-label" style="margin:16px 0 6px">Photos</div>
       {#if form?.fileError}
         <p class="v2-error" role="alert" style="margin:0 0 10px">{form.fileError}</p>
       {/if}
@@ -219,13 +219,13 @@
         <div class="v2-card cf"><p class="v2-sub" style="margin:9px 0">No photos yet.</p></div>
       {/if}
 
-      <div class="v2-label" style="margin:22px 0 10px">Files</div>
+      <div class="v2-label" style="margin:16px 0 6px">Files</div>
       <div class="v2-card cf">
         {#each data.files as f (f.id)}
           <div class="cf-row file-row">
             <span class="cf-value">
               <a class="file-link" href={resolve(asInternalPath(f.href ?? ''))}>{f.file_name}</a>
-              <span class="v2-sub" style="display:block;font-size:12px">
+              <span class="v2-sub" style="display:block;font-size:var(--v2-text-sm)">
                 {f.created_by?.name ?? 'Unknown'} · {shortDate(f.created_at)}
               </span>
             </span>
@@ -278,7 +278,7 @@
         {/if}
       {/if}
 
-      <div class="v2-label" style="margin:22px 0 10px">Timeline</div>
+      <div class="v2-label" style="margin:16px 0 6px">Timeline</div>
       {#if canWrite}
         <CommentComposer
           files={false}
@@ -293,7 +293,7 @@
         canWriteNotes={canWrite}
       />
 
-      <div class="v2-label" style="margin:22px 0 10px">Assignees</div>
+      <div class="v2-label" style="margin:16px 0 6px">Assignees</div>
       <div class="v2-card cf">
         {#if assignees.length > 0}
           {#each assignees as person (person.id)}
@@ -307,7 +307,7 @@
         {/if}
       </div>
 
-      <div class="v2-label" style="margin:22px 0 10px">Created by</div>
+      <div class="v2-label" style="margin:16px 0 6px">Created by</div>
       <div class="v2-card cf">
         <div class="cf-row person">
           {#if record.created_by}<Avatar name={record.created_by.name} size={24} />{/if}
@@ -324,7 +324,7 @@
 <style>
   .cf {
     padding: 4px 16px;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
   }
   .cf-row {
     display: flex;
@@ -338,7 +338,7 @@
   }
   .cf-label {
     flex: 0 0 40%;
-    color: var(--v2-ink-soft);
+    color: var(--v2-slate);
   }
   .cf-value {
     flex: 1 1 auto;
@@ -369,7 +369,7 @@
     flex-direction: column;
     gap: 6px;
     padding: 8px 10px;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
   }
   .photo-name {
     overflow: hidden;
@@ -382,16 +382,16 @@
   .match-name {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   .match-facts {
     display: flex;
     flex-wrap: wrap;
     column-gap: 14px;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
   }
   .match-btn {
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   .tags {
     display: flex;
@@ -406,7 +406,7 @@
   .link-row {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   .upload {
     display: flex;

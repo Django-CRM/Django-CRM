@@ -95,7 +95,7 @@
       <div class="v2-setting">
         <div class="v2-setting-body">
           <b>Public help center</b>
-          <span class="v2-sub" style="font-size:11.5px">
+          <span class="v2-sub" style="font-size:var(--v2-text-xs)">
             Off means every public page answers "not found".
           </span>
         </div>
@@ -106,7 +106,7 @@
       <div class="v2-setting">
         <div class="v2-setting-body">
           <b>Address</b>
-          <span class="v2-sub hc-wrap" style="font-size:11.5px">
+          <span class="v2-sub hc-wrap" style="font-size:var(--v2-text-xs)">
             {s.public_url ?? 'Not chosen yet'}
           </span>
         </div>
@@ -117,7 +117,9 @@
         <a class="v2-setting hc-open" href={s.public_url} target="_blank" rel="noopener noreferrer">
           <div class="v2-setting-body">
             <b>Open the public page</b>
-            <span class="v2-sub" style="font-size:11.5px">See it as a customer does.</span>
+            <span class="v2-sub" style="font-size:var(--v2-text-xs)">
+              See it as a customer does.
+            </span>
           </div>
           <ExternalLink size={15} style="color:var(--v2-slate);flex:none" />
         </a>
@@ -129,7 +131,7 @@
     <div class="v2-card" style="padding:15px 16px">
       <div style="display:flex;gap:10px;align-items:flex-start">
         <Globe size={16} style="color:var(--v2-slate);flex:none;margin-top:2px" />
-        <p class="v2-sub" style="font-size:12.5px;margin:0;line-height:1.5">
+        <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:0;line-height:1.5">
           Only articles that are both approved and published, the same ones customers see in the
           portal. Drafts, reviewed articles, tags, linked tickets and who wrote an article are never
           shown. Search engines can list these pages, and a sitemap is served at the address
@@ -146,7 +148,7 @@
     gap: 8px;
     align-items: center;
     font-weight: 400;
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   .hc-slug {
     display: flex;
@@ -157,7 +159,7 @@
   .hc-slug input {
     flex: 1;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--v2-tap);
     /* 16px stops iOS Safari zooming the viewport on focus. */
     font-size: 16px;
   }

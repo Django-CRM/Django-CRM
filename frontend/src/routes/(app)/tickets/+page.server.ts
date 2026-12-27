@@ -8,6 +8,7 @@ import { parseBulkForm } from '#lib/server/v2/bulk-form.js';
 import { readableError } from '#lib/server/v2/form-errors.js';
 import { forwardCsvImport } from '#lib/server/v2/csv-import.js';
 import { loadSavedViews, savedViewActions } from '#lib/server/v2/saved-views.js';
+import { listView, roomyPage } from '#lib/server/v2/list-view.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -23,7 +24,7 @@ import type { Actions, PageServerLoad } from './$types';
  * fetch folded into one costs a redundant request on every hub load.
  */
 export const load: PageServerLoad = async ({ cookies, url, locals }) => {
-  const params = ticketListQuery(url);
+  const params = roomyPage(ticketListQuery(url));
   const status = url.searchParams.get('status') ?? '';
   const showAll = url.searchParams.get('all') === '1';
 
@@ -41,6 +42,7 @@ export const load: PageServerLoad = async ({ cookies, url, locals }) => {
 
   return {
     tickets: results,
+    view: listView({ cookies, url }, 'tickets', ['preview', 'table']),
     totals,
     showAll,
     status,

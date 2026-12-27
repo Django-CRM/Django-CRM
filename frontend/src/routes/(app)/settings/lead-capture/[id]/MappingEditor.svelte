@@ -75,7 +75,7 @@
     {/each}
   </div>
 {:else}
-  <p class="v2-sub" style="font-size:12.5px;margin:0 0 10px">
+  <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:0 0 10px">
     No fields mapped yet. A field no row uses goes into the lead's enquiry text.
   </p>
 {/if}
@@ -111,10 +111,10 @@
   }
   .me-remove,
   .me-add {
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   .me-remove {
-    min-width: 44px;
+    min-width: var(--v2-tap);
     justify-content: center;
   }
   @media (max-width: 768px) {

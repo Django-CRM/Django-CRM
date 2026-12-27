@@ -402,14 +402,14 @@
     display: flex;
     gap: 9px;
     align-items: flex-start;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
   }
   .flag span {
     display: block;
   }
   .flag .v2-sub {
     display: block;
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     margin-top: 2px;
   }
   .actions {
@@ -417,7 +417,6 @@
     align-items: center;
     gap: 9px;
     margin-top: 22px;
-    padding-bottom: 40px;
   }
   @media (max-width: 720px) {
     .pair,

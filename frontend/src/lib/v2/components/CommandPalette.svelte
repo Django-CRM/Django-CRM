@@ -99,8 +99,14 @@
       });
   });
 
+  // Focus goes back to whatever opened the search when it closes.
   $effect(() => {
-    if (open) input?.focus();
+    if (!open) return;
+    const opener = document.activeElement;
+    input?.focus();
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
   });
 
   function onkeydown(e: KeyboardEvent) {
@@ -113,6 +119,9 @@
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       cursor = rows.length ? (cursor - 1 + rows.length) % rows.length : 0;
+    } else if (e.key === 'Tab') {
+      // The field is the dialog's only stop; Tab would leave for the page behind.
+      e.preventDefault();
     } else if (e.key === 'Enter') {
       e.preventDefault();
       choose(rows[cursor]);
@@ -154,6 +163,10 @@
           bind:this={input}
           bind:value={query}
           type="text"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="palette-results"
+          aria-activedescendant={rows.length ? `palette-${cursor}` : undefined}
           placeholder={searchPlaceholder(modules)}
           aria-label="Search"
           aria-autocomplete="list"
@@ -163,7 +176,7 @@
         <kbd class="v2-kbd">esc</kbd>
       </div>
 
-      <div class="v2-palette-list" role="listbox" aria-label="Results">
+      <div class="v2-palette-list" id="palette-results" role="listbox" aria-label="Results">
         {#each groups as group (group.kind)}
           <div class="v2-palette-group v2-label">{group.kind}</div>
           {#each group.rows as row (row.id)}
@@ -174,6 +187,8 @@
               class="v2-palette-row"
               type="button"
               role="option"
+              id="palette-{i}"
+              tabindex="-1"
               aria-selected={i === cursor}
               onmouseenter={() => (cursor = i)}
               onclick={() => choose(row)}

@@ -70,7 +70,7 @@
         url={form.created.url}
         secret={form.created.key}
       />
-      <p class="v2-sub" style="font-size:12.5px;margin:-6px 0 18px">
+      <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:-6px 0 18px">
         Next, check which fields of a post fill which lead fields:
         <a
           href={resolve(asInternalPath(`/settings/lead-capture/${form.created.id}`))}
@@ -245,12 +245,12 @@
           {/each}
         </div>
         {#if data.webFormsTruncated}
-          <p class="v2-sub" style="font-size:12px;margin:8px 0 0">
+          <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:8px 0 0">
             The most recent ones. The rest are in Web forms.
           </p>
         {/if}
       {:else}
-        <p class="v2-sub" style="font-size:12.5px">No lead forms yet.</p>
+        <p class="v2-sub" style="font-size:var(--v2-text-sm)">No lead forms yet.</p>
       {/if}
       <a class="v2-btn lc-tap lc-more" href={resolve('settings/web-forms')}>Open web forms</a>
     </section>
@@ -264,7 +264,7 @@
       {#if data.leadAddresses === null}
         <p class="v2-error">Lead addresses could not be loaded. Reload the page to try again.</p>
       {:else if !data.leadAddressesOffered}
-        <p class="v2-sub" style="font-size:12.5px">
+        <p class="v2-sub" style="font-size:var(--v2-text-sm)">
           This server does not turn email into leads yet. Inbound email makes tickets only.
         </p>
       {:else}
@@ -284,7 +284,7 @@
             {/each}
           </div>
         {:else}
-          <p class="v2-sub" style="font-size:12.5px">No lead addresses yet.</p>
+          <p class="v2-sub" style="font-size:var(--v2-text-sm)">No lead addresses yet.</p>
         {/if}
         <a class="v2-btn lc-tap lc-more" href={resolve('settings/inbound-email')}>
           Open inbound email
@@ -296,8 +296,10 @@
       <div class="lc-note">
         <ShieldAlert size={16} style="color:var(--v2-clay);flex:none;margin-top:1px" />
         <div>
-          <div style="font-weight:600;font-size:13px">A webhook key can only create leads</div>
-          <p class="v2-sub" style="font-size:12px;margin:4px 0 0;line-height:1.5">
+          <div style="font-weight:600;font-size:var(--v2-text-md)">
+            A webhook key can only create leads
+          </div>
+          <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 0;line-height:1.5">
             It reads nothing and reaches no other record. Send it in the
             <code class="lc-code">Authorization: Bearer</code> header where the tool allows; a tool
             that only takes a URL can add <code class="lc-code">?key=</code>, but proxies and logs
@@ -316,7 +318,7 @@
     margin-bottom: 28px;
   }
   .lc-lede {
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     margin: 4px 0 12px;
     max-width: 70ch;
     line-height: 1.5;
@@ -350,7 +352,7 @@
     flex-wrap: wrap;
     gap: 6px 12px;
     padding: 12px 16px;
-    min-height: 44px;
+    min-height: var(--v2-tap);
     border-top: 1px solid var(--v2-line);
     color: inherit;
     text-decoration: none;
@@ -365,16 +367,16 @@
     flex: 1 1 200px;
     min-width: 0;
     font-weight: 600;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
   }
   .lc-row-meta {
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
   }
   .lc-more {
     margin-top: 10px;
   }
   .lc-tap {
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   .lc-code {
     white-space: nowrap;

@@ -582,10 +582,14 @@
                 <a class="v2-deal-card" href={resolve(`tasks/${t.id}`)}>
                   <div style="font-weight:600">{t.title}</div>
                   {#if t.parent}
-                    <div class="v2-sub" style="font-size:11.5px">Part of {t.parent.title}</div>
+                    <div class="v2-sub" style="font-size:var(--v2-text-xs)">
+                      Part of {t.parent.title}
+                    </div>
                   {/if}
                   {#if t.due_date}
-                    <div class="v2-sub" style="font-size:11.5px">Due {shortDate(t.due_date)}</div>
+                    <div class="v2-sub" style="font-size:var(--v2-text-xs)">
+                      Due {shortDate(t.due_date)}
+                    </div>
                   {/if}
                 </a>
               {:else}
@@ -885,14 +889,14 @@
   .p-error {
     margin: 0;
     padding: 9px 12px;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-clay);
     background: color-mix(in srgb, var(--v2-clay) 8%, transparent);
     border: 1px solid color-mix(in srgb, var(--v2-clay) 25%, transparent);
-    border-radius: 7px;
+    border-radius: 6px;
   }
   .small {
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     margin: 0;
   }
   .panel {
@@ -906,7 +910,7 @@
     gap: 8px;
   }
   .panel-text {
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     margin: 10px 0;
   }
   .retainer-fee {
@@ -916,7 +920,7 @@
   }
   .retainer-line {
     margin: 2px 0;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     overflow-wrap: anywhere;
   }
   .retainer-bill {
@@ -967,7 +971,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     cursor: pointer;
   }
   .meters {
@@ -991,7 +995,7 @@
     margin: 4px 0 10px;
   }
   .description {
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     line-height: 1.6;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -1009,7 +1013,7 @@
     min-height: 36px;
   }
   .person-name {
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     font-weight: 550;
     min-width: 0;
     overflow-wrap: anywhere;
@@ -1024,18 +1028,18 @@
   }
   .tab-head > .v2-sub {
     margin-right: auto;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
   }
   .seg {
     display: flex;
     border: 1px solid var(--v2-line);
-    border-radius: 7px;
+    border-radius: 6px;
     overflow: hidden;
   }
   .seg button {
     padding: 5px 11px;
     font: inherit;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
     background: var(--v2-card);
     border: 0;
@@ -1095,13 +1099,13 @@
   }
   .running {
     margin-left: 6px;
-    font-size: 11px;
+    font-size: var(--v2-text-xs);
     font-weight: 600;
-    color: var(--v2-ember);
+    color: var(--v2-accent);
   }
   .entry-task {
     display: block;
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
   }
   .row-actions {
     white-space: nowrap;

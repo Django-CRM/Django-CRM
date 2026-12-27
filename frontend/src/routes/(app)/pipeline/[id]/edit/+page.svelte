@@ -441,7 +441,7 @@
     <div class="actions">
       <button class="v2-btn v2-btn-primary" type="submit">Save changes</button>
       <a class="v2-btn" href={resolve(`pipeline/${deal.id}`)}>Cancel</a>
-      <span class="v2-sub" style="margin-left:auto;font-size:12px">
+      <span class="v2-sub" style="margin-left:auto;font-size:var(--v2-text-sm)">
         Last stage change {longDate(server.stage_changed_at)}
       </span>
     </div>
@@ -457,9 +457,7 @@
   .req,
   .locked {
     margin-left: 6px;
-    font-size: 10px;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+    font-size: var(--v2-text-sm);
     color: var(--v2-clay);
   }
   .locked {
@@ -475,7 +473,7 @@
   }
   .consequence p {
     margin: 4px 0 0;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     color: var(--v2-slate);
     max-width: 62ch;
     line-height: 1.55;

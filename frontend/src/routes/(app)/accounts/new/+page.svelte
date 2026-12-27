@@ -280,7 +280,6 @@
     align-items: center;
     gap: 9px;
     margin-top: 22px;
-    padding-bottom: 40px;
   }
   @media (max-width: 720px) {
     .pair {

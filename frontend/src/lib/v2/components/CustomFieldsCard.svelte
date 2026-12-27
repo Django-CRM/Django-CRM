@@ -9,15 +9,26 @@
   let {
     fields,
     label = 'Details',
-    flush = false
+    flush = false,
+    rail = false
   }: {
     fields: { key: string; label: string; value: string; filled: boolean }[];
     label?: string;
     flush?: boolean;
+    /** Drawn as one more list of facts in the side rail, not as a card. */
+    rail?: boolean;
   } = $props();
 </script>
 
-{#if fields.length > 0}
+{#if fields.length > 0 && rail}
+  <div class="v2-label v2-rail-head">{label}</div>
+  <dl class="v2-kv">
+    {#each fields as f (f.key)}
+      <dt>{f.label}</dt>
+      <dd class:v2-muted={!f.filled}>{f.filled ? f.value : 'Not set'}</dd>
+    {/each}
+  </dl>
+{:else if fields.length > 0}
   <div class="v2-label cf-head" class:flush>{label}</div>
   <div class="v2-card cf">
     {#each fields as f (f.key)}
@@ -38,7 +49,7 @@
   }
   .cf {
     padding: 4px 16px;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
   }
   .cf-row {
     display: flex;
@@ -52,7 +63,7 @@
   }
   .cf-label {
     flex: 0 0 40%;
-    color: var(--v2-ink-soft);
+    color: var(--v2-slate);
   }
   .cf-value {
     flex: 1 1 auto;

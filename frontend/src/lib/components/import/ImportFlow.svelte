@@ -555,7 +555,7 @@
   .note {
     padding: 10px 12px;
     border-radius: 9px;
-    background: var(--v2-ember-soft);
+    background: var(--v2-accent-soft);
     font-size: 13px;
     line-height: 1.45;
   }

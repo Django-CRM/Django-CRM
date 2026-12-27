@@ -280,7 +280,7 @@
       {#if data.deliveriesFailed}
         <p class="v2-error">The deliveries could not be loaded. Refresh to try again.</p>
       {:else if !data.deliveries.length}
-        <p class="v2-sub" style="font-size:12.5px">
+        <p class="v2-sub" style="font-size:var(--v2-text-sm)">
           Nothing has arrived yet. Send a test, or post a lead from the tool.
         </p>
       {:else}
@@ -338,7 +338,7 @@
     margin-bottom: 12px;
   }
   .ic-text {
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     margin: 10px 0 0;
     line-height: 1.5;
     max-width: 72ch;
@@ -377,16 +377,16 @@
     color: inherit;
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   .ic-tap {
-    min-height: 44px;
+    min-height: var(--v2-tap);
     display: inline-flex;
     align-items: center;
   }
   .ic-note {
     color: var(--v2-moss);
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     margin: 0 0 14px;
     font-weight: 550;
   }

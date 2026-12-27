@@ -129,7 +129,7 @@
 <style>
   .edit textarea {
     width: 100%;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
   }
   .row {
     display: flex;
@@ -144,7 +144,7 @@
     }
   }
   .detail {
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     line-height: 1.5;
     white-space: pre-wrap;
     overflow-wrap: anywhere;

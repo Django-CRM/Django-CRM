@@ -57,7 +57,9 @@
     style="padding-top:18px;padding-bottom:36px;max-width:62ch;margin-left:auto;margin-right:auto"
   >
     {#if form?.error}
-      <p style="color:var(--v2-rust);font-size:12.5px;margin:0 0 14px" role="alert">{form.error}</p>
+      <p style="color:var(--v2-rust);font-size:var(--v2-text-sm);margin:0 0 14px" role="alert">
+        {form.error}
+      </p>
     {/if}
 
     <label class="v2-field">
@@ -103,7 +105,7 @@
     </div>
 
     {#if data.task.parent}
-      <p class="v2-sub" style="font-size:12px;margin:0 0 16px">
+      <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:0 0 16px">
         Part of {data.task.parent.title}, and attached to the same record as that task.
       </p>
     {:else}
@@ -148,7 +150,7 @@
           </option>
         {/each}
       </select>
-      <span class="v2-sub" style="font-size:11.5px">
+      <span class="v2-sub" style="font-size:var(--v2-text-xs)">
         Everyone selected here is on the task. Deselecting a name takes them off it.
       </span>
     </label>

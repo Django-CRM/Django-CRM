@@ -118,7 +118,7 @@
             <span style="font-weight:600">Keep {label(side)}</span>
           </span>
           {#if !keepable(side)}
-            <span class="v2-sub" style="font-size:11.5px">
+            <span class="v2-sub" style="font-size:var(--v2-text-xs)">
               Keeping this one would delete the other, which only an admin or its creator may do.
             </span>
           {/if}
@@ -144,7 +144,7 @@
             </dd>
           {/each}
         </dl>
-        <p class="v2-sub" style="margin:8px 0 0;font-size:12px;line-height:1.55">
+        <p class="v2-sub" style="margin:8px 0 0;font-size:var(--v2-text-sm);line-height:1.55">
           Notes, files, activity and every link to {label(dropped)} move to {label(kept)}. Tags are
           combined; owners stay {label(kept)}'s unless it has none.
         </p>
@@ -164,7 +164,7 @@
         <a class="v2-btn" href={resolve(`${module}/${current.id}`)}>Cancel</a>
       </div>
     {:else}
-      <p class="v2-sub" style="font-size:12.5px">
+      <p class="v2-sub" style="font-size:var(--v2-text-sm)">
         You cannot merge these two: keeping either would delete the other, and only an admin or the
         person who created a {singular} may delete it.
       </p>
@@ -214,7 +214,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 44px;
+    min-height: var(--v2-tap);
     font-size: 14px;
     overflow-wrap: anywhere;
   }
@@ -228,7 +228,7 @@
     grid-template-columns: max-content 1fr;
     gap: 5px 12px;
     margin: 0;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
   }
   dt {
     color: var(--v2-slate);
@@ -247,9 +247,9 @@
     gap: 10px;
     align-items: flex-start;
     margin: 16px 0 4px;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     line-height: 1.5;
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   .confirm input {
     width: 20px;
@@ -264,7 +264,7 @@
     margin-top: 16px;
   }
   .actions .v2-btn {
-    min-height: 44px;
+    min-height: var(--v2-tap);
     max-width: 100%;
     white-space: normal;
     overflow-wrap: anywhere;

@@ -46,7 +46,7 @@
       placeholder="https://hooks.zapier.com/hooks/catch/..."
       value={values.url ?? ''}
     />
-    <span class="v2-sub" style="font-size:11.5px">
+    <span class="v2-sub" style="font-size:var(--v2-text-xs)">
       HTTPS on the standard port, reachable from the public internet.
     </span>
   </div>
@@ -112,7 +112,7 @@
     gap: 10px;
   }
   .wh-group-label {
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     font-weight: 600;
     margin-bottom: 4px;
   }
@@ -126,8 +126,8 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 44px;
-    font-size: 13px;
+    min-height: var(--v2-tap);
+    font-size: var(--v2-text-md);
     font-weight: 400;
   }
   .wh-box input {

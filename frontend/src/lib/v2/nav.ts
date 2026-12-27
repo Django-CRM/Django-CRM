@@ -155,12 +155,18 @@ const FAB_CANDIDATES = [
   { key: 'tasks', href: '/tasks/new', label: 'New task', icon: 'Plus' }
 ];
 
-/** The floating button: the first candidate whose module is on, or null. */
+/** What a person can add from Today: every candidate whose module is on. */
+export function quickAdds(
+  modules: ModuleRow[] | null | undefined
+): { href: string; label: string; icon: string }[] {
+  return FAB_CANDIDATES.filter((c) => isOn(modules, c.key)).map(({ key: _key, ...add }) => add);
+}
+
+/** The floating button: the first of those, or null. */
 export function fabAction(
   modules: ModuleRow[] | null | undefined
 ): { href: string; label: string; icon: string } | null {
-  const hit = FAB_CANDIDATES.find((c) => isOn(modules, c.key));
-  return hit ? { href: hit.href, label: hit.label, icon: hit.icon } : null;
+  return quickAdds(modules)[0] ?? null;
 }
 
 /** The palette's actions before anything is typed. */

@@ -82,10 +82,10 @@
           <section class="v2-card" style="padding:15px 17px">
             <header>
               <div style="flex:1;min-width:0">
-                <div style="font-weight:600;font-size:13.5px">
+                <div style="font-weight:600;font-size:var(--v2-text-md)">
                   {shortDate(period.period_start)} - {shortDate(period.period_end)}
                 </div>
-                <div class="v2-sub" style="font-size:11.5px;margin-top:2px">
+                <div class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:2px">
                   {PERIOD_TYPE_LABEL[period.period_type]} · {GOAL_TYPE_LABEL[
                     period.goal_type
                   ]}{period.currency ? ` (${period.currency})` : ''} ·
@@ -126,7 +126,7 @@
         {/each}
       </div>
 
-      <p class="v2-sub" style="font-size:11.5px;margin-top:14px">
+      <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:14px">
         The twelve most recent periods you can see. Attainment is recomputed from the closed-won
         deals of each period, so it matches what the goals page showed while the period was running.
       </p>
@@ -167,7 +167,7 @@
     grid-template-columns: 1fr auto;
     gap: 2px 10px;
     align-items: center;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
   }
 
   .name {
@@ -179,13 +179,13 @@
   }
 
   .who {
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     grid-column: 1;
   }
 
   .figures {
     grid-column: 1;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
   }
 
   @media (min-width: 768px) {

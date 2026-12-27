@@ -46,7 +46,7 @@
       </span>
     </div>
 
-    <div class="v2-label" style="margin:22px 0 10px">Conversation</div>
+    <div class="v2-label" style="margin:16px 0 6px">Conversation</div>
     <div class="conversation">
       {#each ticket.messages as message (message.id)}
         <article class:staff={message.authorType === 'staff'} class="message v2-card">
@@ -112,7 +112,7 @@
 <style>
   .back {
     color: var(--v2-slate);
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
   }
   .summary {
     margin-top: 14px;
@@ -120,7 +120,7 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
   }
   .summary span,
   .summary b {
@@ -129,9 +129,7 @@
   .summary b {
     margin-bottom: 3px;
     color: var(--v2-slate);
-    font-size: 10.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-size: var(--v2-text-sm);
   }
   .conversation {
     display: grid;
@@ -151,12 +149,12 @@
     justify-content: space-between;
     gap: 12px;
     margin-bottom: 7px;
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     color: var(--v2-slate);
   }
   .body {
     white-space: pre-wrap;
-    font-size: 13.5px;
+    font-size: var(--v2-text-md);
     line-height: 1.55;
   }
   .attachment {
@@ -164,7 +162,7 @@
     align-items: center;
     gap: 5px;
     margin-top: 10px;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     color: inherit;
   }
   .composer,
@@ -189,7 +187,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
   }
   .error {
     color: var(--v2-rust);

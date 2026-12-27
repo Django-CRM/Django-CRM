@@ -64,7 +64,12 @@
     Object.values(t.usage ?? {}).reduce((sum, n) => sum + (n || 0), 0);
 
   // The server names the kinds a tag can sit on, custom objects included.
-  let columns = $derived(usageColumns(data.usage_labels, data.tags));
+  // A record type no tag is on would be a column of dashes.
+  let columns = $derived(
+    usageColumns(data.usage_labels, data.tags).filter((c) =>
+      data.tags.some((t) => t.usage?.[c.key])
+    )
+  );
 
   let tags = $derived(
     [...data.tags].sort((a, b) => used(b) - used(a) || a.name.localeCompare(b.name))
@@ -191,10 +196,10 @@
       <div class="v2-tag-banner">
         <Merge size={16} style="color:var(--v2-clay);flex:none;margin-top:1px" />
         <div>
-          <div style="font-weight:600;font-size:13px">
+          <div style="font-weight:600;font-size:var(--v2-text-md)">
             {group.all.map((t) => t.name).join(' and ')} look like the same tag
           </div>
-          <p class="v2-sub" style="font-size:12px;margin:4px 0 0;line-height:1.5">
+          <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 0;line-height:1.5">
             {group.all.map((t) => `${t.name} is on ${used(t)} records`).join('; ')}. Anyone
             filtering by one of them misses the other.
           </p>
@@ -252,14 +257,16 @@
         </thead>
         <tbody>
           {#each tags as t (t.id)}
-            <tr style="opacity:{t.is_active ? 1 : 0.62}">
+            <tr class:v2-off={!t.is_active}>
               <td class="v2-table-primary">
                 {t.name}
                 <!-- The stored colour, named rather than painted. The model
                      offers eighteen named hues; v2's palette has six tones and
                      renders every tag in them, so a swatch here would be the
                      only place in the product those eighteen exist. -->
-                <span class="v2-sub" style="font-size:11px;margin-left:7px">{t.color}</span>
+                <span class="v2-sub" style="font-size:var(--v2-text-xs);margin-left:7px">
+                  {t.color}
+                </span>
               </td>
               {#each columns as c (c.key)}
                 <td
@@ -325,7 +332,7 @@
       </table>
     </div>
 
-    <p class="v2-sub" style="font-size:11.5px;margin-top:14px;max-width:64ch">
+    <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:14px;max-width:64ch">
       Turning a tag off hides it from the pickers and leaves it on the records that already carry
       it. Nothing is removed, and you can turn a tag back on at any time.
     </p>

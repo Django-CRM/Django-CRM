@@ -56,7 +56,9 @@
     style="padding-top:18px;padding-bottom:36px;max-width:62ch;margin-left:auto;margin-right:auto"
   >
     {#if form?.error}
-      <p style="color:var(--v2-rust);font-size:12.5px;margin:0 0 14px" role="alert">{form.error}</p>
+      <p style="color:var(--v2-rust);font-size:var(--v2-text-sm);margin:0 0 14px" role="alert">
+        {form.error}
+      </p>
     {/if}
 
     <label class="v2-field">
@@ -98,7 +100,7 @@
         <input class="v2-input" type="date" name="due_date" value={values.due_date ?? ''} />
       </label>
     </div>
-    <p class="v2-sub" style="font-size:11.5px;margin:-6px 0 16px">
+    <p class="v2-sub" style="font-size:var(--v2-text-xs);margin:-6px 0 16px">
       A task with no due date never becomes overdue and never appears in "due this week". It is a
       real choice, not a blank you forgot.
     </p>
@@ -122,7 +124,7 @@
           {/each}
         </select>
         {#if options.length === 0}
-          <span class="v2-sub" style="font-size:11.5px">
+          <span class="v2-sub" style="font-size:var(--v2-text-xs)">
             Nothing to pick. Either there are none, or that list did not load.
           </span>
         {/if}
@@ -141,7 +143,7 @@
           <option value={person.id}>{person.name}</option>
         {/each}
       </select>
-      <span class="v2-sub" style="font-size:11.5px">
+      <span class="v2-sub" style="font-size:var(--v2-text-xs)">
         Optional, and more than one is allowed. Leave it empty and the task is yours to pick up.
       </span>
     </label>

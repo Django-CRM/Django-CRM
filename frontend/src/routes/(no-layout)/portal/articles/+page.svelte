@@ -67,7 +67,7 @@
     padding: 0 14px;
     font-size: 14px;
     border: 1px solid var(--v2-rule, #d1d5db);
-    border-radius: 8px;
+    border-radius: 6px;
     text-decoration: none;
     color: inherit;
     white-space: nowrap;
@@ -85,14 +85,14 @@
     font-size: 16px;
     padding: 11px;
     border: 1px solid var(--v2-rule, #d1d5db);
-    border-radius: 8px;
+    border-radius: 6px;
   }
   .find button {
     min-height: 44px;
     padding: 0 14px;
     font-size: 14px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 6px;
     background: var(--v2-ink, #111827);
     color: #fff;
     cursor: pointer;
@@ -108,7 +108,7 @@
     display: block;
     padding: 14px 16px;
     border: 1px solid var(--v2-rule, #e5e7eb);
-    border-radius: 10px;
+    border-radius: var(--v2-radius);
     text-decoration: none;
     color: inherit;
     font-weight: 500;

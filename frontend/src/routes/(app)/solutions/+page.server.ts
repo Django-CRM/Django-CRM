@@ -4,6 +4,7 @@ import { readFilters, buildFilterQuery } from '#lib/server/v2/filter-params.js';
 import { getTags } from '#lib/server/v2/tags.js';
 import { readableError } from '#lib/server/v2/form-errors.js';
 import { isOrgAdmin } from '#lib/admin.js';
+import { listView } from '#lib/server/v2/list-view.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -31,6 +32,7 @@ export const load: PageServerLoad = async ({ cookies, locals, url }) => {
 
   return {
     articles: results,
+    view: listView({ cookies, url }, 'solutions', ['cards', 'table']),
     totals,
     tags: tagList.tags ?? [],
     search: params.get('search') ?? '',
