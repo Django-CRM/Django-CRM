@@ -42,7 +42,7 @@
   <div class="v2-field">
     <button type="button" class="toggle" onclick={() => (open = !open)} aria-expanded={open}>
       <span>Weight by deal type</span>
-      <span class="v2-sub" style="font-size:11.5px">
+      <span class="v2-sub" style="font-size:var(--v2-text-xs)">
         {#if weighted}
           {weighted} adjusted
         {:else}
@@ -90,7 +90,7 @@
     width: 100%;
     /* 44px so the row is a real tap target on a phone, where this sits between
        two other controls and is easy to miss by a few pixels. */
-    min-height: 44px;
+    min-height: var(--v2-tap);
     padding: 0;
     background: none;
     border: none;
@@ -121,7 +121,7 @@
   .row label {
     flex: 1;
     min-width: 0;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
   }
 

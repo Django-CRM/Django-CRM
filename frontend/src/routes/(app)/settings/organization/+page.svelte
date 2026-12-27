@@ -83,11 +83,11 @@
             <dt>Address</dt>
             <dd>{address || '—'}</dd>
             <dt>Tax ID</dt>
-            <dd class="v2-num" style="font-size:12px">{org.tax_id || '—'}</dd>
+            <dd class="v2-num" style="font-size:var(--v2-text-sm)">{org.tax_id || '—'}</dd>
             <dt>Email</dt>
             <dd>{org.email || '—'}</dd>
             <dt>Phone</dt>
-            <dd class="v2-num" style="font-size:12px">{org.phone || '—'}</dd>
+            <dd class="v2-num" style="font-size:var(--v2-text-sm)">{org.phone || '—'}</dd>
             <dt>Website</dt>
             <dd>{org.website || '—'}</dd>
             <dt>Logo</dt>
@@ -99,7 +99,7 @@
           <div class="v2-card" style="padding:14px 16px">
             <div style="display:flex;gap:10px;align-items:flex-start">
               <FileText size={16} style="color:var(--v2-slate);flex:none;margin-top:2px" />
-              <p class="v2-sub" style="font-size:12.5px;margin:0;line-height:1.5">
+              <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:0;line-height:1.5">
                 These fields are printed on every invoice and estimate. Changing one changes
                 documents from that moment on; PDFs already sent keep what they were sent with. How
                 they are laid out is set in
@@ -116,29 +116,35 @@
           <div class="v2-setting">
             <div class="v2-setting-body">
               <b>Currency</b>
-              <span class="v2-sub" style="font-size:11.5px">
+              <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                 {invoicesOn
                   ? 'Applied to new invoices and estimates. Existing ones keep theirs.'
                   : 'The default for new records that carry an amount. Existing ones keep theirs.'}
               </span>
             </div>
-            <span class="v2-num" style="font-size:13px">{org.default_currency || '—'}</span>
+            <span class="v2-num" style="font-size:var(--v2-text-md)">
+              {org.default_currency || '—'}
+            </span>
           </div>
           <div class="v2-setting">
             <div class="v2-setting-body">
               <b>Country</b>
-              <span class="v2-sub" style="font-size:11.5px">Default for new addresses.</span>
+              <span class="v2-sub" style="font-size:var(--v2-text-xs)">
+                Default for new addresses.
+              </span>
             </div>
-            <span style="font-size:13px">{org.default_country || '—'}</span>
+            <span style="font-size:var(--v2-text-md)">{org.default_country || '—'}</span>
           </div>
           <div class="v2-setting">
             <div class="v2-setting-body">
               <b>Time zone</b>
-              <span class="v2-sub" style="font-size:11.5px">
+              <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                 When a day starts here, so "due today" and "overdue" mean what your team expects.
               </span>
             </div>
-            <span style="font-size:13px">{(org.timezone || 'UTC').replace(/_/g, ' ')}</span>
+            <span style="font-size:var(--v2-text-md)">
+              {(org.timezone || 'UTC').replace(/_/g, ' ')}
+            </span>
           </div>
         </div>
 
@@ -148,20 +154,22 @@
             <div class="v2-setting">
               <div class="v2-setting-body">
                 <b>New invoices</b>
-                <span class="v2-sub" style="font-size:11.5px">
+                <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                   {numbering}. Numbers already issued keep theirs.
                 </span>
               </div>
-              <span class="v2-num" style="font-size:13px">
+              <span class="v2-num" style="font-size:var(--v2-text-md)">
                 {exampleNumber(org, 'invoice', today)}
               </span>
             </div>
             <div class="v2-setting">
               <div class="v2-setting-body">
                 <b>New estimates</b>
-                <span class="v2-sub" style="font-size:11.5px">Same format, own prefix.</span>
+                <span class="v2-sub" style="font-size:var(--v2-text-xs)">
+                  Same format, own prefix.
+                </span>
               </div>
-              <span class="v2-num" style="font-size:13px">
+              <span class="v2-num" style="font-size:var(--v2-text-md)">
                 {exampleNumber(org, 'estimate', today)}
               </span>
             </div>
@@ -174,7 +182,7 @@
             <div class="v2-setting">
               <div class="v2-setting-body">
                 <b>Waiting reminder</b>
-                <span class="v2-sub" style="font-size:11.5px">
+                <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                   Reminds the assignee, or the admins when nobody is on it, once when a lead waits
                   longer than this for a reply.
                 </span>
@@ -197,7 +205,7 @@
                 <b>Satisfaction surveys</b>
                 <!-- Org-level kill switch: the post-close signal short-circuits
                      before any email is sent. Off is silent, everywhere. -->
-                <span class="v2-sub" style="font-size:11.5px">
+                <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                   Off stops every survey org-wide, with no per-team exception and no notice on the
                   ticket.
                 </span>
@@ -215,7 +223,7 @@
                      `close-with-children` has no caller in `frontend/src`, so
                      closing a parent here leaves its children open. The phone is
                      the client that asks, and the one this setting reaches. -->
-                <span class="v2-sub" style="font-size:11.5px">
+                <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                   Sets how the close prompt starts on the mobile app, which offers to close a
                   parent's open children with it. On the web there is no such prompt yet: closing a
                   parent leaves its children open.
@@ -232,8 +240,10 @@
           <div style="display:flex;gap:10px;align-items:flex-start">
             <ShieldAlert size={16} style="color:var(--v2-slate);flex:none;margin-top:2px" />
             <div>
-              <div style="font-weight:600;font-size:13px">The organisation API key is not here</div>
-              <p class="v2-sub" style="font-size:12.5px;margin:5px 0 0;line-height:1.5">
+              <div style="font-weight:600;font-size:var(--v2-text-md)">
+                The organisation API key is not here
+              </div>
+              <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:5px 0 0;line-height:1.5">
                 It authenticates as the whole organisation, so it is never rendered on a page you
                 can reach by browsing. For per-person programmatic access, use
                 <a href={resolve('settings/api-tokens')} style="color:inherit">API tokens</a>, which

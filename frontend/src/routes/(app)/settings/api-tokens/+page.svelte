@@ -144,17 +144,17 @@
           class="v2-card"
           style="padding:15px 16px;margin-bottom:18px;border-color:color-mix(in srgb, var(--v2-moss) 40%, var(--v2-line))"
         >
-          <div style="font-weight:650;font-size:13px">
+          <div style="font-weight:650;font-size:var(--v2-text-md)">
             “{form.created.name}” created, copy it now
           </div>
-          <p class="v2-sub" style="font-size:12px;margin:4px 0 10px">
+          <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 10px">
             This is the only time the full token is shown. Store it somewhere safe; it cannot be
             retrieved again.
           </p>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <code
               class="v2-num"
-              style="flex:1;min-width:220px;background:var(--v2-bg-sunk);border:1px solid var(--v2-line);border-radius:var(--v2-radius);padding:9px 11px;font-size:12.5px;word-break:break-all"
+              style="flex:1;min-width:220px;background:var(--v2-bg-sunk);border:1px solid var(--v2-line);border-radius:var(--v2-radius);padding:9px 11px;font-size:var(--v2-text-sm);word-break:break-all"
             >
               {form.created.token}
             </code>
@@ -168,7 +168,7 @@
       {#if form?.revokedOrphaned}
         <p
           class="v2-sub"
-          style="color:var(--v2-moss);font-size:12.5px;margin:0 0 16px;font-weight:550"
+          style="color:var(--v2-moss);font-size:var(--v2-text-sm);margin:0 0 16px;font-weight:550"
         >
           Revoked {form.revokedOrphaned}
           {form.revokedOrphaned === 1 ? 'token' : 'tokens'} on deactivated accounts.
@@ -227,7 +227,7 @@
           {#if form?.create?.error}
             <p
               class="v2-sub"
-              style="color:var(--v2-rust);font-size:12px;flex-basis:100%;margin:2px 0 0"
+              style="color:var(--v2-rust);font-size:var(--v2-text-sm);flex-basis:100%;margin:2px 0 0"
             >
               {form.create.error}
             </p>
@@ -271,7 +271,7 @@
               {@const s = tokenStatus(t)}
               {@const stale = staleness(t)}
               {@const owner = t.owner ?? {}}
-              <tr style={t.is_live ? '' : 'opacity:.55'}>
+              <tr class:v2-off={!t.is_live}>
                 <td>
                   <span class="v2-table-primary">{t.name}</span>
                   <!-- The prefix, and only the prefix. There is no full value to
@@ -289,7 +289,7 @@
                   </span>
                 </td>
                 <td data-m="hide">
-                  <span class="v2-sub" style="font-size:12px">{scopeSummary(t)}</span>
+                  <span class="v2-sub" style="font-size:var(--v2-text-sm)">{scopeSummary(t)}</span>
                 </td>
                 <td data-m="hide">
                   {#if t.last_used_at}
@@ -335,8 +335,10 @@
       >
         <ShieldAlert size={16} style="color:var(--v2-clay);flex:none;margin-top:1px" />
         <div>
-          <div style="font-weight:600;font-size:13px">A token is the whole account</div>
-          <p class="v2-sub" style="font-size:12px;margin:4px 0 0">
+          <div style="font-weight:600;font-size:var(--v2-text-md)">
+            A token is the whole account
+          </div>
+          <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 0">
             A token authenticates as its owner and inherits their role and organisation. There is no
             narrower permission to give it. Issue one per integration so a single revocation stops a
             single thing, set an expiry, and revoke anything you cannot name a use for. The value is

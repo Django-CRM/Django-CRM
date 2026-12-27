@@ -309,7 +309,9 @@
       >
         {#if more}<ChevronDown />{:else}<ChevronRight />{/if}
         More fields
-        <span class="v2-sub" style="font-size:12px">. Type, probability, source, owner, notes</span>
+        <span class="v2-sub" style="font-size:var(--v2-text-sm)">
+          . Type, probability, source, owner, notes
+        </span>
       </button>
 
       {#if more}
@@ -408,7 +410,7 @@
         Create deal
       </button>
       <a class="v2-btn" href={resolve('pipeline')}>Cancel</a>
-      <span class="v2-sub" style="margin-left:auto;font-size:12px">
+      <span class="v2-sub" style="margin-left:auto;font-size:var(--v2-text-sm)">
         <span class="v2-num">{REQUIRED.filter((f) => !errors[f]).length}</span>
         of <span class="v2-num">{REQUIRED.length}</span> required fields done
       </span>

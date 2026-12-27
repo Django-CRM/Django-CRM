@@ -89,17 +89,17 @@
         class="v2-card"
         style="padding:15px 16px;margin-bottom:18px;border-color:color-mix(in srgb, var(--v2-moss) 40%, var(--v2-line))"
       >
-        <div style="font-weight:650;font-size:13px">
+        <div style="font-weight:650;font-size:var(--v2-text-md)">
           “{form.created.name}” created, copy it now
         </div>
-        <p class="v2-sub" style="font-size:12px;margin:4px 0 10px">
+        <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 10px">
           This is the only time the full token is shown. Store it somewhere safe; it cannot be
           retrieved again.
         </p>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <code
             class="v2-num"
-            style="flex:1;min-width:200px;background:var(--v2-bg-sunk);border:1px solid var(--v2-line);border-radius:var(--v2-radius);padding:9px 11px;font-size:12.5px;word-break:break-all"
+            style="flex:1;min-width:200px;background:var(--v2-bg-sunk);border:1px solid var(--v2-line);border-radius:var(--v2-radius);padding:9px 11px;font-size:var(--v2-text-sm);word-break:break-all"
           >
             {form.created.token}
           </code>
@@ -166,7 +166,7 @@
         {#if form?.create?.error}
           <p
             class="v2-sub"
-            style="color:var(--v2-rust);font-size:12px;flex-basis:100%;margin:2px 0 0"
+            style="color:var(--v2-rust);font-size:var(--v2-text-sm);flex-basis:100%;margin:2px 0 0"
           >
             {form.create.error}
           </p>
@@ -202,7 +202,7 @@
             {#each data.tokens as t (t.id)}
               {@const s = tokenStatus(t)}
               {@const stale = staleness(t)}
-              <tr style={t.is_live ? '' : 'opacity:.55'}>
+              <tr class:v2-off={!t.is_live}>
                 <td data-m="title">
                   <span class="v2-table-primary">{t.name}</span>
                   <!-- The prefix, and only the prefix. The server keeps a hash. -->
@@ -211,7 +211,7 @@
                   </span>
                 </td>
                 <td data-m="meta">
-                  <span class="v2-sub" style="font-size:12px">
+                  <span class="v2-sub" style="font-size:var(--v2-text-sm)">
                     {scopeSummary(t, { ownerLabel: 'you' })}
                   </span>
                 </td>
@@ -260,8 +260,8 @@
     >
       <ShieldAlert size={16} style="color:var(--v2-clay);flex:none;margin-top:1px" />
       <div>
-        <div style="font-weight:600;font-size:13px">A token is you</div>
-        <p class="v2-sub" style="font-size:12px;margin:4px 0 0">
+        <div style="font-weight:600;font-size:var(--v2-text-md)">A token is you</div>
+        <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 0">
           It authenticates as your profile and inherits your role and your org, so anyone holding it
           can do what you can. Keep it out of shared repositories and screenshots, and revoke it
           here the moment it is not needed. An admin can see and revoke it too.

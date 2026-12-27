@@ -329,6 +329,11 @@ export function withoutParam(url: ReadonlyURL, key: string) {
   return qs ? `${url.pathname}?${qs}` : url.pathname;
 }
 
+/** Whether the URL asks for anything beyond a layout, which narrows nothing. */
+export function isNarrowed(url: ReadonlyURL) {
+  return [...url.searchParams.keys()].some((key) => key !== 'view');
+}
+
 /**
  * The same URL with `params` applied. A null or empty value removes the key, so
  * one helper covers both adding a filter and clearing one.

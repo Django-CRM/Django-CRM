@@ -308,7 +308,9 @@
               animate:flip={{ duration: FLIP_MS }}
               style="opacity:{done ? 0.65 : 1}"
             >
-              <div style="font-weight:600;letter-spacing:-0.012em;line-height:1.3;font-size:13px">
+              <div
+                style="font-weight:600;letter-spacing:-0.012em;line-height:1.3;font-size:var(--v2-text-md)"
+              >
                 {t.title}
               </div>
               {#if t.account}
@@ -327,14 +329,14 @@
               <div class="v2-deal-card-foot">
                 {#if t.assigned_to.length}
                   {#each t.assigned_to as p (p.id)}
-                    <Avatar name={p.name} size={21} />
+                    <Avatar name={p.name} size={26} labelled />
                   {/each}
                 {:else}
                   <!-- Named, not an empty slot. A blank reads as a rendering gap. -->
-                  <span class="v2-sub" style="font-size:11.5px">Unassigned</span>
+                  <span class="v2-sub" style="font-size:var(--v2-text-xs)">Unassigned</span>
                 {/if}
                 {#if t.due_date}
-                  <span class="v2-sub" style="margin-left:auto;font-size:11.5px">
+                  <span class="v2-sub" style="margin-left:auto;font-size:var(--v2-text-xs)">
                     {done ? 'done ' : ''}{shortDate(done ? t.completed_at : t.due_date)}
                   </span>
                 {/if}
@@ -521,7 +523,7 @@
 <!-- `tasks.Task` and `tasks.BoardTask` are separate tables. Nothing about the
      word "task" suggests that, and everyone assumes a card here is also a task
      there, so it is said once, in the open. -->
-<p class="v2-sub v2-pad" style="font-size:11.5px;padding-bottom:14px;flex:none;margin:0">
+<p class="v2-sub v2-pad" style="font-size:var(--v2-text-xs);padding-bottom:14px;flex:none;margin:0">
   Cards on a board are separate records from the
   <a href={resolve('tasks')} style="color:inherit">task list</a>. A card here does not appear there,
   and completing one does not complete the other.
@@ -539,7 +541,7 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 11px;
+    font-size: var(--v2-text-xs);
     color: var(--v2-clay);
     padding: 0 3px 8px;
     flex: none;
@@ -547,7 +549,7 @@
   /* An empty lane still has to be a drop target, so give the body room even
      with no cards in it. */
   .v2-lane-body {
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   .v2-card-drag {
     cursor: grab;
@@ -556,7 +558,7 @@
     cursor: grabbing;
   }
   .v2-lane-empty {
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     padding: 2px 3px 0;
     color: var(--v2-slate);
     flex: none;
@@ -565,11 +567,11 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-rust);
     background: color-mix(in srgb, var(--v2-rust) 8%, transparent);
     border: 1px solid color-mix(in srgb, var(--v2-rust) 24%, transparent);
-    border-radius: 7px;
+    border-radius: 6px;
     padding: 7px 10px;
   }
   .v2-empty {
@@ -591,7 +593,7 @@
     margin-top: 8px;
     padding-top: 8px;
     border-top: 1px solid var(--v2-line-soft);
-    font-size: 11px;
+    font-size: var(--v2-text-xs);
     color: var(--v2-clay);
     line-height: 1.4;
   }
@@ -605,11 +607,11 @@
     margin-top: 6px;
     padding: 7px 8px;
     border: 0;
-    border-radius: 7px;
+    border-radius: 6px;
     background: none;
     color: var(--v2-slate);
     font: inherit;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     text-align: left;
     cursor: pointer;
     flex: none;
@@ -625,7 +627,7 @@
   }
   .v2-lane-add-lane {
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--v2-tap);
     border: 1px dashed var(--v2-line);
     color: var(--v2-slate);
   }
@@ -641,12 +643,12 @@
     padding: 9px;
     background: var(--v2-card);
     border: 1px solid var(--v2-line);
-    border-radius: 8px;
+    border-radius: 6px;
     flex: none;
   }
   .v2-lane-add-input {
     width: 100%;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
   }
   textarea.v2-lane-add-input {
     resize: vertical;
@@ -662,7 +664,7 @@
     height: 34px;
     padding: 2px;
     border: 1px solid var(--v2-line);
-    border-radius: 7px;
+    border-radius: 6px;
     background: var(--v2-card);
     cursor: pointer;
     flex: none;
@@ -673,7 +675,7 @@
   }
   .v2-lane-add-error {
     margin: 0;
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     color: var(--v2-rust);
   }
 </style>

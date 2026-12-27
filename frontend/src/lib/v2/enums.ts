@@ -10,8 +10,8 @@
  *   aging_status                        → Opportunity.get_aging_status()
  *                                         returns 'green' | 'yellow' | 'red'
  *
- * TONE is the only place colour is decided. Six tones, and Ember is not one
- * of them. Ember belongs to actions, never to status.
+ * TONE is the only place colour is decided. Six tones, and Accent is not one
+ * of them. Accent belongs to actions, never to status.
  *   ink   → neutral, structural
  *   slate → nothing to do here (includes aging "green": on pace is the
  *           absence of a problem, not an achievement)

@@ -1,52 +1,74 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   BOTTLECRM v2: "Clearing"
+   BOTTLECRM v2
    Scoped design system. Every selector is prefixed .v2- or nested under
-   .v2-root so this file cannot leak into the v1 app (which uses orange as
-   decoration and would be visually altered by any global override here).
+   .v2-root so this file cannot leak into the v1 app.
 
    THE ONE RULE
-   Ember (#EA580C) marks something you can act on, or something that needs
-   you. Never a heading. Never an icon tint. Never "active chrome".
-   Everything else is ink, slate and paper.
+   Accent (the burnt orange of bottlecrm.io) marks something you can act on,
+   and where you are. Never a heading, never decoration. Everything else is
+   warm ink, stone and hairlines on white cards over an off-white page.
 
-   WHERE THE NUMBERS COME FROM
-   Colour is this file's own (the Ember palette). Every metric and every type
-   size below is taken from docs/design/clearing-reference.html, which is the
-   agreed reference for layout and type. That reference is built on a 14.4px
-   base and derives most sizes from it, so --v2-fs is a real variable here and
-   sizes are written as calc() against it, same as the mocks.
-
-   This supersedes the earlier "Label 9.5px mono / .12em" line: the reference
-   sets section labels and table headers in quiet sans, and mono is reserved
-   for numerals only.
+   THE SHAPE
+   Flat and dense. Surfaces are told apart by a hairline, never a shadow; only
+   a menu or dialog floats. Buttons are filled, not outlined, so an outline
+   always means a field you can type in. Corners are 6px on controls and 8px on
+   surfaces. Text sizes are the four --v2-text steps and --v2-fs.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .v2-root {
   /* ── palette ────────────────────────────────────────────────────────── */
-  --v2-ember: #ea580c; /* primary action, due-now */
-  --v2-ember-soft: rgba(234, 88, 12, 0.09);
-  --v2-ember-line: rgba(234, 88, 12, 0.28);
-  --v2-ink: #1c1917; /* all primary text, bulk-action bar */
-  --v2-slate: #78716c; /* labels, secondary text, on-pace aging */
-  --v2-paper: #fafaf9; /* app canvas */
-  --v2-card: #ffffff; /* cards sit on paper in pure white */
-  --v2-clay: #b45309; /* aging_status "yellow": past expected_days */
-  --v2-rust: #9a3412; /* aging_status "red", overdue, destructive */
-  --v2-moss: #3f6212; /* won, completed, positive delta. Sparingly. */
+  --v2-accent: #c2410c; /* 5:1 under white text */
+  --v2-fill: #efedeb; /* an ordinary button */
+  --v2-fill-hover: #e4e1de;
+  --v2-accent-soft: rgba(234, 88, 12, 0.08);
+  --v2-accent-line: rgba(194, 65, 12, 0.32);
+  --v2-ink: #1c1917;
+  --v2-slate: #6a635e;
+  --v2-paper: #fafaf9;
+  --v2-card: #ffffff;
+  --v2-clay: #a04a08; /* a warning, past expected */
+  --v2-rust: #9a2c12; /* overdue, destructive */
+  --v2-moss: #3f6212; /* won, completed */
 
-  --v2-line: #e7e5e4; /* stone-200 */
-  --v2-line-soft: #f5f5f4; /* stone-100 */
-  --v2-hover: rgba(28, 25, 23, 0.025);
+  --v2-line: #e7e5e4;
+  --v2-control: #8a817b; /* edges of fields and checkboxes: 3:1 */
+  --v2-line-soft: #f0eeed;
+  --v2-hover: rgba(28, 25, 23, 0.03);
+  --v2-wash: rgba(28, 25, 23, 0.06);
+  --v2-bg-sunk: #f5f5f4;
+  --v2-head: #f5f5f4;
+  --v2-shadow-menu: 0 8px 28px rgba(28, 25, 23, 0.16);
+
+  /* Kinds of work, for telling segments of one bar apart. Checked for colour
+     blindness in this order; always beside a word, never on its own. */
+  --v2-kind-1: #ea580c;
+  --v2-kind-2: #0d9488;
+  --v2-kind-3: #a16207;
+  --v2-kind-4: #7c3aed;
+
+  /* The sidebar is the site's near-black in both themes, so it has its own set. */
+  --v2-nav-bg: #1c1917;
+  --v2-nav-ink: #f0eeed;
+  --v2-nav-dim: #a8a29e;
+  --v2-nav-line: rgba(255, 255, 255, 0.1);
+  --v2-nav-hover: rgba(255, 255, 255, 0.06);
+  --v2-nav-on: rgba(234, 88, 12, 0.26);
 
   /* ── type ───────────────────────────────────────────────────────────── */
   --v2-sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --v2-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', 'DejaVu Sans Mono', Menlo, monospace;
-  --v2-fs: 14.4px; /* the base everything else is derived from */
+  /* In rem, so a reader's own browser text size scales the app. Nothing a
+     person reads is set below --v2-text-xs. A phone goes one step up. */
+  --v2-fs: 0.875rem; /* 14px, the base */
+  --v2-text-xs: 0.6875rem; /* 11px */
+  --v2-text-sm: 0.75rem; /* 12px */
+  --v2-text-md: 0.8125rem; /* 13px */
 
   /* ── metrics (density dial) ─────────────────────────────────────────── */
-  --v2-row: 44px;
-  --v2-pad: 22px;
-  --v2-radius: 10px;
+  --v2-row: 38px;
+  --v2-pad: 24px;
+  --v2-radius: 8px;
+  --v2-tap: 32px; /* a control's height; a fingertip's on a phone */
 
   background: var(--v2-paper);
   color: var(--v2-ink);
@@ -57,19 +79,31 @@
 }
 
 .dark .v2-root {
-  --v2-ember: #fb8c3c;
-  --v2-ember-soft: rgba(251, 140, 60, 0.14);
-  --v2-ember-line: rgba(251, 140, 60, 0.32);
+  color-scheme: dark; /* the browser's own date and select icons */
+  --v2-accent: #fb923c;
+  --v2-accent-soft: rgba(251, 146, 60, 0.12);
+  --v2-accent-line: rgba(251, 146, 60, 0.34);
   --v2-ink: #fafaf9;
-  --v2-slate: #a8a29e;
-  --v2-paper: #1c1917;
-  --v2-card: #262322;
-  --v2-clay: #e0a83b;
-  --v2-rust: #f2705b;
-  --v2-moss: #9bcb3c;
-  --v2-line: #33302e;
-  --v2-line-soft: #2a2726;
-  --v2-hover: rgba(250, 250, 249, 0.035);
+  --v2-slate: #b5ada7;
+  --v2-paper: #171412;
+  --v2-card: #1c1917;
+  --v2-clay: #eab04e;
+  --v2-rust: #fca08a;
+  --v2-moss: #a3cf62;
+  --v2-line: #38322d;
+  --v2-control: #857b74;
+  --v2-line-soft: #28231f;
+  --v2-hover: rgba(250, 250, 249, 0.04);
+  --v2-wash: rgba(250, 250, 249, 0.08);
+  --v2-bg-sunk: #211d1a;
+  --v2-head: #211d1a;
+  --v2-nav-bg: #0f0d0c;
+  --v2-fill: #2e2925;
+  --v2-fill-hover: #3b3530;
+  --v2-kind-1: #f06a1d;
+  --v2-kind-2: #14a394;
+  --v2-kind-3: #b5800f;
+  --v2-kind-4: #9a6cf0;
 }
 
 .v2-root *,
@@ -85,40 +119,41 @@
    `record` prop stays meaningful for screen readers and future divergence. */
 .v2-page-title,
 .v2-record-title {
-  font-size: calc(var(--v2-fs) + 7.5px); /* 21.9px */
-  font-weight: 640;
-  letter-spacing: -0.023em;
-  line-height: 1.2;
+  font-size: 1.125rem;
+  font-weight: 650;
+  letter-spacing: -0.014em;
+  line-height: 1.3;
   margin: 0;
 }
 .v2-section {
-  font-size: calc(var(--v2-fs) + 1px); /* 15.4px */
+  font-size: var(--v2-fs);
   font-weight: 640;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.006em;
   margin: 0;
 }
-/* Quiet sans micro-caps. Used for section headings, nav groups and lane
-   titles, anywhere a word labels the block beneath it. */
+/* Section headings, nav groups and lane titles: anywhere a word labels the
+   block beneath it. Sentence case, which reads faster than tracked capitals. */
 .v2-label {
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font-size: var(--v2-text-sm);
+  font-weight: 600;
   color: var(--v2-slate);
 }
-/* Every number in the product is tabular monospace. Mono means "this is a
-   figure you might compare down a column", nothing else. */
+/* The reset makes an icon a block, which would drop the word below it. */
+.v2-label:has(> svg) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Every number in the product is tabular, so figures line up down a column. */
 .v2-num {
-  font-family: var(--v2-mono);
   font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum';
-  letter-spacing: -0.01em;
+  letter-spacing: -0.005em;
 }
 .v2-muted {
   color: var(--v2-slate);
 }
 .v2-sub {
-  font-size: calc(var(--v2-fs) - 1px); /* 13.4px */
+  font-size: var(--v2-text-md);
   color: var(--v2-slate);
 }
 
@@ -135,6 +170,13 @@
   flex-direction: column;
   overflow: hidden;
 }
+.v2-content {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
 .v2-scroll {
   flex: 1;
   min-height: 0;
@@ -146,121 +188,202 @@
 }
 
 /* ── sidebar ──────────────────────────────────────────────────────────── */
+/* Brand and search on top, personal links at the foot, and only the list of
+   destinations between them scrolls, so neither end is ever pushed off. */
 .v2-nav {
-  width: 222px;
+  width: 220px;
   flex: none;
-  background: var(--v2-paper);
-  border-right: 1px solid var(--v2-line);
+  background: var(--v2-nav-bg);
+  color: var(--v2-nav-ink);
   display: flex;
   flex-direction: column;
-  padding: 13px 11px;
+  min-height: 0;
+}
+.v2-nav-top {
+  flex: none;
+  padding: 14px 10px 6px;
+}
+.v2-nav-list {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  padding: 0 10px 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--v2-nav-on) transparent;
 }
 .v2-org {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 5px 8px 13px;
+  padding: 0 6px 12px;
+  min-width: 0;
 }
 .v2-org b {
-  font-size: 13.5px;
+  font-size: var(--v2-text-md);
   font-weight: 650;
   letter-spacing: -0.012em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .v2-mark {
   width: 24px;
   height: 24px;
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--v2-ink);
   color: var(--v2-paper);
   display: grid;
   place-items: center;
-  font-size: 12px;
+  font-size: var(--v2-text-sm);
   font-weight: 700;
   flex: none;
 }
-.v2-nav-group {
-  margin-top: 13px;
-  padding: 0 8px 5px;
+.v2-nav .v2-mark {
+  background: var(--v2-nav-ink);
+  color: var(--v2-nav-bg);
 }
-.v2-nav-group:first-of-type {
-  margin-top: 4px;
+.v2-nav .v2-label {
+  font-size: var(--v2-text-xs);
+  color: var(--v2-nav-dim);
+}
+.v2-nav-group {
+  margin-top: 12px;
+  padding: 0 8px 3px;
+}
+.v2-nav-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 .v2-link {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 6.5px 8px;
-  border-radius: 7px;
-  color: var(--v2-ink);
-  font-size: 13px;
+  position: relative;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--v2-nav-ink);
+  font-size: var(--v2-text-md);
   text-decoration: none;
   margin-bottom: 1px;
+  transition: background-color 0.12s ease;
 }
 .v2-link svg {
   width: 15px;
   height: 15px;
   flex: none;
-  color: var(--v2-slate);
+  color: var(--v2-nav-dim);
   stroke-width: 1.75;
 }
 .v2-link .v2-count {
   margin-left: auto;
-  font-family: var(--v2-mono);
-  font-size: 11px;
-  color: var(--v2-slate);
+  font-size: var(--v2-text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--v2-nav-dim);
 }
 .v2-link:hover {
-  background: var(--v2-line-soft);
+  background: var(--v2-nav-hover);
 }
-/* Active is weight and ink, not ember. Where you are is not an action. */
+/* Active is weight, a tint and a bar, so it never rests on shade alone. */
 .v2-link[aria-current='page'] {
-  background: var(--v2-line-soft);
-  font-weight: 640;
+  background: var(--v2-nav-on);
+  color: #fff;
+  font-weight: 620;
 }
-.v2-link[aria-current='page'] svg {
-  color: var(--v2-ink);
+.v2-link[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 5px;
+  bottom: 5px;
+  width: 3px;
+  border-radius: 3px;
+  background: #fb923c;
+}
+.v2-link[aria-current='page'] svg,
+.v2-link[aria-current='page'] .v2-count {
+  color: #fff;
+}
+/* Search opens an overlay rather than navigating, so it is a button, drawn as
+   the field it opens. */
+.v2-nav-search {
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  border: 1px solid var(--v2-nav-line);
+  background: var(--v2-nav-hover);
+  color: var(--v2-nav-dim);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.v2-nav-search:hover {
+  background: var(--v2-nav-on);
+  color: var(--v2-nav-ink);
 }
 .v2-nav-foot {
-  margin-top: auto;
-  padding-top: 9px;
-  border-top: 1px solid var(--v2-line);
+  flex: none;
+  padding: 6px 10px 8px;
+  border-top: 1px solid var(--v2-nav-line);
+}
+.v2-nav-foot-row {
+  display: flex;
+  gap: 4px;
+}
+.v2-nav-foot-row .v2-link {
+  margin-bottom: 0;
+}
+.v2-nav-foot-row .v2-link:first-child {
+  flex: 1;
+  min-width: 0;
 }
 
 /* ── page header ──────────────────────────────────────────────────────── */
 .v2-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
-  padding: 16px var(--v2-pad) 0;
+  padding: 11px var(--v2-pad);
   flex: none;
+  min-height: 60px;
+  border-bottom: 1px solid var(--v2-line);
+}
+/* One rule under the title and its tabs, not one under each. */
+.v2-header:has(+ .v2-tabs) {
+  border-bottom: 0;
+  min-height: 0;
+  padding-bottom: 2px;
 }
 /* Header for a centred form page. It matches the form's column so the title
    lines up above the fields rather than drifting to the far left. The default
-   column is the standard 560px form plus the header's own side padding; a page
+   column is the standard 640px form plus the header's own side padding; a page
    with a wider body passes its outer width through `--v2-header-col`. */
 .v2-header.is-centered {
-  width: min(100%, var(--v2-header-col, calc(560px + 2 * var(--v2-pad))));
+  width: min(100%, var(--v2-header-col, calc(640px + 2 * var(--v2-pad))));
   margin-left: auto;
   margin-right: auto;
+  border-bottom: 0;
 }
 .v2-header .v2-actions {
   margin-left: auto;
   display: flex;
-  gap: 7px;
+  gap: 6px;
   align-items: center;
   flex: none;
-  padding-top: 2px;
 }
 .v2-crumb {
-  font-size: 12px;
+  font-size: var(--v2-text-sm);
   color: var(--v2-slate);
-  margin-bottom: 3px;
+  margin-bottom: 0;
   display: flex;
   align-items: center;
   gap: 5px;
 }
 .v2-crumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   color: inherit;
   text-decoration: none;
 }
@@ -271,41 +394,49 @@
 
 /* ── buttons ──────────────────────────────────────────────────────────── */
 .v2-btn {
-  border: 1px solid var(--v2-line);
-  background: var(--v2-card);
+  border: 1px solid transparent;
+  background: var(--v2-fill);
   color: var(--v2-ink);
-  border-radius: 8px;
-  padding: 7px 13px;
+  border-radius: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
   font-family: inherit;
-  font-size: calc(var(--v2-fs) - 1.6px); /* 12.8px */
+  font-size: var(--v2-text-md);
   display: inline-flex;
   align-items: center;
   gap: 6px;
   cursor: pointer;
   white-space: nowrap;
   text-decoration: none;
+  font-weight: 550;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease;
 }
 .v2-btn svg {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   stroke-width: 2;
 }
 .v2-btn:hover {
-  border-color: var(--v2-slate);
+  background: var(--v2-fill-hover);
 }
-/* The only ember button. One per view. */
+/* The only accent button. One per view. */
 .v2-btn-primary {
-  background: var(--v2-ember);
-  border-color: var(--v2-ember);
+  background: var(--v2-accent);
+  border-color: var(--v2-accent);
   color: #fff;
   font-weight: 600;
 }
 .dark .v2-btn-primary {
-  color: #1c1917;
+  color: #0e1420;
 }
 .v2-btn-primary:hover {
-  filter: brightness(1.06);
-  border-color: var(--v2-ember);
+  background: color-mix(in srgb, var(--v2-accent) 88%, #000);
+  border-color: transparent;
+}
+.dark .v2-btn-primary:hover {
+  background: color-mix(in srgb, var(--v2-accent) 88%, #fff);
 }
 .v2-btn-quiet {
   border-color: transparent;
@@ -318,9 +449,10 @@
   border-color: transparent;
 }
 .v2-btn-sm {
-  padding: 4px 9px;
-  font-size: calc(var(--v2-fs) - 2.6px); /* 11.8px */
-  border-radius: 7px;
+  min-height: 28px;
+  padding: 2px 10px;
+  font-size: var(--v2-text-sm);
+  border-radius: 6px;
 }
 .v2-btn:disabled {
   opacity: 0.5;
@@ -328,10 +460,10 @@
 }
 .v2-kbd {
   font-family: var(--v2-mono);
-  font-size: 9.5px;
+  font-size: var(--v2-text-xs);
   border: 1px solid var(--v2-line);
   border-radius: 4px;
-  padding: 1px 4px;
+  padding: 0 5px;
   color: var(--v2-slate);
 }
 
@@ -340,15 +472,26 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: calc(var(--v2-fs) - 3px); /* 11.4px */
+  font-size: var(--v2-text-sm);
   font-weight: 600;
-  padding: 2.5px 9px;
-  border-radius: 20px;
+  padding: 1px 7px;
+  border-radius: 4px;
   white-space: nowrap;
-  letter-spacing: 0.005em;
-  line-height: 1.4;
+  line-height: 1.5;
+  color: var(--tone, var(--v2-slate));
+  background: color-mix(in srgb, var(--tone, var(--v2-slate)) 12%, transparent);
 }
-.v2-pill-dot {
+/* In a column of them a tint is noise: the word carries the state, a dot marks it. */
+.v2-table .v2-pill {
+  padding: 0;
+  background: none;
+}
+.v2-table .v2-pill:not(:has(.v2-pill-dot, svg))::before {
+  content: '';
+}
+.v2-pill-dot,
+.v2-table .v2-pill:not(:has(.v2-pill-dot, svg))::before {
+  background: currentColor;
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -360,17 +503,17 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  background: var(--v2-ember-soft);
-  border: 1px solid var(--v2-ember-line);
+  background: var(--v2-accent-soft);
+  border: 1px solid transparent;
   border-radius: var(--v2-radius);
-  padding: 12px 15px;
+  padding: 10px 14px;
 }
 .v2-next-body {
   flex: 1;
   min-width: 0;
 }
 .v2-next .v2-label {
-  color: var(--v2-ember);
+  color: color-mix(in srgb, var(--v2-accent) 65%, var(--v2-ink));
 }
 .v2-next-text {
   font-weight: 600;
@@ -384,20 +527,33 @@
   border: 1px solid var(--v2-line);
   border-radius: var(--v2-radius);
 }
+a.v2-card {
+  transition: border-color 0.12s ease;
+}
+a.v2-card:hover {
+  border-color: var(--v2-control);
+  background: var(--v2-head);
+}
 .v2-card-head {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 11px 15px;
+  min-height: 40px;
+  padding: 5px 14px;
   border-bottom: 1px solid var(--v2-line);
 }
-.v2-card-head a {
+.v2-card-head a:not(.v2-btn) {
   margin-left: auto;
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  font-size: var(--v2-text-sm);
+  font-weight: 550;
   color: var(--v2-slate);
   text-decoration: none;
 }
-.v2-card-head a:hover {
+.v2-card-head a:not(.v2-btn):hover {
   color: var(--v2-ink);
   text-decoration: underline;
 }
@@ -407,7 +563,9 @@
   margin: 0 var(--v2-pad) 18px;
   border: 1px solid var(--v2-line);
   border-radius: var(--v2-radius);
-  overflow: hidden;
+  /* A table wider than the page scrolls here; hidden, its last columns were
+     simply cut off. */
+  overflow-x: auto;
   background: var(--v2-card);
 }
 .v2-table {
@@ -415,27 +573,47 @@
   border-collapse: collapse;
   background: var(--v2-card);
 }
+/* A list page's own table runs edge to edge: the page is the table. */
+.v2-scroll > .v2-table-wrap {
+  margin: 0 0 14px;
+  border-width: 1px 0;
+  border-radius: 0;
+}
+.v2-scroll > .v2-table-wrap :is(th, td):first-child {
+  padding-left: var(--v2-pad);
+}
+.v2-scroll > .v2-table-wrap :is(th, td):last-child {
+  padding-right: var(--v2-pad);
+}
+/* Inside a padded column the padding is already there. */
+.v2-pad .v2-table-wrap {
+  margin-left: 0;
+  margin-right: 0;
+}
 /* Quiet sans, sentence case. A header row set in tracked mono caps competes
    with the data underneath it; this recedes and lets the rows read. */
 .v2-table th {
   text-align: left;
-  font-size: 11px;
+  font-size: var(--v2-text-sm);
   font-weight: 600;
   color: var(--v2-slate);
-  padding: 9px 14px;
+  padding: 7px 12px;
   border-bottom: 1px solid var(--v2-line);
   white-space: nowrap;
-  background: var(--v2-card);
+  background: var(--v2-head);
   position: sticky;
   top: 0;
   z-index: 2;
 }
 .v2-table td {
-  padding: 0 14px;
+  padding: 0 12px;
   height: var(--v2-row);
   border-bottom: 1px solid var(--v2-line-soft);
   vertical-align: middle;
   white-space: nowrap;
+}
+.v2-table :is(th, td) + :is(th, td) {
+  border-left: 1px solid var(--v2-line-soft);
 }
 .v2-table tbody tr:last-child td {
   border-bottom: 0;
@@ -451,7 +629,7 @@
   letter-spacing: -0.01em;
 }
 .v2-table-secondary {
-  font-size: 12px;
+  font-size: var(--v2-text-sm);
   color: var(--v2-slate);
   margin-top: 1px;
 }
@@ -459,20 +637,83 @@
   color: inherit;
   text-decoration: none;
   display: block;
+  padding: 4px 0;
 }
-.v2-row-link:hover .v2-table-primary {
+/* A bare link's target is taller than its line without the row growing. The
+   zero specificity leaves any page's own link style in charge. */
+:where(.v2-table td, .v2-kv dd, .v2-rail) :where(a:not(.v2-btn, .v2-row-link)) {
+  display: inline-block;
+  padding-block: 4px;
+  margin-block: -4px;
+}
+/* One long name must not push the columns after it off the page. */
+@media (min-width: 769px) {
+  .v2-table .v2-row-link {
+    max-width: clamp(200px, 19vw, 340px);
+  }
+  .v2-table .v2-row-link > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* One line a row: the name, then what tells two alike names apart. */
+  .v2-rows .v2-row-link {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    max-width: clamp(240px, 30vw, 520px);
+  }
+  /* A second fact in any other cell follows the first instead of doubling the row. */
+  .v2-rows td > .v2-table-secondary {
+    display: inline !important;
+    margin-left: 5px;
+  }
+  .v2-rows .v2-table-primary {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .v2-rows .v2-table-secondary {
+    flex: 0 100 auto;
+    min-width: 0;
+    margin-top: 0;
+  }
+}
+.v2-row-link:hover .v2-table-primary,
+.v2-row-link:hover.v2-table-primary {
   text-decoration: underline;
+}
+.v2-root input[type='checkbox'],
+.v2-root input[type='radio'] {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  accent-color: var(--v2-accent);
+  vertical-align: middle;
+  cursor: pointer;
+}
+/* Switched off, ended or done: set back by colour and shade, never by opacity,
+   which took the text below a readable contrast. */
+.v2-off,
+.v2-table tr.v2-off td {
+  background: var(--v2-head);
+  color: var(--v2-slate);
+}
+/* A row's checkbox: the target is the cell's height, not the box. */
+.v2-pick {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  margin: 0 -7px;
+  cursor: pointer;
 }
 
 /* ── section tabs ─────────────────────────────────────────────────────── */
-/* Second level inside one destination. The active tab is weight plus an ink
-   underline, not an ember one. Ember marks what you can act on; "you are
-   here" is not an action. */
+/* Second level inside one destination. */
 .v2-tabs {
   display: flex;
-  gap: 2px;
+  gap: 4px;
   padding: 0 var(--v2-pad);
-  border-bottom: 1px solid var(--v2-line-soft);
+  border-bottom: 1px solid var(--v2-line);
   flex: none;
   overflow-x: auto;
   scrollbar-width: none;
@@ -484,8 +725,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 9px 11px 8px;
-  font-size: 12.5px;
+  min-height: 36px;
+  padding: 6px 10px 5px;
+  font-size: var(--v2-text-md);
   font-weight: 550;
   color: var(--v2-slate);
   text-decoration: none;
@@ -499,14 +741,14 @@
 .v2-tabs a[aria-current='page'] {
   color: var(--v2-ink);
   font-weight: 640;
-  border-bottom-color: var(--v2-ink);
+  border-bottom-color: var(--v2-accent);
 }
 .v2-tab-count {
-  font-size: 10.5px;
+  font-size: var(--v2-text-xs);
   font-weight: 650;
   color: var(--v2-slate);
-  background: var(--v2-hover);
-  border-radius: 20px;
+  background: var(--v2-wash);
+  border-radius: 4px;
   padding: 1px 6px;
 }
 
@@ -517,9 +759,9 @@
    attainment against elapsed time, rather than against nothing. */
 .v2-bar {
   position: relative;
-  height: 7px;
+  height: 6px;
   border-radius: 4px;
-  background: var(--v2-hover);
+  background: var(--v2-line-soft);
   overflow: hidden;
 }
 .v2-bar > i {
@@ -541,7 +783,7 @@
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  font-size: 11px;
+  font-size: var(--v2-text-xs);
   color: var(--v2-slate);
   margin-top: 5px;
 }
@@ -577,7 +819,8 @@
   opacity: 0.75;
 }
 .v2-cols .v2-col .out {
-  background: var(--v2-line);
+  background: var(--v2-control);
+  opacity: 0.8;
 }
 .v2-cols-axis {
   display: flex;
@@ -587,21 +830,22 @@
 .v2-cols-axis span {
   flex: 1;
   text-align: center;
-  font-size: 10px;
+  font-size: var(--v2-text-xs);
   color: var(--v2-slate);
   min-width: 0;
 }
 
 /* Legend swatch for a two-series column chart. Same two weights the columns
    themselves use (ink for the primary series, line for the comparison), so
-   the key and the bars cannot drift apart. Never ember: a legend is a label,
+   the key and the bars cannot drift apart. Never accent: a legend is a label,
    not something you act on. */
 .v2-swatch {
   display: inline-block;
   width: 9px;
   height: 9px;
   border-radius: 2px;
-  background: var(--v2-line);
+  background: var(--v2-control);
+  opacity: 0.8;
   margin-right: 4px;
 }
 .v2-swatch-in {
@@ -649,7 +893,7 @@
 .v2-entry {
   padding: 8px 10px;
   border-bottom: 1px solid var(--v2-line-soft);
-  font-size: 12px;
+  font-size: var(--v2-text-sm);
 }
 .v2-entry:last-child {
   border-bottom: 0;
@@ -667,7 +911,7 @@
 .v2-split,
 .v2-split-wide {
   display: grid;
-  gap: 20px;
+  gap: 16px;
   align-items: start;
 }
 .v2-split {
@@ -691,7 +935,7 @@
   display: flex;
   gap: 14px;
   align-items: center;
-  padding: 13px 16px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--v2-line-soft);
   color: inherit;
   text-decoration: none;
@@ -708,30 +952,31 @@ a.v2-setting:hover {
 }
 .v2-setting-body b {
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--v2-fs);
   display: block;
 }
 
 /* ── one filter system ────────────────────────────────────────────────── */
 .v2-filters {
   display: flex;
-  gap: 7px;
+  gap: 6px;
   flex-wrap: wrap;
   align-items: center;
-  padding: 13px var(--v2-pad) 11px;
+  padding: 10px var(--v2-pad);
   flex: none;
 }
 .v2-view {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  border: 1px solid var(--v2-line);
-  background: var(--v2-card);
+  min-height: 30px;
+  border: 1px solid transparent;
+  background: var(--v2-fill);
   color: var(--v2-ink);
-  border-radius: 8px;
-  padding: 4.5px 10px;
+  border-radius: 6px;
+  padding: 3px 10px;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--v2-text-md);
   font-weight: 600;
   cursor: pointer;
 }
@@ -739,10 +984,11 @@ a.v2-setting:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 30px;
   border: 1px solid var(--v2-line);
-  border-radius: 20px;
-  padding: 3.5px 9px 3.5px 10px;
-  font-size: 12px;
+  border-radius: 6px;
+  padding: 2px 9px 2px 10px;
+  font-size: var(--v2-text-md);
   background: var(--v2-card);
 }
 .v2-chip b {
@@ -753,8 +999,10 @@ a.v2-setting:hover {
   background: none;
   color: var(--v2-slate);
   cursor: pointer;
-  padding: 0 1px;
-  font-size: 13px;
+  min-width: 24px;
+  min-height: 24px;
+  margin-right: -5px;
+  padding: 0;
   line-height: 1;
   display: grid;
   place-items: center;
@@ -764,6 +1012,7 @@ a.v2-setting:hover {
 }
 .v2-chip-add {
   border-style: dashed;
+  border-color: var(--v2-control);
   color: var(--v2-slate);
   font-family: inherit;
   cursor: pointer;
@@ -782,25 +1031,24 @@ a.v2-setting:hover {
   background: var(--v2-line);
   display: block;
 }
-/* Filled segments are ink, not ember. Progress through a funnel is a fact
+/* Filled segments are ink, not accent. Progress through a funnel is a fact
    about the record, not something you can act on. */
 .v2-meter i.on {
   background: var(--v2-ink);
 }
 
 /* ── avatar ───────────────────────────────────────────────────────────── */
-/* The reference tints this with the accent. Ember can't be spent on an
+/* The reference tints this with the accent. Accent can't be spent on an
    identity chip, so it carries the same visual weight in neutral instead:
-   a filled stone circle, no border. */
+   a filled neutral square, no border. */
 .v2-avatar {
-  border-radius: 50%;
+  border-radius: 6px;
   display: grid;
   place-items: center;
-  font-size: 10px;
   font-weight: 650;
   flex: none;
-  background: var(--v2-line);
-  color: var(--v2-slate);
+  background: var(--v2-fill);
+  color: var(--v2-ink);
 }
 
 /* ── right rail ───────────────────────────────────────────────────────── */
@@ -816,9 +1064,9 @@ a.v2-setting:hover {
   width: 300px;
   flex: none;
   border-left: 1px solid var(--v2-line);
-  padding: 15px;
+  padding: 16px;
   overflow-y: auto;
-  background: var(--v2-paper);
+  background: var(--v2-card);
 }
 .v2-rail-head {
   margin: 17px 0 9px;
@@ -833,8 +1081,8 @@ a.v2-setting:hover {
      a long job title, widens the column past the rail and scrolls the whole
      record sideways. Fixture data was all short enough never to show it. */
   grid-template-columns: 100px minmax(0, 1fr);
-  gap: 7px 10px;
-  font-size: calc(var(--v2-fs) - 1.2px); /* 13.2px */
+  gap: 6px 10px;
+  font-size: var(--v2-text-md);
   margin: 0;
 }
 .v2-kv dt {
@@ -853,6 +1101,10 @@ a.v2-setting:hover {
   align-items: flex-start;
   margin-bottom: 9px;
 }
+a.v2-rail-row {
+  min-height: 24px;
+  align-items: center;
+}
 
 /* ── timeline ─────────────────────────────────────────────────────────── */
 .v2-timeline {
@@ -870,7 +1122,7 @@ a.v2-setting:hover {
 }
 .v2-event {
   position: relative;
-  padding-bottom: 15px;
+  padding-bottom: 10px;
 }
 .v2-event::before {
   content: '';
@@ -888,7 +1140,7 @@ a.v2-setting:hover {
   background: var(--v2-ink);
 }
 .v2-event-meta {
-  font-size: 11.5px;
+  font-size: var(--v2-text-sm);
   color: var(--v2-slate);
   margin-top: 2px;
 }
@@ -896,18 +1148,21 @@ a.v2-setting:hover {
 /* ── board ────────────────────────────────────────────────────────────── */
 .v2-board {
   display: flex;
-  gap: 12px;
-  padding: 0 var(--v2-pad) 16px;
+  gap: 10px;
+  padding: 12px var(--v2-pad) 16px;
   overflow-x: auto;
   flex: 1;
   min-height: 0;
 }
 .v2-lane {
-  width: 248px;
+  width: 264px;
   flex: none;
   display: flex;
   flex-direction: column;
   min-height: 0;
+  background: var(--v2-bg-sunk);
+  border-radius: var(--v2-radius);
+  padding: 9px 8px 0;
 }
 .v2-lane-head {
   display: flex;
@@ -917,12 +1172,12 @@ a.v2-setting:hover {
   flex: none;
 }
 .v2-lane-head .v2-label {
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-size: var(--v2-text-md);
+  color: var(--v2-ink);
 }
 .v2-lane-head .v2-num {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: var(--v2-text-sm);
   color: var(--v2-slate);
 }
 .v2-lane-body {
@@ -933,15 +1188,15 @@ a.v2-setting:hover {
 .v2-deal-card {
   background: var(--v2-card);
   border: 1px solid var(--v2-line);
-  border-radius: var(--v2-radius);
-  padding: 11px 12px;
-  margin-bottom: 8px;
+  border-radius: 6px;
+  padding: 10px 11px;
+  margin-bottom: 6px;
   display: block;
   color: inherit;
   text-decoration: none;
 }
 .v2-deal-card:hover {
-  border-color: var(--v2-slate);
+  border-color: var(--v2-control);
 }
 /* A board card the viewer may not move (`can_move: false`, see
    `$lib/v2/board-drag.js`). svelte-dnd-action writes `cursor: grab` inline on
@@ -953,7 +1208,159 @@ a.v2-setting:hover {
   display: flex;
   align-items: center;
   gap: 7px;
-  margin-top: 10px;
+  margin-top: 7px;
+}
+
+/* ── lanes, tiles and grouped rows: a list's second layout ────────────── */
+.v2-lanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  align-items: start;
+  gap: 12px;
+  padding: 2px var(--v2-pad) 12px;
+}
+.v2-lanes > section {
+  background: var(--v2-card);
+  min-width: 0;
+  border: 1px solid var(--v2-line);
+  border-top: 3px solid var(--tone, var(--v2-line));
+  border-radius: 6px;
+}
+.v2-group-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 10px;
+}
+.v2-group-head h2 {
+  margin: 0;
+  font-size: var(--v2-text-md);
+  font-weight: 650;
+}
+.v2-group-head .v2-num {
+  font-size: var(--v2-text-sm);
+  color: var(--v2-slate);
+}
+.v2-group-head .v2-num:last-child:not(:nth-child(2)) {
+  margin-left: auto;
+  color: var(--v2-ink);
+  font-weight: 640;
+}
+.v2-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.v2-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 3px 10px;
+  border-top: 1px solid var(--v2-line-soft);
+}
+.v2-line:hover,
+.v2-tile:hover {
+  background: var(--v2-hover);
+}
+.v2-line-body {
+  flex: 1;
+  min-width: 0;
+}
+.v2-line-title,
+.v2-line-meta {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v2-line-title {
+  padding-block: 2px;
+  color: inherit;
+  font-size: var(--v2-text-md);
+  font-weight: 600;
+  line-height: 20px;
+  text-decoration: none;
+}
+a.v2-line-title:hover {
+  text-decoration: underline;
+}
+.v2-line-meta {
+  color: var(--v2-slate);
+  font-size: var(--v2-text-sm);
+  line-height: 16px;
+}
+.v2-peek {
+  max-width: 640px;
+}
+.v2-peek h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.v2-peek-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+.v2-peek-text {
+  margin: 0 0 14px;
+  font-size: var(--v2-text-md);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.v2-line-end {
+  flex: none;
+  font-size: var(--v2-text-sm);
+  color: var(--v2-slate);
+}
+.v2-late {
+  color: var(--v2-rust);
+  font-weight: 600;
+}
+.v2-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(258px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 2px var(--v2-pad) 12px;
+  list-style: none;
+}
+.v2-tile {
+  background: var(--v2-card);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--v2-line);
+  border-radius: var(--v2-radius);
+}
+.v2-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.v2-tile-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  font-size: var(--v2-text-sm);
+  color: var(--v2-slate);
+}
+.v2-table th .v2-pick {
+  height: 24px;
+  margin-block: -3px;
+}
+.v2-tile .v2-pick,
+.v2-line .v2-pick {
+  width: 28px;
+  height: 28px;
+  margin: 0 -6px 0 0;
+  flex: none;
 }
 
 /* ── stat tiles ───────────────────────────────────────────────────────── */
@@ -963,67 +1370,141 @@ a.v2-setting:hover {
    label flush against the cards with a 0px gap. */
 .v2-stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 11px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  /* One strip ruled into cells: the gap is the rule. */
+  gap: 1px;
+  background: var(--v2-line);
+  border: 1px solid var(--v2-line);
+  border-radius: var(--v2-radius);
+  overflow: hidden;
   margin-bottom: 16px;
 }
 .v2-stat {
   background: var(--v2-card);
-  border: 1px solid var(--v2-line);
-  border-radius: var(--v2-radius);
-  padding: 13px;
-}
-.v2-stat-value {
-  font-family: var(--v2-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: calc(var(--v2-fs) + 4.5px); /* 18.9px */
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  margin-top: 4px;
-}
-
-/* ── queue (Today) ────────────────────────────────────────────────────── */
-.v2-queue-item {
-  display: flex;
-  gap: 13px;
-  padding: 12px 15px;
-  align-items: center;
-}
-.v2-queue-spine {
-  width: 3px;
-  align-self: stretch;
-  border-radius: 3px;
-  flex: none;
-}
-.v2-queue-body {
-  flex: 1;
+  padding: 10px 14px;
   min-width: 0;
 }
-.v2-queue-actions {
+.v2-stat-value {
+  font-size: 1.25rem;
+  font-weight: 660;
+  letter-spacing: -0.018em;
+  line-height: 1.2;
+  margin-top: 1px;
+  overflow-wrap: anywhere;
+}
+.v2-stat-value::first-letter {
+  text-transform: uppercase;
+}
+
+a.v2-stat {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.12s ease;
+}
+a.v2-stat:focus-visible {
+  outline-offset: -2px;
+}
+a.v2-stat:hover {
+  background: var(--v2-head);
+}
+/* The figure and what it means share a line, and part only when it is short. */
+.v2-stat-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+.v2-stat-detail {
+  font-size: var(--v2-text-sm);
+  color: var(--v2-slate);
+}
+
+/* ── menu ─────────────────────────────────────────────────────────────── */
+/* A <details> whose summary is a button. */
+.v2-menu {
+  position: relative;
+}
+.v2-menu > summary {
+  list-style: none;
+}
+.v2-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.v2-menu > ul {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  min-width: 168px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--v2-card);
+  border: 1px solid var(--v2-line);
+  border-radius: var(--v2-radius);
+  box-shadow: var(--v2-shadow-menu);
+}
+.v2-menu > ul :is(a, button) {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex: none;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 5px;
+  color: inherit;
+  font-size: var(--v2-text-md);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.v2-menu > ul button {
+  width: 100%;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+.v2-menu > ul svg {
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  color: var(--v2-slate);
+}
+.v2-menu > ul :is(a, button):hover {
+  background: var(--v2-wash);
 }
 
 /* ── forms ────────────────────────────────────────────────────────────── */
 .v2-form {
-  max-width: 560px;
-  /* Edit/create forms sit in a centred column rather than hugging the left of
+  max-width: 640px;
+  /* Edit/create forms sit on a card in a centred column rather than hugging the left of
      a wide content area. The page header opts into the same centring with
      `.is-centered` (see the page-header block) so the title stays directly
      above the form's left edge. */
-  margin-inline: auto;
-  padding: 4px 0 30px;
+  margin: 16px auto 28px;
+  padding: 20px 22px 22px;
+  background: var(--v2-card);
+  border: 1px solid var(--v2-line);
+  border-radius: var(--v2-radius);
+}
+.v2-form > :last-child {
+  margin-bottom: 0;
 }
 .v2-field {
-  margin-bottom: 15px;
+  margin-bottom: 14px;
 }
 /* `.v2-field` carries a bottom margin for the single-column forms it was
    written for (`/leads/new`). Inside the panel the grid's own gap does that
    job, and both together double the spacing. */
 .v2-sfp-fields .v2-field {
   margin-bottom: 0;
+}
+/* Two short fields that belong together: a first and last name. */
+@media (min-width: 769px) {
+  .v2-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 14px;
+  }
 }
 /* Opt a field out of the panel's two-column grid when it needs the whole
    row: a textarea, a checkbox with a sentence next to it, an options list. */
@@ -1032,24 +1513,28 @@ a.v2-setting:hover {
 }
 .v2-field > label {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--v2-text-md);
   font-weight: 600;
   margin-bottom: 5px;
 }
 .v2-input {
   width: 100%;
-  border: 1px solid var(--v2-line);
-  border-radius: 8px;
-  padding: 9px 11px;
+  border: 1px solid var(--v2-control);
+  border-radius: 6px;
+  padding: 6px 10px;
   background: var(--v2-card);
   color: var(--v2-ink);
   font-family: inherit;
-  font-size: calc(var(--v2-fs) - 0.5px); /* 13.9px */
+  font-size: var(--v2-fs);
+}
+.v2-root ::placeholder {
+  color: var(--v2-slate);
+  opacity: 1;
 }
 .v2-input:focus {
-  outline: 2px solid var(--v2-ember);
-  outline-offset: -1px;
-  border-color: transparent;
+  outline: 2px solid var(--v2-accent);
+  outline-offset: 0;
+  border-color: var(--v2-accent);
 }
 .v2-input-invalid,
 .v2-input[aria-invalid='true'] {
@@ -1065,13 +1550,14 @@ a.v2-setting:hover {
   cursor: not-allowed;
 }
 .v2-hint {
-  font-size: 11.5px;
+  font-size: var(--v2-text-sm);
   color: var(--v2-slate);
   margin-top: 5px;
   line-height: 1.45;
 }
 .v2-error {
-  font-size: 12px;
+  font-size: var(--v2-text-sm);
+  font-weight: 550;
   color: var(--v2-rust);
   margin-top: 5px;
   display: flex;
@@ -1088,7 +1574,7 @@ a.v2-setting:hover {
 /* ── entry / auth (login · magic-link verify · org select · org create) ────
    The four screens that live outside the shell, no sidebar, so they carry the
    tokens through .v2-root directly and centre one card on paper. Same ink,
-   slate and Ember as the app: the single Ember per screen is the primary
+   slate and Accent as the app: the single Accent per screen is the primary
    action (Continue with Google, Create organisation), never the chrome.
    Choosing an org is navigation, not an action, so those rows stay neutral. */
 .v2-auth {
@@ -1128,7 +1614,7 @@ a.v2-setting:hover {
 .v2-auth-card {
   background: var(--v2-card);
   border: 1px solid var(--v2-line);
-  border-radius: 14px;
+  border-radius: var(--v2-radius);
   padding: 27px 25px;
 }
 .v2-auth-head {
@@ -1154,7 +1640,7 @@ a.v2-setting:hover {
   gap: 12px;
   margin: 15px 0;
   color: var(--v2-slate);
-  font-size: 11px;
+  font-size: var(--v2-text-xs);
 }
 .v2-auth-divider::before,
 .v2-auth-divider::after {
@@ -1172,8 +1658,11 @@ a.v2-setting:hover {
   margin-top: 22px;
 }
 .v2-auth-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
   color: var(--v2-slate);
-  font-size: 12px;
+  font-size: var(--v2-text-sm);
   text-decoration: none;
 }
 .v2-auth-foot a:hover {
@@ -1186,6 +1675,77 @@ a.v2-setting:hover {
   background: var(--v2-line);
 }
 
+/* The sign-in page only: what the product does beside the card, on ink. The
+   panel is dropped below 960px, where the card needs the whole width. */
+.v2-auth-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  padding: 0;
+  align-items: stretch;
+  justify-content: stretch;
+}
+.v2-auth-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 34px 20px;
+}
+.v2-auth-aside {
+  background: var(--v2-nav-bg);
+  color: var(--v2-nav-ink);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 48px clamp(40px, 6vw, 96px);
+}
+.v2-auth-aside h2 {
+  font-size: 30px;
+  font-weight: 680;
+  letter-spacing: -0.028em;
+  line-height: 1.2;
+  margin: 0;
+  max-width: 15em;
+}
+.v2-auth-aside ul {
+  list-style: none;
+  margin: 32px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+  max-width: 430px;
+}
+.v2-auth-aside li {
+  display: flex;
+  gap: 14px;
+}
+.v2-auth-aside li svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--v2-nav-dim);
+}
+.v2-auth-aside li b {
+  display: block;
+  font-weight: 620;
+}
+.v2-auth-aside li span {
+  color: var(--v2-nav-dim);
+  font-size: var(--v2-text-md);
+}
+@media (max-width: 960px) {
+  .v2-auth-split {
+    display: flex;
+  }
+  .v2-auth-split .v2-auth-main {
+    width: 100%;
+  }
+  .v2-auth-aside {
+    display: none;
+  }
+}
+
 /* Full-width action; the auth cards stack one button per row. */
 .v2-btn-block {
   width: 100%;
@@ -1195,7 +1755,7 @@ a.v2-setting:hover {
 }
 
 /* The Google mark keeps its own colours on a white tile so it stays itself on
-   the Ember button rather than turning into an orange-on-orange blob. */
+   the accent button. */
 .v2-auth-gicon {
   width: 18px;
   height: 18px;
@@ -1206,7 +1766,7 @@ a.v2-setting:hover {
 }
 
 /* A selectable organisation row on the picker. Neutral: it lifts to a slate
-   border on hover like every other card, and carries no Ember. */
+   border on hover like every other card, and carries no Accent. */
 .v2-auth-org {
   display: flex;
   align-items: center;
@@ -1282,8 +1842,8 @@ a.v2-setting:hover {
   height: 15px;
 }
 
-/* Reusable spinner. Borders are currentColor, so it reads white on the Ember
-   button and ink (or Ember, if the parent sets colour) on paper, no variant
+/* Reusable spinner. Borders are currentColor, so it reads white on the Accent
+   button and ink (or Accent, if the parent sets colour) on paper, no variant
    needed. The reduced-motion block above already stops the animation. */
 .v2-spin {
   width: 16px;
@@ -1306,7 +1866,7 @@ a.v2-setting:hover {
   gap: 9px;
   align-items: flex-start;
   padding: 11px 12px;
-  border-radius: 9px;
+  border-radius: 6px;
   font-size: calc(var(--v2-fs) - 1.4px);
   line-height: 1.45;
 }
@@ -1357,9 +1917,9 @@ a.v2-setting:hover {
   flex-direction: column;
   background: var(--v2-card);
   border: 1px solid var(--v2-line);
-  border-radius: 14px;
+  border-radius: var(--v2-radius);
   overflow: hidden;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--v2-shadow-menu);
 }
 .v2-palette-input {
   display: flex;
@@ -1383,7 +1943,7 @@ a.v2-setting:hover {
   color: var(--v2-slate);
 }
 /* No focus ring on the palette input. It is the only focusable thing on
-   screen while the dialog is open and it already shows a caret. A 2px ember
+   screen while the dialog is open and it already shows a caret. A 2px accent
    outline there reads as a validation error, not as focus. */
 .v2-palette-input input:focus-visible {
   outline: none;
@@ -1401,9 +1961,10 @@ a.v2-setting:hover {
   align-items: center;
   gap: 10px;
   width: 100%;
+  min-height: 40px;
   padding: 7px 15px;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: var(--v2-text-md);
   text-align: left;
   color: inherit;
   background: none;
@@ -1412,9 +1973,9 @@ a.v2-setting:hover {
   text-decoration: none;
 }
 /* The highlighted row is what Enter will do, so it is genuinely an action,
-   the one place a soft ember fill is not decoration. */
+   the one place a soft accent fill is not decoration. */
 .v2-palette-row[aria-selected='true'] {
-  background: var(--v2-ember-soft);
+  background: var(--v2-accent-soft);
 }
 .v2-palette-row svg {
   width: 15px;
@@ -1424,7 +1985,7 @@ a.v2-setting:hover {
 }
 .v2-palette-row .v2-palette-meta {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: var(--v2-text-sm);
   color: var(--v2-slate);
   padding-left: 10px;
 }
@@ -1433,7 +1994,7 @@ a.v2-setting:hover {
   padding: 8px 15px;
   display: flex;
   gap: 14px;
-  font-size: 11px;
+  font-size: var(--v2-text-xs);
   color: var(--v2-slate);
   flex: none;
 }
@@ -1443,17 +2004,17 @@ a.v2-setting:hover {
   max-width: 430px;
   margin: 0 auto;
   text-align: center;
-  padding: 52px 0;
+  padding: 40px 0;
 }
 .v2-state-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: 13px;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--v2-radius);
   background: var(--v2-line-soft);
   color: var(--v2-slate);
   display: grid;
   place-items: center;
-  margin: 0 auto 15px;
+  margin: 0 auto 12px;
 }
 .v2-state h3 {
   margin: 0 0 7px;
@@ -1484,14 +2045,17 @@ a.v2-setting:hover {
   border-bottom: 1px solid var(--v2-line);
   background: var(--v2-paper);
 }
-.v2-mobile-top h2 {
-  margin: 0;
-  font-size: 19px;
+.v2-mobile-org {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.0625rem;
   font-weight: 640;
   letter-spacing: -0.02em;
 }
 .v2-tabbar {
-  height: 52px;
+  height: 58px;
   flex: none;
   border-top: 1px solid var(--v2-line);
   background: var(--v2-card);
@@ -1502,17 +2066,17 @@ a.v2-setting:hover {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  font-size: 9.5px;
+  gap: 3px;
+  font-size: var(--v2-text-xs);
   color: var(--v2-slate);
   text-decoration: none;
 }
 .v2-tabbar a svg {
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
   stroke-width: 1.9;
 }
-/* Same rule as the sidebar: where you are is weight and ink, not ember. */
+/* Where you are is weight and ink. */
 .v2-tabbar a[aria-current='page'] {
   color: var(--v2-ink);
   font-weight: 600;
@@ -1520,12 +2084,12 @@ a.v2-setting:hover {
 .v2-fab {
   position: fixed;
   right: 16px;
-  bottom: 66px;
-  width: 46px;
-  height: 46px;
+  bottom: 72px;
+  width: 52px;
+  height: 52px;
   border: 0;
-  border-radius: 50%;
-  background: var(--v2-ember);
+  border-radius: 14px;
+  background: var(--v2-accent);
   color: #fff;
   place-items: center;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
@@ -1533,7 +2097,7 @@ a.v2-setting:hover {
   cursor: pointer;
 }
 .dark .v2-fab {
-  color: #1c1917;
+  color: #0e1420;
 }
 
 /* ── mobile nav drawer ────────────────────────────────────────────────── */
@@ -1554,8 +2118,7 @@ a.v2-setting:hover {
   inset: 0 auto 0 0;
   width: 84%;
   max-width: 300px;
-  background: var(--v2-paper);
-  border-right: 1px solid var(--v2-line);
+  background: var(--v2-nav-bg);
   z-index: 61;
   display: flex;
   animation: v2-drawer-slide 0.18s ease;
@@ -1566,7 +2129,9 @@ a.v2-setting:hover {
   display: flex;
   width: 100%;
   height: 100%;
-  border-right: 0;
+}
+.v2-drawer .v2-link {
+  min-height: 44px;
 }
 @keyframes v2-drawer-fade {
   from {
@@ -1587,9 +2152,35 @@ a.v2-setting:hover {
 
 /* ── a11y ─────────────────────────────────────────────────────────────── */
 .v2-root :focus-visible {
-  outline: 2px solid var(--v2-ember);
+  outline: 2px solid var(--v2-accent);
   outline-offset: 2px;
+}
+.v2-root a:focus-visible:not([class]) {
   border-radius: 4px;
+}
+.v2-nav :focus-visible {
+  outline-color: #fff;
+  outline-offset: -2px;
+}
+/* The page itself takes focus after the skip link, and is no control. */
+.v2-content:focus {
+  outline: none;
+}
+.v2-skip {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 80;
+  padding: 10px 16px;
+  border-radius: 6px;
+  background: var(--v2-ink);
+  color: var(--v2-paper);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.v2-skip:focus {
+  transform: none;
 }
 .v2-sr-only {
   position: absolute;
@@ -1609,6 +2200,36 @@ a.v2-setting:hover {
   .v2-root *::after {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* Someone who asked their system for more contrast gets solid edges and
+   full-strength secondary text. */
+@media (prefers-contrast: more) {
+  .v2-root {
+    --v2-slate: var(--v2-ink);
+    --v2-line: var(--v2-control);
+    --v2-line-soft: var(--v2-control);
+    --v2-nav-dim: var(--v2-nav-ink);
+    --v2-nav-line: var(--v2-nav-ink);
+  }
+}
+/* Windows high contrast drops backgrounds, which is all some of these are. */
+@media (forced-colors: active) {
+  .v2-pill,
+  .v2-btn,
+  .v2-tab-count {
+    border: 1px solid;
+  }
+  .v2-bar,
+  .v2-meter i {
+    border: 1px solid CanvasText;
+  }
+  .v2-bar > i,
+  .v2-meter i.on,
+  .v2-link[aria-current='page']::before {
+    forced-color-adjust: none;
+    background: Highlight;
   }
 }
 
@@ -1633,15 +2254,14 @@ a.v2-setting:hover {
     overflow: visible;
   }
 }
-@media (max-width: 900px) {
-  .v2-stats {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
 @media (max-width: 768px) {
   .v2-root {
-    --v2-pad: 15px;
-    --v2-row: 42px;
+    --v2-pad: 16px;
+    --v2-tap: 44px;
+    --v2-fs: 0.9375rem;
+    --v2-text-xs: 0.75rem;
+    --v2-text-sm: 0.8125rem;
+    --v2-text-md: 0.875rem;
   }
   .v2-nav {
     display: none;
@@ -1671,9 +2291,26 @@ a.v2-setting:hover {
   .v2-header .v2-actions .v2-btn {
     min-height: 44px;
   }
+  .v2-header {
+    padding-top: 16px;
+  }
   .v2-page-title,
   .v2-record-title {
-    font-size: calc(var(--v2-fs) + 4.5px);
+    font-size: 1.25rem;
+  }
+  a.v2-rail-row {
+    min-height: 44px;
+    margin-bottom: 0;
+  }
+  .v2-form {
+    margin-bottom: 20px;
+    padding: 18px 16px;
+  }
+  .v2-stat {
+    padding: 12px 13px;
+  }
+  .v2-stat-value {
+    font-size: 1.1875rem;
   }
   /* Rows become cards. A seven-column table is 836px wide in a 390px viewport,
      so two thirds of every row, including the name being scanned for, sat
@@ -1708,6 +2345,7 @@ a.v2-setting:hover {
   .v2-table tbody tr:last-child {
     border-bottom: 0;
   }
+  .v2-scroll > .v2-table-wrap .v2-table td:is(:first-child, :last-child),
   .v2-table td {
     display: inline-block;
     height: auto;
@@ -1715,7 +2353,7 @@ a.v2-setting:hover {
     border: 0;
     margin-right: 9px;
     vertical-align: baseline;
-    font-size: 12.5px;
+    font-size: var(--v2-text-md);
   }
   /* Beats `.v2-table .v2-r`; a right-aligned figure in a meta line reads as a
      gap rather than as a column. */
@@ -1739,7 +2377,7 @@ a.v2-setting:hover {
     display: inline-block;
     margin: 0 9px 0 0;
     padding-right: 0;
-    font-size: 12.5px;
+    font-size: var(--v2-text-md);
   }
   /* The row's one control gets a gutter of its own rather than being floated
      into the text. Floating it indented only the lines that sat beside it, so
@@ -1757,18 +2395,12 @@ a.v2-setting:hover {
     margin: 0;
     padding-right: 0;
   }
-  /* A row's checkbox: a fingertip's worth of target, pulled back so the row
-     lays out as if it were the box alone. */
+  /* A fingertip's worth of target, pulled back so the row lays out as if it
+     were the box alone. */
   .v2-pick {
-    display: grid;
-    place-items: center;
     width: 44px;
     height: 44px;
     margin: -13px -14px;
-  }
-  .v2-pick input {
-    width: 18px;
-    height: 18px;
   }
   /* Only where the value cannot speak for itself. A date or a person's name
      needs no label; three money columns in a row are indistinguishable
@@ -1778,7 +2410,7 @@ a.v2-setting:hover {
     /* Set explicitly because these cells are `.v2-num`, and a label inheriting
        that would put a word in the numeral face. Mono is numerals only. */
     font-family: var(--v2-sans);
-    font-size: 11.5px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
     font-weight: 400;
   }
@@ -1789,7 +2421,7 @@ a.v2-setting:hover {
     top: 11px;
     right: 14px;
     margin: 0;
-    font-size: 12.5px;
+    font-size: var(--v2-text-md);
   }
   /* A cell holding a meter rather than a value. It needs a width to mean
      anything, so it takes a line of its own instead of sharing the meta run. */
@@ -1809,23 +2441,46 @@ a.v2-setting:hover {
   .v2-table [data-m='hide'] {
     display: none;
   }
+  .v2-tile .v2-pick,
+  .v2-line .v2-pick {
+    width: 44px;
+    height: 44px;
+    margin: -6px -12px -6px 0;
+  }
+  .v2-line {
+    min-height: 52px;
+  }
+  .v2-tiles {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
   .v2-stats {
     grid-template-columns: 1fr 1fr;
+  }
+  /* An odd one out takes the line, or the strip ends in a grey hole. */
+  .v2-stats > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   /* Touch targets. These sat at 29-35px, and the icon-only ones cannot reach a
      usable size on padding alone (an empty button has nothing to pad around),
      so they get an explicit minimum instead. The pointer is a fingertip here. */
   .v2-btn,
   .v2-view {
-    min-height: 40px;
+    min-height: 44px;
     padding: 8px 14px;
   }
   .v2-btn-sm {
-    min-height: 34px;
-    padding: 6px 10px;
+    min-height: 40px;
+    padding: 6px 12px;
   }
   .v2-chip {
-    padding: 7px 10px 7px 12px;
+    min-height: 44px;
+    padding: 7px 12px 7px 14px;
+  }
+  .v2-input {
+    min-height: 44px;
+    /* iOS zooms the page into any field set below 16px. */
+    font-size: 1rem;
   }
   /* Was 12×14px, a target smaller than the fingertip aiming at it, sitting
      inside a chip that does something different when hit by mistake. */
@@ -1834,27 +2489,10 @@ a.v2-setting:hover {
     min-height: 32px;
     margin: -6px -8px -6px 0;
   }
-  /* Clear the floating action button. It sits 66px above the tab bar, so
+  /* Clear the floating action button. It sits 72px above the tab bar, so
      without this the last row of every list hides underneath it. */
   .v2-scroll {
-    padding-bottom: 62px;
-  }
-  /* Title on its own line, pill and action beneath it, at 414px the
-     three-across desktop row leaves about four words per line. */
-  .v2-queue-item {
-    flex-wrap: wrap;
-    align-items: flex-start;
-  }
-  .v2-queue-body {
-    flex-basis: calc(100% - 16px);
-  }
-  .v2-queue-actions {
-    width: 100%;
-    padding-left: 16px;
-    margin-top: 10px;
-  }
-  .v2-queue-actions .v2-btn {
-    margin-left: auto;
+    padding-bottom: 74px;
   }
   /* One lane at a time, snapped. The board keeps its own scrollers, so it
      needs the FAB clearance applied to the lane rather than to .v2-scroll. */
@@ -1867,7 +2505,7 @@ a.v2-setting:hover {
     width: calc(100vw - 2 * var(--v2-pad));
   }
   .v2-lane-body {
-    padding-bottom: 62px;
+    padding-bottom: 74px;
   }
   /* Seven columns at 414px gives each day about 45px, which fits a date and
      nothing else. Stacked, one day per row, the entries stay readable. */

@@ -15,18 +15,23 @@
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SectionTabs from '#lib/v2/components/SectionTabs.svelte';
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
+  import ViewSwitch from '#lib/v2/components/ViewSwitch.svelte';
   import StatCard from '#lib/v2/components/StatCard.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import BulkActionBar from '#lib/v2/components/BulkActionBar.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
-  import { count, relativeDays, daysSince } from '#lib/v2/format.js';
+  import { count } from '#lib/v2/format.js';
+  import { todayIn } from '#lib/v2/dates.js';
+  import { isNarrowed } from '#lib/v2/filters.js';
+  import { daysPast, dueText, taskLanes } from '#lib/v2/lanes.js';
   import { taskBulkActions } from '#lib/v2/bulk.js';
   import { BulkSelection } from '#lib/v2/bulk-selection.svelte.js';
   import { TASK_PRIORITY_TONE, TASK_STATUS_TONE } from '#lib/v2/enums.js';
   import { enhance } from '#lib/enhance.js';
-  import { CircleCheck, Circle, Plus } from '@lucide/svelte';
-  import type { PageProps } from './$types';
+  import { CircleCheck, Circle, Columns3, Plus, Table2 } from '@lucide/svelte';
+  import { rememberQueue } from '#lib/v2/record-queue.js';
+  import type { PageData, PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
 
@@ -36,11 +41,13 @@
   /** Rows with a save in flight, so the tick can show it is thinking. */
   let saving = $state<Record<string, boolean>>({});
 
+  let today = $derived(todayIn(data.org.timezone));
+  let lanes = $derived(data.view === 'planner' ? taskLanes(tasks, today) : []);
+
   /** Overdue is only meaningful for something still open. */
   const overdueDays = (t: { due_date: string | null; is_done: boolean }) => {
-    if (!t.due_date || t.is_done) return 0;
-    const n = daysSince(t.due_date) ?? 0;
-    return n > 0 ? n : 0;
+    if (t.is_done) return 0;
+    return Math.max(0, daysPast(t.due_date, today) ?? 0);
   };
 
   const bulk = new BulkSelection(
@@ -53,7 +60,84 @@
   let bulkActions = $derived(
     taskBulkActions({ people: data.people, tags: data.tags, teams: data.teams })
   );
+
+  $effect(() =>
+    rememberQueue(
+      {
+        label: 'Tasks',
+        back: page.url.pathname + page.url.search,
+        hrefs: (data.view === 'planner' ? lanes.flatMap((l) => l.rows) : tasks).map(
+          (row) => `/tasks/${row.id}`
+        )
+      },
+      sessionStorage
+    )
+  );
 </script>
+
+{#snippet footer()}
+  <p class="v2-sub v2-pad" style="font-size:var(--v2-text-sm);padding-bottom:24px">
+    Showing <span class="v2-num">{tasks.length}</span> of
+    <span class="v2-num">{count(data.showAll ? totals.count : totals.open)}</span>
+    {data.showAll ? 'tasks' : 'open'}
+    {#if !data.showAll}
+      · <a href={resolve('tasks?all=1')} style="color:inherit">include completed</a>
+    {:else}
+      · <a href={resolve('tasks')} style="color:inherit">open only</a>
+    {/if}
+  </p>
+{/snippet}
+
+{#snippet layoutSwitch()}
+  <ViewSwitch
+    url={page.url}
+    current={data.view}
+    views={[
+      { key: 'planner', label: 'Planner', icon: Columns3 },
+      { key: 'table', label: 'Table', icon: Table2 }
+    ]}
+  />
+{/snippet}
+
+{#snippet tick(t: PageData['tasks'][number])}
+  <form
+    method="POST"
+    action="?/toggle"
+    use:enhance={() => {
+      saving[t.id] = true;
+      return async ({ update }) => {
+        await update({ reset: false });
+        saving[t.id] = false;
+      };
+    }}
+  >
+    <input type="hidden" name="id" value={t.id} />
+    <input type="hidden" name="done" value={t.is_done ? 'false' : 'true'} />
+    <button
+      type="submit"
+      class="v2-tick"
+      disabled={saving[t.id]}
+      aria-label={t.is_done ? `Reopen ${t.title}` : `Mark ${t.title} done`}
+    >
+      {#if t.is_done}
+        <CircleCheck size={17} style="color:var(--v2-moss)" />
+      {:else}
+        <Circle size={17} />
+      {/if}
+    </button>
+  </form>
+{/snippet}
+
+{#snippet pick(t: PageData['tasks'][number])}
+  <label class="v2-pick">
+    <input
+      type="checkbox"
+      aria-label={`Select ${t.title}`}
+      checked={bulk.has(t.id)}
+      onchange={() => bulk.toggle(t.id)}
+    />
+  </label>
+{/snippet}
 
 <PageHeader title="Tasks">
   {#snippet sub()}
@@ -65,47 +149,59 @@
   {/snippet}
 </PageHeader>
 
-{#if page.url.search}
-  <p class="v2-sub" style="font-size:11.5px;margin:8px 0 0">
+{#if isNarrowed(page.url)}
+  <p class="v2-sub v2-pad" style="font-size:var(--v2-text-xs);margin:8px 0 0">
     These numbers describe the filtered list.
   </p>
 {/if}
 
 <SectionTabs set="tasks" />
 
-<div class="v2-pad" style="padding-top:14px;flex:none">
-  <div class="v2-stats">
-    <StatCard
-      label="Overdue"
-      value={count(totals.overdue)}
-      tone={totals.overdue ? 'rust' : 'slate'}
-      detail={totals.overdue ? 'Do these before anything else' : 'Nothing late'}
-    />
-    <StatCard label="Due this week" value={count(totals.due_this_week)} tone="clay" />
-    <StatCard label="Open" value={count(totals.open)} tone="ink" />
-    <!-- The mock's fourth card was "Done this week". `Task` has no
+<!-- The planner's columns carry these counts, so only the table needs them above it. -->
+{#if data.view === 'table'}
+  <div class="v2-pad" style="padding-top:14px;flex:none">
+    <div class="v2-stats">
+      <StatCard
+        label="Overdue"
+        value={count(totals.overdue)}
+        tone={totals.overdue ? 'rust' : 'slate'}
+        detail={totals.overdue ? 'Do these before anything else' : 'Nothing late'}
+      />
+      <StatCard label="Due this week" value={count(totals.due_this_week)} tone="clay" />
+      <StatCard label="Open" value={count(totals.open)} tone="ink" />
+      <!-- The mock's fourth card was "Done this week". `Task` has no
          `completed_at`, so nothing records when a task was finished and that
          number could only have been invented. This one is real, and it is the
          more useful of the two: a task with no due date never becomes overdue
          and never appears in "due this week", so nothing ever puts it in front
          of anyone. -->
-    <StatCard
-      label="No due date"
-      value={count(totals.no_due_date)}
-      tone={totals.no_due_date ? 'clay' : 'slate'}
-      detail={totals.no_due_date ? 'These never come up on their own' : 'Everything is dated'}
-    />
+      <StatCard
+        label="No due date"
+        value={count(totals.no_due_date)}
+        tone={totals.no_due_date ? 'clay' : 'slate'}
+        detail={totals.no_due_date ? 'These never come up on their own' : 'Everything is dated'}
+      />
+    </div>
   </div>
-</div>
+{/if}
 
 {#if bulk.banner}
-  <p class="v2-sub v2-pad" role="status" style="font-size:12px;margin:8px 0 0">{bulk.banner}</p>
+  <p class="v2-sub v2-pad" role="status" style="font-size:var(--v2-text-sm);margin:8px 0 0">
+    {bulk.banner}
+  </p>
 {/if}
 {#if bulk.ids.length > 0}
   <BulkActionBar {bulk} actions={bulkActions} />
 {/if}
 
-<FilterBar page="tasks" url={page.url} people={data.people} meId={data.meId} meta="Newest first" />
+<FilterBar
+  page="tasks"
+  url={page.url}
+  people={data.people}
+  meId={data.meId}
+  meta={data.view === 'table' ? 'Newest first' : 'Soonest first'}
+  trailing={layoutSwitch}
+/>
 
 {#if form?.error}
   <p class="v2-pad v2-form-error" role="alert">{form.error}</p>
@@ -127,9 +223,49 @@
         {/if}
       {/snippet}
     </EmptyState>
+  {:else if data.view === 'planner'}
+    <div class="v2-lanes">
+      {#each lanes as lane (lane.key)}
+        <section aria-labelledby="lane-{lane.key}" style="--tone:var(--v2-{lane.tone})">
+          <div class="v2-group-head">
+            <h2 id="lane-{lane.key}">{lane.label}</h2>
+            <span class="v2-num">{lane.rows.length}</span>
+          </div>
+          <ul class="v2-lines">
+            {#each lane.rows as t (t.id)}
+              <li class="v2-line">
+                {@render tick(t)}
+                <div class="v2-line-body">
+                  <a class="v2-line-title" href={resolve(`tasks/${t.id}`)} title={t.title}>
+                    {t.title}
+                  </a>
+                  <span class="v2-line-meta">
+                    {[
+                      `${t.priority} priority`,
+                      t.related?.name,
+                      t.subtasks && `${t.subtasks.done}/${t.subtasks.total} subtasks`,
+                      t.assigned_names.map((name) => name.split(' ')[0]).join(', ') || 'Unassigned'
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </div>
+                {#if !t.is_done && t.due_date}
+                  <span class="v2-line-end v2-num" class:v2-late={overdueDays(t) > 0}>
+                    {dueText(t.due_date, today)}
+                  </span>
+                {/if}
+                {@render pick(t)}
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/each}
+    </div>
+    {@render footer()}
   {:else}
     <div class="v2-table-wrap">
-      <table class="v2-table">
+      <table class="v2-table v2-rows">
         <thead>
           <tr>
             <th style="width:38px"><span class="v2-sr-only">Done</span></th>
@@ -140,49 +276,26 @@
             <th>Owner</th>
             <th class="v2-r">Due</th>
             <th style="width:34px">
-              <input
-                type="checkbox"
-                aria-label="Select all loaded"
-                checked={bulk.all}
-                onchange={bulk.toggleAll}
-              />
+              <label class="v2-pick">
+                <input
+                  type="checkbox"
+                  aria-label="Select all loaded"
+                  checked={bulk.all}
+                  onchange={bulk.toggleAll}
+                />
+              </label>
             </th>
           </tr>
         </thead>
         <tbody>
           {#each tasks as t (t.id)}
             {@const late = overdueDays(t)}
-            <tr style={t.is_done ? 'opacity:.5' : ''}>
+            <tr class:v2-off={t.is_done}>
               <!-- Not the identifier, so it must not take the title slot, but it
                    is the one control on this row, so it stays on the title line
                    at the left rather than dropping into the meta run. -->
               <td data-m="lead">
-                <form
-                  method="POST"
-                  action="?/toggle"
-                  use:enhance={() => {
-                    saving[t.id] = true;
-                    return async ({ update }) => {
-                      await update({ reset: false });
-                      saving[t.id] = false;
-                    };
-                  }}
-                >
-                  <input type="hidden" name="id" value={t.id} />
-                  <input type="hidden" name="done" value={t.is_done ? 'false' : 'true'} />
-                  <button
-                    type="submit"
-                    class="v2-tick"
-                    disabled={saving[t.id]}
-                    aria-label={t.is_done ? `Reopen ${t.title}` : `Mark ${t.title} done`}
-                  >
-                    {#if t.is_done}
-                      <CircleCheck size={17} style="color:var(--v2-moss)" />
-                    {:else}
-                      <Circle size={17} />
-                    {/if}
-                  </button>
-                </form>
+                {@render tick(t)}
               </td>
               <td data-m="title" style="white-space:normal;max-width:420px">
                 <a
@@ -222,7 +335,7 @@
                 {#if t.assigned_names.length}
                   <span style="display:flex;gap:5px;align-items:center">
                     {#each t.assigned_names as person (person)}
-                      <Avatar name={person} size={22} />
+                      <Avatar name={person} size={26} labelled />
                     {/each}
                   </span>
                 {:else}
@@ -234,52 +347,35 @@
                 class:v2-muted={!late}
                 style={late ? 'color:var(--v2-rust);font-weight:600' : ''}
               >
-                {#if !t.due_date}
-                  <span class="v2-muted">no due date</span>
-                {:else if late}
-                  {late}d late
-                {:else}
-                  {relativeDays(t.due_date)}
-                {/if}
+                {t.is_done && t.due_date ? '—' : dueText(t.due_date, today)}
               </td>
               <td class="task-pick">
-                <label class="v2-pick">
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${t.title}`}
-                    checked={bulk.has(t.id)}
-                    onchange={() => bulk.toggle(t.id)}
-                  />
-                </label>
+                {@render pick(t)}
               </td>
             </tr>
           {/each}
         </tbody>
       </table>
     </div>
-    <p class="v2-sub v2-pad" style="font-size:12px;padding-bottom:24px">
-      Showing <span class="v2-num">{tasks.length}</span> of
-      <span class="v2-num">{count(data.showAll ? totals.count : totals.open)}</span>
-      {data.showAll ? 'tasks' : 'open'}
-      {#if !data.showAll}
-        · <a href={resolve('tasks?all=1')} style="color:inherit">include completed</a>
-      {:else}
-        · <a href={resolve('tasks')} style="color:inherit">open only</a>
-      {/if}
-    </p>
+    {@render footer()}
   {/if}
 </div>
 
 <style>
   .v2-task-note,
-  .v2-task-part,
-  .v2-task-kind {
+  .v2-task-part {
     display: block;
+  }
+  .v2-task-kind {
+    margin-left: 6px;
   }
   .v2-tick {
     border: 0;
     background: none;
     padding: 0;
+    min-width: 28px;
+    min-height: 28px;
+    margin: 0 -5px;
     display: grid;
     place-items: center;
     cursor: pointer;

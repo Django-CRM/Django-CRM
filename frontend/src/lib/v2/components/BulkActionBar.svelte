@@ -149,7 +149,7 @@
     flex-wrap: wrap;
     padding: 10px 12px;
     border: 1px solid var(--v2-line);
-    border-radius: 10px;
+    border-radius: var(--v2-radius);
     background: var(--v2-card);
     margin: 8px var(--v2-pad) 0;
   }
@@ -169,7 +169,7 @@
       position: fixed;
       left: 8px;
       right: 8px;
-      bottom: calc(var(--v2-tabbar-h, 56px) + 8px);
+      bottom: calc(58px + 8px);
       z-index: 40;
       margin: 0;
       box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);

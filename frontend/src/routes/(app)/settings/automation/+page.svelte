@@ -192,8 +192,8 @@
     justify-content: flex-end;
   }
   .au-icon {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--v2-tap);
+    min-height: var(--v2-tap);
     justify-content: center;
   }
   @media (max-width: 768px) {

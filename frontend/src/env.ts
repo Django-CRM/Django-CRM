@@ -26,6 +26,10 @@ export const variables = defineEnvVars({
     schema: optional,
     description: "Shared with the API's RELAY_SECRET so it believes the relayed visitor address."
   },
+  DEMO_LOGIN: {
+    schema: optional,
+    description: 'Offers the one-click demo sign-in when "true". Local development only.'
+  },
   GOOGLE_CLIENT_ID: { schema: optional },
   GOOGLE_LOGIN_DOMAIN: { schema: optional },
   NODE_ENV: { schema: optional }

@@ -4,6 +4,7 @@ import { getOrgPeopleAndTeams, resolveMe } from '#lib/server/v2/org-people.js';
 import { getTags } from '#lib/server/v2/tags.js';
 import { loadSavedViews, savedViewActions } from '#lib/server/v2/saved-views.js';
 import { bulkActions } from '#lib/server/v2/bulk.js';
+import { listView, roomyPage } from '#lib/server/v2/list-view.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -21,7 +22,7 @@ import type { Actions, PageServerLoad } from './$types';
  * other caller of that function a request it never renders.
  */
 export const load: PageServerLoad = async ({ cookies, url, locals }) => {
-  const params = accountListQuery(url);
+  const params = roomyPage(accountListQuery(url));
 
   const [{ results, totals }, orgPeople, tagList, savedViews] = await Promise.all([
     listAccounts({ cookies }, params),
@@ -34,6 +35,7 @@ export const load: PageServerLoad = async ({ cookies, url, locals }) => {
 
   return {
     accounts: results,
+    view: listView({ cookies, url }, 'accounts', ['cards', 'table']),
     totals,
     people: orgPeople.people,
     teams: orgPeople.teams,

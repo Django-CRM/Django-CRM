@@ -2,6 +2,7 @@ import { listProjects, FILTER_FIELDS } from '#lib/server/v2/projects.js';
 import { readFilters, buildFilterQuery } from '#lib/server/v2/filter-params.js';
 import { getOrgPeopleAndTeams, resolveMe } from '#lib/server/v2/org-people.js';
 import { listAccountsPicker } from '#lib/server/v2/accounts.js';
+import { listView } from '#lib/server/v2/list-view.js';
 import type { PageServerLoad } from './$types';
 
 /**
@@ -25,6 +26,7 @@ export const load: PageServerLoad = async (event) => {
 
   return {
     projects: results,
+    view: listView(event, 'projects', ['cards', 'table']),
     totals,
     q,
     people: orgPeople.people,

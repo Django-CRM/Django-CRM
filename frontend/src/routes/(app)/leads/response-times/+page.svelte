@@ -143,14 +143,14 @@
   .periods {
     display: inline-flex;
     border: 1px solid var(--v2-line);
-    border-radius: 7px;
+    border-radius: 6px;
     overflow: hidden;
   }
   .periods a {
     display: inline-flex;
     align-items: center;
     padding: 6px 12px;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
     background: var(--v2-card);
     text-decoration: none;
@@ -164,6 +164,7 @@
     font-weight: 600;
   }
   .waiting {
+    min-width: 24px;
     color: var(--v2-rust);
     font-weight: 600;
   }
@@ -174,7 +175,7 @@
   }
   .notes p {
     margin: 0 0 8px;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     line-height: 1.55;
     color: var(--v2-slate);
   }

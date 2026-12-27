@@ -273,7 +273,7 @@
           Create goal
         </button>
         <a class="v2-btn" href={resolve('goals')}>Cancel</a>
-        <span class="v2-sub" style="margin-left:auto;font-size:12px">
+        <span class="v2-sub" style="margin-left:auto;font-size:var(--v2-text-sm)">
           <span class="v2-num">{REQUIRED.filter((f) => !errors[f]).length}</span>
           of <span class="v2-num">{REQUIRED.length}</span> required fields done
         </span>

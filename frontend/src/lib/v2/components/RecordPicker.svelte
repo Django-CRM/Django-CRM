@@ -131,7 +131,7 @@
 
 <style>
   .rp .v2-input {
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   .rp-chips,
   .rp-results {
@@ -146,7 +146,7 @@
     margin-bottom: 8px;
   }
   .rp-chip {
-    min-height: 44px;
+    min-height: var(--v2-tap);
     padding-block: 0;
     max-width: 100%;
   }
@@ -154,14 +154,14 @@
     overflow-wrap: anywhere;
   }
   .rp-chip button {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--v2-tap);
+    min-height: var(--v2-tap);
     margin: 0 -9px 0 0;
   }
   .rp-results {
     margin-top: 6px;
     border: 1px solid var(--v2-line);
-    border-radius: 8px;
+    border-radius: 6px;
     background: var(--v2-card);
     max-height: 264px;
     overflow-y: auto;
@@ -169,14 +169,14 @@
   .rp-pick {
     display: block;
     width: 100%;
-    min-height: 44px;
+    min-height: var(--v2-tap);
     padding: 8px 12px;
     border: 0;
     border-bottom: 1px solid var(--v2-line-soft);
     background: none;
     color: var(--v2-ink);
     font: inherit;
-    font-size: 13.5px;
+    font-size: var(--v2-text-md);
     text-align: left;
     cursor: pointer;
     overflow-wrap: anywhere;

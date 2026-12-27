@@ -176,7 +176,7 @@
           {:else}
             <div style="flex:1;min-width:0">
               <b style="font-size:14px">{pipeline.name}</b>
-              <div class="v2-sub" style="font-size:11.5px;margin-top:3px">
+              <div class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:3px">
                 <span class="v2-num">{count(pipeline.stages.length)}</span>
                 {plural(pipeline.stages.length, 'stage', 'stages')} ·
                 <span class="v2-num">{count(pipeline.leadCount)}</span>
@@ -376,7 +376,7 @@
             </tbody>
           </table>
         </div>
-        <p class="v2-sub" style="font-size:11.5px;margin-top:14px;max-width:64ch">
+        <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:14px;max-width:64ch">
           Lead counts are the leads you can see. A converted lead never blocks deleting a stage; it
           just loses the stage.
         </p>

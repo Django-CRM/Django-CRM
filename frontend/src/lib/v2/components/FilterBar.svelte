@@ -13,7 +13,7 @@
   } from '#lib/v2/filters.js';
   import { invoiceStatusLabel } from '#lib/v2/enums.js';
   import SavedViews from '#lib/v2/components/SavedViews.svelte';
-  import type { ComponentProps } from 'svelte';
+  import type { ComponentProps, Snippet } from 'svelte';
   import type { ReadonlyURL } from '$app/state';
 
   /**
@@ -49,7 +49,8 @@
     onlyPresets = undefined,
     // The page's saved views (`loadSavedViews`), on the six lists that take
     // them. Absent everywhere else, and then no menu is drawn.
-    saved = null
+    saved = null,
+    trailing = undefined
   }: {
     page: string;
     /** A descriptor built at run time (a custom object's fields); `page` then only names it. */
@@ -65,6 +66,8 @@
     onlyFields?: string[];
     onlyPresets?: string[];
     saved?: ComponentProps<typeof SavedViews>['saved'] | null;
+    /** Sits at the far end of the bar: the layout switch. */
+    trailing?: Snippet;
   } = $props();
 
   let descriptor = $derived(given ?? descriptorFor(page) ?? { presets: [], fields: [] });
@@ -208,12 +211,14 @@
                   class="v2-input"
                   type="date"
                   name={field.gteKey}
+                  aria-label="{field.label}, from"
                   value={url.searchParams.get(field.gteKey ?? '') ?? ''}
                 />
                 <input
                   class="v2-input"
                   type="date"
                   name={field.lteKey}
+                  aria-label="{field.label}, to"
                   value={url.searchParams.get(field.lteKey ?? '') ?? ''}
                 />
               </span>
@@ -224,6 +229,7 @@
                   type="number"
                   min="0"
                   name={field.gteKey}
+                  aria-label="{field.label}, at least"
                   value={url.searchParams.get(field.gteKey ?? '') ?? ''}
                   placeholder="Min"
                 />
@@ -232,6 +238,7 @@
                   type="number"
                   min="0"
                   name={field.lteKey}
+                  aria-label="{field.label}, at most"
                   value={url.searchParams.get(field.lteKey ?? '') ?? ''}
                   placeholder="Max"
                 />
@@ -291,9 +298,21 @@
   {#if meta}
     <span class="v2-sub" style="margin-left:auto">{meta}</span>
   {/if}
+  {#if trailing}
+    <div class="trailing" class:push={!meta}>{@render trailing()}</div>
+  {/if}
 </div>
 
 <style>
+  .push {
+    margin-left: auto;
+  }
+  @media (max-width: 768px) {
+    .trailing {
+      flex-basis: 100%;
+      margin-left: 0;
+    }
+  }
   .v2-view-menu,
   .v2-filter-menu {
     position: relative;
@@ -324,7 +343,7 @@
     padding: 6px 9px;
     border-radius: 5px;
     color: inherit;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     text-decoration: none;
   }
   .v2-menu-item:hover {
@@ -348,6 +367,10 @@
   .v2-filter-dates {
     display: flex;
     gap: 6px;
+  }
+  .v2-filter-dates .v2-input {
+    flex: 1;
+    min-width: 72px;
   }
   .v2-filter-actions {
     display: flex;

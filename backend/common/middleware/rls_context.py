@@ -165,6 +165,8 @@ class RequireOrgContext:
         # account, and someone restoring it has no session at all.
         "/api/auth/account-deletion/",
         "/api/auth/account-restore/",
+        # No session yet. The route exists on a local debug server only.
+        "/api/auth/demo-login/",
     ]
 
     # Routes exempt by their resolved, namespaced URL name, for an anonymous

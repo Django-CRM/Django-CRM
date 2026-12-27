@@ -274,7 +274,7 @@
       </div>
 
       {#if data.truncated}
-        <p class="v2-sub" style="font-size:12px;margin:12px 0 0">
+        <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:12px 0 0">
           Showing the {data.forms.length} most recent of
           <span class="v2-num">{count(totals.count)}</span>. The rest are reachable through the API.
         </p>
@@ -286,8 +286,10 @@
     >
       <ShieldAlert size={16} style="color:var(--v2-clay);flex:none;margin-top:1px" />
       <div>
-        <div style="font-weight:600;font-size:13px">A published form accepts posts from anyone</div>
-        <p class="v2-sub" style="font-size:12px;margin:4px 0 0">
+        <div style="font-weight:600;font-size:var(--v2-text-md)">
+          A published form accepts posts from anyone
+        </div>
+        <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 0">
           It has to: the whole point is that a stranger can fill it in without an account. A
           honeypot field, per-form and per-address rate limits, and disposable-address rejection are
           always on, and each form can add a Cloudflare Turnstile challenge of its own. Publish only

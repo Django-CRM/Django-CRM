@@ -132,7 +132,10 @@
             idPrefix="new"
           />
           {#if form?.create?.error}
-            <p class="v2-sub" style="color:var(--v2-rust);font-size:12px;margin:10px 0 0">
+            <p
+              class="v2-sub"
+              style="color:var(--v2-rust);font-size:var(--v2-text-sm);margin:10px 0 0"
+            >
               {form.create.error}
             </p>
           {/if}
@@ -151,7 +154,7 @@
       {/if}
 
       {#if atLimit}
-        <p class="v2-sub" style="font-size:12px;margin:0 0 14px">
+        <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:0 0 14px">
           An organization can have at most {data.limit} webhooks. Remove one to add another.
         </p>
       {/if}
@@ -211,10 +214,10 @@
       >
         <ShieldAlert size={16} style="color:var(--v2-clay);flex:none;margin-top:1px" />
         <div>
-          <div style="font-weight:600;font-size:13px">
+          <div style="font-weight:600;font-size:var(--v2-text-md)">
             Check the signature before trusting a delivery
           </div>
-          <p class="v2-sub" style="font-size:12px;margin:4px 0 0">
+          <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 0">
             Every JSON delivery carries an <code>X-BottleCRM-Signature</code> header: an HMAC-SHA256 of
             the timestamp and the raw body, keyed with the webhook's secret. A failed delivery is retried
             five times over about eight and a half hours, and an endpoint that answers 410 Gone is paused.
@@ -230,6 +233,6 @@
 
 <style>
   .wh-tap {
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
 </style>

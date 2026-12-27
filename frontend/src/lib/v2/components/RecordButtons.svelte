@@ -145,7 +145,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    font-size: 13.5px;
+    font-size: var(--v2-text-md);
   }
   .rb-ask .v2-input {
     width: 320px;

@@ -24,19 +24,55 @@ it addresses from the 2026-07-27 audit.
 >
 > These mocks predate the palette decision and still use an exploratory
 > "bottle glass" scheme (green / cobalt / amber / oxide). The v2 app uses the
-> agreed palette instead, Ember `#EA580C`, Ink `#1C1917`, Slate `#78716C`,
-> Paper `#FAFAF9`, Clay `#B45309`, Rust `#9A3412`, Moss `#3F6212`, where
-> **Ember marks only "something you can act on, or something that needs you"**:
-> never a heading, never an icon tint, never active chrome.
+> palette of bottlecrm.io instead, Accent `#C2410C`, Ink `#1C1917`, Slate `#6A635E`,
+> Clay `#A04A08`, Rust `#9A2C12`, Moss `#3F6212` on `#FAFAF9`, where
+> **Accent marks only what you can act on, and where you are**: never a heading,
+> never decoration. Slate, Clay and Rust are a shade darker than the site's, for
+> contrast at the app's smaller sizes. Older sections below call the accent Ember.
 >
 > Take the structure from this file. Take the colour from
 > `frontend/src/lib/v2/styles/v2.css`, which is the source of truth.
 
-**Type and metrics do come from this file.** On 2026-07-28 v2 was realigned to
-the reference's numbers: 14.4px base, 21.9px/640 titles, 11px sans sentence-case
-table headers, 10px sans section labels, 44px rows, 22px page padding. That
-supersedes the earlier "Page title 19px / Label 9.5px mono" note. Mono is now
-reserved for numerals only. Colour was not touched.
+**Type and metrics started from this file.** On 2026-07-28 v2 was realigned to
+the reference's numbers: 14.4px base, sans sentence-case table headers, sans
+section labels. On 2026-12-26 it moved on from them, to a
+flatter and denser look:
+
+- The page is off-white with white surfaces, and the sidebar is the site's
+  near-black in both themes. Surfaces are told
+  apart by a hairline; only a menu or a dialog has a shadow.
+- The base is 14px (15px on a phone), a title 18px, a row 38px, a control 32px
+  (44px on a phone, `--v2-tap`), page padding 24px.
+- Buttons are filled, not outlined, so an outline always means a field to type in.
+- Figures share one ruled strip (`.v2-stats`), not a card each.
+- Every list has a second layout beside its table (`ViewSwitch`), shaped by what
+  the list is for: due-date columns (`.v2-lanes`) for tasks and invoices, cards
+  (`.v2-tiles`) for accounts and contacts, a preview pane (`SplitView`) for leads
+  and tickets, stages for deals. `listView` remembers the choice per page in a cookie.
+- A record page opens with its figures (at most four, `.v2-stats`), then what is
+  planned (`NextSteps`: tick a task off or add one), then its history. A figure in
+  the strip is not repeated in the rail. A deal moves from its own page (`StagePath`).
+- A list stores its order (`rememberQueue`), so the header of any record opened
+  from it steps to the previous and next one. Today does the same across kinds of
+  record, which is what its Start button opens.
+- In a table a status is a dot and a word, not a tinted pill, and a row is one line.
+- Today fits one screen at 1440x900: every row is one line, and the bar over the
+  queue is the counts by kind, drawn to scale.
+
+Where the two differ, `v2.css` is right.
+
+**What the shared styles hold to (WCAG 2.2 AA).** A page gets these for free by
+using the tokens and classes, and loses them by writing its own values:
+
+- Text is at least 4.5:1 on its background, and the edge of a field is 3:1
+  (`--v2-control`, not `--v2-line`). Set a row back with `.v2-off`, never with
+  `opacity`, which takes its text below that.
+- Type below the base uses `--v2-text-md`, `-sm` or `-xs` (13, 12, 11px, one step
+  up on a phone; in rem, so the browser's own text size applies). Nothing is smaller than `-xs`.
+- A state is never colour alone: a goal's bar carries its words, a status its pill.
+- An avatar with no name beside it takes `labelled`.
+- The shell supplies the skip link, the `<main>` landmark and focus handling for
+  the phone menu and search, so a page adds none of them.
 
 ### Coverage
 

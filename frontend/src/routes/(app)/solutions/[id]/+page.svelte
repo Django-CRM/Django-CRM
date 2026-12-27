@@ -125,7 +125,9 @@
     <div class="v2-scroll">
       <div class="v2-pad" style="padding-top:16px;padding-bottom:32px">
         {#if form?.error}
-          <p style="color:var(--v2-rust);font-size:12.5px;margin:0 0 14px">{form.error}</p>
+          <p style="color:var(--v2-rust);font-size:var(--v2-text-sm);margin:0 0 14px">
+            {form.error}
+          </p>
         {/if}
 
         {#if gate}
@@ -170,14 +172,14 @@
                   href={resolve(`tickets/${t.id}`)}
                   style="display:flex;gap:12px;align-items:center;padding:11px 15px;border-bottom:1px solid var(--v2-line-soft);color:inherit;text-decoration:none"
                 >
-                  <span style="flex:1;font-size:13px;min-width:0">{t.name}</span>
+                  <span style="flex:1;font-size:var(--v2-text-md);min-width:0">{t.name}</span>
                   <Pill tone={CASE_STATUS_TONE[t.status]}>{t.status}</Pill>
                   <Pill tone={PRIORITY_TONE[t.priority]}>{t.priority}</Pill>
                 </a>
               {/each}
             </div>
           {:else if !hidden_ticket_count}
-            <p class="v2-sub" style="font-size:12.5px;max-width:70ch">
+            <p class="v2-sub" style="font-size:var(--v2-text-sm);max-width:70ch">
               Nobody has attached this to a ticket. Either the question has stopped being asked, or
               the article is hard to find while somebody is typing a reply.
             </p>
@@ -188,7 +190,7 @@
                  the count stays the article's real usage. Saying so is better
                  than a number that quietly means something different per
                  reader. -->
-            <p class="v2-sub" style="font-size:12px;margin-top:10px;max-width:70ch">
+            <p class="v2-sub" style="font-size:var(--v2-text-sm);margin-top:10px;max-width:70ch">
               {hidden_ticket_count}
               {hidden_ticket_count === 1 ? 'other ticket uses' : 'other tickets use'} this article and
               {hidden_ticket_count === 1 ? 'is' : 'are'} not yours to open.
@@ -237,7 +239,7 @@
 
     {#if ticketsOn}
       <div class="v2-label v2-rail-head">How this gets used</div>
-      <div class="v2-card" style="padding:11px 12px;font-size:12px;line-height:1.55">
+      <div class="v2-card" style="padding:11px 12px;font-size:var(--v2-text-sm);line-height:1.55">
         Published articles are offered on the ticket screen while somebody is typing a reply. An
         article nobody has linked to a ticket is usually one that answers a question nobody asked.
       </div>

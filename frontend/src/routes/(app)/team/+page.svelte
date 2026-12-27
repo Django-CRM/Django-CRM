@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   /**
    * Who can get in, and how much they can do.
    *
@@ -22,6 +23,8 @@
    */
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import StatCard from '#lib/v2/components/StatCard.svelte';
+  import ViewSwitch from '#lib/v2/components/ViewSwitch.svelte';
+  import ActionMenu from '#lib/v2/components/ActionMenu.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
@@ -29,7 +32,7 @@
   import { ROLE_LABEL, ROLE_TONE } from '#lib/v2/enums.js';
   import type { SubmitFunction } from '$app/forms';
   import { enhance } from '#lib/enhance.js';
-  import { UserPlus, KeyRound } from '@lucide/svelte';
+  import { KeyRound, LayoutGrid, Table2, UserPlus } from '@lucide/svelte';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
@@ -40,6 +43,8 @@
   let editingTeam = $state<string | null>(null);
 
   const people = $derived(data.forbidden ? [] : [...data.active, ...data.inactive]);
+  type Person = (typeof people)[number];
+  const lastAdmin = $derived(data.forbidden ? null : data.last_admin_id);
 
   const teamSubmit: SubmitFunction = () => {
     busy = true;
@@ -99,7 +104,7 @@
       {/each}
     </fieldset>
     {#if form?.team?.error}
-      <p class="v2-sub" role="alert" style="color:var(--v2-rust);font-size:12px">
+      <p class="v2-sub" role="alert" style="color:var(--v2-rust);font-size:var(--v2-text-sm)">
         {form.team.error}
       </p>
     {/if}
@@ -109,6 +114,48 @@
         Cancel
       </button>
     </div>
+  </form>
+{/snippet}
+
+{#snippet roles(m: Person)}
+  <!-- One button per role they do not hold. The last admin
+                           cannot be demoted; the server enforces it too. -->
+  <form method="POST" action="?/setRole" use:enhance={working}>
+    <input type="hidden" name="userId" value={m.user_id} />
+    <span class={data.view === 'table' ? 'inline' : undefined}>
+      {#each (data.roles ?? []).filter((r) => r !== m.role) as role (role)}
+        <button
+          class={data.view === 'table' ? 'v2-btn v2-btn-sm' : undefined}
+          name="role"
+          value={role}
+          disabled={busy || (m.role === 'ADMIN' && m.user_id === lastAdmin)}
+          title={m.role === 'ADMIN' && m.user_id === lastAdmin
+            ? 'The org must keep at least one admin'
+            : ''}
+        >
+          Make {ROLE_LABEL[role].toLowerCase()}
+        </button>
+      {/each}
+    </span>
+  </form>
+{/snippet}
+
+{#snippet access(m: Person)}
+  <!-- Activate / deactivate. The last active admin cannot
+                           be deactivated; the server refuses it with a 400. -->
+  <form method="POST" action="?/setStatus" use:enhance={working}>
+    <input type="hidden" name="userId" value={m.user_id} />
+    <input type="hidden" name="status" value={m.is_active ? 'Inactive' : 'Active'} />
+    <button
+      class={data.view === 'table' ? 'v2-btn v2-btn-sm' : undefined}
+      disabled={busy || (m.is_active && m.user_id === lastAdmin)}
+      title={m.is_active && m.user_id === lastAdmin
+        ? 'The org must keep at least one active admin'
+        : ''}
+      style={m.is_active ? 'color:var(--v2-rust)' : ''}
+    >
+      {m.is_active ? 'Deactivate' : 'Reactivate'}
+    </button>
   </form>
 {/snippet}
 
@@ -125,7 +172,14 @@
     {#snippet sub()}
       <span class="v2-num">{count(data.totals.count)}</span>
       {plural(data.totals.count, 'person', 'people')} ·
-      <span class="v2-num">{count(data.totals.admins)}</span> admins
+      <span class="v2-num">{count(data.totals.admins)}</span>
+      {data.totals.admins === 1 ? 'admin' : 'admins'}
+      {#if data.view === 'cards'}
+        · <span class="v2-num">{count(data.totals.never_signed_in)}</span> never signed in
+        {#if data.totals.deactivated}
+          · <span class="v2-num">{count(data.totals.deactivated)}</span> deactivated
+        {/if}
+      {/if}
     {/snippet}
     {#snippet actions()}
       <button class="v2-btn v2-btn-primary" onclick={() => (inviting = !inviting)}>
@@ -134,27 +188,31 @@
     {/snippet}
   </PageHeader>
 
-  <div class="v2-pad" style="padding-top:16px;flex:none">
-    <div class="v2-stats">
-      <StatCard label="Active people" value={count(data.totals.count)} tone="ink" />
-      <StatCard
-        label="Admins"
-        value={count(data.totals.admins)}
-        tone="clay"
-        detail="Can change roles and org settings"
-      />
-      <StatCard
-        label="Never signed in"
-        value={count(data.totals.never_signed_in)}
-        tone={data.totals.never_signed_in ? 'clay' : 'slate'}
-        detail={data.totals.never_signed_in ? 'Invited, seat unclaimed' : 'Everyone has signed in'}
-      />
-      <StatCard label="Deactivated" value={count(data.totals.deactivated)} tone="slate" />
+  {#if data.view === 'table'}
+    <div class="v2-pad" style="padding-top:16px;flex:none">
+      <div class="v2-stats">
+        <StatCard label="Active people" value={count(data.totals.count)} tone="ink" />
+        <StatCard
+          label="Admins"
+          value={count(data.totals.admins)}
+          tone="clay"
+          detail="Can change roles and org settings"
+        />
+        <StatCard
+          label="Never signed in"
+          value={count(data.totals.never_signed_in)}
+          tone={data.totals.never_signed_in ? 'clay' : 'slate'}
+          detail={data.totals.never_signed_in
+            ? 'Invited, seat unclaimed'
+            : 'Everyone has signed in'}
+        />
+        <StatCard label="Deactivated" value={count(data.totals.deactivated)} tone="slate" />
+      </div>
     </div>
-  </div>
+  {/if}
 
   <div class="v2-scroll">
-    <div class="v2-pad" style="padding-bottom:32px">
+    <div class="v2-pad" style="padding-top:12px;padding-bottom:32px">
       {#if inviting}
         <form
           method="POST"
@@ -194,7 +252,7 @@
           {#if form?.invite?.error}
             <p
               class="v2-sub"
-              style="color:var(--v2-rust);font-size:12px;flex-basis:100%;margin:2px 0 0"
+              style="color:var(--v2-rust);font-size:var(--v2-text-sm);flex-basis:100%;margin:2px 0 0"
             >
               {form.invite.error}
             </p>
@@ -205,7 +263,7 @@
       {#if form?.invited}
         <p
           class="v2-sub"
-          style="color:var(--v2-moss);font-size:12.5px;margin:0 0 16px;font-weight:550"
+          style="color:var(--v2-moss);font-size:var(--v2-text-sm);margin:0 0 16px;font-weight:550"
         >
           {form.invited} is a member now. They show below as “never” signed in until they log in with
           that email.
@@ -234,167 +292,184 @@
         </div>
       {/if}
 
-      <div class="v2-label" style="margin-bottom:10px">People</div>
-      <div class="v2-table-wrap" style="margin-bottom:26px">
-        <table class="v2-table">
-          <thead>
-            <tr>
-              <th>Person</th>
-              <th>Role</th>
-              <th>Teams</th>
-              <th data-m="hide">Tokens</th>
-              <th class="v2-r">Last signed in</th>
-              <th class="v2-r">Manage</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each [...data.active, ...data.inactive] as m (m.id)}
-              {@const isLastAdmin = m.user_id === data.last_admin_id}
-              <tr style={m.is_active ? '' : 'opacity:.62'}>
-                <td>
-                  <span style="display:flex;gap:9px;align-items:center">
-                    <Avatar name={m.name} size={27} />
-                    <span style="min-width:0">
-                      <span class="v2-table-primary">
-                        {m.name}{#if m.is_you}<span class="v2-sub" style="font-weight:400">
-                            , you
-                          </span>{/if}
-                      </span>
-                      <span class="v2-table-secondary" style="display:block">{m.email}</span>
-                    </span>
+      <div class={data.view === 'cards' ? 'both' : undefined}>
+        <section aria-labelledby="people">
+          <div class="head">
+            <h2 class="v2-section" id="people">People</h2>
+            <ViewSwitch
+              url={page.url}
+              current={data.view}
+              views={[
+                { key: 'cards', label: 'Cards', icon: LayoutGrid },
+                { key: 'table', label: 'Table', icon: Table2 }
+              ]}
+            />
+          </div>
+          {#if data.view === 'cards'}
+            <ul class="v2-tiles" style="padding-inline:0">
+              {#each people as m (m.id)}
+                <li class="v2-tile" class:v2-off={!m.is_active}>
+                  <div class="v2-tile-head">
+                    <Avatar name={m.name} size={32} />
+                    <div class="v2-line-body">
+                      <span class="v2-line-title">{m.name}{m.is_you ? ', you' : ''}</span>
+                      <span class="v2-line-meta" title={m.email}>{m.email}</span>
+                    </div>
+                    <Pill tone={m.is_active ? ROLE_TONE[m.role] : 'slate'}>
+                      {m.is_active ? ROLE_LABEL[m.role] : 'Deactivated'}
+                    </Pill>
+                  </div>
+                  <span class="v2-line-meta" title={m.teams.join(', ')}>
+                    {m.teams.length ? m.teams.join(', ') : 'In no team'}
                   </span>
-                </td>
-                <td data-m="tag">
-                  <Pill tone={m.is_active ? ROLE_TONE[m.role] : 'slate'}>{ROLE_LABEL[m.role]}</Pill>
-                  {#if !m.is_active}
-                    <span class="v2-table-secondary" style="display:block">Deactivated</span>
-                  {/if}
-                </td>
-                <td>
-                  {#if m.teams.length}
-                    {m.teams.join(', ')}
-                  {:else}
-                    <span class="v2-muted">—</span>
-                  {/if}
-                </td>
-                <td data-m="hide">
-                  {#if m.active_token_count}
-                    <a
-                      href={resolve('settings/api-tokens')}
-                      style="display:inline-flex;gap:5px;align-items:center;color:{m.is_active
-                        ? 'inherit'
-                        : 'var(--v2-clay)'};font-weight:{m.is_active ? 400 : 600}"
-                    >
-                      <KeyRound size={13} />
-                      <span class="v2-num">{m.active_token_count}</span>
-                    </a>
-                  {:else}
-                    <span class="v2-muted">—</span>
-                  {/if}
-                </td>
-                <td class="v2-r">
-                  {#if m.last_login}
-                    {relativeDays(m.last_login)}
-                  {:else}
-                    <span style="color:var(--v2-clay);font-weight:600">never</span>
-                  {/if}
-                </td>
-                <td class="v2-r">
-                  {#if m.is_you}
-                    <span class="v2-muted" style="font-size:11.5px">—</span>
-                  {:else}
-                    <span
-                      style="display:inline-flex;gap:6px;justify-content:flex-end;flex-wrap:wrap"
-                    >
-                      <!-- One button per role they do not hold. The last admin
-                           cannot be demoted; the server enforces it too. -->
-                      <form method="POST" action="?/setRole" use:enhance={working}>
-                        <input type="hidden" name="userId" value={m.user_id} />
-                        <span
-                          style="display:inline-flex;gap:6px;justify-content:flex-end;flex-wrap:wrap"
-                        >
-                          {#each data.roles.filter((r) => r !== m.role) as role (role)}
-                            <button
-                              class="v2-btn v2-btn-sm"
-                              name="role"
-                              value={role}
-                              disabled={busy || (m.role === 'ADMIN' && isLastAdmin)}
-                              title={m.role === 'ADMIN' && isLastAdmin
-                                ? 'The org must keep at least one admin'
-                                : ''}
-                            >
-                              Make {ROLE_LABEL[role].toLowerCase()}
-                            </button>
-                          {/each}
-                        </span>
-                      </form>
-                      <!-- Activate / deactivate. The last active admin cannot
-                           be deactivated; the server refuses it with a 400. -->
-                      <form method="POST" action="?/setStatus" use:enhance={working}>
-                        <input type="hidden" name="userId" value={m.user_id} />
-                        <input
-                          type="hidden"
-                          name="status"
-                          value={m.is_active ? 'Inactive' : 'Active'}
-                        />
-                        <button
-                          class="v2-btn v2-btn-sm"
-                          disabled={busy || (m.is_active && isLastAdmin)}
-                          title={m.is_active && isLastAdmin
-                            ? 'The org must keep at least one active admin'
-                            : ''}
-                          style={m.is_active ? 'color:var(--v2-rust)' : ''}
-                        >
-                          {m.is_active ? 'Deactivate' : 'Reactivate'}
-                        </button>
-                      </form>
+                  <div class="v2-tile-foot">
+                    <span class:unseen={!m.last_login}>
+                      {m.last_login ? `Signed in ${relativeDays(m.last_login)}` : 'Never signed in'}
                     </span>
-                  {/if}
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-
-      <div
-        style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px"
-      >
-        <div class="v2-label">Teams</div>
-        <button class="v2-btn v2-btn-sm" disabled={busy} onclick={() => (editingTeam = 'new')}>
-          New team
-        </button>
-      </div>
-      <div class="v2-card" style="overflow:hidden;margin-bottom:14px">
-        {#if editingTeam === 'new'}{@render teamForm(null, '', [])}{/if}
-        {#each data.teams as t (t.id)}
-          <div class="v2-setting">
-            <div class="v2-setting-body">
-              <b>{t.name}</b>
-              <span class="v2-sub" style="font-size:11.5px">{t.description}</span>
+                    {#if m.active_token_count}
+                      <a href={resolve('settings/api-tokens')} class="tokens">
+                        <KeyRound size={12} aria-hidden="true" />
+                        {m.active_token_count}
+                        {plural(m.active_token_count, 'token', 'tokens')}
+                      </a>
+                    {/if}
+                    {#if !m.is_you}
+                      <span style="margin-left:auto">
+                        <ActionMenu label="Manage" about={m.name}>
+                          <li>{@render roles(m)}</li>
+                          <li>{@render access(m)}</li>
+                        </ActionMenu>
+                      </span>
+                    {/if}
+                  </div>
+                </li>
+              {/each}
+            </ul>
+          {:else}
+            <div class="v2-table-wrap" style="margin-bottom:26px">
+              <table class="v2-table people">
+                <thead>
+                  <tr>
+                    <th>Person</th>
+                    <th>Role</th>
+                    <th>Teams</th>
+                    <th data-m="hide">Tokens</th>
+                    <th class="v2-r">Last signed in</th>
+                    <th class="v2-r">Manage</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {#each [...data.active, ...data.inactive] as m (m.id)}
+                    <tr class:v2-off={!m.is_active}>
+                      <td>
+                        <span style="display:flex;gap:9px;align-items:center">
+                          <Avatar name={m.name} size={27} />
+                          <span style="min-width:0">
+                            <span class="v2-table-primary">
+                              {m.name}{#if m.is_you}<span class="v2-sub" style="font-weight:400">
+                                  , you
+                                </span>{/if}
+                            </span>
+                            <span class="v2-table-secondary" style="display:block">{m.email}</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td data-m="tag">
+                        <Pill tone={m.is_active ? ROLE_TONE[m.role] : 'slate'}>
+                          {ROLE_LABEL[m.role]}
+                        </Pill>
+                        {#if !m.is_active}
+                          <span class="v2-table-secondary" style="display:block">Deactivated</span>
+                        {/if}
+                      </td>
+                      <td>
+                        {#if m.teams.length}
+                          {m.teams.join(', ')}
+                        {:else}
+                          <span class="v2-muted">—</span>
+                        {/if}
+                      </td>
+                      <td data-m="hide">
+                        {#if m.active_token_count}
+                          <a
+                            href={resolve('settings/api-tokens')}
+                            style="display:inline-flex;gap:5px;align-items:center;color:{m.is_active
+                              ? 'inherit'
+                              : 'var(--v2-clay)'};font-weight:{m.is_active ? 400 : 600}"
+                          >
+                            <KeyRound size={13} />
+                            <span class="v2-num">{m.active_token_count}</span>
+                          </a>
+                        {:else}
+                          <span class="v2-muted">—</span>
+                        {/if}
+                      </td>
+                      <td class="v2-r">
+                        {#if m.last_login}
+                          {relativeDays(m.last_login)}
+                        {:else}
+                          <span style="color:var(--v2-clay);font-weight:600">never</span>
+                        {/if}
+                      </td>
+                      <td class="v2-r">
+                        {#if m.is_you}
+                          <span class="v2-muted" style="font-size:var(--v2-text-xs)">—</span>
+                        {:else}
+                          <span
+                            style="display:inline-flex;gap:6px;justify-content:flex-end;flex-wrap:wrap"
+                          >
+                            {@render roles(m)}
+                            {@render access(m)}
+                          </span>
+                        {/if}
+                      </td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
             </div>
-            <span class="v2-sub v2-num" style="font-size:12px">
-              {t.member_ids.length}
-              {t.member_ids.length === 1 ? 'member' : 'members'}
-            </span>
-            <button
-              class="v2-btn v2-btn-sm"
-              aria-label="Edit team {t.name}"
-              disabled={busy}
-              onclick={() => (editingTeam = editingTeam === t.id ? null : t.id)}
-            >
-              Edit
+          {/if}
+        </section>
+
+        <section aria-labelledby="teams">
+          <div class="head">
+            <h2 class="v2-section" id="teams">Teams</h2>
+            <button class="v2-btn v2-btn-sm" disabled={busy} onclick={() => (editingTeam = 'new')}>
+              New team
             </button>
           </div>
-          {#if editingTeam === t.id}{@render teamForm(t.id, t.name, t.member_ids)}{/if}
-        {:else}
-          <div class="v2-setting">
-            <span class="v2-sub" style="font-size:12px">No teams yet.</span>
+          <div class="v2-card" style="overflow:hidden;margin-bottom:14px">
+            {#if editingTeam === 'new'}{@render teamForm(null, '', [])}{/if}
+            {#each data.teams as t (t.id)}
+              <div class="v2-setting">
+                <div class="v2-setting-body">
+                  <b>{t.name}</b>
+                  <span class="v2-sub" style="font-size:var(--v2-text-xs)">{t.description}</span>
+                </div>
+                <span class="v2-sub v2-num" style="font-size:var(--v2-text-sm)">
+                  {t.member_ids.length}
+                  {t.member_ids.length === 1 ? 'member' : 'members'}
+                </span>
+                <button
+                  class="v2-btn v2-btn-sm"
+                  aria-label="Edit team {t.name}"
+                  disabled={busy}
+                  onclick={() => (editingTeam = editingTeam === t.id ? null : t.id)}
+                >
+                  Edit
+                </button>
+              </div>
+              {#if editingTeam === t.id}{@render teamForm(t.id, t.name, t.member_ids)}{/if}
+            {:else}
+              <div class="v2-setting">
+                <span class="v2-sub" style="font-size:var(--v2-text-sm)">No teams yet.</span>
+              </div>
+            {/each}
           </div>
-        {/each}
+        </section>
       </div>
 
-      <p class="v2-sub" style="font-size:11.5px">
+      <p class="v2-sub" style="font-size:var(--v2-text-xs)">
         A member works on their own records. A manager also reads and edits the records of everyone
         in the teams they belong to. Admins see everything, invite people, change roles and edit org
         settings. Nobody can change their own role, and the last admin cannot be deactivated.
@@ -405,6 +480,46 @@
 {/if}
 
 <style>
+  .people td {
+    padding-block: 6px;
+  }
+  .both {
+    display: grid;
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+  @media (max-width: 1100px) {
+    .both {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 34px;
+    margin-bottom: 8px;
+  }
+  .inline {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .unseen {
+    color: var(--v2-clay);
+    font-weight: 600;
+  }
+  .tokens {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 24px;
+    color: inherit;
+  }
   .team-form {
     display: grid;
     gap: 10px;
@@ -424,7 +539,7 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    min-height: 44px;
-    font-size: 13px;
+    min-height: var(--v2-tap);
+    font-size: var(--v2-text-md);
   }
 </style>

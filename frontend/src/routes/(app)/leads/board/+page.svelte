@@ -1,11 +1,13 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
+  import ViewSwitch from '#lib/v2/components/ViewSwitch.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import { count } from '#lib/v2/format.js';
-  import { Columns3, List, TriangleAlert } from '@lucide/svelte';
+  import { Columns3, TriangleAlert, PanelLeft, Table2 } from '@lucide/svelte';
   import { flip } from 'svelte/animate';
   import { dndzone, type DndEvent } from 'svelte-dnd-action';
   import { refreshAll } from '$app/navigation';
@@ -158,8 +160,15 @@
         </select>
       </form>
     {/if}
-    <a class="v2-btn v2-btn-quiet" href={resolve('leads')}><List />List</a>
-    <span class="v2-btn" aria-current="true"><Columns3 />Board</span>
+    <ViewSwitch
+      url={page.url}
+      current="board"
+      views={[
+        { key: 'preview', label: 'Preview', icon: PanelLeft, href: '/leads?view=preview' },
+        { key: 'table', label: 'Table', icon: Table2, href: '/leads?view=table' },
+        { key: 'board', label: 'Board', icon: Columns3 }
+      ]}
+    />
   {/snippet}
 </PageHeader>
 
@@ -186,7 +195,7 @@
     </EmptyState>
   </div>
 {:else}
-  <p class="v2-sub v2-pad" style="font-size:11.5px;margin:10px 0 0;flex:none">
+  <p class="v2-sub v2-pad" style="font-size:var(--v2-text-xs);margin:10px 0 0;flex:none">
     {#if stages.length === 0}
       This pipeline has no stages yet, so there is nowhere to move a lead.
     {:else}
@@ -205,7 +214,7 @@
           </span>
         </div>
         {#if lane.truncated}
-          <p class="v2-sub" style="padding:0 2px 6px;font-size:11.5px">
+          <p class="v2-sub" style="padding:0 2px 6px;font-size:var(--v2-text-xs)">
             Showing the first <span class="v2-num">{lane.rows.length}</span>.
           </p>
         {/if}
@@ -239,7 +248,7 @@
               </a>
               {#if lead.company}<div class="v2-sub" style="margin-top:2px">{lead.company}</div>{/if}
               <div class="v2-deal-card-foot">
-                {#if lead.owner}<Avatar name={lead.owner} size={21} />{/if}
+                {#if lead.owner}<Avatar name={lead.owner} size={26} labelled />{/if}
                 {#if lead.rating}
                   <Pill tone={RATING_TONE[lead.rating] ?? 'slate'}>{lead.rating}</Pill>
                 {/if}
@@ -266,7 +275,9 @@
               {/if}
             </div>
           {:else}
-            <p class="v2-sub" style="padding:10px 2px;font-size:12px">Nothing in this stage.</p>
+            <p class="v2-sub" style="padding:10px 2px;font-size:var(--v2-text-sm)">
+              Nothing in this stage.
+            </p>
           {/each}
         </div>
       </section>
@@ -291,7 +302,7 @@
   }
   /* An empty stage still has to be a drop target. */
   .lb-lane-body {
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   .lb-card {
     cursor: grab;
@@ -300,13 +311,13 @@
     margin-top: 10px;
     width: 100%;
     min-height: 36px;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
   }
   .lb-move-error {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-rust);
     background: color-mix(in srgb, var(--v2-rust) 8%, transparent);
     border: 1px solid color-mix(in srgb, var(--v2-rust) 24%, transparent);

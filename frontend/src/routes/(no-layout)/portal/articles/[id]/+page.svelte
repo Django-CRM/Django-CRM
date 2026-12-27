@@ -109,7 +109,7 @@
     display: block;
     padding: 12px 14px;
     border: 1px solid var(--v2-rule, #e5e7eb);
-    border-radius: 10px;
+    border-radius: var(--v2-radius);
     text-decoration: none;
     color: inherit;
     font-size: 14px;
@@ -130,7 +130,7 @@
     min-height: 44px;
     padding: 0 16px;
     border: 1px solid var(--v2-rule, #d1d5db);
-    border-radius: 8px;
+    border-radius: 6px;
     font-size: 14px;
     text-decoration: none;
     color: inherit;

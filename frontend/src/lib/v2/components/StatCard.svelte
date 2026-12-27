@@ -1,18 +1,23 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
+  import { asInternalPath } from '#lib/utils/paths.js';
+
   /**
-   * A stat tile. The value is tabular mono so a changing figure never
-   * reflows the tile it sits in.
+   * A stat tile. The value is tabular so a changing figure never reflows the
+   * tile it sits in. With `href` the whole tile opens the list behind the figure.
    */
   let {
     label,
     value,
     tone = 'ink',
-    detail = null
+    detail = null,
+    href = null
   }: {
     label: string;
     value: string;
     tone?: 'ink' | 'slate' | 'clay' | 'rust' | 'moss';
     detail?: string | null;
+    href?: string | null;
   } = $props();
 
   const VAR = {
@@ -24,8 +29,16 @@
   };
 </script>
 
-<div class="v2-stat">
+{#snippet body()}
   <div class="v2-label">{label}</div>
-  <div class="v2-stat-value" style="color:{VAR[tone] ?? VAR.ink}">{value}</div>
-  {#if detail}<div class="v2-sub" style="font-size:11.5px;margin-top:2px">{detail}</div>{/if}
-</div>
+  <div class="v2-stat-line">
+    <span class="v2-stat-value v2-num" style="color:{VAR[tone] ?? VAR.ink}">{value}</span>
+    {#if detail}<span class="v2-stat-detail">{detail}</span>{/if}
+  </div>
+{/snippet}
+
+{#if href}
+  <a class="v2-stat" href={resolve(asInternalPath(href))}>{@render body()}</a>
+{:else}
+  <div class="v2-stat">{@render body()}</div>
+{/if}

@@ -117,7 +117,7 @@
   }
   .rel-head {
     font-weight: 600;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     margin-bottom: 6px;
   }
   .rel-list {
@@ -130,11 +130,11 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   .rel-x {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--v2-tap);
+    min-height: var(--v2-tap);
     justify-content: center;
   }
   .rel-add {
@@ -148,6 +148,6 @@
   }
   .rel-add :global(.v2-btn) {
     justify-self: start;
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
 </style>

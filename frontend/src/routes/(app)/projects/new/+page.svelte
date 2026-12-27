@@ -58,6 +58,6 @@
   .note {
     max-width: 62ch;
     margin: 16px auto 0;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
   }
 </style>

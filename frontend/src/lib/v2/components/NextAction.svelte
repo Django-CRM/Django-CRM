@@ -3,7 +3,7 @@
   import { asInternalPath } from '#lib/utils/paths.js';
   /**
    * The signature element. One per record, at the top, always a verb.
-   * This is the one place ember earns its keep on a record page: it is
+   * This is the one place accent earns its keep on a record page: it is
    * literally "the thing that needs you".
    *
    * Give it an `href` and the action becomes a link. Without one it stays a
@@ -16,17 +16,17 @@
     action = null,
     href = null,
     secondary = null,
-    tone = 'ember'
+    tone = 'accent'
   }: {
     label?: string;
     text: string;
     action?: string | null;
     href?: string | null;
     secondary?: string | null;
-    tone?: 'ember' | 'rust';
+    tone?: 'accent' | 'rust';
   } = $props();
 
-  let accent = $derived(tone === 'rust' ? 'var(--v2-rust)' : 'var(--v2-ember)');
+  let accent = $derived(tone === 'rust' ? 'var(--v2-rust)' : 'var(--v2-accent)');
 </script>
 
 <div
@@ -36,7 +36,9 @@
     : ''}
 >
   <div class="v2-next-body">
-    <div class="v2-label" style="color:{accent}">{label}</div>
+    <div class="v2-label" style="color:color-mix(in srgb, {accent} 65%, var(--v2-ink))">
+      {label}
+    </div>
     <div class="v2-next-text">{text}</div>
   </div>
   {#if action && href}

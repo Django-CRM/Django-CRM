@@ -50,27 +50,31 @@
 </PageHeader>
 
 <div class="v2-scroll">
-  <div class="v2-pad" style="padding-top:18px;padding-bottom:32px">
-    {#each groups as g (g.label)}
-      <div class="v2-label" style="margin-bottom:10px">{g.label}</div>
-      <div class="v2-card" style="overflow:hidden;margin-bottom:22px">
-        {#each g.items as s (s.href)}
-          <a class="v2-setting" href={resolve(asInternalPath(s.href))}>
-            <div class="v2-setting-body">
-              <b>{s.title}</b>
-              <span class="v2-sub" style="font-size:11.5px">{s.body}</span>
-            </div>
-            {#if s.warn}
-              <ShieldAlert size={15} style="color:var(--v2-clay);flex:none" />
-            {/if}
-            {#if s.value}
-              <span class="v2-sub v2-setting-value">{s.value}</span>
-            {/if}
-            <ChevronRight size={15} style="color:var(--v2-slate);flex:none" />
-          </a>
-        {/each}
-      </div>
-    {/each}
+  <div class="v2-pad" style="padding-top:16px;padding-bottom:28px">
+    <div class="groups">
+      {#each groups as g (g.label)}
+        <section>
+          <h2 class="v2-label">{g.label}</h2>
+          <div class="v2-card" style="overflow:hidden">
+            {#each g.items as s (s.href)}
+              <a class="v2-setting" href={resolve(asInternalPath(s.href))}>
+                <div class="v2-setting-body">
+                  <b>{s.title}</b>
+                  <span class="v2-sub" style="font-size:var(--v2-text-xs)">{s.body}</span>
+                </div>
+                {#if s.warn}
+                  <ShieldAlert size={15} style="color:var(--v2-clay);flex:none" />
+                {/if}
+                {#if s.value}
+                  <span class="v2-sub v2-setting-value">{s.value}</span>
+                {/if}
+                <ChevronRight size={15} style="color:var(--v2-slate);flex:none" />
+              </a>
+            {/each}
+          </div>
+        </section>
+      {/each}
+    </div>
 
     <!--
       The org API key is deliberately absent from this page. It is a
@@ -79,7 +83,7 @@
       or revealing it belongs behind an explicit, audited action, not on an
       index anyone with the URL can load.
     -->
-    <p class="v2-sub" style="font-size:11.5px;margin-top:18px;max-width:64ch">
+    <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:18px;max-width:64ch">
       The organisation API key is not shown here. Credentials are never rendered on a page you can
       arrive at by browsing. See
       <a href={resolve('settings/api-tokens')} style="color:inherit">API tokens</a> for how token values
@@ -89,8 +93,21 @@
 </div>
 
 <style>
+  /* Columns rather than a grid: the groups differ in length, and a grid would
+     leave a hole beside every short one. */
+  .groups {
+    columns: 460px;
+    column-gap: 20px;
+  }
+  section {
+    break-inside: avoid;
+    padding-bottom: 18px;
+  }
+  h2 {
+    margin: 0 0 6px;
+  }
   .v2-setting-value {
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     text-align: right;
   }
 

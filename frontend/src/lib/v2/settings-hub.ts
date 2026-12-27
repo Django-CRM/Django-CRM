@@ -108,7 +108,7 @@ export function hubGroups(data: HubData): {
           // totals (the endpoint 403s), so the row lists the destination with
           // no value rather than a misleading zero.
           value: data.peopleTotals
-            ? `${data.peopleTotals.count} people · ${data.peopleTotals.admins} admins`
+            ? `${data.peopleTotals.count} ${data.peopleTotals.count === 1 ? 'person' : 'people'} · ${data.peopleTotals.admins} ${data.peopleTotals.admins === 1 ? 'admin' : 'admins'}`
             : null,
           warn: data.peopleTotals ? data.peopleTotals.tokens_on_deactivated > 0 : false
         },

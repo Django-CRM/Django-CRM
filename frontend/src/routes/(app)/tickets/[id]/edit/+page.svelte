@@ -201,7 +201,7 @@
         bind:value={form.description}></textarea>
     </div>
 
-    <p class="v2-sub" style="font-size:12px;margin:6px 0 0">
+    <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:6px 0 0">
       {#if data.server.account}
         Linked to <a href={resolve(`accounts/${data.server.account.id}`)}>
           {data.server.account.name}
@@ -249,7 +249,6 @@
     align-items: center;
     gap: 9px;
     margin-top: 22px;
-    padding-bottom: 40px;
   }
   @media (max-width: 720px) {
     .pair,

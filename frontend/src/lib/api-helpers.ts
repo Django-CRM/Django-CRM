@@ -28,6 +28,23 @@ type RequestOptions = {
 export type FormBody<T> = { [K in keyof T]?: unknown };
 
 /**
+ * `fetch`, tried once more when the connection never opened. Nothing was sent, so
+ * this is safe for a write too. A page that opens some thirty connections at once
+ * can lose a few of them, which cost it the whole page.
+ */
+async function fetchApi(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    const cause = error instanceof Error ? error.cause : null;
+    if (!(cause instanceof Error) || !('syscall' in cause) || cause.syscall !== 'connect') {
+      throw error;
+    }
+    return fetch(url, init);
+  }
+}
+
+/**
  * Make authenticated API request to Django backend
  *
  * This helper is designed for SvelteKit server-side use, where cookies
@@ -97,7 +114,7 @@ export async function apiRequest<T = unknown>(
   const url = `${API_BASE_URL}${endpoint}`;
 
   try {
-    const response = await fetch(url, requestOptions);
+    const response = await fetchApi(url, requestOptions);
 
     // Handle error responses
     if (!response.ok) {

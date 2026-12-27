@@ -224,7 +224,7 @@
     <div class="v2-scroll">
       <div class="v2-pad" style="padding-top:16px;padding-bottom:32px">
         {#if form?.error}
-          <p style="color:var(--v2-rust);font-size:12.5px;margin:0 0 14px" role="alert">
+          <p style="color:var(--v2-rust);font-size:var(--v2-text-sm);margin:0 0 14px" role="alert">
             {form.error}
           </p>
         {/if}
@@ -254,12 +254,12 @@
           <div class="v2-label" style="margin-bottom:10px">Note</div>
           <article
             class="v2-card"
-            style="padding:16px 18px;max-width:70ch;font-size:13.5px;line-height:1.65;white-space:pre-wrap"
+            style="padding:16px 18px;max-width:70ch;font-size:var(--v2-text-md);line-height:1.65;white-space:pre-wrap"
           >
             {task.description}
           </article>
         {:else}
-          <p class="v2-sub" style="font-size:12.5px;max-width:70ch;margin:0">
+          <p class="v2-sub" style="font-size:var(--v2-text-sm);max-width:70ch;margin:0">
             No note on this task. The title is all anyone else has to go on.
           </p>
         {/if}
@@ -381,7 +381,7 @@
               </div>
             {/if}
           {:else}
-            <p class="v2-sub" style="font-size:12.5px">
+            <p class="v2-sub" style="font-size:var(--v2-text-sm)">
               Nothing logged yet. The first comment you add shows up here.
             </p>
           {/each}
@@ -412,7 +412,9 @@
       <dd>
         {#if task.related}
           <a href={resolve(asInternalPath(task.related.href))}>{task.related.name}</a>
-          <span class="v2-sub" style="display:block;font-size:11.5px">{task.related.kind}</span>
+          <span class="v2-sub" style="display:block;font-size:var(--v2-text-xs)">
+            {task.related.kind}
+          </span>
         {:else}
           <span class="v2-muted">nothing</span>
         {/if}
@@ -441,7 +443,7 @@
           </option>
         {/each}
       </select>
-      <p class="v2-sub" style="font-size:11px;margin:6px 0 8px">
+      <p class="v2-sub" style="font-size:var(--v2-text-xs);margin:6px 0 8px">
         Hold ⌘ or Ctrl to pick more than one. Clearing the list leaves the task with nobody on it.
       </p>
       <button class="v2-btn" type="submit">Save</button>
@@ -453,7 +455,7 @@
         {#each contacts as person (person.id)}
           <a
             href={resolve(`contacts/${person.id}`)}
-            style="display:flex;gap:8px;align-items:center;color:inherit;text-decoration:none;font-size:12.5px"
+            style="display:flex;gap:8px;align-items:center;color:inherit;text-decoration:none;font-size:var(--v2-text-sm)"
           >
             <Avatar name={person.name} size={20} />
             {person.name}
@@ -489,7 +491,7 @@
     color: var(--v2-moss);
   }
   .done-toggle:focus-visible {
-    outline: 2px solid var(--v2-ember);
+    outline: 2px solid var(--v2-accent);
     outline-offset: 2px;
   }
   .done-toggle.done {
@@ -512,7 +514,7 @@
   .delete-choice p {
     flex-basis: 100%;
     margin: 0 0 4px;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
   }
 
   /* ── comment composer ───────────────────────────────────────────────────── */
@@ -524,16 +526,16 @@
     width: 100%;
     padding: 9px 11px;
     font: inherit;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     color: var(--v2-ink);
     background: var(--v2-card);
-    border: 1px solid var(--v2-line);
-    border-radius: 8px;
+    border: 1px solid var(--v2-control);
+    border-radius: 6px;
     resize: vertical;
     line-height: 1.5;
   }
   .note-input:focus {
-    outline: 2px solid var(--v2-ember);
+    outline: 2px solid var(--v2-accent);
     outline-offset: -1px;
   }
   .note-actions {
@@ -574,14 +576,14 @@
   .seg {
     display: flex;
     border: 1px solid var(--v2-line);
-    border-radius: 7px;
+    border-radius: 6px;
     overflow: hidden;
     flex: none;
   }
   .seg button {
     padding: 4px 11px;
     font: inherit;
-    font-size: 11.8px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
     background: var(--v2-card);
     border: 0;
@@ -600,7 +602,7 @@
     max-width: 70ch;
   }
   .tl-day {
-    font-size: 11px;
+    font-size: var(--v2-text-xs);
     font-weight: 650;
     letter-spacing: 0.02em;
     color: var(--v2-slate);
@@ -639,14 +641,14 @@
     padding-top: 3px;
   }
   .tl-text {
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     line-height: 1.55;
     color: var(--v2-ink);
     white-space: pre-wrap;
   }
   .tl-file {
     display: inline-flex;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     font-weight: 550;
     color: var(--v2-ink);
     text-decoration: none;
@@ -656,7 +658,7 @@
     text-decoration: underline;
   }
   .tl-meta {
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     color: var(--v2-slate);
     margin-top: 2px;
     overflow-wrap: anywhere;

@@ -9,6 +9,7 @@ import { listAccountsPicker } from '#lib/server/v2/accounts.js';
 import { readFilters, buildFilterQuery } from '#lib/server/v2/filter-params.js';
 import { readableError } from '#lib/server/v2/form-errors.js';
 import { apiStatus } from '#lib/api-errors.js';
+import { listView } from '#lib/server/v2/list-view.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -30,7 +31,12 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
     listAccountsPicker({ cookies }).catch(() => ({ accounts: [] }))
   ]);
 
-  return { estimates, totals, accounts: accountList.accounts ?? [] };
+  return {
+    estimates,
+    totals,
+    view: listView({ cookies, url }, 'estimates', ['status', 'table']),
+    accounts: accountList.accounts ?? []
+  };
 };
 
 export const actions: Actions = {

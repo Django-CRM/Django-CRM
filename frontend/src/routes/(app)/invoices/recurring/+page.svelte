@@ -14,17 +14,23 @@
   import SectionTabs from '#lib/v2/components/SectionTabs.svelte';
   import StatCard from '#lib/v2/components/StatCard.svelte';
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
+  import ViewSwitch from '#lib/v2/components/ViewSwitch.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import { enhance } from '#lib/enhance.js';
+  import { scheduleLanes } from '#lib/v2/lanes.js';
+  import { todayIn } from '#lib/v2/dates.js';
   import { money, count, shortDate, daysSince } from '#lib/v2/format.js';
   import { RECURRING_FREQUENCY_LABEL, PAYMENT_TERMS_LABEL } from '#lib/v2/enums.js';
-  import { Plus, RefreshCw, Hand, Pause, Play } from '@lucide/svelte';
-  import type { PageProps } from './$types';
+  import { CalendarClock, Hand, Pause, Play, Plus, RefreshCw, Table2 } from '@lucide/svelte';
+  import type { PageData, PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
 
   let totals = $derived(data.totals);
+  let lanes = $derived(
+    data.view === 'next' ? scheduleLanes(data.schedules, todayIn(data.org.timezone)) : []
+  );
 
   const frequency = (s: { frequency: string; custom_days: number | null }) =>
     s.frequency === 'CUSTOM'
@@ -54,6 +60,9 @@
   {#snippet sub()}
     <span class="v2-num">{count(totals.active)}</span> active schedules ·
     <span class="v2-num">{money(totals.monthly_run_rate, data.org.currency)}</span> a month
+    {#if data.view === 'next'}
+      · <span class="v2-num">{count(totals.due_within_7d)}</span> generating within 7 days
+    {/if}
   {/snippet}
   {#snippet actions()}
     <a class="v2-btn v2-btn-primary" href={resolve('invoices/recurring/new')}>
@@ -65,7 +74,7 @@
 <SectionTabs set="invoices" />
 
 {#if page.url.search}
-  <p class="v2-sub" style="font-size:11.5px;margin:8px 0 0">
+  <p class="v2-sub v2-pad" style="font-size:var(--v2-text-xs);margin:8px 0 0">
     These numbers describe the filtered list.
   </p>
 {/if}
@@ -76,26 +85,62 @@
   </div>
 {/if}
 
-<div class="v2-pad" style="padding-top:16px;flex:none">
-  <div class="v2-stats">
-    <StatCard
-      label="Monthly run rate"
-      value={money(totals.monthly_run_rate, data.org.currency)}
-      tone="ink"
-      detail="Every active schedule, normalised to a month"
-    />
-    <StatCard label="Active" value={count(totals.active)} tone="moss" />
-    <StatCard
-      label="Generating within 7 days"
-      value={count(totals.due_within_7d)}
-      tone="clay"
-      detail="Drafts to check before they send"
-    />
-    <StatCard label="Schedules" value={count(totals.count)} tone="slate" />
-  </div>
-</div>
+{#snippet layoutSwitch()}
+  <ViewSwitch
+    url={page.url}
+    current={data.view}
+    views={[
+      { key: 'next', label: 'Next run', icon: CalendarClock },
+      { key: 'table', label: 'Table', icon: Table2 }
+    ]}
+  />
+{/snippet}
 
-<FilterBar page="recurring" url={page.url} meta="Active first, then soonest to generate" />
+<!-- Pause a live schedule or resume a paused one. The API refuses one that
+     is not yours. -->
+{#snippet toggle(s: PageData['schedules'][number], small = false)}
+  {@const act = s.is_active ? 'Pause' : 'Resume'}
+  <form method="POST" action="?/toggle" use:enhance>
+    <input type="hidden" name="id" value={s.id} />
+    <button
+      class="v2-btn v2-btn-sm rec-toggle"
+      class:mark={small}
+      type="submit"
+      aria-label="{act} {s.title}"
+      title={small ? act : undefined}
+    >
+      {#if s.is_active}<Pause size={12} />{:else}<Play size={12} />{/if}{small ? '' : act}
+    </button>
+  </form>
+{/snippet}
+
+{#if data.view === 'table'}
+  <div class="v2-pad" style="padding-top:16px;flex:none">
+    <div class="v2-stats">
+      <StatCard
+        label="Monthly run rate"
+        value={money(totals.monthly_run_rate, data.org.currency)}
+        tone="ink"
+        detail="Every active schedule, normalised to a month"
+      />
+      <StatCard label="Active" value={count(totals.active)} tone="moss" />
+      <StatCard
+        label="Generating within 7 days"
+        value={count(totals.due_within_7d)}
+        tone="clay"
+        detail="Drafts to check before they send"
+      />
+      <StatCard label="Schedules" value={count(totals.count)} tone="slate" />
+    </div>
+  </div>
+{/if}
+
+<FilterBar
+  page="recurring"
+  url={page.url}
+  meta="Active first, then soonest to generate"
+  trailing={layoutSwitch}
+/>
 
 <div class="v2-scroll">
   {#if data.schedules.length === 0}
@@ -108,9 +153,48 @@
         <a class="v2-btn v2-btn-primary" href={resolve('invoices/recurring/new')}>New schedule</a>
       {/snippet}
     </EmptyState>
+  {:else if data.view === 'next'}
+    <div class="v2-lanes">
+      {#each lanes as lane (lane.key)}
+        <section aria-labelledby="lane-{lane.key}" style="--tone:var(--v2-{lane.tone})">
+          <div class="v2-group-head">
+            <h2 id="lane-{lane.key}">{lane.label}</h2>
+            <span class="v2-num">{lane.rows.length}</span>
+          </div>
+          <ul class="v2-lines">
+            {#each lane.rows as s (s.id)}
+              <li class="v2-line">
+                <div class="v2-line-body">
+                  <a
+                    class="v2-line-title"
+                    href={resolve(`accounts/${s.account.id}`)}
+                    title={s.title}
+                  >
+                    {s.account.name}
+                  </a>
+                  <span class="v2-line-meta">
+                    {frequency(s)} · {s.is_active ? nextRun(s).text : 'paused'}
+                  </span>
+                  <span class="v2-line-meta">
+                    {s.auto_send ? 'Sends automatically' : 'Drafts, waits for you'}
+                  </span>
+                  {#if endingSoon(s)}
+                    <span class="v2-line-meta v2-late">Ends {shortDate(s.end_date)}</span>
+                  {/if}
+                </div>
+                <span class="v2-line-end v2-num" style="color:var(--v2-ink);font-weight:600">
+                  {money(s.total_amount, s.currency)}
+                </span>
+                {@render toggle(s, true)}
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/each}
+    </div>
   {:else}
     <div class="v2-table-wrap">
-      <table class="v2-table">
+      <table class="v2-table v2-rows">
         <thead>
           <tr>
             <th>Schedule</th>
@@ -124,7 +208,7 @@
         <tbody>
           {#each data.schedules as s (s.id)}
             {@const next = nextRun(s)}
-            <tr style={s.is_active ? '' : 'opacity:.6'}>
+            <tr class:v2-off={!s.is_active}>
               <td>
                 <span class="v2-table-primary">{s.title}</span>
                 <span class="v2-table-secondary" style="display:block">
@@ -147,7 +231,7 @@
                 {:else}
                   <span style="display:inline-flex;gap:6px;align-items:center">
                     <Hand size={13} style="color:var(--v2-clay)" />
-                    <span style="font-size:12.5px">Drafts, waits for you</span>
+                    <span style="font-size:var(--v2-text-sm)">Drafts, waits for you</span>
                   </span>
                 {/if}
                 {#if endingSoon(s)}
@@ -172,15 +256,7 @@
                   >
                     {next.text}
                   </span>
-                  <!-- Pause a live schedule or resume a paused one. The one
-                       write a schedule worklist needs, next to the state it
-                       changes. The API refuses schedules that aren't yours. -->
-                  <form method="POST" action="?/toggle" use:enhance>
-                    <input type="hidden" name="id" value={s.id} />
-                    <button class="v2-btn v2-btn-sm rec-toggle" type="submit">
-                      {#if s.is_active}<Pause size={12} />Pause{:else}<Play size={12} />Resume{/if}
-                    </button>
-                  </form>
+                  {@render toggle(s)}
                 </div>
               </td>
             </tr>
@@ -188,7 +264,7 @@
         </tbody>
       </table>
     </div>
-    <p class="v2-sub v2-pad" style="font-size:12px;padding-bottom:24px">
+    <p class="v2-sub v2-pad" style="font-size:var(--v2-text-sm);padding-bottom:24px">
       Showing <span class="v2-num">{data.schedules.length}</span> of
       <span class="v2-num">{count(totals.count)}</span>
     </p>
@@ -203,16 +279,24 @@
     border-radius: 6px;
     background: color-mix(in srgb, var(--v2-rust) 8%, transparent);
     color: var(--v2-rust);
-    font-size: 13px;
+    font-size: var(--v2-text-md);
   }
-  /* Next-run text with its pause/resume control stacked beneath, right-aligned. */
   .rec-next {
     display: inline-flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 5px;
+    align-items: center;
+    gap: 10px;
   }
   .rec-toggle {
     gap: 4px;
+  }
+  .mark {
+    width: 28px;
+    padding-inline: 0;
+    justify-content: center;
+  }
+  @media (max-width: 768px) {
+    .mark {
+      width: 44px;
+    }
   }
 </style>

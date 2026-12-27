@@ -171,7 +171,7 @@
     border-radius: var(--v2-radius);
     padding: 12px 15px;
     margin-bottom: 16px;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     font-weight: 600;
   }
   .bl-current {
@@ -186,7 +186,7 @@
     overflow-wrap: anywhere;
   }
   .bl-state {
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     margin: 6px 0 0;
   }
   .bl-manage {
@@ -229,7 +229,7 @@
     overflow-wrap: anywhere;
   }
   .bl-price {
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     font-weight: 600;
   }
   .bl-features {
@@ -239,7 +239,7 @@
     display: flex;
     flex-direction: column;
     gap: 5px;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     line-height: 1.45;
   }
   .bl-features li {
@@ -258,7 +258,7 @@
     padding-top: 6px;
   }
   .bl-confirm {
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     line-height: 1.45;
     margin: 0 0 10px;
   }
@@ -268,12 +268,12 @@
     gap: 8px;
   }
   .bl-done {
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     font-weight: 600;
     margin: 10px 0 0;
   }
   .bl-foot {
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     margin-top: 14px;
     max-width: 64ch;
   }

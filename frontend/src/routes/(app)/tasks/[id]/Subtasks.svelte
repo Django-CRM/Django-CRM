@@ -148,7 +148,7 @@
     padding: 8px 0;
     color: inherit;
     text-decoration: none;
-    font-size: 13.5px;
+    font-size: var(--v2-text-md);
   }
   li a:hover .title {
     text-decoration: underline;
@@ -162,7 +162,7 @@
     overflow-wrap: anywhere;
   }
   li .v2-sub {
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
   }
   li .late {
     color: var(--v2-rust);
