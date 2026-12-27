@@ -142,18 +142,12 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
-    margin-left: 2px;
+    width: var(--v2-tap);
+    height: var(--v2-tap);
+    margin-block: -4px;
     border-radius: 6px;
     color: var(--v2-slate);
     flex: none;
-  }
-  @media (max-width: 768px) {
-    .prod-edit {
-      width: 44px;
-      height: 44px;
-    }
   }
   .prod-edit:hover {
     background: var(--v2-line-soft);

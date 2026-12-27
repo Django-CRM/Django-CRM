@@ -15,6 +15,13 @@
  * board from offering one it would refuse.
  */
 
+/**
+ * How long a finger rests on a card before it lifts, for the zone's
+ * `delayTouchStart`. Without a wait every swipe that starts on a card drags it,
+ * and a board on a phone is nearly all cards.
+ */
+export const TOUCH_HOLD_MS = 220;
+
 /** The keys svelte-dnd-action starts a keyboard drag with. */
 const DRAG_KEYS = new Set([' ', 'Enter']);
 

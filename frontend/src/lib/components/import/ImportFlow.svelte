@@ -527,6 +527,7 @@
     color: var(--v2-slate);
   }
   .link {
+    min-height: 24px;
     border: 0;
     padding: 0;
     background: none;

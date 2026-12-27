@@ -301,7 +301,7 @@
             <th>Subject</th>
             <th>Priority</th>
             <th>Status</th>
-            <th>Type</th>
+            <th data-from="1280">Type</th>
             <th>Account</th>
             <th>Assignee</th>
             <th class="v2-r">Age</th>
@@ -324,7 +324,12 @@
               <td data-m="tag"><Pill tone={CASE_STATUS_TONE[t.status]}>{t.status}</Pill></td>
               <!-- Nullable on the model and null on plenty of rows, so it says
                    so rather than printing an empty cell. -->
-              <td class="v2-muted" data-m="hide" style="font-size:var(--v2-text-sm)">
+              <td
+                class="v2-muted"
+                data-m="hide"
+                data-from="1280"
+                style="font-size:var(--v2-text-sm)"
+              >
                 {t.case_type ?? '—'}
               </td>
               <td class="v2-muted" style="font-size:var(--v2-text-sm)">

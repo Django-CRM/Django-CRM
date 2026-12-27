@@ -250,7 +250,7 @@
                      has neither and shows no link. -->
                 <a
                   href={resolve(asInternalPath(on.href))}
-                  style="color:inherit;text-decoration:none;display:block;padding:4px 0;white-space:normal;line-height:1.35"
+                  style="color:inherit;text-decoration:none;display:block;padding:9px 0;margin:-5px 0;white-space:normal;line-height:1.35"
                 >
                   {on.name}
                 </a>

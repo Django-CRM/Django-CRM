@@ -34,7 +34,8 @@
   <nav class="queue-nav" aria-label="Records in {place.label}">
     {@render step(place.previous, `Previous in ${place.label}`, ChevronLeft)}
     <a class="where" href={resolve(asInternalPath(place.back))}>
-      <span class="v2-num">{place.number} of {place.total}</span> in {place.label}
+      <span class="v2-num">{place.number} of {place.total}</span>
+      <span class="v2-word-wide">in {place.label}</span>
     </a>
     {@render step(place.next, `Next in ${place.label}`, ChevronRight)}
   </nav>

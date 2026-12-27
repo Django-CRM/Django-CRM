@@ -49,10 +49,11 @@
   /* The sidebar is the site's near-black in both themes, so it has its own set. */
   --v2-nav-bg: #1c1917;
   --v2-nav-ink: #f0eeed;
-  --v2-nav-dim: #a8a29e;
+  --v2-nav-dim: #b5ada7;
   --v2-nav-line: rgba(255, 255, 255, 0.1);
   --v2-nav-hover: rgba(255, 255, 255, 0.06);
-  --v2-nav-on: rgba(234, 88, 12, 0.26);
+  --v2-nav-on: rgba(255, 255, 255, 0.12);
+  --v2-nav-accent: #c2410c;
 
   /* ── type ───────────────────────────────────────────────────────────── */
   --v2-sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -161,6 +162,7 @@
 .v2-shell {
   display: flex;
   height: 100vh;
+  height: 100dvh; /* 100vh runs under a phone browser's address bar */
   overflow: hidden;
 }
 .v2-main {
@@ -188,9 +190,20 @@
 }
 
 /* ── sidebar ──────────────────────────────────────────────────────────── */
-/* Brand and search on top, personal links at the foot, and only the list of
-   destinations between them scrolls, so neither end is ever pushed off. */
+/* Brand and search on top, the person's own links at the foot, and only the
+   list of destinations between them scrolls, so neither end is ever pushed off.
+   Everything hangs off two lines: marks and icons 14px in, words 48px in. */
 .v2-nav {
+  /* Whatever is drawn in here, a menu or an avatar, is on dark. */
+  --v2-accent: #fb923c;
+  --v2-ink: #fafaf9;
+  --v2-slate: var(--v2-nav-dim);
+  --v2-paper: var(--v2-nav-bg);
+  --v2-card: #292524;
+  --v2-line: #57504a;
+  --v2-control: #857b74;
+  --v2-fill: #3b3530;
+  --v2-wash: rgba(255, 255, 255, 0.08);
   width: 220px;
   flex: none;
   background: var(--v2-nav-bg);
@@ -201,25 +214,47 @@
 }
 .v2-nav-top {
   flex: none;
-  padding: 14px 10px 6px;
+  padding: 12px 10px;
 }
 .v2-nav-list {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 10px 10px;
+  padding: 0 10px 12px;
   scrollbar-width: thin;
-  scrollbar-color: var(--v2-nav-on) transparent;
+  scrollbar-color: var(--v2-control) transparent;
+}
+/* A mouse's scrollbar sits in the right margin, so rows end where search does. */
+@media (hover: hover) {
+  @supports selector(::-webkit-scrollbar) {
+    .v2-nav-list {
+      padding-right: 0;
+      scrollbar-gutter: stable;
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+    .v2-nav-list::-webkit-scrollbar {
+      width: 10px;
+    }
+    .v2-nav-list::-webkit-scrollbar-thumb {
+      border: 3px solid transparent;
+      border-radius: 5px;
+      background: var(--v2-control) content-box;
+    }
+  }
 }
 .v2-org {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 0 6px 12px;
+  min-height: 32px;
+  margin-bottom: 10px;
+  padding-left: 4px;
   min-width: 0;
 }
 .v2-org b {
-  font-size: var(--v2-text-md);
+  flex: 1;
+  font-size: var(--v2-fs);
   font-weight: 650;
   letter-spacing: -0.012em;
   overflow: hidden;
@@ -227,8 +262,8 @@
   white-space: nowrap;
 }
 .v2-mark {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 6px;
   background: var(--v2-ink);
   color: var(--v2-paper);
@@ -238,19 +273,39 @@
   font-weight: 700;
   flex: none;
 }
-.v2-nav .v2-mark {
-  background: var(--v2-nav-ink);
-  color: var(--v2-nav-bg);
+.v2-nav-tool {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--v2-nav-dim);
+  cursor: pointer;
 }
-.v2-nav .v2-label {
+.v2-nav-tool:hover {
+  background: var(--v2-nav-hover);
+  color: var(--v2-nav-ink);
+}
+.v2-nav-tool svg,
+.v2-nav-new svg {
+  width: 17px;
+  height: 17px;
+}
+.v2-nav-start {
+  display: flex;
+  gap: 6px;
+}
+.v2-nav-group.v2-label {
+  margin: 12px 0 0;
+  padding: 0 4px 5px;
   font-size: var(--v2-text-xs);
   color: var(--v2-nav-dim);
 }
-.v2-nav-group {
-  margin-top: 12px;
-  padding: 0 8px 3px;
-}
-.v2-nav-list ul {
+.v2-nav ul {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -258,90 +313,226 @@
 .v2-link {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   position: relative;
-  min-height: 30px;
-  padding: 4px 8px;
-  border-radius: 6px;
+  min-height: 32px;
+  padding: 4px 8px 4px 4px;
+  border-radius: 7px;
   color: var(--v2-nav-ink);
   font-size: var(--v2-text-md);
   text-decoration: none;
-  margin-bottom: 1px;
   transition: background-color 0.12s ease;
 }
+.v2-link-word {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .v2-link svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   flex: none;
   color: var(--v2-nav-dim);
   stroke-width: 1.75;
 }
+/* Each destination's icon sits on a tile, which is what lights up. */
+.v2-nav-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 6px;
+  background: var(--v2-nav-hover);
+}
+.v2-nav-icon svg {
+  width: 14px;
+  height: 14px;
+  color: var(--v2-nav-ink);
+}
 .v2-link .v2-count {
-  margin-left: auto;
+  min-width: 26px;
+  padding: 1px 6px;
+  border-radius: 9px;
+  background: var(--v2-nav-line);
   font-size: var(--v2-text-xs);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--v2-nav-dim);
+  text-align: center;
 }
 .v2-link:hover {
   background: var(--v2-nav-hover);
 }
-/* Active is weight, a tint and a bar, so it never rests on shade alone. */
+.v2-link:hover .v2-nav-icon {
+  background: var(--v2-nav-on);
+}
+/* Where you are is a raised row, weight and a filled tile, never colour alone. */
 .v2-link[aria-current='page'] {
   background: var(--v2-nav-on);
   color: #fff;
-  font-weight: 620;
+  font-weight: 650;
 }
-.v2-link[aria-current='page']::before {
-  content: '';
-  position: absolute;
-  left: -10px;
-  top: 5px;
-  bottom: 5px;
-  width: 3px;
-  border-radius: 3px;
-  background: #fb923c;
+.v2-link[aria-current='page'] .v2-nav-icon {
+  background: var(--v2-nav-accent);
 }
-.v2-link[aria-current='page'] svg,
-.v2-link[aria-current='page'] .v2-count {
+.v2-link[aria-current='page'] svg {
   color: #fff;
 }
 /* Search opens an overlay rather than navigating, so it is a button, drawn as
-   the field it opens. */
+   the field it opens. Its icon and word keep to the menu's two lines. */
 .v2-nav-search {
-  width: 100%;
-  min-height: 32px;
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
   margin: 0;
-  border: 1px solid var(--v2-nav-line);
-  background: var(--v2-nav-hover);
-  color: var(--v2-nav-dim);
+  border: 0;
+  background: var(--v2-nav-line);
+  color: #d6d0cb;
   font-family: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: text;
+}
+.v2-nav-search .v2-nav-icon {
+  background: none;
+}
+.v2-nav-search .v2-nav-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.v2-nav-search kbd {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--v2-nav-line);
+  color: var(--v2-nav-ink);
+  font-family: inherit;
+  font-size: var(--v2-text-xs);
 }
 .v2-nav-search:hover {
-  background: var(--v2-nav-on);
-  color: var(--v2-nav-ink);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.v2-nav-new {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 7px;
+  background: var(--v2-nav-accent);
+  color: #fff;
+  cursor: pointer;
+}
+.v2-nav-new:hover {
+  background: #d9480f;
+}
+.v2-nav :is(.v2-nav-new, .v2-nav-search):focus-visible {
+  outline-offset: 2px;
 }
 .v2-nav-foot {
   flex: none;
-  padding: 6px 10px 8px;
+  padding: 8px 10px;
   border-top: 1px solid var(--v2-nav-line);
 }
-.v2-nav-foot-row {
-  display: flex;
-  gap: 4px;
+.v2-account {
+  position: relative;
 }
-.v2-nav-foot-row .v2-link {
-  margin-bottom: 0;
+.v2-account > summary {
+  min-height: 44px;
+  gap: 9px;
+  padding-inline: 4px 8px;
+  list-style: none;
+  cursor: pointer;
 }
-.v2-nav-foot-row .v2-link:first-child {
-  flex: 1;
+.v2-account > summary::-webkit-details-marker {
+  display: none;
+}
+.v2-account small {
+  display: block;
+  overflow: hidden;
+  color: var(--v2-nav-dim);
+  font-size: var(--v2-text-xs);
+  text-overflow: ellipsis;
+}
+.v2-account > ul {
+  position: absolute;
+  inset: auto 0 calc(100% + 6px);
+  z-index: 20;
+  padding: 4px;
+  border: 1px solid var(--v2-line);
+  border-radius: var(--v2-radius);
+  background: var(--v2-card);
+  box-shadow: var(--v2-shadow-menu);
+}
+/* Icons alone. Every name stays for a screen reader, and as a tooltip; a count
+   becomes a dot, its number still read out. */
+.v2-nav[data-slim] {
+  width: 61px;
+}
+.v2-nav[data-slim] .v2-nav-list {
+  padding-inline: 10px;
+  scrollbar-gutter: auto;
+}
+.v2-nav[data-slim] .v2-nav-list::-webkit-scrollbar {
+  width: 0;
+}
+.v2-nav[data-slim] :is(.v2-org, .v2-nav-start) {
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+}
+.v2-nav[data-slim] :is(.v2-org b, kbd, .v2-account > summary > svg) {
+  display: none;
+}
+.v2-nav[data-slim] :is(.v2-nav-list, .v2-nav-start, .v2-nav-foot > a, summary) .v2-link-word,
+.v2-nav[data-slim] .v2-nav-foot > a .v2-link-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.v2-nav[data-slim] :is(.v2-nav-list .v2-link, .v2-nav-search, .v2-nav-foot > a, summary.v2-link) {
+  flex: none;
+  justify-content: center;
+  width: 40px;
+  min-height: max(32px, var(--v2-tap));
+  padding: 0;
+}
+.v2-nav[data-slim] .v2-nav-group {
+  height: 1px;
+  margin: 6px 8px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--v2-nav-line);
+  color: transparent;
+}
+.v2-nav[data-slim] .v2-count {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  width: 8px;
   min-width: 0;
+  height: 8px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--v2-accent);
+  color: transparent;
+}
+.v2-nav[data-slim] .v2-account > ul {
+  inset: auto auto 0 calc(100% + 10px);
+  width: 210px;
+}
+.v2-nav[data-slim] .v2-menu > ul {
+  top: 0;
+  right: auto;
+  left: calc(100% + 10px);
 }
 
 /* ── page header ──────────────────────────────────────────────────────── */
 .v2-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 11px var(--v2-pad);
@@ -365,12 +556,23 @@
   margin-right: auto;
   border-bottom: 0;
 }
+/* The title keeps room to be read: actions that would take it, such as an armed
+   Delete with its warning, move to a line of their own. */
+.v2-header-title {
+  flex: 1 1 min(280px, 60%);
+  min-width: 0;
+}
 .v2-header .v2-actions {
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
-  flex: none;
+  justify-content: flex-end;
+}
+.v2-header-sub {
+  margin-top: 3px;
+  text-wrap: pretty;
 }
 .v2-crumb {
   font-size: var(--v2-text-sm);
@@ -390,6 +592,11 @@
 .v2-crumb a:hover {
   color: var(--v2-ink);
   text-decoration: underline;
+}
+
+/* A ticked label is a target of its own, however small its type. */
+.v2-root label:has(> input:is([type='checkbox'], [type='radio'])) {
+  min-height: 24px;
 }
 
 /* ── buttons ──────────────────────────────────────────────────────────── */
@@ -501,6 +708,7 @@
 /* ── the next-action strip, the signature element ────────────────────── */
 .v2-next {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   background: var(--v2-accent-soft);
@@ -509,7 +717,7 @@
   padding: 10px 14px;
 }
 .v2-next-body {
-  flex: 1;
+  flex: 1 1 180px;
   min-width: 0;
 }
 .v2-next .v2-label {
@@ -579,11 +787,14 @@ a.v2-card:hover {
   border-width: 1px 0;
   border-radius: 0;
 }
-.v2-scroll > .v2-table-wrap :is(th, td):first-child {
-  padding-left: var(--v2-pad);
-}
-.v2-scroll > .v2-table-wrap :is(th, td):last-child {
-  padding-right: var(--v2-pad);
+/* Not on a phone, where these would outrank the card layout's own cell rules. */
+@media (min-width: 769px) {
+  .v2-scroll > .v2-table-wrap :is(th, td):first-child {
+    padding-left: var(--v2-pad);
+  }
+  .v2-scroll > .v2-table-wrap :is(th, td):last-child {
+    padding-right: var(--v2-pad);
+  }
 }
 /* Inside a padded column the padding is already there. */
 .v2-pad .v2-table-wrap {
@@ -612,8 +823,12 @@ a.v2-card:hover {
   vertical-align: middle;
   white-space: nowrap;
 }
-.v2-table :is(th, td) + :is(th, td) {
-  border-left: 1px solid var(--v2-line-soft);
+/* Columns only: a phone draws each row as a card, where these would be stray
+   lines between words. */
+@media (min-width: 769px) {
+  .v2-table :is(th, td) + :is(th, td) {
+    border-left: 1px solid var(--v2-line-soft);
+  }
 }
 .v2-table tbody tr:last-child td {
   border-bottom: 0;
@@ -660,7 +875,7 @@ a.v2-card:hover {
     display: flex;
     align-items: baseline;
     gap: 8px;
-    max-width: clamp(240px, 30vw, 520px);
+    max-width: clamp(200px, 25vw, 520px);
   }
   /* A second fact in any other cell follows the first instead of doubling the row. */
   .v2-rows td > .v2-table-secondary {
@@ -670,6 +885,11 @@ a.v2-card:hover {
   .v2-rows .v2-table-primary {
     flex: 0 1 auto;
     min-width: 0;
+  }
+  /* A long name wraps before the table has to scroll sideways. */
+  .v2-table .v2-wrap,
+  .v2-rows td:has(> :is(.v2-table-primary, .v2-table-secondary)) {
+    white-space: normal;
   }
   .v2-rows .v2-table-secondary {
     flex: 0 100 auto;
@@ -707,12 +927,51 @@ a.v2-card:hover {
   cursor: pointer;
 }
 
+/* A link inside a line of text, or a card named by one: a taller target than
+   its line. */
+.v2-hit,
+.v2-deal-card > a:first-child {
+  display: inline-block;
+  padding-block: 4px;
+  margin-block: -4px;
+}
+/* The columns a table gives up, least needed first, before it has to scroll
+   sideways: `data-from` is the width a cell starts to show at. Phones have
+   cards and choose with `data-m`. */
+@media (min-width: 769px) and (max-width: 1439px) {
+  .v2-table tr [data-from='1440'] {
+    display: none !important;
+  }
+}
+@media (min-width: 769px) and (max-width: 1279px) {
+  .v2-table tr [data-from='1280'] {
+    display: none !important;
+  }
+  .v2-rows :is(th, td) {
+    padding-inline: 8px;
+  }
+  .v2-rows .v2-row-link {
+    max-width: clamp(170px, 20vw, 300px);
+  }
+  /* A name that wraps here keeps its second fact on a line of its own. */
+  .v2-rows td:has(> :is(.v2-table-primary, .v2-table-secondary)) {
+    padding-block: 5px;
+    line-height: 1.35;
+  }
+  .v2-rows td > .v2-table-secondary {
+    display: block !important;
+    margin-left: 0;
+  }
+}
+
 /* ── section tabs ─────────────────────────────────────────────────────── */
 /* Second level inside one destination. */
 .v2-tabs {
+  position: relative;
   display: flex;
   gap: 4px;
-  padding: 0 var(--v2-pad);
+  /* Less a tab's own side padding, so the first word sits under the title. */
+  padding: 0 calc(var(--v2-pad) - 10px);
   border-bottom: 1px solid var(--v2-line);
   flex: none;
   overflow-x: auto;
@@ -725,15 +984,14 @@ a.v2-card:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  position: relative;
   min-height: 36px;
-  padding: 6px 10px 5px;
+  padding: 5px 10px;
   font-size: var(--v2-text-md);
   font-weight: 550;
   color: var(--v2-slate);
   text-decoration: none;
   white-space: nowrap;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
 }
 .v2-tabs a:hover {
   color: var(--v2-ink);
@@ -741,7 +999,12 @@ a.v2-card:hover {
 .v2-tabs a[aria-current='page'] {
   color: var(--v2-ink);
   font-weight: 640;
-  border-bottom-color: var(--v2-accent);
+}
+.v2-tabs a[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  inset: auto 10px 0;
+  border-bottom: 2px solid var(--v2-accent);
 }
 .v2-tab-count {
   font-size: var(--v2-text-xs);
@@ -1206,6 +1469,7 @@ a.v2-rail-row {
 }
 .v2-deal-card-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 7px;
   margin-top: 7px;
@@ -1527,6 +1791,9 @@ a.v2-stat:hover {
   font-family: inherit;
   font-size: var(--v2-fs);
 }
+.v2-root input[type='file'] {
+  min-height: var(--v2-tap);
+}
 .v2-root ::placeholder {
   color: var(--v2-slate);
   opacity: 1;
@@ -1569,6 +1836,12 @@ a.v2-stat:hover {
   border-top: 1px solid var(--v2-line);
   margin-top: 20px;
   padding-top: 14px;
+}
+/* Its label names the fields inside, which is more than one line of a phone. */
+.v2-disclosure > .v2-btn {
+  flex-wrap: wrap;
+  text-align: left;
+  white-space: normal;
 }
 
 /* ── entry / auth (login · magic-link verify · org select · org create) ────
@@ -1905,6 +2178,7 @@ a.v2-stat:hover {
   background: color-mix(in srgb, var(--v2-ink) 34%, transparent);
   backdrop-filter: blur(1.5px);
   display: grid;
+  grid-template-columns: 100%;
   place-items: start center;
   padding: 88px 16px 16px;
   z-index: 60;
@@ -1912,7 +2186,7 @@ a.v2-stat:hover {
 .v2-palette {
   width: 540px;
   max-width: 100%;
-  max-height: calc(100vh - 120px);
+  max-height: calc(100dvh - 120px);
   display: flex;
   flex-direction: column;
   background: var(--v2-card);
@@ -1925,17 +2199,19 @@ a.v2-stat:hover {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 13px 15px;
+  padding: 7px 7px 7px 15px;
   border-bottom: 1px solid var(--v2-line);
   flex: none;
 }
 .v2-palette-input input {
   flex: 1;
+  align-self: stretch;
   border: 0;
   background: none;
   color: var(--v2-ink);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 1rem;
+  text-overflow: ellipsis;
   outline: none;
   min-width: 0;
 }
@@ -1983,11 +2259,24 @@ a.v2-stat:hover {
   flex: none;
   color: var(--v2-slate);
 }
+.v2-palette-title,
+.v2-palette-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .v2-palette-row .v2-palette-meta {
+  flex: 0 1 auto;
+  max-width: 45%;
   margin-left: auto;
   font-size: var(--v2-text-sm);
   color: var(--v2-slate);
   padding-left: 10px;
+}
+.v2-palette-foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .v2-palette-foot {
   border-top: 1px solid var(--v2-line);
@@ -2033,14 +2322,14 @@ a.v2-stat:hover {
 /* Hidden on desktop; the media query at the foot of this file swaps the
    sidebar for these. */
 .v2-mobile-top,
-.v2-tabbar,
-.v2-fab {
+.v2-tabbar {
   display: none;
 }
 .v2-mobile-top {
   align-items: center;
-  gap: 10px;
-  padding: 8px var(--v2-pad);
+  gap: 8px;
+  /* Its icons line up with the page edge, not the buttons around them. */
+  padding: 2px calc(var(--v2-pad) - 14px);
   flex: none;
   border-bottom: 1px solid var(--v2-line);
   background: var(--v2-paper);
@@ -2050,61 +2339,23 @@ a.v2-stat:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 640;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.014em;
 }
 .v2-tabbar {
-  height: 58px;
+  height: 60px;
   flex: none;
+  padding: 0 4px;
   border-top: 1px solid var(--v2-line);
   background: var(--v2-card);
-}
-.v2-tabbar a {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  font-size: var(--v2-text-xs);
-  color: var(--v2-slate);
-  text-decoration: none;
-}
-.v2-tabbar a svg {
-  width: 20px;
-  height: 20px;
-  stroke-width: 1.9;
-}
-/* Where you are is weight and ink. */
-.v2-tabbar a[aria-current='page'] {
-  color: var(--v2-ink);
-  font-weight: 600;
-}
-.v2-fab {
-  position: fixed;
-  right: 16px;
-  bottom: 72px;
-  width: 52px;
-  height: 52px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--v2-accent);
-  color: #fff;
-  place-items: center;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
-  z-index: 30;
-  cursor: pointer;
-}
-.dark .v2-fab {
-  color: #0e1420;
 }
 
 /* ── mobile nav drawer ────────────────────────────────────────────────── */
 /* The phone has no sidebar and the tab bar holds only four destinations; this
    slides the full navigation in from the left. It is rendered only while open
-   and only openable from the mobile top bar, so it never shows on desktop. The
-   min-width guard below is belt-and-suspenders for a resize mid-open. */
+   and only openable from the mobile top bar. The layout closes it when the
+   window grows past the width that has a sidebar. */
 .v2-drawer-scrim {
   position: fixed;
   inset: 0;
@@ -2133,6 +2384,13 @@ a.v2-stat:hover {
 .v2-drawer .v2-link {
   min-height: 44px;
 }
+/* The close button's corner, and a hint for a keyboard few of these have. */
+.v2-drawer .v2-org {
+  padding-right: 48px;
+}
+.v2-drawer kbd {
+  display: none;
+}
 @keyframes v2-drawer-fade {
   from {
     opacity: 0;
@@ -2143,13 +2401,6 @@ a.v2-stat:hover {
     transform: translateX(-100%);
   }
 }
-@media (min-width: 769px) {
-  .v2-drawer-scrim,
-  .v2-drawer {
-    display: none;
-  }
-}
-
 /* ── a11y ─────────────────────────────────────────────────────────────── */
 .v2-root :focus-visible {
   outline: 2px solid var(--v2-accent);
@@ -2159,7 +2410,6 @@ a.v2-stat:hover {
   border-radius: 4px;
 }
 .v2-nav :focus-visible {
-  outline-color: #fff;
   outline-offset: -2px;
 }
 /* The page itself takes focus after the skip link, and is no control. */
@@ -2227,7 +2477,7 @@ a.v2-stat:hover {
   }
   .v2-bar > i,
   .v2-meter i.on,
-  .v2-link[aria-current='page']::before {
+  .v2-link[aria-current='page'] .v2-nav-icon {
     forced-color-adjust: none;
     background: Highlight;
   }
@@ -2254,53 +2504,213 @@ a.v2-stat:hover {
     overflow: visible;
   }
 }
-@media (max-width: 768px) {
-  .v2-root {
-    --v2-pad: 16px;
-    --v2-tap: 44px;
-    --v2-fs: 0.9375rem;
-    --v2-text-xs: 0.75rem;
-    --v2-text-sm: 0.8125rem;
-    --v2-text-md: 0.875rem;
-  }
+/* A tablet held upright: the sidebar would take a quarter of it, so it becomes
+   the drawer a phone has. */
+@media (max-width: 1023px) {
   .v2-nav {
     display: none;
   }
   .v2-mobile-top {
     display: flex;
   }
-  .v2-tabbar {
-    display: flex;
+}
+/* No room to hold a header still over a scrolling list: on a phone, or on
+   anything as short as one on its side, the page scrolls as one. */
+@media (max-width: 768px), (max-height: 500px) {
+  .v2-content {
+    display: block;
+    overflow-y: auto;
   }
-  .v2-fab {
-    display: grid;
+  .v2-scroll,
+  .v2-with-rail {
+    min-height: auto;
+    overflow: visible;
   }
-  .v2-header {
-    flex-wrap: wrap;
+}
+/* Fingertip sizes, wherever the pointer is one: a tablet as much as a phone. */
+@media (max-width: 768px), (pointer: coarse) {
+  .v2-root {
+    --v2-tap: 44px;
+    --v2-row: 44px;
   }
-  /* Wraps rather than running off the right edge: the leads and tickets
-     headers carry four actions (Board, Import, Export, New), wider than 360px. */
-  .v2-header .v2-actions {
-    width: 100%;
-    margin-left: 0;
-    padding-top: 10px;
-    flex-wrap: wrap;
+  .v2-btn,
+  .v2-view {
+    min-height: 44px;
+    padding: 8px 14px;
   }
-  /* A thumb's tap target. Every header action, small ones included (a
-     record's Edit beside its two-step Delete), so they stay one height. */
-  .v2-header .v2-actions .v2-btn {
+  .v2-btn-sm {
+    min-height: 40px;
+    padding: 6px 12px;
+  }
+  .v2-chip {
+    min-height: 44px;
+    padding: 7px 12px 7px 14px;
+  }
+  /* Was 12×14px, a target smaller than the fingertip aiming at it, sitting
+     inside a chip that does something different when hit by mistake. */
+  .v2-chip button {
+    min-width: 32px;
+    min-height: 32px;
+    margin: -6px -8px -6px 0;
+  }
+  .v2-link,
+  .v2-menu > ul :is(a, button) {
     min-height: 44px;
   }
-  .v2-header {
-    padding-top: 16px;
+  .v2-tabs a {
+    min-height: 44px;
   }
-  .v2-page-title,
-  .v2-record-title {
-    font-size: 1.25rem;
+  /* The target grows without the header growing with it. */
+  .v2-crumb a {
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+  .v2-hit,
+  .v2-card-head a:not(.v2-btn) {
+    padding-block: 13px;
+    margin-block: -13px;
+  }
+  .v2-deal-card > a:first-child {
+    padding-block: 11px;
+    margin-block: -9px;
+  }
+  /* An email over a phone number: room for a finger on each. */
+  .v2-kv dd > a:not(.v2-btn) {
+    padding-block: 9px;
+    margin-block: -5px;
+  }
+  .v2-root label:has(> input:is([type='checkbox'], [type='radio'])) {
+    min-height: 44px;
+  }
+  .v2-root :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
+    min-height: 44px;
+    /* iOS zooms the page into any field set below 16px. */
+    font-size: 1rem;
+  }
+  .v2-line {
+    min-height: 52px;
+  }
+  .v2-tile .v2-pick,
+  .v2-line .v2-pick {
+    width: 44px;
+    height: 44px;
+    margin: -6px -12px -6px 0;
   }
   a.v2-rail-row {
     min-height: 44px;
     margin-bottom: 0;
+  }
+  /* The whole row opens the record, not only the words of its name. Whatever
+     else can be pressed in the row stays above that. */
+  :is(.v2-line, .v2-tile):has(a.v2-line-title) {
+    position: relative;
+  }
+  :is(.v2-line, .v2-tile) a.v2-line-title::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  :is(.v2-line, .v2-tile) :is(a, button, input, select, summary, label):not(.v2-line-title) {
+    position: relative;
+    z-index: 1;
+  }
+}
+@media (max-width: 768px) {
+  .v2-root {
+    --v2-pad: 16px;
+    --v2-fs: 0.9375rem;
+    --v2-text-xs: 0.75rem;
+    --v2-text-sm: 0.8125rem;
+    --v2-text-md: 0.875rem;
+  }
+  .v2-tabbar {
+    display: flex;
+  }
+  /* A page's title and its actions share a line, with the summary under both.
+     A title too long for that takes the line and its actions follow it. */
+  .v2-header {
+    gap: 4px 8px;
+    min-height: 0;
+    padding-block: 8px;
+  }
+  .v2-header-title:not(:has(.v2-record-title)) {
+    display: contents;
+  }
+  .v2-header .v2-page-title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .v2-header .v2-crumb {
+    flex: 1 0 100%;
+  }
+  .v2-header .v2-page-title ~ .v2-header-sub {
+    order: 1;
+    flex: 1 0 100%;
+    min-width: 0;
+    margin-top: 0;
+    font-size: var(--v2-text-sm);
+  }
+  .v2-header .v2-actions {
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+  /* A record's own actions are too many to share a line with its name. */
+  .v2-header:has(.v2-record-title) .v2-actions {
+    width: 100%;
+    padding-top: 6px;
+  }
+  .v2-header .v2-actions .v2-btn {
+    min-height: 44px;
+  }
+  .v2-header:has(.v2-record-title) .v2-actions .v2-btn {
+    padding-inline: 11px;
+  }
+  /* An icon that says enough by itself here. The word stays for a screen reader. */
+  .v2-word-wide {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .v2-root :is(.v2-btn, .v2-view):has(> .v2-word-wide) {
+    width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  .v2-btn > .v2-word-wide ~ svg {
+    display: none;
+  }
+  .v2-filters {
+    padding-block: 8px;
+  }
+  /* Every menu rises from the bottom edge, in reach of a thumb, over a shade
+     that closes it: the shade is part of the menu's own button. */
+  .v2-menu > ul,
+  .v2-root .v2-filters .v2-menu {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    min-width: 0;
+    max-height: 75dvh;
+    padding: 10px 10px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: var(--v2-shadow-menu);
+  }
+  :is(.v2-menu, .v2-filters details)[open] > summary::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: rgba(28, 25, 23, 0.4);
+    cursor: default;
+  }
+  .v2-page-title,
+  .v2-record-title {
+    font-size: 1.25rem;
   }
   .v2-form {
     margin-bottom: 20px;
@@ -2345,7 +2755,12 @@ a.v2-stat:hover {
   .v2-table tbody tr:last-child {
     border-bottom: 0;
   }
-  .v2-scroll > .v2-table-wrap .v2-table td:is(:first-child, :last-child),
+  .v2-table tbody tr:hover {
+    background: var(--v2-hover);
+  }
+  .v2-table tbody tr:hover td {
+    background: none;
+  }
   .v2-table td {
     display: inline-block;
     height: auto;
@@ -2379,6 +2794,22 @@ a.v2-stat:hover {
     padding-right: 0;
     font-size: var(--v2-text-md);
   }
+  /* The card opens its record wherever it is tapped; its other links and
+     controls stay above that. */
+  .v2-table td:is(:first-child, [data-m='title']) a:is(.v2-row-link, .v2-table-primary)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .v2-table td :is(a, button, input, select, summary, label):not(.v2-row-link, .v2-table-primary) {
+    position: relative;
+    z-index: 1;
+  }
+  /* Links on neighbouring lines of a card must not share a target. */
+  .v2-table td a:not(.v2-btn, .v2-row-link, .v2-table-primary) {
+    padding-block: 5px;
+    margin-block: 0;
+  }
   /* The row's one control gets a gutter of its own rather than being floated
      into the text. Floating it indented only the lines that sat beside it, so
      the title started in one place and the note under it in another; a list
@@ -2389,6 +2820,7 @@ a.v2-stat:hover {
     padding-left: 51px;
   }
   .v2-table td[data-m='lead'] {
+    z-index: 1;
     position: absolute;
     top: 11px;
     left: 14px;
@@ -2401,6 +2833,10 @@ a.v2-stat:hover {
     width: 44px;
     height: 44px;
     margin: -13px -14px;
+  }
+  /* Level with the first line of the name beside it. */
+  .v2-table td[data-m='lead'] .v2-pick {
+    margin-top: -8px;
   }
   /* Only where the value cannot speak for itself. A date or a person's name
      needs no label; three money columns in a row are indistinguishable
@@ -2430,25 +2866,19 @@ a.v2-stat:hover {
     clear: both;
     margin: 4px 0 0;
   }
-  /* Last, and stated twice. Hiding has to beat every layout rule above it, and
-     `.v2-table td:first-child` carries an element selector that a lone
-     attribute selector loses to, so the `td` form ties on specificity and
-     wins on order. The bare form covers elements inside a cell, because some
-     columns are worth dropping only in part: a contact's job label can go, the
-     "Do not call" pill beside it cannot, least of all on the device the call
-     would be placed from. */
+  /* Hiding beats every layout rule above it. It covers elements inside a cell
+     too, for a column worth dropping only in part: a contact's job label can go,
+     the "Do not call" pill beside it cannot. */
   .v2-table td[data-m='hide'],
   .v2-table [data-m='hide'] {
     display: none;
   }
-  .v2-tile .v2-pick,
-  .v2-line .v2-pick {
-    width: 44px;
-    height: 44px;
-    margin: -6px -12px -6px 0;
+  /* What a setting says keeps a readable width; its controls wrap below. */
+  .v2-setting {
+    flex-wrap: wrap;
   }
-  .v2-line {
-    min-height: 52px;
+  .v2-setting-body {
+    flex-basis: 180px;
   }
   .v2-tiles {
     grid-template-columns: 1fr;
@@ -2461,51 +2891,18 @@ a.v2-stat:hover {
   .v2-stats > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
-  /* Touch targets. These sat at 29-35px, and the icon-only ones cannot reach a
-     usable size on padding alone (an empty button has nothing to pad around),
-     so they get an explicit minimum instead. The pointer is a fingertip here. */
-  .v2-btn,
-  .v2-view {
-    min-height: 44px;
-    padding: 8px 14px;
-  }
-  .v2-btn-sm {
-    min-height: 40px;
-    padding: 6px 12px;
-  }
-  .v2-chip {
-    min-height: 44px;
-    padding: 7px 12px 7px 14px;
-  }
-  .v2-input {
-    min-height: 44px;
-    /* iOS zooms the page into any field set below 16px. */
-    font-size: 1rem;
-  }
-  /* Was 12×14px, a target smaller than the fingertip aiming at it, sitting
-     inside a chip that does something different when hit by mistake. */
-  .v2-chip button {
-    min-width: 32px;
-    min-height: 32px;
-    margin: -6px -8px -6px 0;
-  }
-  /* Clear the floating action button. It sits 72px above the tab bar, so
-     without this the last row of every list hides underneath it. */
   .v2-scroll {
-    padding-bottom: 74px;
+    padding-bottom: 24px;
   }
-  /* One lane at a time, snapped. The board keeps its own scrollers, so it
-     needs the FAB clearance applied to the lane rather than to .v2-scroll. */
+  /* One lane at a time, snapped. */
   .v2-board {
     scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--v2-pad);
     padding-bottom: 8px;
   }
   .v2-lane {
     scroll-snap-align: start;
     width: calc(100vw - 2 * var(--v2-pad));
-  }
-  .v2-lane-body {
-    padding-bottom: 74px;
   }
   /* Seven columns at 414px gives each day about 45px, which fits a date and
      nothing else. Stacked, one day per row, the entries stay readable. */
@@ -2519,6 +2916,34 @@ a.v2-stat:hover {
     min-height: 0;
   }
   .v2-scrim {
-    padding-top: 40px;
+    padding: 10px;
+  }
+  .v2-palette {
+    max-height: calc(100dvh - 20px);
+  }
+}
+/* A phone on its side: the menu scrolls whole, or its list shows three rows. */
+@media (max-height: 500px) {
+  .v2-nav {
+    overflow-y: auto;
+  }
+  .v2-nav-list {
+    flex: none;
+    overflow: visible;
+  }
+  .v2-scrim {
+    padding-top: 10px;
+  }
+  .v2-palette {
+    max-height: calc(100dvh - 20px);
+  }
+}
+/* Its hints name keys a touch screen does not have. */
+@media (max-width: 768px), (pointer: coarse) {
+  .v2-palette-foot {
+    display: none;
+  }
+  .v2-palette-row {
+    min-height: 44px;
   }
 }

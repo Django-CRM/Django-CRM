@@ -253,7 +253,9 @@
   {/snippet}
   {#snippet actions()}
     {#if contact.email}
-      <a class="v2-btn" href="mailto:{contact.email}"><Mail />Email</a>
+      <a class="v2-btn" href="mailto:{contact.email}">
+        <Mail /><span class="v2-word-wide">Email</span>
+      </a>
     {/if}
     {#if contact.do_not_call}
       <!-- Disabled rather than removed: the reason has to stay visible, or
@@ -263,7 +265,7 @@
       </button>
     {:else if contact.phone}
       <a class="v2-btn" href="tel:{contact.phone}" onclick={() => startLog('call')}>
-        <Phone />Call
+        <Phone /><span class="v2-word-wide">Call</span>
       </a>
     {/if}
     {#if whatsapp}
@@ -274,7 +276,7 @@
         rel="external noreferrer noopener"
         onclick={() => startLog('whatsapp')}
       >
-        <MessageCircle />WhatsApp
+        <MessageCircle /><span class="v2-word-wide">WhatsApp</span>
       </a>
     {/if}
     <a class="v2-btn v2-btn-primary" href={resolve(`contacts/${contact.id}/edit`)}>
@@ -903,7 +905,7 @@
   .tl-act {
     margin-left: auto;
   }
-  @media (max-width: 767px) {
+  @media (max-width: 768px) {
     .seg button {
       min-height: 40px;
       padding: 6px 12px;

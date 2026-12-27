@@ -228,7 +228,7 @@
               </label>
             </th>
             <th>Account</th>
-            <th>Industry</th>
+            <th data-from="1280">Industry</th>
             {#if dealsOn}
               <th class="v2-r">Won</th>
               <th class="v2-r">Open pipeline</th>
@@ -251,7 +251,12 @@
                   </div>
                 </a>
               </td>
-              <td class="v2-muted" data-m="hide" style="font-size:var(--v2-text-sm)">
+              <td
+                class="v2-muted"
+                data-m="hide"
+                data-from="1280"
+                style="font-size:var(--v2-text-sm)"
+              >
                 {a.industry || '—'}
               </td>
               <!-- All four figures are computed by the API over the whole

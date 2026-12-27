@@ -270,7 +270,7 @@
   .later {
     margin-top: 9px;
   }
-  @media (min-width: 768px) {
+  @media (min-width: 769px) {
     .welcome-choices,
     .pair {
       grid-template-columns: 1fr 1fr;

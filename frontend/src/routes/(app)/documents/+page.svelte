@@ -340,8 +340,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: var(--v2-tap);
+    height: var(--v2-tap);
     border-radius: 6px;
     color: var(--v2-slate);
   }

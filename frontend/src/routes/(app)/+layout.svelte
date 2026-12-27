@@ -3,7 +3,7 @@
   import { asInternalPath } from '#lib/utils/paths.js';
   import '../../app.css';
   import '#lib/v2/styles/v2.css';
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { page } from '$app/state';
   import { afterNavigate } from '$app/navigation';
   import Sidebar from '#lib/v2/components/Sidebar.svelte';
@@ -11,32 +11,40 @@
   import { objectNavItems } from '#lib/v2/custom-objects.js';
   import { BILLING_HREF, shellNotice } from '#lib/v2/billing.js';
   import CommandPalette from '#lib/v2/components/CommandPalette.svelte';
-  import {
-    Search,
-    Sun,
-    Columns3,
-    LifeBuoy,
-    Receipt,
-    Target,
-    CircleCheck,
-    Plus,
-    Menu,
-    X
-  } from '@lucide/svelte';
-  import { tabBar, fabAction } from '#lib/v2/nav.js';
-  import type { LayoutProps } from './$types';
+  import TabBar from '#lib/v2/components/TabBar.svelte';
+  import { Search, Menu, X } from '@lucide/svelte';
+  import type { LayoutProps, Snapshot } from './$types';
 
   let { data, children }: LayoutProps = $props();
 
   let paletteOpen = $state(false);
 
-  // The sidebar is hidden below 768px, and the tab bar only carries four of the
-  // ~16 destinations. This drawer is how a phone reaches the rest of the nav and
-  // the footer: profile, notifications, help, sign out. It reuses the same
-  // <Sidebar>, so the two can never drift apart. Closes itself on navigation.
+  // The sidebar is hidden below 1024px, and a phone's bottom bar only carries
+  // four of the ~16 destinations. This drawer is how a phone or an upright tablet
+  // reaches the rest of the nav and the footer. It reuses the same <Sidebar>, so
+  // the two can never drift apart. Closes itself on navigation.
   let menuOpen = $state(false);
+  let slim = $state(untrack(() => data.slimNav));
+  function toggleSlim() {
+    slim = !slim;
+    // A cookie, so the server draws the right width before any script runs.
+    document.cookie = `nav=${slim ? 'slim' : 'full'}; path=/; max-age=31536000; samesite=lax`;
+  }
   let menuButton: HTMLButtonElement | undefined = $state();
-  afterNavigate(() => (menuOpen = false));
+  let content: HTMLElement | undefined = $state();
+
+  // On a phone the content element scrolls, and it outlives the page inside it.
+  // Going back is left to the snapshot, which returns to the same place.
+  afterNavigate(({ from, to, type }) => {
+    menuOpen = false;
+    if (type !== 'popstate' && !to?.url.hash && from?.url.pathname !== to?.url.pathname) {
+      content?.scrollTo(0, 0);
+    }
+  });
+  export const snapshot: Snapshot<number> = {
+    capture: () => content?.scrollTop ?? 0,
+    restore: (top) => content?.scrollTo(0, top)
+  };
 
   /** Closing without going anywhere puts focus back where it was. */
   async function closeMenu() {
@@ -50,25 +58,7 @@
     node.focus();
   }
 
-  const ICONS: Record<string, typeof Sun> = {
-    Sun,
-    Columns3,
-    LifeBuoy,
-    Receipt,
-    Target,
-    CircleCheck,
-    Plus
-  };
-
-  /** The tab bar and the button follow the org's switched-on modules. */
-  let tabs = $derived(
-    tabBar(data.modules, data.org.terminology).map((tab) => ({ ...tab, icon: ICONS[tab.icon] }))
-  );
-  let fab = $derived(fabAction(data.modules));
   let billingNotice = $derived(shellNotice(data, page.url.pathname));
-
-  const isActive = (href: string, exact: boolean | undefined) =>
-    exact ? page.url.pathname === href : page.url.pathname.startsWith(href);
 
   function onkeydown(e: KeyboardEvent) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -85,22 +75,27 @@
   <meta name="robots" content="noindex" />
 </svelte:head>
 
-<svelte:window {onkeydown} />
+<!-- Turned on its side, a tablet has the sidebar again; an open drawer would
+     leave the page behind it inert. -->
+<svelte:window {onkeydown} onresize={() => innerWidth >= 1024 && (menuOpen = false)} />
 
 <div class="v2-root v2-shell">
   <a class="v2-skip" href="#content" data-sveltekit-reload>Skip to content</a>
   <Sidebar
     counts={data.counts}
     org={data.org}
+    viewer={data.viewer}
     isAdmin={isOrgAdmin(data)}
     terminology={data.org.terminology}
     modules={data.modules}
     objects={objectNavItems(data.customObjects)}
+    {slim}
+    onslim={toggleSlim}
     onsearch={() => (paletteOpen = true)}
   />
   <!-- Inert under the drawer, so Tab stays in the menu that covers it. -->
   <div class="v2-main" inert={menuOpen}>
-    <!-- Phone top bar. The sidebar is hidden below 768px; this replaces the
+    <!-- Phone and tablet top bar. The sidebar is hidden below 1024px; this replaces the
          org mark and the search affordance it carried. -->
     <div class="v2-mobile-top">
       <button
@@ -133,35 +128,12 @@
       </div>
     {/if}
 
-    <main class="v2-content" id="content" tabindex="-1">
+    <main class="v2-content" id="content" tabindex="-1" bind:this={content}>
       {@render children()}
     </main>
 
-    <nav class="v2-tabbar" aria-label="Sections">
-      {#each tabs as tab (tab.href)}
-        <a
-          href={resolve(asInternalPath(tab.href))}
-          aria-current={isActive(tab.href, tab.exact) ? 'page' : undefined}
-        >
-          <tab.icon />
-          {tab.label}
-        </a>
-      {/each}
-    </nav>
+    <TabBar modules={data.modules} terminology={data.org.terminology} />
   </div>
-
-  <!-- Both live inside .v2-root so they inherit the scoped tokens; both are
-       position:fixed, so the shell's overflow:hidden does not clip them. -->
-  {#if fab}
-    <a
-      class="v2-fab"
-      href={resolve(asInternalPath(fab.href))}
-      aria-label={fab.label}
-      inert={menuOpen}
-    >
-      <Plus size={21} />
-    </a>
-  {/if}
 
   <!-- Mobile navigation drawer. Only openable from the mobile top bar, so it
        never surfaces on desktop; a backdrop click, Escape, or navigating all
@@ -193,6 +165,7 @@
         <Sidebar
           counts={data.counts}
           org={data.org}
+          viewer={data.viewer}
           isAdmin={isOrgAdmin(data)}
           terminology={data.org.terminology}
           modules={data.modules}
@@ -215,7 +188,7 @@
 <style>
   .menu-close {
     position: absolute;
-    top: 8px;
+    top: 7px;
     right: 8px;
     display: grid;
     place-items: center;

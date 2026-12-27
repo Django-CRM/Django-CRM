@@ -353,7 +353,7 @@
                     <th>Person</th>
                     <th>Role</th>
                     <th>Teams</th>
-                    <th data-m="hide">Tokens</th>
+                    <th data-m="hide" data-from="1280">Tokens</th>
                     <th class="v2-r">Last signed in</th>
                     <th class="v2-r">Manage</th>
                   </tr>
@@ -382,14 +382,14 @@
                           <span class="v2-table-secondary" style="display:block">Deactivated</span>
                         {/if}
                       </td>
-                      <td>
+                      <td class="v2-wrap">
                         {#if m.teams.length}
                           {m.teams.join(', ')}
                         {:else}
                           <span class="v2-muted">—</span>
                         {/if}
                       </td>
-                      <td data-m="hide">
+                      <td data-m="hide" data-from="1280">
                         {#if m.active_token_count}
                           <a
                             href={resolve('settings/api-tokens')}

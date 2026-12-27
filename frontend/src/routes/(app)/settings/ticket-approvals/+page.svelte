@@ -289,8 +289,8 @@
       {#each rules as r (r.id)}
         {@const beatenBy = shadowed.has(r.id) ? shadowedBy(r, rules) : null}
         <div class="v2-card" style="padding:14px 16px" class:v2-off={!r.is_active}>
-          <div style="display:flex;gap:11px;align-items:flex-start">
-            <div style="flex:1;min-width:0">
+          <div style="display:flex;flex-wrap:wrap;gap:11px;align-items:flex-start">
+            <div style="flex:1 1 220px;min-width:0">
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                 <b style="font-size:var(--v2-text-md)">{r.name}</b>
                 {#if !r.is_active}<Pill tone="slate">Off</Pill>{/if}
@@ -335,7 +335,7 @@
               {#if r.pending_count}
                 <a
                   href={resolve('tickets/approvals')}
-                  class="v2-sub"
+                  class="v2-sub v2-hit"
                   style="font-size:var(--v2-text-sm);display:inline-flex;align-items:center;gap:2px"
                 >
                   <span class="v2-num">{count(r.pending_count)}</span> waiting

@@ -181,7 +181,11 @@
                 {plural(pipeline.stages.length, 'stage', 'stages')} ·
                 <span class="v2-num">{count(pipeline.leadCount)}</span>
                 {pipeline.leadCount === 1 ? 'lead' : 'leads'} in them ·
-                <a href={resolve(`leads/board?pipeline=${pipeline.id}`)} style="color:inherit">
+                <a
+                  class="v2-hit"
+                  href={resolve(`leads/board?pipeline=${pipeline.id}`)}
+                  style="color:inherit"
+                >
                   Open the board
                 </a>
               </div>

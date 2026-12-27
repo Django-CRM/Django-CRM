@@ -254,7 +254,7 @@
         </div>
       </div>
 
-      <div style="display:flex;gap:8px;align-items:center;margin-top:22px">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:22px">
         <button class="v2-btn v2-btn-primary" type="submit">Save goal</button>
         <a class="v2-btn" href={resolve('goals')}>Cancel</a>
         <span class="v2-sub" style="margin-left:auto;font-size:var(--v2-text-sm)">

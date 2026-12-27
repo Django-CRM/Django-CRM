@@ -168,6 +168,7 @@
               <span class="v2-num">{count(pipeline.stages.length)}</span>
               {plural(pipeline.stages.length, 'stage', 'stages')} ·
               <a
+                class="v2-hit"
                 href={resolve(`pipeline?view=board&pipeline=${pipeline.id}`)}
                 style="color:inherit"
               >

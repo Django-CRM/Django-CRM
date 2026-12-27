@@ -491,9 +491,9 @@
           {@const res = escalationOutcome(p, 'resolution')}
           <div class="v2-card" style="padding:15px 16px" class:v2-off={!p.is_active}>
             <div
-              style="display:flex;gap:9px;align-items:center;margin-bottom:12px;justify-content:space-between"
+              style="display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:12px;justify-content:space-between"
             >
-              <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
+              <div style="display:flex;flex:1 1 220px;gap:9px;align-items:center;flex-wrap:wrap">
                 <Pill tone={PRIORITY_TONE[p.priority]}>{p.priority}</Pill>
                 {#if !p.is_active}<Pill tone="slate">Off</Pill>{/if}
                 <!-- The promise itself. Naming the source of each number means

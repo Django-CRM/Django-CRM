@@ -351,14 +351,18 @@
                   </span>
                 {/if}
               </td>
-              <td><Pill tone={ESTIMATE_STATUS_TONE[e.status]}>{e.status}</Pill></td>
+              <td data-m="tag"><Pill tone={ESTIMATE_STATUS_TONE[e.status]}>{e.status}</Pill></td>
               <td>
                 {@render billing(e)}
               </td>
               <td class="v2-r v2-num" style="font-weight:600">
                 {money(e.total_amount, e.currency)}
               </td>
-              <td class="v2-r" style={v?.urgent ? 'color:var(--v2-rust);font-weight:600' : ''}>
+              <td
+                data-m={v ? undefined : 'hide'}
+                class="v2-r"
+                style={v?.urgent ? 'color:var(--v2-rust);font-weight:600' : ''}
+              >
                 {#if v}
                   {v.text}
                 {:else}

@@ -230,11 +230,18 @@
     margin-bottom: 16px;
   }
   .al-filters .v2-field {
-    flex: 1 1 150px;
+    margin: 0;
+    flex: 1 1 130px;
     min-width: 0;
   }
+  @media (max-width: 768px) {
+    /* The two dates pair up under it. */
+    .al-filters .v2-field:first-of-type {
+      flex-basis: 100%;
+    }
+  }
   .al-toggle {
-    flex: 1 1 100%;
+    flex: 1 1 auto;
     gap: 8px;
     font-size: var(--v2-text-md);
     cursor: pointer;

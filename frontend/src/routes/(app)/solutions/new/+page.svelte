@@ -337,6 +337,7 @@
   }
   .seg button {
     display: flex;
+    min-height: var(--v2-tap);
     align-items: center;
     gap: 5px;
     padding: 7px 12px;

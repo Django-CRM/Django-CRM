@@ -11,6 +11,7 @@
   import { Columns3, List, TriangleAlert } from '@lucide/svelte';
   import { flip } from 'svelte/animate';
   import { dndzone, type DndEvent } from 'svelte-dnd-action';
+  import { TOUCH_HOLD_MS } from '#lib/v2/board-drag.js';
   import { refreshAll } from '$app/navigation';
   import { deserialize } from '$app/forms';
   import { acceptsDrops, cardControls, moveFields, moveTargets } from '#lib/v2/object-board.js';
@@ -190,6 +191,7 @@
         use:dndzone={{
           items: lane.rows,
           flipDurationMs: FLIP_MS,
+          delayTouchStart: TOUCH_HOLD_MS,
           dropFromOthersDisabled: !open,
           dragDisabled: busy
         }}

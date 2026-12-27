@@ -1287,7 +1287,7 @@
     border-radius: var(--v2-radius);
   }
 
-  @media (min-width: 768px) {
+  @media (min-width: 769px) {
     /* The pointer affordance, added at the width where a pointer is likely.
        Below this the up/down buttons are the only reorder, because a drag
        handle on a touch screen competes with the scroll gesture and loses. */

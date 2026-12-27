@@ -38,7 +38,7 @@
   import { dndzone, type DndEvent } from 'svelte-dnd-action';
   import { refreshAll } from '$app/navigation';
   import { deserialize } from '$app/forms';
-  import { holdLockedCard } from '#lib/v2/board-drag.js';
+  import { holdLockedCard, TOUCH_HOLD_MS } from '#lib/v2/board-drag.js';
   import { rememberQueue } from '#lib/v2/record-queue.js';
   import type { PageData, PageProps } from './$types';
 
@@ -383,7 +383,11 @@
         {/if}
         <div
           class="v2-lane-body"
-          use:dndzone={{ items: lane.rows, flipDurationMs: FLIP_MS }}
+          use:dndzone={{
+            items: lane.rows,
+            flipDurationMs: FLIP_MS,
+            delayTouchStart: TOUCH_HOLD_MS
+          }}
           onconsider={(e: CardEvent) => onConsider(lane, e)}
           onfinalize={(e: CardEvent) => onFinalize(lane, e)}
           onmousedowncapture={holdLockedCard}
@@ -537,8 +541,8 @@
             {#if tasksOn}<th>Next step</th>{/if}
             <th class="v2-r">Value</th>
             <th>Closing</th>
-            <th class="v2-r">In stage</th>
-            <th>Owner</th>
+            <th class="v2-r" data-from="1440">In stage</th>
+            <th data-from="1280">Owner</th>
           </tr>
         </thead>
         <tbody>
@@ -580,13 +584,16 @@
               <td
                 class="v2-r v2-num"
                 data-m="hide"
+                data-from="1440"
                 style={d.aging_status === 'red'
                   ? 'color:var(--v2-rust);font-weight:600'
                   : 'color:var(--v2-slate)'}
               >
                 {d.days_in_current_stage}d
               </td>
-              <td data-m="hide"><Avatar name={d.assigned_to} size={26} labelled /></td>
+              <td data-m="hide" data-from="1280">
+                <Avatar name={d.assigned_to} size={26} labelled />
+              </td>
             </tr>
           {/each}
         </tbody>
@@ -708,6 +715,12 @@
     min-height: 24px;
     text-decoration: none;
   }
+  @media (max-width: 768px), (pointer: coarse) {
+    .plan {
+      min-height: 44px;
+      margin-block: -8px;
+    }
+  }
   .plan:hover {
     text-decoration: underline;
   }
@@ -716,7 +729,7 @@
   }
   td > .v2-next-step {
     display: inline-flex;
-    max-width: 170px;
+    max-width: clamp(120px, 11vw, 170px);
     margin-top: 0;
   }
 </style>

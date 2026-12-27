@@ -93,11 +93,14 @@
       </form>
       <div class="stmt-presets">
         {#if data.previous}
-          <a href={resolve(`accounts/${data.accountId}/statement${query(data.previous)}`)}>
+          <a
+            class="v2-hit"
+            href={resolve(`accounts/${data.accountId}/statement${query(data.previous)}`)}
+          >
             Previous month
           </a>
         {/if}
-        <a href={resolve(`accounts/${data.accountId}/statement`)}>This month</a>
+        <a class="v2-hit" href={resolve(`accounts/${data.accountId}/statement`)}>This month</a>
       </div>
 
       {#if data.error}

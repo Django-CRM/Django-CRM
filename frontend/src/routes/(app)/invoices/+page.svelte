@@ -287,7 +287,7 @@
             <th>Status</th>
             <th class="v2-r">Amount</th>
             <th>Due</th>
-            <th class="v2-r">Age</th>
+            <th class="v2-r" data-from="1280">Age</th>
             <th style="width:130px"></th>
           </tr>
         </thead>
@@ -303,7 +303,7 @@
                 </a>
               </td>
               <td>{inv.account.name}</td>
-              <td>
+              <td data-m="tag">
                 <Pill tone={INVOICE_STATUS_TONE[inv.status]}>{invoiceStatusLabel(inv.status)}</Pill>
               </td>
               <td class="v2-r v2-num" style="font-weight:600">
@@ -311,6 +311,8 @@
               </td>
               <td>{shortDate(inv.due_date)}</td>
               <td
+                data-m={late ? undefined : 'hide'}
+                data-from="1280"
                 class="v2-r v2-num"
                 class:v2-muted={!late}
                 style={late ? 'color:var(--v2-rust);font-weight:600' : ''}

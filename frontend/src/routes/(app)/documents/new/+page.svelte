@@ -205,7 +205,7 @@
       {/if}
     </fieldset>
 
-    <div style="display:flex;gap:8px;align-items:center;margin-top:22px">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:22px">
       <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}>
         <Upload size={15} /> Upload
       </button>
@@ -255,6 +255,7 @@
   }
   .share-opt {
     display: flex;
+    min-height: var(--v2-tap);
     align-items: center;
     gap: 8px;
     font-size: var(--v2-text-md);

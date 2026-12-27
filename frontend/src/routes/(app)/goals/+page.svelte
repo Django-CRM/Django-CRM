@@ -308,7 +308,7 @@
             <th>For</th>
             <th>Period</th>
             <th>Progress</th>
-            <th class="v2-r">Reached</th>
+            <th class="v2-r" data-from="1280">Reached</th>
             <th class="v2-r">Target</th>
             <th>Status</th>
             {#if data.can_edit}<th class="v2-r">Edit</th>{/if}
@@ -323,7 +323,7 @@
                   {GOAL_TYPE_LABEL[g.goal_type]}{weightedTypes(g) ? ' · weighted' : ''}
                 </span>
               </td>
-              <td data-m="meta">{owner(g)}</td>
+              <td data-m="meta" class="v2-wrap">{owner(g)}</td>
               <td data-m="meta">{shortDate(g.period_start)} to {shortDate(g.period_end)}</td>
               <td data-m="bar">
                 <div class="progress">
@@ -331,7 +331,9 @@
                   <span class="v2-num">{g.progress_percent}%</span>
                 </div>
               </td>
-              <td class="v2-r v2-num" style="font-weight:600">{value(g, g.progress_value)}</td>
+              <td class="v2-r v2-num" data-from="1280" style="font-weight:600">
+                {value(g, g.progress_value)}
+              </td>
               <td class="v2-r v2-num">{value(g, g.target_value)}</td>
               <td data-m="tag"><Pill tone={statusTone(g)}>{statusLabel(g)}</Pill></td>
               {#if data.can_edit}<td class="v2-r">{@render edit(g)}</td>{/if}
@@ -377,8 +379,8 @@
 
 <style>
   /*
-    Phone first: one control per row at 390px, where a four-across bar would
-    squeeze the search box to nothing. It widens into a single row from the
+    Phone first: search on a row of its own and the rest two to a row, where a
+    four-across bar would squeeze the search box to nothing. It widens into a single row from the
     768px breakpoint v2.css already uses.
   */
   .mark {
@@ -473,7 +475,7 @@
   }
   .filters {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
     margin: 12px 0;
   }
@@ -487,7 +489,17 @@
     min-height: var(--v2-tap);
   }
 
-  @media (min-width: 768px) {
+  .filters input {
+    grid-column: 1 / -1;
+  }
+  .layout {
+    justify-self: end;
+  }
+
+  @media (min-width: 769px) {
+    .filters input {
+      grid-column: auto;
+    }
     .filters {
       grid-template-columns: minmax(0, 1fr) repeat(5, auto);
       align-items: center;

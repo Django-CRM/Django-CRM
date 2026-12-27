@@ -225,6 +225,7 @@
     overflow: hidden;
   }
   .periods a {
+    min-height: calc(var(--v2-tap) - 2px);
     display: inline-flex;
     align-items: center;
     padding: 6px 12px;
@@ -283,7 +284,7 @@
     line-height: 1.55;
     color: var(--v2-slate);
   }
-  @media (max-width: 767px) {
+  @media (max-width: 768px) {
     .spend input[type='file'],
     .spend :global(.v2-btn) {
       min-height: 44px;

@@ -81,9 +81,9 @@ that were outstanding: New deal, ⌘K search, empty/error states, and mobile.
 
 Two differences are deliberate:
 
-- **Mobile** is real responsive chrome (a top bar, a four-item tab bar and a
-  FAB below 768px), not the phone-frame mock the reference draws. See
-  **Lists on a phone** below for what happens to the tables inside it.
+- **Mobile** is real responsive chrome (a top bar, and a bottom bar of four
+  lists with New in the middle, below 768px), not the phone-frame mock the
+  reference draws. See **Screen sizes** and **Lists on a phone** below.
 - **Empty and error states** are wired into the live routes rather than only
   catalogued. `/v2/+error.svelte` catches every failed load; each list renders
   `EmptyState` when it has no rows. `/v2/design/states` is the catalogue.
@@ -155,6 +155,31 @@ not carry, and why:
   `org/new`, `bounce`). Out of scope. It is a security surface, not a design
   one, and mocking a login screen is how you end up with a login screen that
   accepts mock credentials.
+
+### Screen sizes
+
+| Width | What changes |
+| --- | --- |
+| 1024px and up | The sidebar is on screen, or folded to icons (the `nav` cookie, so the server draws the right width). |
+| 769px to 1023px | An upright tablet: the sidebar becomes the drawer behind the menu button. |
+| 768px and below | A phone: the bottom bar, table rows as cards, one row of filters, and every menu rising from the bottom edge. |
+| 500px high or less | A phone on its side: the page scrolls as one, header included, as it does on any phone. |
+
+- **The sidebar** is dark in both themes and sets its own colour tokens on
+  `.v2-nav`, so a menu or avatar inside it needs nothing extra.
+- **A page header** on a phone puts the title and its actions on one line and the
+  summary under them. A record's actions take a line of their own.
+- **Touch sizes** follow the pointer as well as the width: `(pointer: coarse)`
+  gives a tablet the same 44px controls (`--v2-tap`) as a phone. No target is
+  below 24px anywhere, which is what WCAG 2.2 AA asks (2.5.8).
+- **`data-from="1280"` or `"1440"`** on a table's `th` and `td` drops that column
+  between 769px and that width, so a table gives up its least needed columns
+  before it has to scroll.
+- **`.v2-word-wide`** wraps a button's word where its icon is enough on a phone.
+  The word stays for a screen reader. **`.v2-hit`** makes an inline link's target
+  taller than its line.
+- **`dismissable`** (`#lib/v2/menu.js`) closes a `<details>` menu on Escape, on a
+  click elsewhere and once something in it is chosen.
 
 ### Lists on a phone
 

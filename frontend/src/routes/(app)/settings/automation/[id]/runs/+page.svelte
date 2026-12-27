@@ -180,7 +180,7 @@
     min-width: 110px;
   }
   .rn-rec {
-    flex: 1;
+    flex: 1 1 170px;
     min-width: 0;
     font-weight: 600;
     overflow-wrap: anywhere;
