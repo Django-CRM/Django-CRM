@@ -117,6 +117,22 @@ class _FilterBar extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // The report is narrowed to one project; this chip is the way back
+          // to every project.
+          if (filters.projectId != null) ...[
+            InputChip(
+              avatar: const Icon(LucideIcons.folderKanban, size: 16),
+              label: Text(
+                filters.projectName ?? 'One project',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              deleteButtonTooltipMessage: 'Show every project',
+              onDeleted: () =>
+                  ref.read(timeReportFiltersProvider.notifier).clearProject(),
+            ),
+            const SizedBox(height: 8),
+          ],
           // 44px tall, which is the smallest a thumb reliably hits.
           SizedBox(
             height: 44,
