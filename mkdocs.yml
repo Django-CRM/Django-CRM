@@ -71,6 +71,7 @@ nav:
       - Tickets: features/tickets.md
       - Recycle bin: features/recycle-bin.md
       - Invoices: features/invoices.md
+      - Estimates and Recurring Invoices: features/estimates-and-recurring-invoices.md
       - Timesheet: features/timesheet.md
       - Deleting an account: features/deleting-an-account.md
   - Self-hosting:

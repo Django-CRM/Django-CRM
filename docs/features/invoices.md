@@ -48,6 +48,7 @@ Common actions on an invoice include **Send** (`POST /api/invoices/<id>/send/`),
 - **Recurring invoices** (`/invoices/recurring/`): Schedule `WEEKLY`, `BIWEEKLY`, `MONTHLY`,
   `QUARTERLY`, `SEMI_ANNUALLY`, `YEARLY`, or `CUSTOM` billing and pause or resume it via
   `/api/invoices/recurring/<id>/toggle/`.
+- **Estimates and Recurring Invoices guide**: See the [detailed guide](estimates-and-recurring-invoices.md) for estimate workflows, customer acceptance, invoice conversion, and recurring invoice schedules.
 - **Products** (`/invoices/products/`): Reusable catalog items for line items.
 - **Templates** (`/invoices/templates/`): Reusable invoice layouts and editor settings.
 - **Reports & Statements** (`/invoices/reports/`): Dashboard summary, revenue report, accounts
