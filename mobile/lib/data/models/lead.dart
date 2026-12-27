@@ -161,6 +161,11 @@ class Lead {
   final bool? isUnanswered;
   final DateTime? waitingSince;
 
+  /// When the lead was first answered, and the name of who did it, from
+  /// `first_response_by_details`.
+  final DateTime? firstResponseAt;
+  final String? firstResponseBy;
+
   /// Points from the org's scoring rules; null when none counts.
   final int? score;
 
@@ -210,6 +215,8 @@ class Lead {
     this.isActive = true,
     this.isUnanswered,
     this.waitingSince,
+    this.firstResponseAt,
+    this.firstResponseBy,
     this.score,
   });
 
@@ -331,6 +338,8 @@ class Lead {
       isActive: w.isActive ?? true,
       isUnanswered: w.isUnanswered,
       waitingSince: DateTime.tryParse(w.waitingSince ?? ''),
+      firstResponseAt: DateTime.tryParse(w.firstResponseAt ?? ''),
+      firstResponseBy: w.firstResponseByDetails?.name,
       score: w.score,
     );
   }
@@ -413,6 +422,8 @@ class Lead {
     bool? isActive,
     bool? isUnanswered,
     DateTime? waitingSince,
+    DateTime? firstResponseAt,
+    String? firstResponseBy,
     int? score,
   }) {
     return Lead(
@@ -461,6 +472,8 @@ class Lead {
       isActive: isActive ?? this.isActive,
       isUnanswered: isUnanswered ?? this.isUnanswered,
       waitingSince: waitingSince ?? this.waitingSince,
+      firstResponseAt: firstResponseAt ?? this.firstResponseAt,
+      firstResponseBy: firstResponseBy ?? this.firstResponseBy,
       score: score ?? this.score,
     );
   }
