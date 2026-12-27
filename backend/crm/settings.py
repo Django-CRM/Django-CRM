@@ -24,12 +24,6 @@ IS_DEV_ENV = os.environ.get("ENV_TYPE", "dev") == "dev"
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
 
-# The account `POST /api/auth/demo-login/` signs in without a credential. Always
-# empty outside a local debug server, whatever the environment says.
-DEMO_LOGIN_EMAIL = os.environ.get("DEMO_LOGIN_EMAIL", "").strip()
-if not (IS_DEV_ENV and DEBUG):
-    DEMO_LOGIN_EMAIL = ""
-
 # The placeholders ship in this repository and the key signs every JWT, so only
 # a debug server in dev may run on one. ENV_TYPE alone cannot tell: self-hosted
 # servers run ENV_TYPE=dev, because prod means the hosted S3 and SES setup.

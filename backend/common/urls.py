@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.urls import path
 
 from common.views.account_deletion_views import (
@@ -35,7 +34,6 @@ from common.views.custom_field_views import (
     FormulaFieldsView,
 )
 from common.views.dashboard_views import ActivityListView, ApiHomeView, ApiTodayView
-from common.views.demo_login_views import DemoLoginView
 from common.views.device_views import DeviceTokenView
 from common.views.document_views import (
     DocumentDetailView,
@@ -279,8 +277,3 @@ urlpatterns = [
     path("apps/<str:app_id>/upgrade/", AppUpgradeView.as_view(), name="app_upgrade"),
     path("apps/<str:app_id>/remove/", AppRemoveView.as_view(), name="app_remove"),
 ]
-
-if settings.DEMO_LOGIN_EMAIL:
-    urlpatterns.append(
-        path("auth/demo-login/", DemoLoginView.as_view(), name="demo_login")
-    )

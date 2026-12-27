@@ -127,6 +127,39 @@ class TestClosingByDragging:
         deal.refresh_from_db()
         assert deal.closed_on == expected
 
+    def test_a_deal_won_before_its_expected_date_closes_on_the_date_sent(
+        self, admin_client, org_a
+    ):
+        today = timezone.localdate()
+        deal = _deal(org_a, amount=500, closed_on=today + timedelta(days=40))
+
+        res = _move(
+            admin_client, deal, column_id="CLOSED_WON", closed_on=today.isoformat()
+        )
+
+        assert res.status_code == 200
+        deal.refresh_from_db()
+        assert deal.closed_on == today
+        metrics = admin_client.get("/api/dashboard/").data["revenue_metrics"]
+        assert metrics["won_this_month"] == 500.0
+
+    @pytest.mark.parametrize(
+        "column_id, closed_on",
+        [("NEGOTIATION", "2026-01-15"), ("CLOSED_WON", "soon"), ("CLOSED_WON", "")],
+    )
+    def test_a_close_date_that_cannot_be_used_moves_nothing(
+        self, admin_client, org_a, column_id, closed_on
+    ):
+        expected = timezone.localdate() + timedelta(days=40)
+        deal = _deal(org_a, amount=500, closed_on=expected)
+
+        res = _move(admin_client, deal, column_id=column_id, closed_on=closed_on)
+
+        assert res.status_code == 400
+        assert "closed_on" in res.data["errors"]
+        deal.refresh_from_db()
+        assert (deal.stage, deal.closed_on) == ("PROSPECTING", expected)
+
     def test_dragging_to_won_without_an_amount_is_refused(self, admin_client, org_a):
         deal = _deal(org_a, amount=None)
 

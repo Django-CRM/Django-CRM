@@ -6,13 +6,15 @@
   /**
    * The stages a deal walks, each one a way to move it there. The next stage is
    * one press. Any other, and closing, asks first: it changes the forecast.
+   * Closing also asks for the day: until then the date is only an expectation.
    */
   type Stage = { code: string; label: string; kind: string };
   let {
     stages,
     current,
+    today,
     error = null
-  }: { stages: Stage[]; current: string; error?: string | null } = $props();
+  }: { stages: Stage[]; current: string; today: string; error?: string | null } = $props();
 
   let open = $derived(stages.filter((s) => s.kind === 'open'));
   let closed = $derived(stages.filter((s) => s.kind !== 'open'));
@@ -83,6 +85,19 @@
           ? 'Its time in stage starts again.'
           : 'It leaves the open pipeline.'}
       </span>
+      {#if picked.kind !== 'open'}
+        <label class="day">
+          Closed on
+          <input
+            class="v2-input"
+            type="date"
+            name="closed_on"
+            value={today}
+            required
+            data-confirm
+          />
+        </label>
+      {/if}
       <button
         class="v2-btn v2-btn-sm v2-btn-primary"
         name="stage"
@@ -189,6 +204,14 @@
     align-items: center;
     gap: 6px;
     font-size: var(--v2-text-sm);
+  }
+  .day {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .day .v2-input {
+    width: auto;
   }
   .ended {
     color: var(--v2-rust);

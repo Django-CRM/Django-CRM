@@ -121,6 +121,7 @@
         <StagePath
           stages={data.pipeline.stages}
           current={deal.stage}
+          {today}
           error={form?.stageError ?? null}
         />
       {/if}

@@ -203,7 +203,8 @@ applies.
 code of the deal's own pipeline (anything else is a `400`; the board never moves a deal between
 pipelines, the edit form does). `above_id`/`below_id` or an explicit `kanban_order` place the card
 within the column. Access is the same rule as the detail view (admin, creator or assignee). Dragging
-into a won or lost stage stamps `closed_by` (and `closed_on` if the deal had none); dragging a closed
+into a won or lost stage stamps `closed_by` (and `closed_on` if the deal had none). Send `closed_on`
+with such a move to say which day the deal closed; with an open stage it is a `400`. Dragging a closed
 deal back to an open stage clears `closed_by`. Dragging into a won stage without an amount is a
 `400`.
 

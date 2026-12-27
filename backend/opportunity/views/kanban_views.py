@@ -261,6 +261,18 @@ class OpportunityMoveView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        closed_on = data.get("closed_on")
+        if closed_on and new_stage.kind not in CLOSED_KINDS:
+            return Response(
+                {
+                    "error": True,
+                    "errors": {
+                        "closed_on": "A close date goes with a won or lost stage."
+                    },
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         if entering_closed:
             opportunity.closed_by = request.profile
             # `closed_on` is the deal's *expected* close date (see the field's
@@ -276,6 +288,9 @@ class OpportunityMoveView(APIView):
             # again, and clearing it would discard a forecast the close did
             # not create.
             opportunity.closed_by = None
+
+        if closed_on:
+            opportunity.closed_on = closed_on
 
         if opportunity.stage != new_code:
             # save() only fills probability when it is 0/None, so a stage change

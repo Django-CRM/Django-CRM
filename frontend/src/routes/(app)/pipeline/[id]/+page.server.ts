@@ -47,10 +47,14 @@ export const actions: Actions = {
    * this caller's to move.
    */
   stage: async ({ cookies, params, request }) => {
-    const columnId = (await request.formData()).get('stage')?.toString();
+    const form = await request.formData();
+    const columnId = form.get('stage')?.toString();
+    // Asked for only when closing, so absent is fine and blank is not.
+    const closedOn = form.get('closed_on')?.toString();
     if (!columnId) return fail(400, { stageError: 'Which stage? None was given.' });
+    if (closedOn === '') return fail(400, { stageError: 'Say which day the deal closed.' });
     try {
-      await moveDeal({ cookies }, params.id, { columnId });
+      await moveDeal({ cookies }, params.id, { columnId, closedOn });
     } catch (err) {
       return fail(apiStatus(err) === 404 ? 404 : 400, {
         stageError: readableError(err, 'Could not move this deal.')

@@ -641,6 +641,9 @@ class OpportunityMoveSerializer(serializers.Serializer):
 
     `above_id`/`below_id` name the cards the drop landed between; either, both,
     or neither may be sent. An explicit `kanban_order` wins over both.
+
+    `closed_on` is the day the deal closed, for a move into a won or lost stage
+    only. Without it the deal keeps the close date it has, or gets today.
     """
 
     column_id = serializers.CharField(max_length=64)
@@ -649,6 +652,7 @@ class OpportunityMoveSerializer(serializers.Serializer):
     )
     above_id = serializers.UUIDField(required=False, allow_null=True)
     below_id = serializers.UUIDField(required=False, allow_null=True)
+    closed_on = serializers.DateField(required=False)
 
 
 class OpportunityCreateSwaggerSerializer(serializers.ModelSerializer):

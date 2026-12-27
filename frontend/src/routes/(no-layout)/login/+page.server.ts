@@ -20,7 +20,6 @@ import {
   deactivatedFrom,
   rememberDeactivated
 } from '#lib/server/account-deletion.js';
-import { demoLoginOn } from '#lib/server/demo-login.js';
 import { describeError } from '#lib/server/log-safe.js';
 import { relayHeaders } from '#lib/server/relay.js';
 import { rememberSignupSource } from '#lib/server/signup-source.js';
@@ -84,9 +83,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals, getClientAddr
 
   return {
     // Null hides the button: without a client id Google answers with an error page.
-    google_url: env.GOOGLE_CLIENT_ID ? (await generateOAuthUrl(cookies)).google_url : null,
-    demo: demoLoginOn(env),
-    demoFailed: url.searchParams.get('demo') === 'failed'
+    google_url: env.GOOGLE_CLIENT_ID ? (await generateOAuthUrl(cookies)).google_url : null
   };
 };
 

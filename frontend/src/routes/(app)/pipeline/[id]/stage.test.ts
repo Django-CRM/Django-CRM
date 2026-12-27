@@ -29,6 +29,18 @@ describe('moving a deal from its own page', () => {
     expect(await move({ stage: 'PROPOSAL', id: 'other' })).toEqual({ moved: true });
     expect(moveDeal).toHaveBeenCalledWith({ cookies: {} }, 'd1', { columnId: 'PROPOSAL' });
   });
+  it('saves the day a deal was won with the move', async () => {
+    await move({ stage: 'CLOSED_WON', closed_on: '2026-12-27' });
+    expect(moveDeal).toHaveBeenCalledWith({ cookies: {} }, 'd1', {
+      columnId: 'CLOSED_WON',
+      closedOn: '2026-12-27'
+    });
+  });
+  it('refuses to close on a blank date without asking the API', async () => {
+    const result = await move({ stage: 'CLOSED_WON', closed_on: '' });
+    expect(result.status).toBe(400);
+    expect(moveDeal).not.toHaveBeenCalled();
+  });
   it('refuses a submit with no stage without asking the API', async () => {
     expect((await move({})).status).toBe(400);
     expect(moveDeal).not.toHaveBeenCalled();

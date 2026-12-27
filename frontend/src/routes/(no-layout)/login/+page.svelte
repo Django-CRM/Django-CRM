@@ -7,11 +7,9 @@
 
   import imgGoogle from '#lib/assets/images/google.svg';
   import imgLogo from '#lib/assets/images/logo.png';
-  import { Mail, Check, Play, Columns3, LifeBuoy, Receipt } from '@lucide/svelte';
+  import { Mail, Check, Columns3, LifeBuoy, Receipt } from '@lucide/svelte';
 
-  let {
-    data = {}
-  }: { data?: { google_url?: string | null; demo?: boolean; demoFailed?: boolean } } = $props();
+  let { data = {} }: { data?: { google_url?: string | null } } = $props();
 
   let isLoading = $state(false);
   let email = $state('');
@@ -78,38 +76,13 @@
           <p>Welcome back. Choose how you'd like to continue.</p>
         </div>
 
-        {#if data.demo}
-          <!-- A real page load, not a client-side one: the route answers with
-             cookies and a redirect, never with a page. -->
-          <a
-            href={resolve('login/demo')}
-            data-sveltekit-reload
-            data-sveltekit-preload-data="false"
-            class="v2-btn v2-btn-primary v2-btn-block"
-          >
-            <Play />
-            <span>Open the demo workspace</span>
-          </a>
-          <p class="v2-hint" style="text-align:center">
-            Signs you in as the demo administrator. No password needed.
-          </p>
-          {#if data.demoFailed}
-            <div class="v2-auth-note v2-auth-note-bad" style="margin-top:11px" role="alert">
-              <span>The demo account could not be opened. Check that the API is running.</span>
-            </div>
-          {/if}
-          <div class="v2-auth-divider">or</div>
-        {/if}
-
         {#if data.google_url}
-          <!-- Google's mark keeps a white tile so it stays legible on Accent. One
-             Accent button per screen: the demo one takes it when it is shown. -->
+          <!-- Google's mark keeps a white tile so it stays legible on Accent. -->
           <a
             href={data.google_url}
             rel="external"
             onclick={handleGoogleLogin}
-            class="v2-btn v2-btn-block"
-            class:v2-btn-primary={!data.demo}
+            class="v2-btn v2-btn-primary v2-btn-block"
             style:pointer-events={isLoading ? 'none' : null}
             style:opacity={isLoading ? '0.85' : null}
           >
@@ -152,7 +125,12 @@
               bind:value={email}
               disabled={isSendingLink}
             />
-            <button type="submit" class="v2-btn v2-btn-block" disabled={isSendingLink}>
+            <button
+              type="submit"
+              class="v2-btn v2-btn-block"
+              class:v2-btn-primary={!data.google_url}
+              disabled={isSendingLink}
+            >
               {#if isSendingLink}
                 <span class="v2-spin"></span>
                 <span>Sending…</span>
