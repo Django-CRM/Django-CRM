@@ -568,5 +568,11 @@
     .grid2 {
       grid-template-columns: 1fr;
     }
+    .derived {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .derived dd {
+      margin-bottom: 6px;
+    }
   }
 </style>

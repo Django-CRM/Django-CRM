@@ -13,7 +13,7 @@
   import { dndzone, type DndEvent } from 'svelte-dnd-action';
   import { refreshAll } from '$app/navigation';
   import { deserialize } from '$app/forms';
-  import { holdLockedCard } from '#lib/v2/board-drag.js';
+  import { holdLockedCard, TOUCH_HOLD_MS } from '#lib/v2/board-drag.js';
   import type { PageData, PageProps } from './$types';
 
   type Lane = PageData['lanes'][number];
@@ -191,7 +191,12 @@
         {/if}
         <div
           class="v2-lane-body tb-lane-body"
-          use:dndzone={{ items: lane.rows, flipDurationMs: FLIP_MS, dragDisabled: busy }}
+          use:dndzone={{
+            items: lane.rows,
+            flipDurationMs: FLIP_MS,
+            delayTouchStart: TOUCH_HOLD_MS,
+            dragDisabled: busy
+          }}
           onconsider={(e: CustomEvent<DndEvent<Card>>) => onConsider(lane, e)}
           onfinalize={(e: CustomEvent<DndEvent<Card>>) => onFinalize(lane, e)}
           onmousedowncapture={holdLockedCard}
@@ -271,6 +276,8 @@
   }
   .tb-name {
     display: block;
+    padding-block: 4px;
+    margin-block: -4px;
     font-weight: 600;
     letter-spacing: -0.012em;
     line-height: 1.3;

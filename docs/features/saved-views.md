@@ -23,14 +23,15 @@ a status that no longer exists for example, is kept, exactly as the list itself 
 
 ## Saving and opening one
 
-On the web, the **Saved views** menu sits in the list's filter bar. Filter the list the way you
-want it, open the menu, type a name under **Save the current filters as** and choose **Save
-view**. The name is required and may be at most 100 characters.
+On the web, saved views are part of the view menu, the first button in the list's filter bar,
+under the built-in views. Filter the list the way you want it, open the menu, choose **Save this
+view**, type a name and choose **Save view**. The name is required and may be at most 100
+characters.
 
 To open a view, choose its name in the same menu. The list reloads with the view's filters in
 the page address, like any other filter, so the back button undoes it and the address can be
 copied to show somebody else the same filtered list. While a view's filters are showing, the
-menu carries the view's name instead of **Saved views**. Changing a filter afterwards does not
+menu button carries the view's name. Changing a filter afterwards does not
 change the saved view; save again under a new name to keep the changed set.
 
 One case is worth knowing on tickets: no status filter means every status, so the open queue is

@@ -419,7 +419,7 @@
     flex: 1 1 220px;
     min-width: 0;
   }
-  @media (max-width: 767px) {
+  @media (max-width: 768px) {
     .cf-row:not(.person):not(.file-row) {
       display: block;
     }

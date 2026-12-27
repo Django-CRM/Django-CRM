@@ -110,7 +110,7 @@
             </span>
           {/if}
           <a
-            class="v2-sub au-runs"
+            class="v2-sub v2-hit au-runs"
             href={resolve(asInternalPath(`/settings/automation/${rule.id}/runs`))}
           >
             Run history

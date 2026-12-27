@@ -13,6 +13,9 @@
     BookOpen,
     Boxes,
     Plus,
+    Sun,
+    CircleCheck,
+    X,
     CornerDownLeft
   } from '@lucide/svelte';
   import { paletteActions, searchPlaceholder, noHitsText } from '#lib/v2/nav.js';
@@ -39,7 +42,7 @@
     paletteActions(modules).map((a) => ({ ...a, icon: ACTION_ICONS[a.icon] }))
   );
 
-  const ACTION_ICONS: Record<string, typeof Plus> = { Plus, Columns3, Receipt };
+  const ACTION_ICONS: Record<string, typeof Plus> = { Plus, Sun, CircleCheck, Receipt };
 
   const ICON: Record<string, typeof Plus> = {
     Deals: Columns3,
@@ -58,6 +61,7 @@
   let hits = $state<PaletteRow[]>([]);
   let cursor = $state(0);
   let input: HTMLInputElement | undefined = $state();
+  let width = $state(1024);
 
   let rows = $derived(query.trim() ? hits : actions);
 
@@ -136,6 +140,8 @@
   }
 </script>
 
+<svelte:window bind:innerWidth={width} />
+
 {#if open}
   <!--
     A backdrop click closes; that is a convenience, not the only way out, so
@@ -167,13 +173,22 @@
           aria-expanded="true"
           aria-controls="palette-results"
           aria-activedescendant={rows.length ? `palette-${cursor}` : undefined}
-          placeholder={searchPlaceholder(modules)}
+          placeholder={width <= 768 ? 'Search records' : searchPlaceholder(modules)}
           aria-label="Search"
           aria-autocomplete="list"
           autocomplete="off"
           spellcheck="false"
         />
-        <kbd class="v2-kbd">esc</kbd>
+        <!-- For a finger; a keyboard has Escape, so Tab need not stop here. -->
+        <button
+          class="v2-btn v2-btn-quiet"
+          type="button"
+          tabindex="-1"
+          aria-label="Close search"
+          onclick={onclose}
+        >
+          <X />
+        </button>
       </div>
 
       <div class="v2-palette-list" id="palette-results" role="listbox" aria-label="Results">
@@ -194,7 +209,7 @@
               onclick={() => choose(row)}
             >
               <Icon />
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+              <span class="v2-palette-title">
                 {row.title}
               </span>
               {#if row.meta}<span class="v2-palette-meta">{row.meta}</span>{/if}

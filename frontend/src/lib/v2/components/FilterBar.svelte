@@ -1,7 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { asInternalPath } from '#lib/utils/paths.js';
-  import { X, Plus, ChevronDown } from '@lucide/svelte';
+  import { X, Check, ListFilter, ChevronDown } from '@lucide/svelte';
   import {
     descriptorFor,
     activeChips,
@@ -12,6 +12,8 @@
     type Preset
   } from '#lib/v2/filters.js';
   import { invoiceStatusLabel } from '#lib/v2/enums.js';
+  import { dismissable } from '#lib/v2/menu.js';
+  import { isShowing } from '#lib/v2/saved-views.js';
   import SavedViews from '#lib/v2/components/SavedViews.svelte';
   import type { ComponentProps, Snippet } from 'svelte';
   import type { ReadonlyURL } from '$app/state';
@@ -19,8 +21,9 @@
   /**
    * One filter system, for every v2 list page.
    *
-   * A preset picker, then one removable chip per active filter, then Add.
-   * Nothing hidden in a dropdown that the row of chips does not already show.
+   * A menu of views (the presets, then the person's saved ones), then Filter,
+   * then one removable chip per active filter. Nothing hidden in a dropdown
+   * that the row of chips does not already show.
    *
    * Everything here is a link or a `method="GET"` form, which is the browser's
    * native way to write URL params. So the filter bar works on a cold page and
@@ -103,7 +106,12 @@
   // meId is passed so a "@me" preset matches only the viewer's own id. Without
   // it, filtering by a colleague would light up "Mine".
   let activeKey = $derived(activePresetKey(descriptor, url, meId));
-  let activeLabel = $derived(descriptor.presets.find((p) => p.key === activeKey)?.label ?? 'All');
+  let activeSaved = $derived(
+    saved?.views?.find((v) => isShowing(url.searchParams, v.filters, saved.spec))
+  );
+  let activeLabel = $derived(
+    activeSaved?.name ?? descriptor.presets.find((p) => p.key === activeKey)?.label ?? 'All'
+  );
 
   /**
    * A preset's href. Every param the preset does not set is cleared, so
@@ -147,43 +155,38 @@
 </script>
 
 <div class="v2-filters">
-  <details class="v2-view-menu">
+  <details class="v2-view-menu" {@attach dismissable()}>
     <summary class="v2-view">
-      {activeLabel}
-      <ChevronDown size={13} style="color:var(--v2-slate)" />
+      <span class="v2-sr-only">View:</span>
+      <span class="name">{activeLabel}</span>
+      <ChevronDown size={13} style="color:var(--v2-slate);flex:none" />
     </summary>
     <div class="v2-menu">
       {#each visiblePresets.filter(usable) as preset (preset.key)}
         <a
           class="v2-menu-item"
-          class:v2-menu-item-on={preset.key === activeKey}
+          class:v2-menu-item-on={!activeSaved && preset.key === activeKey}
+          aria-current={!activeSaved && preset.key === activeKey ? 'true' : undefined}
           href={resolve(asInternalPath(presetHref(preset)))}
         >
           {preset.label}
+          {#if !activeSaved && preset.key === activeKey}
+            <Check size={15} style="margin-left:auto" />
+          {/if}
         </a>
       {/each}
+      {#if saved}
+        <SavedViews {saved} {url} />
+      {/if}
+      {#if meta}<p class="v2-sub note">{meta}</p>{/if}
     </div>
   </details>
 
-  {#if saved}
-    <SavedViews {saved} {url} />
-  {/if}
-
-  {#each chips as chip (chip.key)}
-    <span class="v2-chip">
-      <b>{chip.label}</b>
-      {chip.value}
-      <a href={resolve(asInternalPath(chip.href))} aria-label="Remove the {chip.label} filter">
-        <X size={12} />
-      </a>
-    </span>
-  {/each}
-
   {#if visibleFields.length > 0}
-    <details class="v2-filter-menu">
-      <summary class="v2-chip v2-chip-add">
-        <Plus size={12} />
-        Filter
+    <details class="v2-filter-menu" {@attach dismissable()}>
+      <summary class="v2-view" title="Filter">
+        <ListFilter size={14} style="color:var(--v2-slate)" />
+        <span class="v2-word-wide">Filter</span>
       </summary>
       <form class="v2-menu v2-filter-form" method="GET">
         <!-- Params the form does not own (the preset's own, plus paging) would
@@ -295,22 +298,65 @@
     </details>
   {/if}
 
+  {#if chips.length > 0}
+    <div class="chips">
+      {#each chips as chip (chip.key)}
+        <span class="v2-chip">
+          <b>{chip.label}</b>
+          {chip.value}
+          <a href={resolve(asInternalPath(chip.href))} aria-label="Remove the {chip.label} filter">
+            <X size={14} />
+          </a>
+        </span>
+      {/each}
+    </div>
+  {/if}
+
   {#if meta}
-    <span class="v2-sub" style="margin-left:auto">{meta}</span>
+    <span class="v2-sub meta">{meta}</span>
   {/if}
   {#if trailing}
-    <div class="trailing" class:push={!meta}>{@render trailing()}</div>
+    <div class="trailing">{@render trailing()}</div>
   {/if}
 </div>
 
 <style>
-  .push {
+  .trailing,
+  .meta {
     margin-left: auto;
   }
-  @media (max-width: 768px) {
-    .trailing {
-      flex-basis: 100%;
+  @media (min-width: 1024px) {
+    .meta + .trailing {
       margin-left: 0;
+    }
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .v2-view-menu .name {
+    max-width: 240px;
+  }
+  .note {
+    display: none;
+    max-width: 280px;
+    margin: 6px 0 0;
+    padding: 10px 9px 4px;
+    border-top: 1px solid var(--v2-line);
+  }
+  /* No room for the note beside the layouts, so it closes the view menu. */
+  @media (max-width: 1023px) {
+    .meta {
+      display: none;
+    }
+    .note {
+      display: block;
     }
   }
   .v2-view-menu,
@@ -339,7 +385,9 @@
     box-shadow: 0 6px 18px rgb(0 0 0 / 8%);
   }
   .v2-menu-item {
-    display: block;
+    display: flex;
+    min-height: var(--v2-tap);
+    align-items: center;
     padding: 6px 9px;
     border-radius: 5px;
     color: inherit;
@@ -378,28 +426,44 @@
     padding-top: 3px;
   }
   .v2-chip a {
-    display: inline-flex;
+    display: grid;
+    place-items: center;
+    min-width: 24px;
+    min-height: 24px;
+    margin-right: -5px;
     color: inherit;
   }
 
-  /* The lists switch to cards below 768px and the header actions go full
-     width, but an absolutely positioned menu does not: at 260px min-width it
-     runs off a 320px viewport when its trigger sits mid-row. Anchoring it to
-     the left edge and letting it use the full width keeps it on screen. */
+  /* A phone gets one row: the view takes what the icons leave. Its menus rise
+     from the bottom edge like every other (`.v2-menu` in v2.css). */
   @media (max-width: 768px) {
-    /* Fixed, so `top: calc(100% + 5px)` above would resolve against the
-       viewport and park the menu just below the screen. Anchor it as a sheet
-       over the tab bar instead, above the FAB, scrolling if it is tall. */
-    .v2-menu {
-      position: fixed;
-      top: auto;
-      bottom: 60px;
-      left: 8px;
-      right: 8px;
-      z-index: 40;
+    .v2-view-menu {
+      flex: 1 1 80px;
       min-width: 0;
-      max-height: calc(100dvh - 120px);
-      overflow-y: auto;
+    }
+    .v2-view-menu summary {
+      width: 100%;
+      justify-content: space-between;
+      padding-inline: 12px;
+    }
+    .v2-view-menu .name {
+      max-width: none;
+    }
+    .chips {
+      order: 1;
+      flex-basis: 100%;
+    }
+    .v2-chip a {
+      min-width: 40px;
+      min-height: 40px;
+      margin: -6px -10px -6px -4px;
+    }
+    .v2-filter-form {
+      padding: 16px;
+    }
+    .v2-filter-actions > * {
+      flex: 1;
+      justify-content: center;
     }
   }
 </style>

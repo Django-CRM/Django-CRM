@@ -145,6 +145,12 @@ export const load: LayoutServerLoad = async (event) => {
       // before the claim existed; the next refresh carries it.
       timezone: event.locals.org_settings?.timezone || 'UTC'
     },
+    // Who is signed in, from the JWT, for the sidebar's account menu.
+    viewer: {
+      name: event.locals.user?.name || '',
+      email: event.locals.user?.email || ''
+    },
+    slimNav: event.cookies.get('nav') === 'slim',
     // Server-derived from the JWT (never the client), and read only through
     // `isOrgAdmin` (`#lib/admin.js`). Display-only: it lets the shell hide
     // destinations a member can only reach to be turned away. The backend

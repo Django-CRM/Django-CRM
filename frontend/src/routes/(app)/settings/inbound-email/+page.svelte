@@ -465,7 +465,7 @@
         {@const dropped = dropSummary(m)}
         {@const atLimit = limitNotice(m.limit_reached, data.daily_limit)}
         <div class="v2-card v2-mbx" class:v2-off={state !== 'live'}>
-          <div style="flex:1;min-width:0">
+          <div style="flex:1 1 220px;min-width:0">
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <b style="font-size:var(--v2-text-md);overflow-wrap:anywhere">{m.address}</b>
               <Pill tone={deliveryTone(state)}>{deliveryLabel(state, m.creates)}</Pill>
@@ -624,6 +624,7 @@
 <style>
   .v2-mbx {
     display: flex;
+    flex-wrap: wrap;
     gap: 13px;
     align-items: flex-start;
     padding: 14px 16px;

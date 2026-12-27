@@ -27,8 +27,9 @@
     <a
       href={resolve(asInternalPath(view.href ?? withParams(url, { view: view.key })))}
       aria-current={view.key === current ? 'true' : undefined}
+      title={view.label}
     >
-      <Icon size={14} aria-hidden="true" />{view.label}
+      <Icon aria-hidden="true" /><span class="v2-word-wide">{view.label}</span>
     </a>
   {/each}
 </div>
@@ -62,14 +63,26 @@
     color: var(--v2-paper);
     font-weight: 640;
   }
-  @media (max-width: 768px) {
-    .switch {
-      width: 100%;
-    }
+  a :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+  @media (pointer: coarse) {
     a {
-      flex: 1;
-      justify-content: center;
       min-height: 40px;
+    }
+  }
+  /* Icons alone on a phone, so the filters and the layouts share one row. */
+  @media (max-width: 768px) {
+    a {
+      justify-content: center;
+      width: 40px;
+      min-height: 40px;
+      padding: 0;
+    }
+    a :global(svg) {
+      width: 17px;
+      height: 17px;
     }
   }
 </style>

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Component, Snippet } from 'svelte';
   import { ChevronDown } from '@lucide/svelte';
+  import { dismissable } from '#lib/v2/menu.js';
 
   /** A button that opens a short list of `<li>`s, each a link or a button. */
   let {
@@ -17,27 +18,13 @@
     primary?: boolean;
     children: Snippet;
   } = $props();
-
-  let menu = $state<HTMLDetailsElement>();
-
-  /** Escape hands focus back to the button; choosing or clicking away just closes. */
-  function close(event: MouseEvent | KeyboardEvent) {
-    if (!menu?.open) return;
-    if (event instanceof KeyboardEvent) {
-      if (event.key !== 'Escape') return;
-      menu.querySelector('summary')?.focus();
-    } else if ((event.target as Element).closest('summary') === menu.querySelector('summary')) {
-      return;
-    }
-    menu.open = false;
-  }
 </script>
 
-<svelte:window onclick={close} onkeydown={close} />
-
-<details class="v2-menu" bind:this={menu}>
+<details class="v2-menu" {@attach dismissable('a, button')}>
   <summary class="v2-btn" class:v2-btn-primary={primary}>
-    {#if Icon}<Icon />{/if}{label}{#if about}<span class="v2-sr-only">
+    {#if Icon}<Icon />{/if}<span class:v2-word-wide={Icon && !primary}>
+      {label}
+    </span>{#if about}<span class="v2-sr-only">
         {` ${about}`}
       </span>{/if}<ChevronDown />
   </summary>

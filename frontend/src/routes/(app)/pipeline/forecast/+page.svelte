@@ -253,7 +253,7 @@
     overflow-wrap: anywhere;
   }
 
-  @media (min-width: 768px) {
+  @media (min-width: 769px) {
     li {
       grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
       align-items: center;

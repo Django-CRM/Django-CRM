@@ -123,7 +123,7 @@
                 </div>
                 <a
                   href={resolve(`tickets/${a.case.id}`)}
-                  style="color:inherit;font-weight:600;font-size:var(--v2-fs);text-decoration:none;display:inline-block;padding:2px 0"
+                  style="color:inherit;font-weight:600;font-size:var(--v2-fs);text-decoration:none;display:inline-block;padding:9px 0;margin:-7px 0"
                 >
                   {a.case.name}
                 </a>
@@ -214,7 +214,7 @@
             <div style="flex:1;min-width:0">
               <a
                 href={resolve(`tickets/${a.case.id}`)}
-                style="color:inherit;font-size:var(--v2-text-md);font-weight:550;text-decoration:none;display:inline-block;padding:3px 0"
+                style="color:inherit;font-size:var(--v2-text-md);font-weight:550;text-decoration:none;display:inline-block;padding:9px 0;margin:-6px 0"
               >
                 {a.case.name}
               </a>

@@ -305,10 +305,10 @@
             <th>Company</th>
             <th>Status</th>
             {#if data.scoring}<th class="v2-r">Score</th>{/if}
-            <th>Source</th>
+            <th data-from="1440">Source</th>
             <th class="v2-r">Est. value</th>
             <th>{unanswered ? 'Waiting' : 'Last touch'}</th>
-            <th>Owner</th>
+            <th data-from="1280">Owner</th>
           </tr>
         </thead>
         <tbody>
@@ -325,7 +325,9 @@
               </td>
               <td>
                 {l.company_name}
-                <span class="v2-table-secondary" data-m="hide">{industryLabel(l.industry)}</span>
+                <span class="v2-table-secondary" data-m="hide" data-from="1440">
+                  {industryLabel(l.industry)}
+                </span>
               </td>
               <td data-m="tag">
                 <Pill tone={LEAD_STATUS_TONE[l.status]}>
@@ -335,7 +337,12 @@
               {#if data.scoring}
                 <td class="v2-r v2-num"><span class="score-label">Score</span>{l.score}</td>
               {/if}
-              <td class="v2-muted" data-m="hide" style="font-size:var(--v2-text-sm)">
+              <td
+                class="v2-muted"
+                data-m="hide"
+                data-from="1440"
+                style="font-size:var(--v2-text-sm)"
+              >
                 {sourceLabel(data.sources, l.source)}
               </td>
               <td class="v2-r v2-num">
@@ -359,12 +366,14 @@
                   <div>Not contacted</div>
                   <!-- Stacked, matching the Company cell. Inline, these two ran
                        together into "Not contactedadded 64 days ago". -->
-                  <div class="v2-table-secondary" data-m="hide">
+                  <div class="v2-table-secondary" data-m="hide" data-from="1280">
                     added {relativeDays(l.created_at)}
                   </div>
                 {/if}
               </td>
-              <td data-m="hide"><Avatar name={l.assigned_to} size={26} labelled /></td>
+              <td data-m="hide" data-from="1280">
+                <Avatar name={l.assigned_to} size={26} labelled />
+              </td>
             </tr>
           {/each}
         </tbody>

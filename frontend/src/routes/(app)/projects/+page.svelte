@@ -144,7 +144,7 @@
             <th>Project</th>
             <th>Status</th>
             <th>Budget used</th>
-            <th class="v2-r">Logged</th>
+            <th class="v2-r" data-from="1280">Logged</th>
             <th>Due</th>
             <th>Billing</th>
           </tr>
@@ -174,7 +174,7 @@
                   <span class="v2-sub burn-label">No budget set</span>
                 {/if}
               </td>
-              <td class="v2-r v2-num" data-m="meta" data-l="logged">
+              <td class="v2-r v2-num" data-m="meta" data-l="logged" data-from="1280">
                 {hoursText(p.burn.logged_hours)}
               </td>
               <td data-m="meta">{p.due_date ? `Due ${shortDate(p.due_date)}` : ''}</td>
@@ -193,6 +193,7 @@
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
+    margin-bottom: 8px;
   }
   .search .v2-input {
     flex: 1 1 14rem;

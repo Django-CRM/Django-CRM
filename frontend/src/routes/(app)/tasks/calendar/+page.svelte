@@ -166,6 +166,8 @@
     gap: 6px;
   }
   .v2-btn-icon {
+    min-width: var(--v2-tap);
+    justify-content: center;
     padding-left: 8px;
     padding-right: 8px;
   }
@@ -341,7 +343,7 @@
     background: var(--v2-card);
   }
 
-  @media (max-width: 767px) {
+  @media (max-width: 768px) {
     .v2-cal-grid-wrap,
     .v2-cal-head {
       display: none;

@@ -188,7 +188,7 @@
     font-size: var(--v2-text-sm);
   }
 
-  @media (min-width: 768px) {
+  @media (min-width: 769px) {
     .goals li {
       grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
     }

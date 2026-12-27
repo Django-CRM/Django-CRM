@@ -106,7 +106,7 @@
     top: 100%;
     left: 0;
     right: 0;
-    /* Above .v2-fab (30), below the scrims and drawers (60). */
+    /* Above the menus (20), below the scrims and drawers (60). */
     z-index: 40;
     margin: 4px 0 0;
     padding: 4px;

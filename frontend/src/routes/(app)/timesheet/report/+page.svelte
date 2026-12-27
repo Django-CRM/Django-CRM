@@ -243,6 +243,7 @@
     }
     .filters-go {
       flex: 1 0 100%;
+      justify-content: center;
       min-height: 44px;
     }
     /* Thumb-sized. The shared control is 40px, which is fine under a mouse

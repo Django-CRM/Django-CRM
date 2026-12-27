@@ -268,7 +268,7 @@
         </p>
       </div>
 
-      <div style="display:flex;gap:8px;align-items:center;margin-top:22px">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:22px">
         <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}>
           Create goal
         </button>

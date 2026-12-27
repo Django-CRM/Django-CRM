@@ -224,7 +224,7 @@
     gap: 8px;
     flex-wrap: wrap;
   }
-  @media (max-width: 767px) {
+  @media (max-width: 768px) {
     .chip {
       min-height: 44px;
       padding: 8px 14px;

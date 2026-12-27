@@ -147,6 +147,7 @@
     overflow: hidden;
   }
   .periods a {
+    min-height: calc(var(--v2-tap) - 2px);
     display: inline-flex;
     align-items: center;
     padding: 6px 12px;
@@ -164,7 +165,7 @@
     font-weight: 600;
   }
   .waiting {
-    min-width: 24px;
+    min-width: var(--v2-tap);
     color: var(--v2-rust);
     font-weight: 600;
   }
@@ -182,7 +183,7 @@
   .notes a {
     text-decoration: underline;
   }
-  @media (max-width: 767px) {
+  @media (max-width: 768px) {
     .periods a {
       min-height: 44px;
       padding: 8px 14px;

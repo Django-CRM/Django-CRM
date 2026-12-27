@@ -273,7 +273,7 @@
             <th>Attached to</th>
             <th>Priority</th>
             <th>Status</th>
-            <th>Owner</th>
+            <th data-from="1280">Owner</th>
             <th class="v2-r">Due</th>
             <th style="width:34px">
               <label class="v2-pick">
@@ -297,7 +297,7 @@
               <td data-m="lead">
                 {@render tick(t)}
               </td>
-              <td data-m="title" style="white-space:normal;max-width:420px">
+              <td data-m="title" class="task-title">
                 <a
                   href={resolve(`tasks/${t.id}`)}
                   class="v2-table-primary"
@@ -322,7 +322,9 @@
                   <a href={resolve(asInternalPath(t.related.href))} style="color:inherit">
                     {t.related.name}
                   </a>
-                  <span class="v2-table-secondary v2-task-kind">{t.related.kind}</span>
+                  <span class="v2-table-secondary v2-task-kind" data-from="1280">
+                    {t.related.kind}
+                  </span>
                 {:else}
                   <span class="v2-muted">—</span>
                 {/if}
@@ -331,7 +333,7 @@
               <td data-m="tag">
                 <Pill tone={TASK_STATUS_TONE[t.status]}>{t.status}</Pill>
               </td>
-              <td data-m="hide">
+              <td data-m="hide" data-from="1280">
                 {#if t.assigned_names.length}
                   <span style="display:flex;gap:5px;align-items:center">
                     {#each t.assigned_names as person (person)}
@@ -362,6 +364,16 @@
 </div>
 
 <style>
+  .task-title {
+    white-space: normal;
+    max-width: 420px;
+  }
+  @media (min-width: 769px) {
+    .task-title {
+      min-width: 200px;
+      padding-block: 5px;
+    }
+  }
   .v2-task-note,
   .v2-task-part {
     display: block;

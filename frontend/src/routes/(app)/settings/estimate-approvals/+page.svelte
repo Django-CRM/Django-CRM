@@ -34,7 +34,7 @@
   {#snippet crumb()}<SettingsCrumb />{/snippet}
   {#snippet sub()}
     <span class="v2-num">{count(data.totals.active)}</span> active ·
-    <a href={resolve('invoices/approvals')} style="color:inherit">
+    <a class="v2-hit" href={resolve('invoices/approvals')} style="color:inherit;margin-top:0">
       <span class="v2-num">{count(data.totals.pending)}</span> waiting
     </a>
   {/snippet}

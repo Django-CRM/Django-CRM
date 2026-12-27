@@ -212,7 +212,7 @@
       {#if show('account')}<p class="v2-error" id="e-account">{errors.account}</p>{/if}
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    <div class="v2-pair">
       <div class="v2-field">
         <label for="f-amount">Amount</label>
         <input
@@ -316,7 +316,7 @@
 
       {#if more}
         <div id="more-fields" style="margin-top:14px">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+          <div class="v2-pair">
             <div class="v2-field">
               <label for="f-type">Type</label>
               <select
@@ -405,7 +405,7 @@
       heading="Details"
     />
 
-    <div style="display:flex;gap:8px;align-items:center;margin-top:22px">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:22px">
       <button class="v2-btn v2-btn-primary" type="submit" disabled={submission.busy}>
         Create deal
       </button>

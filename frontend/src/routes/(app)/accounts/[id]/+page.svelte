@@ -213,7 +213,7 @@
           {#each deals as d (d.id)}
             <a
               href={resolve(`pipeline/${d.id}`)}
-              style="display:flex;gap:12px;align-items:center;padding:11px 15px;border-bottom:1px solid var(--v2-line-soft);color:inherit;text-decoration:none"
+              style="display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:11px 15px;border-bottom:1px solid var(--v2-line-soft);color:inherit;text-decoration:none"
             >
               <div style="flex:1;min-width:0">
                 <div style="font-weight:550;font-size:var(--v2-text-md)">{d.name}</div>
@@ -303,7 +303,7 @@
                `/tickets/<uuid>` opens the ticket. -->
             <a
               href={resolve(`tickets/${t.id}`)}
-              style="display:flex;gap:12px;align-items:center;padding:11px 15px;border-bottom:1px solid var(--v2-line-soft);color:inherit;text-decoration:none"
+              style="display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:11px 15px;border-bottom:1px solid var(--v2-line-soft);color:inherit;text-decoration:none"
             >
               <span style="flex:1;font-size:var(--v2-text-md);min-width:0">{t.name}</span>
               <span class="v2-sub" style="font-size:var(--v2-text-xs)">{t.status}</span>
@@ -330,7 +330,7 @@
                `/invoices/<uuid>` opens the invoice. -->
             <a
               href={resolve(`invoices/${inv.id}`)}
-              style="display:flex;gap:12px;align-items:center;padding:11px 15px;border-bottom:1px solid var(--v2-line-soft);color:inherit;text-decoration:none"
+              style="display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:11px 15px;border-bottom:1px solid var(--v2-line-soft);color:inherit;text-decoration:none"
             >
               <span class="v2-num" style="font-size:var(--v2-text-sm)">{inv.invoice_number}</span>
               <Pill tone={inv.past_due ? 'rust' : INVOICE_STATUS_TONE[inv.status]}>

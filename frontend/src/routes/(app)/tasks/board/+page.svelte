@@ -21,6 +21,7 @@
    * the board never claims a move the backend didn't make.
    */
   import { dndzone, type DndEvent } from 'svelte-dnd-action';
+  import { TOUCH_HOLD_MS } from '#lib/v2/board-drag.js';
   import { flip } from 'svelte/animate';
   import { refreshAll } from '$app/navigation';
   import { deserialize } from '$app/forms';
@@ -296,7 +297,11 @@
 
         <div
           class="v2-lane-body"
-          use:dndzone={{ items: lane.cards, flipDurationMs: FLIP_MS }}
+          use:dndzone={{
+            items: lane.cards,
+            flipDurationMs: FLIP_MS,
+            delayTouchStart: TOUCH_HOLD_MS
+          }}
           onconsider={(e: CardDrag) => onConsider(lane, e)}
           onfinalize={(e: CardDrag) => onFinalize(lane, e)}
         >
@@ -604,6 +609,7 @@
     align-items: center;
     gap: 5px;
     width: 100%;
+    min-height: var(--v2-tap);
     margin-top: 6px;
     padding: 7px 8px;
     border: 0;

@@ -45,10 +45,10 @@
   style={center && width ? `--v2-header-col:${width}` : null}
 >
   {#if leading}<div style="align-self:center;flex:none">{@render leading()}</div>{/if}
-  <div style="min-width:0">
+  <div class="v2-header-title">
     {#if crumb}<div class="v2-crumb">{@render crumb()}</div>{/if}
     <h1 class={record ? 'v2-record-title' : 'v2-page-title'}>{title}</h1>
-    {#if sub}<div class="v2-sub" style="margin-top:5px">{@render sub()}</div>{/if}
+    {#if sub}<div class="v2-sub v2-header-sub">{@render sub()}</div>{/if}
   </div>
   {#if actions || record}
     <div class="v2-actions">

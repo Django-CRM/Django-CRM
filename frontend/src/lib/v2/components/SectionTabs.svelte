@@ -25,11 +25,19 @@
   let isAdmin = $derived(isOrgAdmin(page.data));
   let tabs = $derived(visibleTabs(set, { isAdmin, modules: page.data.modules ?? null }));
 
+  /** On a phone the strip scrolls; the tab you are on is brought into it. */
+  function showCurrent(strip: HTMLElement) {
+    const current = strip.querySelector<HTMLElement>('[aria-current]');
+    if (current && page.url.pathname) {
+      strip.scrollLeft = current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2;
+    }
+  }
+
   const isActive = (href: string, exact: boolean | undefined) =>
     exact ? page.url.pathname === href : page.url.pathname.startsWith(href);
 </script>
 
-<nav class="v2-tabs" aria-label="Section">
+<nav class="v2-tabs" aria-label="Section" {@attach showCurrent}>
   {#each tabs as tab (tab.href)}
     <a
       href={resolve(asInternalPath(tab.href))}

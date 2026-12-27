@@ -13,7 +13,7 @@
   import { refreshAll } from '$app/navigation';
   import { deserialize } from '$app/forms';
   import { t } from '#lib/terminology.js';
-  import { holdLockedCard } from '#lib/v2/board-drag.js';
+  import { holdLockedCard, TOUCH_HOLD_MS } from '#lib/v2/board-drag.js';
   import type { PageData, PageProps } from './$types';
 
   type Lane = PageData['lanes'][number];
@@ -223,6 +223,7 @@
           use:dndzone={{
             items: lane.rows,
             flipDurationMs: FLIP_MS,
+            delayTouchStart: TOUCH_HOLD_MS,
             dragDisabled: busy || stages.length === 0
           }}
           onconsider={(e: CardEvent) => onConsider(lane, e)}

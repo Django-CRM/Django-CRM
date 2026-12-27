@@ -556,8 +556,18 @@
   }
   @media (max-width: 768px) {
     .queue li {
+      position: relative;
       grid-template-columns: 16px minmax(0, 1fr) auto;
       padding: 8px 12px 8px 14px;
+    }
+    /* The row opens the record; its button does the thing asked for. */
+    .queue .row-link::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+    .queue .v2-btn-sm {
+      z-index: 1;
     }
     .queue .meta {
       grid-area: 2 / 2;
@@ -585,7 +595,7 @@
   }
   .stages a {
     display: grid;
-    grid-template-columns: 92px minmax(40px, 1fr) 48px 72px;
+    grid-template-columns: minmax(64px, 92px) minmax(28px, 1fr) 48px 72px;
     align-items: center;
     gap: 10px;
     min-height: 30px;

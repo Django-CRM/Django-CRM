@@ -227,10 +227,14 @@
   {/snippet}
   {#snippet actions()}
     {#if lead.email}
-      <a class="v2-btn" href="mailto:{lead.email}"><Mail />Email</a>
+      <a class="v2-btn" href="mailto:{lead.email}">
+        <Mail /><span class="v2-word-wide">Email</span>
+      </a>
     {/if}
     {#if lead.phone}
-      <a class="v2-btn" href="tel:{lead.phone}" onclick={() => startLog('call')}><Phone />Call</a>
+      <a class="v2-btn" href="tel:{lead.phone}" onclick={() => startLog('call')}>
+        <Phone /><span class="v2-word-wide">Call</span>
+      </a>
     {/if}
     {#if whatsapp}
       <a
@@ -240,7 +244,7 @@
         rel="external noreferrer noopener"
         onclick={() => startLog('whatsapp')}
       >
-        <MessageCircle />WhatsApp
+        <MessageCircle /><span class="v2-word-wide">WhatsApp</span>
       </a>
     {/if}
     <a class="v2-btn" href={resolve(`leads/${lead.id}/edit`)}><Pencil />Edit</a>
@@ -815,7 +819,7 @@
   .tl-act {
     margin-left: auto;
   }
-  @media (max-width: 767px) {
+  @media (max-width: 768px) {
     .seg button {
       min-height: 40px;
       padding: 6px 12px;

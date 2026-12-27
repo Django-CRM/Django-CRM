@@ -71,6 +71,9 @@
     gap: 4px 10px;
   }
   .fl-name {
+    display: inline-block;
+    padding-block: 8px;
+    margin-block: -6px;
     font-size: var(--v2-text-md);
     font-weight: 550;
     color: var(--v2-ink);

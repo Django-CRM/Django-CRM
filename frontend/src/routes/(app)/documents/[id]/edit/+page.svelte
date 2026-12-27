@@ -340,6 +340,7 @@
   }
   .share-opt {
     display: flex;
+    min-height: var(--v2-tap);
     align-items: center;
     gap: 8px;
     font-size: var(--v2-text-md);

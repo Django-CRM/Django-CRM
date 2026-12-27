@@ -220,8 +220,8 @@
             <th>Account</th>
             <th>Reachable on</th>
             <th>Email</th>
-            <th data-m="hide">Owner</th>
-            <th class="v2-r">Updated</th>
+            <th data-m="hide" data-from="1280">Owner</th>
+            <th class="v2-r" data-from="1280">Updated</th>
           </tr>
         </thead>
         <tbody>
@@ -290,19 +290,19 @@
               </td>
               <td>
                 {#if c.email}
-                  <a href="mailto:{c.email}" style="color:inherit">{c.email}</a>
+                  <a class="email" href="mailto:{c.email}">{c.email}</a>
                 {:else}
                   <span class="v2-muted">No email</span>
                 {/if}
               </td>
-              <td data-m="hide">
+              <td data-m="hide" data-from="1280">
                 {#if c.owner}
                   <Avatar name={c.owner} size={26} labelled />
                 {:else}
                   <span class="v2-muted">Unassigned</span>
                 {/if}
               </td>
-              <td class="v2-r v2-muted">
+              <td class="v2-r v2-muted" data-from="1280">
                 <!--
                   When the record was last edited, which is all the CRM knows.
                   The mock sorted and coloured this column by `last_activity_at`,
@@ -322,6 +322,18 @@
 <ContactImportDrawer bind:open={importOpen} />
 
 <style>
+  .email {
+    color: inherit;
+  }
+  /* A long address gives way before the table has to scroll. */
+  @media (min-width: 769px) and (max-width: 1279px) {
+    .email {
+      display: block;
+      max-width: 20vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
   .reach {
     min-width: 30px;
     padding-inline: 0;
