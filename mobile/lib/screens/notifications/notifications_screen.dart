@@ -171,7 +171,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         ? n.leadText
         : n.verb == 'real_estate.match' || n.verb == 'education.seat_open'
         ? n.recordAlertText
-        : null;
+        : n.assignedText;
     return InkWell(
       // Tapping opens the ticket and marks it read. With no resolvable ticket
       // the row still marks read, because otherwise the only way to clear an
@@ -423,6 +423,8 @@ class _AutomationIcon extends StatelessWidget {
         'estimate.approval_approved' => LucideIcons.fileCheck,
         'estimate.approval_rejected' => LucideIcons.fileX,
         'project.retainer_invoice' => LucideIcons.receipt,
+        'task.assigned' => LucideIcons.listTodo,
+        'case.assigned' => LucideIcons.userPlus,
         'lead.assigned' => LucideIcons.userPlus,
         'lead.created' => LucideIcons.userPlus,
         'lead.enquired' => LucideIcons.messageCircle,

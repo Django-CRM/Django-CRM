@@ -29,9 +29,11 @@ The estimate total is calculated from its line items, discounts, and applicable 
 
 ### Sending an estimate
 
-After preparing an estimate, use the send action to make it available to the customer.
+After preparing an estimate, choose **Send**. The client email on the estimate gets a message with the estimate's public link. Without a client email the estimate is still marked Sent, and no message goes out.
 
-The customer receives access through the estimate's public link. The estimate can move through the Sent and Viewed statuses as the customer interacts with it.
+If your organization has [approval rules](estimate-approvals.md), an estimate they cover shows **Ask for approval** in place of Send until it is approved. It cannot be turned into an invoice while it waits either.
+
+The customer opens the estimate through its public link. The estimate can move through the Sent and Viewed statuses as the customer interacts with it.
 
 ### Customer-facing estimate
 
@@ -143,6 +145,7 @@ Schedules without an end date do not automatically stop because of an end-date c
 Object-level permissions apply to invoices, estimates, and recurring invoices.
 
 - **Organization admins:** Can view and manage all relevant records within their organization.
+- **[Managers](managers.md):** Can also view and edit the records of the people in their teams, but not delete them.
 - **Other organization members:** Can access records they created or records assigned to them.
 - **Organization isolation:** Records belonging to another organization are not accessible.
 - **Restricted records:** Records a user is not permitted to access are returned as not found rather than exposing their existence.

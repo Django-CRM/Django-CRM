@@ -21,12 +21,9 @@
    *      dead prefix defensively, because rows written before the fix are
    *      still in the database.
    *
-   *   2. ONLY TWO VERBS ARE EVER PRODUCED, `case.mentioned` and
-   *      `case.commented`. v1's panel carries labels for five more that
-   *      nothing dispatches, which reads as a rich notification system and is
-   *      one comment hook. Anything unrecognised is rendered as a plain,
-   *      readable sentence rather than falling through to a raw dotted
-   *      identifier, because a new producer will ship before its copy does.
+   *   2. A NEW PRODUCER SHIPS BEFORE ITS COPY DOES. Anything unrecognised is
+   *      rendered as a plain, readable sentence rather than falling through to
+   *      a raw dotted identifier.
    *
    * `data.comment_excerpt` is somebody's comment body, truncated server-side.
    * It is interpolated as text and never as markup.
@@ -56,6 +53,7 @@
     UserPlus,
     Clock,
     House,
+    ListTodo,
     Armchair,
     ShieldCheck
   } from '@lucide/svelte';
@@ -77,6 +75,7 @@
   let visible = $derived(filter === 'unread' ? unread : rows);
 
   const ICON: Record<string, typeof Bell> = {
+    'case.assigned': UserPlus,
     'case.mentioned': AtSign,
     'case.commented': MessageSquare,
     'support.replied': LifeBuoy,
@@ -92,6 +91,7 @@
     'estimate.approval_requested': ShieldCheck,
     'estimate.approval_approved': FileCheck,
     'estimate.approval_rejected': FileX,
+    'task.assigned': ListTodo,
     'lead.assigned': UserPlus,
     'lead.created': UserPlus,
     'lead.enquired': MessageSquare,
@@ -114,7 +114,9 @@
   }
 
   /* The wording of the push, so the bell and the phone say the same thing. */
-  const LEAD_COPY: Record<string, [string, string]> = {
+  const NAMED_COPY: Record<string, [string, string]> = {
+    'task.assigned': ['New task assigned: ', ''],
+    'case.assigned': ['New ticket assigned: ', ''],
     'lead.assigned': ['New lead assigned: ', ''],
     'lead.created': ['New lead: ', ''],
     'lead.enquired': ['', ' enquired again'],
@@ -123,8 +125,8 @@
     'education.seat_open': ['A seat opened in ', '']
   };
 
-  function leadCopy(n: Row) {
-    return LEAD_COPY[n.verb] ?? null;
+  function namedCopy(n: Row) {
+    return NAMED_COPY[n.verb] ?? null;
   }
 
   function entityLabel(n: Row) {
@@ -234,7 +236,7 @@
         {#each visible as n (n.id)}
           {@const Icon = ICON[n.verb] ?? Bell}
           {@const auto = notificationText(n, data.org?.timezone ?? 'UTC')}
-          {@const copy = leadCopy(n)}
+          {@const copy = namedCopy(n)}
           <li class="row" class:read={n.read_at !== null}>
             <span class="mark" aria-hidden="true">
               {#if n.read_at === null}<i class="dot"></i>{/if}

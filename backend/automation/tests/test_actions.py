@@ -569,7 +569,8 @@ def test_markup_in_a_name_stays_text(org_a, admin_profile):
         plan_action(ctx, 0, _notify(to=["record_assignees"])).apply()
     plan_action(ctx, 1, _task(title="Call {name}")).apply()
 
-    assert Notification.objects.get(org=org_a).data["message"] == f"{MARKUP} is won"
+    said = Notification.objects.get(org=org_a, verb="automation.message")
+    assert said.data["message"] == f"{MARKUP} is won"
     assert Task.objects.get(org=org_a).title == f"Call {MARKUP}"
 
 

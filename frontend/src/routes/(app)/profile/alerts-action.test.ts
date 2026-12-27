@@ -50,6 +50,17 @@ describe('profile alerts action', () => {
     expect(apiRequest.mock.calls[0][1].body).toEqual({ daily_email: false });
   });
 
+  it('sends each phone switch on its own', async () => {
+    apiRequest.mockResolvedValue({});
+    const phone = ['task_alerts_push', 'ticket_alerts_push', 'estimate_alerts_push'];
+    await actions.alerts(alertsEvent(['ticket_alerts_push'], phone));
+    expect(apiRequest.mock.calls[0][1].body).toEqual({
+      task_alerts_push: false,
+      ticket_alerts_push: true,
+      estimate_alerts_push: false
+    });
+  });
+
   it('ignores a name that is not an alert switch', async () => {
     apiRequest.mockResolvedValue({});
     await actions.alerts(alertsEvent(['daily_email', 'role'], ['daily_email', 'role']));

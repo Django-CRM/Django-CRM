@@ -13,6 +13,7 @@ from cases.models import Case
 from cases.updates import update_case
 from cases.workflow import DUPLICATE_BY_MERGE_ONLY, merged_status_refusal
 from common import recycle_bin
+from common.alerts import quiet
 from common.bulk import MAX_BULK_IDS, BulkDetailField, valid_ids
 from common.module_deletes import delete_refusal
 from common.permissions import HasOrgContext
@@ -169,8 +170,9 @@ class BulkUpdateCasesView(APIView):
         # Only tickets the caller may open. One they may not is left out of
         # `results` exactly as a missing id is, so the batch cannot be used to
         # learn which ids exist. A bulk edit sets off no automation rule, as an
-        # import does not, or one bulk close would run them once per ticket.
-        with suppress_rules():
+        # import does not, or one bulk close would run them once per ticket. Nor
+        # does it tell people in the app; the emails still go.
+        with suppress_rules(), quiet():
             for case in Case.objects.filter(
                 org=org,
                 pk__in=visible_cases_qs(request.profile)

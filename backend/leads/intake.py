@@ -27,6 +27,7 @@ from django.utils import timezone
 
 from automation.capture import suppress_rules
 from automation.save_rules import without_rules
+from common.alerts import quiet
 from common.kanban import place_in_column
 from common.marketing_consent import record_given
 from common.models import Profile
@@ -113,7 +114,7 @@ def receive_lead(org, incoming: IncomingLead, *, notify=True) -> IntakeResult:
     with ExitStack() as history:
         if late:
             history.enter_context(suppress_rules())
-            history.enter_context(alerts.quiet())
+            history.enter_context(quiet())
         result = _receive(org, incoming, when)
     if not late:
         _notify(org, incoming, result, emails=notify)

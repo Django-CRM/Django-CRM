@@ -358,18 +358,37 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ),
         ),
-        SwitchListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-          value: profile.leadAlertsPush,
-          onChanged: (v) => _setAlerts(push: v),
-          title: const Text('Lead alerts on the phone'),
-          subtitle: Text(
-            'A notification on this and your other phones',
-            style: AppTypography.caption.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
+        _sectionHeader('On your phone'),
+        _phoneSwitch(
+          'Leads',
+          'Assigned to you, new, enquired again or waiting',
+          profile.leadAlertsPush,
+          (v) => _setAlerts(push: v),
         ),
+        if (profile.taskAlertsPush case final on?
+            when ref.watch(moduleOnProvider('tasks')))
+          _phoneSwitch(
+            'Tasks',
+            'Assigned to you',
+            on,
+            (v) => _setAlerts(tasks: v),
+          ),
+        if (profile.ticketAlertsPush case final on?
+            when ref.watch(moduleOnProvider('tickets')))
+          _phoneSwitch(
+            'Tickets',
+            'Assigned to you, or you are mentioned',
+            on,
+            (v) => _setAlerts(tickets: v),
+          ),
+        if (profile.estimateAlertsPush case final on?
+            when ref.watch(moduleOnProvider('invoices')))
+          _phoneSwitch(
+            'Estimates',
+            "Approvals, and the client's answer",
+            on,
+            (v) => _setAlerts(estimates: v),
+          ),
         _sectionHeader('Your account'),
         // Your OWN tokens, not the settings screen: that one is the admin's
         // org-wide oversight list and answers a member 403.
@@ -420,11 +439,42 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  Future<void> _setAlerts({bool? email, bool? push, bool? daily}) async {
+  Widget _phoneSwitch(
+    String title,
+    String what,
+    bool value,
+    ValueChanged<bool> onChanged,
+  ) => SwitchListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+    value: value,
+    onChanged: onChanged,
+    title: Text(title),
+    subtitle: Text(
+      what,
+      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+    ),
+  );
+
+  Future<void> _setAlerts({
+    bool? email,
+    bool? push,
+    bool? daily,
+    bool? tasks,
+    bool? tickets,
+    bool? estimates,
+  }) async {
     final ok = await ref
         .read(profileProvider.notifier)
-        .setAlerts(email: email, push: push, daily: daily);
-    if (ok && push == true) await requestPushPermission();
+        .setAlerts(
+          email: email,
+          push: push,
+          daily: daily,
+          tasks: tasks,
+          tickets: tickets,
+          estimates: estimates,
+        );
+    final phoneOn = [push, tasks, tickets, estimates].contains(true);
+    if (ok && phoneOn) await requestPushPermission();
     if (!mounted || ok) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(

@@ -371,7 +371,7 @@ void main() {
       await pumpPrompt(tester);
 
       expect(
-        find.textContaining('a lead assigned to you reaches you at once'),
+        find.textContaining('tickets assigned to you reach you at once'),
         findsOneWidget,
       );
       expect(push.asked, 0);
@@ -395,7 +395,7 @@ void main() {
 
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
-      expect(find.text('Get lead alerts'), findsNothing);
+      expect(find.text('Get alerts on this phone'), findsNothing);
     });
 
     testWidgets('is not shown once the choice is made', (tester) async {
@@ -403,13 +403,13 @@ void main() {
       PushMessaging.instance = push;
       await pumpPrompt(tester);
 
-      expect(find.text('Get lead alerts'), findsNothing);
+      expect(find.text('Get alerts on this phone'), findsNothing);
     });
 
     testWidgets('is not shown when push is unavailable', (tester) async {
       await pumpPrompt(tester);
 
-      expect(find.text('Get lead alerts'), findsNothing);
+      expect(find.text('Get alerts on this phone'), findsNothing);
     });
   });
 }

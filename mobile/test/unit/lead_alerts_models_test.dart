@@ -67,6 +67,41 @@ void main() {
     });
   });
 
+  group('assignment notifications', () {
+    AppNotification assigned(
+      String verb,
+      String link, [
+      String name = 'Acme',
+    ]) => AppNotification.fromJson({
+      'id': 'n3',
+      'verb': verb,
+      'actor': null,
+      'entity_name': name,
+      'data': <String, dynamic>{},
+      'link': link,
+      'read_at': null,
+      'created_at': '2026-12-27T09:00:00Z',
+    });
+
+    test('read as the push does and open the record', () {
+      final task = assigned('task.assigned', '/tasks/$_id');
+      final ticket = assigned('case.assigned', '/tickets/$_id');
+      expect(task.assignedText, 'New task assigned: Acme');
+      expect(ticket.assignedText, 'New ticket assigned: Acme');
+      expect(task.isKnownVerb && ticket.isKnownVerb, isTrue);
+      expect(task.destinationPath, contains(_id));
+      expect(ticket.destinationPath, '/tickets/$_id');
+    });
+
+    test('say what it was when the name is gone', () {
+      expect(
+        assigned('task.assigned', '/tasks/$_id', '').assignedText,
+        'New task assigned: a task',
+      );
+      expect(assigned('case.mentioned', '').assignedText, isNull);
+    });
+  });
+
   group('lead alert notifications', () {
     test('read as the push text does', () {
       expect(

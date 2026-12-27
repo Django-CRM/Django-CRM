@@ -24,7 +24,7 @@
   import { KeyRound, Lock, ArrowLeftRight, CalendarDays, Trash2 } from '@lucide/svelte';
   import { isOn, labelOf } from '#lib/v2/modules.js';
   import { asInternalPath } from '#lib/utils/paths.js';
-  import { DOCS_LEAD_ALERTS } from '#lib/v2/lead-alerts.js';
+  import { DOCS_NOTIFICATIONS } from '#lib/v2/lead-alerts.js';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
@@ -35,6 +35,17 @@
   let showsLeads = $derived(isOn(data.modules, 'leads'));
   let showsMorning = $derived(
     p.daily_email !== null && (showsLeads || isOn(data.modules, 'tasks'))
+  );
+  // Each kind of alert that can also reach the phone, while its module is on.
+  let phoneAlerts = $derived(
+    (
+      [
+        ['leads', 'lead_alerts_push', 'Leads', 'Assigned to you, new, enquired again or waiting'],
+        ['tasks', 'task_alerts_push', 'Tasks', 'Assigned to you'],
+        ['tickets', 'ticket_alerts_push', 'Tickets', 'Assigned to you, or you are mentioned'],
+        ['invoices', 'estimate_alerts_push', 'Estimates', 'Approvals, and the client’s answer']
+      ] as const
+    ).filter(([module]) => isOn(data.modules, module))
   );
   let workRows = $derived(
     [
@@ -260,7 +271,7 @@
           </a>
         </div>
 
-        {#if showsMorning || showsLeads}
+        {#if showsMorning || phoneAlerts.length}
           <div class="v2-label" style="margin-bottom:10px">Alerts</div>
           <form
             class="v2-card"
@@ -285,7 +296,6 @@
             {/if}
             {#if showsLeads}
               <input type="hidden" name="shown" value="lead_alerts_email" />
-              <input type="hidden" name="shown" value="lead_alerts_push" />
               <label class="v2-setting">
                 <div class="v2-setting-body">
                   <b>Lead alerts by email</b>
@@ -295,19 +305,24 @@
                 </div>
                 <input type="checkbox" name="lead_alerts_email" checked={p.lead_alerts_email} />
               </label>
+            {/if}
+            {#if phoneAlerts.length}
+              <p class="v2-sub phone-note">
+                <b>On your phone.</b> A push to the BottleCRM app. In-app notifications are always
+                kept.
+                <a href={DOCS_NOTIFICATIONS} target="_blank" rel="noopener noreferrer">Read more</a>
+              </p>
+            {/if}
+            {#each phoneAlerts as [, name, label, what] (name)}
+              <input type="hidden" name="shown" value={name} />
               <label class="v2-setting">
                 <div class="v2-setting-body">
-                  <b>Lead alerts on the phone</b>
-                  <span class="v2-sub" style="font-size:var(--v2-text-xs)">
-                    A push to the BottleCRM app. In-app notifications are always kept.
-                    <a href={DOCS_LEAD_ALERTS} target="_blank" rel="noopener noreferrer">
-                      Read more
-                    </a>
-                  </span>
+                  <b>{label}</b>
+                  <span class="v2-sub" style="font-size:var(--v2-text-xs)">{what}.</span>
                 </div>
-                <input type="checkbox" name="lead_alerts_push" checked={p.lead_alerts_push} />
+                <input type="checkbox" {name} aria-label="{label} on the phone" checked={p[name]} />
               </label>
-            {/if}
+            {/each}
             <div style="padding:12px 16px;display:flex;gap:10px;align-items:center">
               <button class="v2-btn v2-btn-primary" type="submit">Save alerts</button>
               {#if alertsSaved}<span class="v2-sub" style="font-size:var(--v2-text-sm)">
@@ -341,5 +356,10 @@
      as the bare button was (the row uses flex; the form must not add a box). */
   .v2-inline-form {
     display: contents;
+  }
+  .phone-note {
+    margin: 0;
+    padding: 14px 14px 4px;
+    font-size: var(--v2-text-xs);
   }
 </style>

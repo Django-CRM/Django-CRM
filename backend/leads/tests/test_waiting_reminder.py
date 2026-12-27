@@ -15,6 +15,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
+from common import alerts as common_alerts
 from common.models import Notification, Org, Profile, User
 from common.testing import restore_rls_context, rls_org, set_modules_off
 from crm.celery import app
@@ -271,7 +272,9 @@ def test_the_reminder_pushes(
     sent = []
     monkeypatch.setattr(tasks, "push_configured", lambda: True)
     monkeypatch.setattr(
-        alerts.send_push, "delay", lambda *args, **kwargs: sent.append((args, kwargs))
+        common_alerts.send_push,
+        "delay",
+        lambda *args, **kwargs: sent.append((args, kwargs)),
     )
     lead = _lead(org, waited=timedelta(minutes=30), assigned=[asha])
     # A worker runs outside any transaction, so the push goes at once; the
@@ -300,7 +303,7 @@ def test_the_push_setting_is_read_once_per_run(org, asha, monkeypatch):
     def per_alert():
         raise AssertionError("read per alert")
 
-    monkeypatch.setattr(alerts, "push_configured", per_alert)
+    monkeypatch.setattr(common_alerts, "push_configured", per_alert)
     _run()
     assert len(_reminded()) == 3
     assert reads == [1]

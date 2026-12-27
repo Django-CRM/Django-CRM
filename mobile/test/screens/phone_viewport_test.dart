@@ -3442,8 +3442,12 @@ void main() {
     for (final scale in [1.0, 1.5]) {
       testWidgets('profile switches fit, text scale $scale', (tester) async {
         await pump(tester, profileApp(), textScale: scale);
-        await tester.ensureVisible(find.text('Lead alerts on the phone'));
-        await tester.pumpAndSettle();
+        for (final label in ['Leads', 'Tasks', 'Tickets', 'Estimates']) {
+          final row = find.widgetWithText(SwitchListTile, label);
+          await tester.ensureVisible(row);
+          await tester.pumpAndSettle();
+          expect(row, findsOneWidget, reason: label);
+        }
         expect(find.text('Lead alerts by email'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
@@ -3506,7 +3510,7 @@ void main() {
         await pump(tester, promptApp(), textScale: scale);
         await tester.tap(find.text('open'));
         await tester.pumpAndSettle();
-        expect(find.text('Get lead alerts'), findsOneWidget);
+        expect(find.text('Get alerts on this phone'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
@@ -7272,6 +7276,9 @@ class _FakeAlertProfile extends ProfileNotifier {
   Future<Profile> build() async => const Profile(
     id: 'p1',
     user: AuthUser(id: 'u1', email: 'user@example.com', name: 'Ada Lovelace'),
+    taskAlertsPush: true,
+    ticketAlertsPush: true,
+    estimateAlertsPush: true,
   );
 }
 

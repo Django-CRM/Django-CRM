@@ -16,26 +16,19 @@ Four verbs, each with the lead as its entity and `/leads/<id>` as its link
   with the contact as its entity and `/contacts/<id>` as its link.
 - `lead.waiting` from the waiting reminder (`notify_waiting`).
 
-Bulk writes (a spreadsheet import, sample data, `seed_data`, a merge, a team's
-members joining its leads) run inside `quiet()`, which writes no alert and
-sends no push; the existing emails are unaffected.
+The shared parts, `quiet()` for bulk writes among them, are in `common.alerts`.
 """
 
-from contextlib import contextmanager
-from contextvars import ContextVar
 from functools import partial
 
 from celery import shared_task
-from crum import get_current_request
 from django.db import transaction
 from django.db.models import Q
 from django.db.models.signals import m2m_changed
 from django.dispatch import receiver
 
-from common import notifications
-from common.actor import current_actor
-from common.models import DeviceToken, Profile
-from common.push import push_configured, send_push
+from common.alerts import is_quiet, members, newly_assigned, one_line, tell
+from common.models import Profile
 from common.tasks import clear_rls_context, set_rls_context
 from leads.models import Lead
 from leads.sources import source_labels
@@ -45,58 +38,29 @@ CREATED = "lead.created"
 ENQUIRED = "lead.enquired"
 WAITING = "lead.waiting"
 
-PUSH_TITLE = "BottleCRM"
 PUSH_TEXT = {
     ASSIGNED: "New lead assigned: {name}{source}",
     CREATED: "New lead: {name}{source}",
     ENQUIRED: "{name} enquired again{source}",
     WAITING: "{name} is waiting for a reply",
 }
-NAME_MAX = 100
 # Long enough for a web form's rotation, and an automation rule, which runs
 # after the intake's transaction commits, to put someone on a new lead.
 CREATED_DELAY_SECONDS = 60
-
-_quiet = ContextVar("lead_alerts_quiet", default=False)
-_assigner = ContextVar("lead_alerts_assigner", default=None)
-
-
-@contextmanager
-def quiet():
-    """Write no lead alert and send no push inside the block."""
-    token = _quiet.set(True)
-    try:
-        yield
-    finally:
-        _quiet.reset(token)
-
-
-@contextmanager
-def assigned_by(profile):
-    """Name who is assigning inside the block, for a caller with no request."""
-    token = _assigner.set(profile)
-    try:
-        yield
-    finally:
-        _assigner.reset(token)
-
-
-def _one_line(name):
-    return " ".join(name.split())[:NAME_MAX]
 
 
 def display_name(lead):
     """The lead's name on one line, else its company, email or title."""
     full = " ".join(filter(None, (lead.first_name, lead.last_name)))
     name = full or lead.company_name or lead.email or lead.title or "Lead"
-    return _one_line(name) or "Lead"
+    return one_line(name) or "Lead"
 
 
 def contact_name(contact):
     """The contact's first and last name on one line, as the contact list
     shows it, else its email."""
     full = " ".join(filter(None, (contact.first_name, contact.last_name)))
-    return _one_line(full or contact.email or "") or "Contact"
+    return one_line(full or contact.email or "") or "Contact"
 
 
 def source_label(lead):
@@ -109,20 +73,14 @@ def push_body(verb, name, source):
     return PUSH_TEXT[verb].format(name=name, source=f" ({source})" if source else "")
 
 
-def _members(profiles):
-    return profiles.filter(is_active=True, user__is_active=True).select_related(
-        "user", "org"
-    )
-
-
 def _admins(org_id):
     """`common.permissions.is_org_admin` as a query."""
     admin = Q(role="ADMIN") | Q(user__is_superuser=True)
-    return list(_members(Profile.objects.filter(admin, org_id=org_id)))
+    return list(members(Profile.objects.filter(admin, org_id=org_id)))
 
 
 def _assignees(lead):
-    return list(_members(lead.assigned_to.filter(org_id=lead.org_id)))
+    return list(members(lead.assigned_to.filter(org_id=lead.org_id)))
 
 
 def _lead_alert(recipients, verb, lead, actor=None, pushing=None):
@@ -133,65 +91,31 @@ def _lead_alert(recipients, verb, lead, actor=None, pushing=None):
 def _alert(recipients, verb, lead, record, link, name, actor=None, pushing=None):
     """Tell `recipients` about `record`, named `name` and opened at `link`,
     with `lead`'s source."""
-    if _quiet.get() or not recipients:
+    if is_quiet() or not recipients:
         return
     source = source_label(lead)
-    if pushing is None:
-        pushing = push_configured()
-    for profile in recipients:
-        notifications.create(
-            profile,
-            verb,
-            actor=actor,
-            entity=record,
-            entity_name=name,
-            link=link,
-            data={"source": source},
-        )
-        if pushing and profile.lead_alerts_push and _has_phone(profile):
-            transaction.on_commit(
-                partial(
-                    send_push.delay,
-                    str(profile.pk),
-                    PUSH_TITLE,
-                    push_body(verb, name, source),
-                    link,
-                    verb=verb,
-                ),
-                robust=True,
-            )
-
-
-def _has_phone(profile):
-    return DeviceToken.objects.filter(
-        org_id=profile.org_id, user_id=profile.user_id
-    ).exists()
-
-
-def _current_assigner():
-    if current_actor() is not None:
-        return None
-    named = _assigner.get()
-    if named is not None:
-        return named
-    return getattr(get_current_request(), "profile", None)
+    tell(
+        recipients,
+        verb,
+        record,
+        link,
+        name=name,
+        actor=actor,
+        data={"source": source},
+        push=push_body(verb, name, source),
+        pushing=pushing,
+    )
 
 
 @receiver(m2m_changed, sender=Lead.assigned_to.through)
 def lead_assigned(sender, instance, action, reverse, pk_set, **kwargs):
-    if action != "post_add" or reverse or not pk_set or _quiet.get():
-        return
-    assigner = _current_assigner()
-    if not isinstance(assigner, Profile) or assigner.org_id != instance.org_id:
-        assigner = None
-    added = _members(Profile.objects.filter(pk__in=pk_set, org_id=instance.org_id))
-    recipients = [p for p in added if assigner is None or p.user_id != assigner.user_id]
-    _lead_alert(recipients, ASSIGNED, instance, actor=assigner)
+    people, assigner = newly_assigned(instance, action, reverse, pk_set)
+    _lead_alert(people, ASSIGNED, instance, actor=assigner)
 
 
 def queue_created(lead):
     """Queue `notify_created` for a new intake lead once it commits."""
-    if _quiet.get():
+    if is_quiet():
         return
     transaction.on_commit(
         partial(
@@ -227,7 +151,7 @@ def notify_enquired(lead, contact=None):
     if contact is None:
         _lead_alert(_assignees(lead), ENQUIRED, lead)
         return
-    owners = list(_members(contact.assigned_to.filter(org_id=lead.org_id)))
+    owners = list(members(contact.assigned_to.filter(org_id=lead.org_id)))
     link = f"/contacts/{contact.pk}"
     _alert(owners, ENQUIRED, lead, contact, link, contact_name(contact))
 

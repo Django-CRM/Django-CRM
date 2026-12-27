@@ -1805,10 +1805,13 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'GET': <String>{},
     'PATCH': <String>{
       'daily_email',
+      'estimate_alerts_push',
       'lead_alerts_email',
       'lead_alerts_push',
       'name',
       'phone',
+      'task_alerts_push',
+      'ticket_alerts_push',
     },
   },
   '/api/profile/calendar-feed/': {
@@ -16087,6 +16090,9 @@ class OwnProfile {
     this.teams,
     this.leadAlertsEmail,
     this.leadAlertsPush,
+    this.taskAlertsPush,
+    this.ticketAlertsPush,
+    this.estimateAlertsPush,
     this.dailyEmail,
   });
 
@@ -16105,6 +16111,9 @@ class OwnProfile {
     teams: _list(json['teams'], _string),
     leadAlertsEmail: _bool(json['lead_alerts_email']),
     leadAlertsPush: _bool(json['lead_alerts_push']),
+    taskAlertsPush: _bool(json['task_alerts_push']),
+    ticketAlertsPush: _bool(json['ticket_alerts_push']),
+    estimateAlertsPush: _bool(json['estimate_alerts_push']),
     dailyEmail: _bool(json['daily_email']),
   );
 
@@ -16123,6 +16132,9 @@ class OwnProfile {
   final List<String>? teams;
   final bool? leadAlertsEmail;
   final bool? leadAlertsPush;
+  final bool? taskAlertsPush;
+  final bool? ticketAlertsPush;
+  final bool? estimateAlertsPush;
   final bool? dailyEmail;
 }
 
@@ -16972,6 +16984,9 @@ class ProfileDetail {
     this.lastLogin,
     this.leadAlertsEmail,
     this.leadAlertsPush,
+    this.taskAlertsPush,
+    this.ticketAlertsPush,
+    this.estimateAlertsPush,
     this.dailyEmail,
   });
 
@@ -16991,6 +17006,9 @@ class ProfileDetail {
     lastLogin: _string(json['last_login']),
     leadAlertsEmail: _bool(json['lead_alerts_email']),
     leadAlertsPush: _bool(json['lead_alerts_push']),
+    taskAlertsPush: _bool(json['task_alerts_push']),
+    ticketAlertsPush: _bool(json['ticket_alerts_push']),
+    estimateAlertsPush: _bool(json['estimate_alerts_push']),
     dailyEmail: _bool(json['daily_email']),
   );
 
@@ -17010,6 +17028,9 @@ class ProfileDetail {
   final String? lastLogin;
   final bool? leadAlertsEmail;
   final bool? leadAlertsPush;
+  final bool? taskAlertsPush;
+  final bool? ticketAlertsPush;
+  final bool? estimateAlertsPush;
   final bool? dailyEmail;
 }
 

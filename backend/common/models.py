@@ -470,6 +470,10 @@ class Profile(BaseModel):
     # notification is always written.
     lead_alerts_email = models.BooleanField(default=True, db_default=True)
     lead_alerts_push = models.BooleanField(default=True, db_default=True)
+    # Which other alerts (`common.alerts`) also reach the member's phone.
+    task_alerts_push = models.BooleanField(default=True, db_default=True)
+    ticket_alerts_push = models.BooleanField(default=True, db_default=True)
+    estimate_alerts_push = models.BooleanField(default=True, db_default=True)
     # The morning email (`common.daily_email`). Members from before it existed
     # were left off; everyone since starts with it on.
     daily_email = models.BooleanField(default=True, db_default=True)

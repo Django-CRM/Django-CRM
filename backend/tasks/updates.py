@@ -182,11 +182,10 @@ def update_task(request, task, data):
 
     if "assigned_to" in data:
         previous_assignee_ids = list(task.assigned_to.values_list("id", flat=True))
-        task.assigned_to.clear()
-        if assigned_ids:
-            task.assigned_to.add(
-                *Profile.objects.filter(id__in=assigned_ids, org=org, is_active=True)
-            )
+        # `set`, not clear and add: only who is new is told (`common.alerts`).
+        task.assigned_to.set(
+            Profile.objects.filter(id__in=assigned_ids, org=org, is_active=True)
+        )
         notify_newly_assigned(request, task, previous_assignee_ids)
 
     if "tags" in data:

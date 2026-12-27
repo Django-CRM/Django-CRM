@@ -20,6 +20,7 @@ from django.utils import timezone
 from automation.capture import suppress_rules
 from automation.save_rules import without_rules
 from cases.models import CasePipeline, CaseStage
+from common.alerts import quiet
 from common.models import CustomFieldDefinition, Org, PackApplication, Tags
 from common.modules import model_module, module_is_available, module_off_message
 from common.object_registry import BUILT_IN, object_module
@@ -30,7 +31,6 @@ from common.packs.schema import (
     sample_date_slots,
 )
 from invoices.models import Product
-from leads.alerts import quiet
 from leads.models import LeadPipeline, LeadSource, LeadStage
 from leads.sources import org_sources
 from opportunity.models import DealPipeline, DealStage

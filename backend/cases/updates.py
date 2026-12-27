@@ -121,11 +121,10 @@ def update_case(request, case, data, *, append_tags=False):
             case.teams.add(*Teams.objects.filter(id__in=team_ids, org=org))
 
     if "assigned_to" in data:
-        case.assigned_to.clear()
-        if assigned_ids:
-            case.assigned_to.add(
-                *Profile.objects.filter(id__in=assigned_ids, org=org, is_active=True)
-            )
+        # `set`, not clear and add: only who is new is told (`common.alerts`).
+        case.assigned_to.set(
+            Profile.objects.filter(id__in=assigned_ids, org=org, is_active=True)
+        )
 
     if "tags" in data:
         if not append_tags:

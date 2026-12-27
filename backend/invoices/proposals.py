@@ -11,7 +11,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.utils import timezone
 
-from common import notifications
+from common.alerts import one_line, tell
 from common.models import Profile
 from common.modules import module_is_available
 from common.permissions import is_org_admin
@@ -193,16 +193,17 @@ def _recipients(estimate):
     return [p for p in admins.select_related("user") if is_org_admin(p)]
 
 
-def _notify(estimate, verb, link, data):
-    for person in _recipients(estimate):
-        notifications.create(
-            person,
-            verb,
-            entity=estimate,
-            entity_name=estimate.estimate_number,
-            link=link,
-            data=data,
-        )
+def _notify(estimate, verb, link, data, answer):
+    client = one_line(data["client_name"]) or "The client"
+    tell(
+        _recipients(estimate),
+        verb,
+        estimate,
+        link,
+        name=estimate.estimate_number,
+        data=data,
+        push=f"{client} {answer} estimate {estimate.estimate_number}",
+    )
 
 
 def notify_accepted(estimate):
@@ -226,6 +227,7 @@ def notify_accepted(estimate):
             "project_id": project_id,
             "deposit_invoice_id": deposit_id,
         },
+        "accepted",
     )
 
 
@@ -238,4 +240,5 @@ def notify_declined(estimate):
             "estimate_number": estimate.estimate_number,
             "client_name": estimate.client_name,
         },
+        "declined",
     )

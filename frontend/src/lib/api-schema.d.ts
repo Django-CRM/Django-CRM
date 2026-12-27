@@ -14120,6 +14120,9 @@ export interface components {
             readonly teams: string[];
             readonly lead_alerts_email: boolean;
             readonly lead_alerts_push: boolean;
+            readonly task_alerts_push: boolean;
+            readonly ticket_alerts_push: boolean;
+            readonly estimate_alerts_push: boolean;
             readonly daily_email: boolean;
         };
         PackApplyReport: {
@@ -15079,6 +15082,9 @@ export interface components {
             phone?: string;
             lead_alerts_email?: boolean;
             lead_alerts_push?: boolean;
+            task_alerts_push?: boolean;
+            ticket_alerts_push?: boolean;
+            estimate_alerts_push?: boolean;
             daily_email?: boolean;
         };
         /** @description The whole write body, for the API schema only. */
@@ -15875,6 +15881,9 @@ export interface components {
             readonly last_login: string | null;
             lead_alerts_email: boolean;
             lead_alerts_push: boolean;
+            task_alerts_push: boolean;
+            ticket_alerts_push: boolean;
+            estimate_alerts_push: boolean;
             daily_email: boolean;
         };
         ProfileEmail: {

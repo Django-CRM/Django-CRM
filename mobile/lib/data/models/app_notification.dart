@@ -285,6 +285,18 @@ class AppNotification {
     };
   }
 
+  /// The sentence a task or ticket assignment reads as, or null for any other
+  /// verb.
+  String? get assignedText {
+    final named = (entityName ?? '').isNotEmpty;
+    return switch (verb) {
+      'task.assigned' => 'New task assigned: ${named ? entityName : 'a task'}',
+      'case.assigned' =>
+        'New ticket assigned: ${named ? entityName : 'a ticket'}',
+      _ => null,
+    };
+  }
+
   /// The sentence a custom-record alert reads as (a match, an open seat), or
   /// null for any other verb. The link is `/objects/<key>/<id>`.
   String? get recordAlertText {
@@ -383,6 +395,7 @@ class AppNotification {
 /// current producers. Anything else is rendered plainly rather than given copy for a
 /// feature that does not exist.
 const List<String> producedVerbs = [
+  'case.assigned',
   'case.mentioned',
   'case.commented',
   'support.replied',
@@ -398,6 +411,7 @@ const List<String> producedVerbs = [
   'estimate.approval_approved',
   'estimate.approval_rejected',
   'project.retainer_invoice',
+  'task.assigned',
   'lead.assigned',
   'lead.created',
   'lead.enquired',

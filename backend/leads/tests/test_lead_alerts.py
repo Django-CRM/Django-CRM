@@ -4,7 +4,7 @@ One hook covers every way a lead is assigned (`m2m_changed` on
 `Lead.assigned_to`), so each path is pinned here once: the person newly put
 on the lead is told, and the person who did it is not. Intake adds "a new
 lead nobody owns" for admins, a minute after it arrives, and "enquired again"
-for the assignees. Bulk writes run inside `leads.alerts.quiet()`.
+for the assignees. Bulk writes run inside `common.alerts.quiet()`.
 """
 
 import json
@@ -19,6 +19,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from automation.models import AutomationRule
+from common import alerts as common_alerts
 from common.duplicate_detection import merge_records
 from common.models import DeviceToken, Notification, Profile, User
 from common.packs.applier import apply_pack
@@ -91,9 +92,9 @@ def ravi(org_a):
 def pushes(monkeypatch):
     """Push switched on, and every push queued as (profile id, title, body, link, verb)."""
     sent = []
-    monkeypatch.setattr(alerts, "push_configured", lambda: True)
+    monkeypatch.setattr(common_alerts, "push_configured", lambda: True)
     monkeypatch.setattr(
-        alerts.send_push,
+        common_alerts.send_push,
         "delay",
         lambda profile_id, title, body, link, verb="": sent.append(
             (profile_id, title, body, link, verb)
@@ -330,8 +331,8 @@ def _rotation_form(org, creator, members):
 class TestQuiet:
     def test_quiet_nests(self, asha, ravi, org_a):
         lead = _lead(org_a)
-        with alerts.quiet():
-            with alerts.quiet():
+        with common_alerts.quiet():
+            with common_alerts.quiet():
                 lead.assigned_to.add(asha)
             lead.assigned_to.add(ravi)
         assert not _alerts().exists()
@@ -532,7 +533,7 @@ class TestIntake:
         assert not _alerts().exists()
 
     def test_nothing_is_queued_inside_quiet(self, admin_profile, org_a, commit, later):
-        with commit(), alerts.quiet():
+        with commit(), common_alerts.quiet():
             receive_lead(org_a, _incoming())
         assert later.queued == []
 
@@ -815,10 +816,10 @@ class TestSwitches:
         self, asha, org_a, monkeypatch, django_capture_on_commit_callbacks
     ):
         _device(asha)
-        monkeypatch.setattr(alerts, "push_configured", lambda: False)
+        monkeypatch.setattr(common_alerts, "push_configured", lambda: False)
         queued = []
         monkeypatch.setattr(
-            alerts.send_push, "delay", lambda *a, **k: queued.append((a, k))
+            common_alerts.send_push, "delay", lambda *a, **k: queued.append((a, k))
         )
         with django_capture_on_commit_callbacks(execute=True):
             _lead(org_a).assigned_to.add(asha)
@@ -832,7 +833,7 @@ class TestSwitches:
 
     def test_quiet_sends_no_push(self, asha, org_a, pushes, commit):
         _device(asha)
-        with commit(), alerts.quiet():
+        with commit(), common_alerts.quiet():
             _lead(org_a).assigned_to.add(asha)
         assert pushes == []
 

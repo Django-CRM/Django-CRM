@@ -415,7 +415,8 @@ it became instead: `entity_type` `Contact`, `entity_id` and `link` (`/contacts/<
 `entity_name` the contact's name, and `data.source` still the lead's source.
 
 **Your switches.** `GET /api/profile/` (in `user_obj`) and `GET /api/auth/profile/` carry
-`lead_alerts_email` and `lead_alerts_push`, both `true` by default, and from 1.56.0 `daily_email`,
+`lead_alerts_email` and `lead_alerts_push`, both `true` by default (from 1.66.0 beside `task_alerts_push`, `ticket_alerts_push` and
+`estimate_alerts_push`; see [Notifications](../features/notifications.md)), and from 1.56.0 `daily_email`,
 the [morning email](../features/morning-email.md). `PATCH /api/profile/` with any of them sets it on the caller's own profile in the token's org, and nobody else's; anything
 but a boolean is a `400`.
 

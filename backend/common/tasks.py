@@ -362,7 +362,7 @@ def remove_users(removed_users_list, team_id, org_id=None):
 @shared_task
 def update_team_users(team_id, org_id=None):
     """Put every active member of a team on each of the team's records."""
-    from leads.alerts import quiet
+    from common.alerts import quiet
 
     set_rls_context(org_id)
     try:

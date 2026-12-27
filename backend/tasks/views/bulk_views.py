@@ -2,6 +2,7 @@
 
 from rest_framework import serializers
 
+from common.alerts import quiet
 from common.bulk import (
     BulkDeleteView,
     BulkFieldsSerializer,
@@ -29,7 +30,10 @@ class TaskBulkUpdateView(BulkUpdateView):
 
     @bulk_update_schema("Tasks", "Tasks", BulkTaskFieldsSerializer)
     def post(self, request):
-        return super().post(request)
+        # As for leads: one alert per task would flood whoever takes a batch
+        # over. The emails still go.
+        with quiet():
+            return super().post(request)
 
 
 class TaskBulkDeleteView(BulkDeleteView):

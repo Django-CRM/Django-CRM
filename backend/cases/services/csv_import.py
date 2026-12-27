@@ -34,6 +34,7 @@ from cases.access import visible_cases_qs
 from cases.models import Case
 from cases.signals import route_after_relations
 from cases.workflow import DUPLICATE_BY_MERGE_ONLY
+from common.alerts import quiet
 from common.models import Profile, Tags, Teams
 from common.utils import CASE_TYPE, PRIORITY_CHOICE, STATUS_CHOICE
 from contacts.access import replace_visible_contacts, visible_contacts_qs
@@ -521,6 +522,7 @@ def _validate_and_build(
 
 
 @suppress_rules()
+@quiet()
 @transaction.atomic
 def commit_rows(file_bytes: bytes, org, profile) -> dict[str, Any]:
     """Re-parse the uploaded CSV and create cases in a single transaction.

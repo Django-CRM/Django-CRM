@@ -138,10 +138,12 @@ describe('module logic', () => {
   });
 
   it('drops tickets from the notifications line when Tickets is off', () => {
-    expect(notificationsEmptyText(null)).toContain('CRM ticket activity');
-    expect(notificationsEmptyText([row('tickets', { available: false })])).toBe(
-      'Notifications arrive for automation rules and updates from BottleCRM Support.'
-    );
+    expect(notificationsEmptyText(null)).toContain('leads, tasks and tickets assigned to you');
+    expect(
+      notificationsEmptyText(
+        ['leads', 'tasks', 'tickets'].map((key) => row(key, { available: false }))
+      )
+    ).toBe('Notifications arrive for automation rules, and updates from BottleCRM Support.');
   });
 
   it('joins the words whose module is on as prose', () => {
