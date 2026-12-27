@@ -76,6 +76,7 @@ nav:
       - Tickets: features/tickets.md
       - Recycle bin: features/recycle-bin.md
       - Invoices: features/invoices.md
+      - Estimates and Recurring Invoices: features/estimates-and-recurring-invoices.md
       - Timesheet: features/timesheet.md
       - Managers: features/managers.md
       - Calculated fields: features/calculated-fields.md
