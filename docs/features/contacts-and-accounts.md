@@ -152,6 +152,7 @@ BottleCRM restricts access to Contacts and Accounts within each organization.
 - Organization admins can access all Accounts in their organization.
 - The Account creator can access their Account.
 - Users assigned to an Account can access it.
+- A manager can access the Accounts created by or assigned to the people in their teams.
 - Other users cannot access Accounts they are not permitted to view.
 
 Only organization admins and the Account creator can delete an Account.
@@ -162,10 +163,11 @@ Only organization admins and the Account creator can delete an Account.
 - The Contact creator can access their Contact.
 - Users directly assigned to a Contact can access it.
 - Users assigned to an Account associated with a Contact can also access that Contact.
+- A manager can access the Contacts that the people in their teams can access.
 
 Only organization admins and the Contact creator can delete a Contact.
 
-Access restrictions also apply when linking Contacts to other records.
+Access restrictions also apply when linking Contacts to other records. See [Managers](managers.md) for what a manager can reach.
 
 ## Deleting and Restoring Records
 
