@@ -159,7 +159,7 @@
       <!-- The one thing on this page that changes while you look at it. -->
       <div class="v2-next" style="margin-bottom:16px">
         <div class="v2-next-body">
-          <div class="v2-label" style="color:var(--v2-ember)">
+          <div class="v2-label" style="color:var(--v2-accent)">
             {week.running_count === 1 ? 'Timer running' : `${week.running_count} timers running`}
           </div>
           {#if form?.error}
@@ -201,11 +201,13 @@
         <div class="v2-day" data-today={d.date === todayISO} data-empty={d.entries.length === 0}>
           <div class="v2-day-head">
             <div>
-              <div style="font-size:11.5px;font-weight:650">{WEEKDAY[i]}</div>
-              <div class="v2-sub" style="font-size:11px">{shortDate(d.date)}</div>
+              <div style="font-size:var(--v2-text-xs);font-weight:650">{WEEKDAY[i]}</div>
+              <div class="v2-sub" style="font-size:var(--v2-text-xs)">{shortDate(d.date)}</div>
             </div>
             {#if dayMinutes[i]}
-              <span class="v2-num" style="font-size:12px;font-weight:600">{hm(dayMinutes[i])}</span>
+              <span class="v2-num" style="font-size:var(--v2-text-sm);font-weight:600">
+                {hm(dayMinutes[i])}
+              </span>
             {/if}
           </div>
 
@@ -213,13 +215,13 @@
             {@const on = entryParent(e)}
             <div class="v2-entry">
               <div style="display:flex;gap:6px;align-items:baseline">
-                <span class="v2-num" style="font-weight:600;font-size:11.5px">
+                <span class="v2-num" style="font-weight:600;font-size:var(--v2-text-xs)">
                   {hm(liveMinutes(e))}
                 </span>
                 {#if e.is_running}
                   <Pill tone="clay" dot>running</Pill>
                 {:else if !e.billable}
-                  <span class="v2-sub" style="font-size:10.5px">internal</span>
+                  <span class="v2-sub" style="font-size:var(--v2-text-xs)">internal</span>
                 {:else if isBilled(e)}
                   <!-- Already billed. Links out rather than offering to bill
                        it again. Double-billing an hour is a refund, not an
@@ -228,7 +230,7 @@
                     <a
                       href={resolve(`invoices/${e.invoice.id}`)}
                       class="v2-sub"
-                      style="font-size:10.5px;display:inline-flex;gap:3px;align-items:center;color:var(--v2-moss)"
+                      style="font-size:var(--v2-text-xs);display:inline-flex;gap:3px;align-items:center;color:var(--v2-moss)"
                       title="Billed on {e.invoice.invoice_number}"
                     >
                       <Receipt size={10} />billed {e.invoice.invoice_number}
@@ -236,7 +238,7 @@
                   {:else}
                     <span
                       class="v2-sub"
-                      style="font-size:10.5px;display:inline-flex;gap:3px;align-items:center;color:var(--v2-moss)"
+                      style="font-size:var(--v2-text-xs);display:inline-flex;gap:3px;align-items:center;color:var(--v2-moss)"
                     >
                       <Receipt size={10} />billed
                     </span>
@@ -248,27 +250,30 @@
                      has neither and shows no link. -->
                 <a
                   href={resolve(asInternalPath(on.href))}
-                  style="color:inherit;text-decoration:none;display:block;margin-top:3px;white-space:normal;line-height:1.35"
+                  style="color:inherit;text-decoration:none;display:block;padding:4px 0;white-space:normal;line-height:1.35"
                 >
                   {on.name}
                 </a>
               {/if}
               {#if e.description}
-                <div class="v2-sub" style="font-size:11px;margin-top:3px;white-space:normal">
+                <div
+                  class="v2-sub"
+                  style="font-size:var(--v2-text-xs);margin-top:3px;white-space:normal"
+                >
                   {e.description}
                 </div>
               {/if}
             </div>
           {:else}
             <div style="flex:1;display:grid;place-items:center;padding:12px">
-              <span class="v2-sub" style="font-size:11px">Nothing logged</span>
+              <span class="v2-sub" style="font-size:var(--v2-text-xs)">Nothing logged</span>
             </div>
           {/each}
         </div>
       {/each}
     </div>
 
-    <p class="v2-sub" style="font-size:11.5px;margin-top:14px">
+    <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:14px">
       Time is logged against a ticket or a project, so every hour here is attached to something a
       customer can be shown. Rates are saved on each entry when it is logged. Changing your rate
       does not rewrite what past weeks were worth.

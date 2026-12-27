@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { listTeam, inviteUser, setRole, setStatus, saveTeam, isRole } from '#lib/server/v2/team.js';
+import { listView } from '#lib/server/v2/list-view.js';
 import { readableError } from '#lib/server/v2/form-errors.js';
 import { apiStatus } from '#lib/api-errors.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -12,8 +13,9 @@ import type { Actions, PageServerLoad } from './$types';
  * `forbidden` back rather than a broken page, because the underlying endpoints
  * are admin-only.
  */
-export const load: PageServerLoad = async ({ cookies }) => {
-  return await listTeam({ cookies });
+export const load: PageServerLoad = async (event) => {
+  const view = listView(event, 'team', ['cards', 'table']);
+  return { view, ...(await listTeam({ cookies: event.cookies })) };
 };
 
 export const actions: Actions = {

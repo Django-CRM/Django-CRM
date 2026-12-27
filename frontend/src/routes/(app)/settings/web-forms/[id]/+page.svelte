@@ -1043,7 +1043,7 @@
           </table>
         </div>
         {#if data.count > submissions.length}
-          <p class="v2-sub" style="margin-top:10px;font-size:12px">
+          <p class="v2-sub" style="margin-top:10px;font-size:var(--v2-text-sm)">
             Showing the {submissions.length} most recent of
             <span class="v2-num">{count(data.count)}</span>.
           </p>
@@ -1055,7 +1055,7 @@
       <section class="wf-section wf-danger">
         <div>
           <b>Delete this form</b>
-          <p class="v2-sub" style="font-size:12px;margin:4px 0 0;max-width:60ch">
+          <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 0;max-width:60ch">
             Removes the form and its submission history. The {recordNoun}s it already created stay
             where they are. Any embed still on your site will stop working.
           </p>
@@ -1087,7 +1087,7 @@
   }
 
   .wf-section-sub {
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     margin: 4px 0 0;
     max-width: 70ch;
   }
@@ -1095,12 +1095,12 @@
   .wf-ok {
     color: var(--v2-moss);
     font-weight: 550;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     margin: 0 0 16px;
   }
 
   .wf-empty {
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     padding: 14px 15px;
     border: 1px dashed var(--v2-line);
     border-radius: var(--v2-radius);
@@ -1158,7 +1158,7 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     font-weight: 500;
   }
 
@@ -1181,10 +1181,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--v2-tap);
+    min-height: var(--v2-tap);
     border: 1px solid var(--v2-line);
-    border-radius: 8px;
+    border-radius: 6px;
     background: var(--v2-card);
     color: var(--v2-slate);
     cursor: pointer;
@@ -1250,11 +1250,11 @@
     flex-wrap: wrap;
     padding: 9px 12px;
     border-bottom: 1px solid var(--v2-line);
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
   }
 
   .wf-snippet-head .v2-sub {
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
   }
 
   .wf-snippet-head button {
@@ -1267,7 +1267,7 @@
     margin: 0;
     padding: 11px 12px;
     overflow-x: auto;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     background: var(--v2-bg-sunk);
   }
 

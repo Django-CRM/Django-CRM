@@ -104,14 +104,27 @@
       )
   );
 
+  // The shell listens for both keys; this names the one on the reader's keyboard.
+  let searchKeys = $state('Ctrl K');
+  $effect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) searchKeys = '⌘K';
+  });
+
   const isActive = (href: string, exact: boolean | undefined) =>
     exact ? page.url.pathname === href : page.url.pathname.startsWith(href);
 </script>
 
 <nav class="v2-nav" aria-label="Main">
-  <div class="v2-org">
-    <span class="v2-mark">{org.name.slice(0, 1)}</span>
-    <b>{org.name}</b>
+  <div class="v2-nav-top">
+    <div class="v2-org">
+      <span class="v2-mark">{org.name.slice(0, 1)}</span>
+      <b>{org.name}</b>
+    </div>
+    <button class="v2-link v2-nav-search" type="button" onclick={onsearch}>
+      <Search />
+      Search
+      <kbd class="v2-count">{searchKeys}</kbd>
+    </button>
   </div>
 
   <!--
@@ -119,29 +132,32 @@
     /opportunities while /deals 404'd; an Inbox link with nothing behind it
     would be the same mistake.
   -->
-  {#each groups as group (group.label)}
-    <div class="v2-nav-group v2-label">{group.label}</div>
-    {#each group.items as item (item.href)}
-      <a
-        class="v2-link"
-        href={resolve(asInternalPath(item.href))}
-        aria-current={isActive(item.href, item.exact) ? 'page' : undefined}
-      >
-        <item.icon />
-        {item.label}
-        {#if item.count && counts[item.count]}
-          <span class="v2-count">{counts[item.count]}</span>
-        {/if}
-      </a>
+  <div class="v2-nav-list">
+    {#each groups as group (group.label)}
+      <div class="v2-nav-group v2-label" aria-hidden="true">{group.label}</div>
+      <ul aria-label={group.label}>
+        {#each group.items as item (item.href)}
+          <li>
+            <a
+              class="v2-link"
+              href={resolve(asInternalPath(item.href))}
+              aria-current={isActive(item.href, item.exact) ? 'page' : undefined}
+            >
+              <item.icon />
+              {item.label}
+              {#if item.count && counts[item.count]}
+                <span class="v2-count">
+                  {counts[item.count]}<span class="v2-sr-only"> waiting</span>
+                </span>
+              {/if}
+            </a>
+          </li>
+        {/each}
+      </ul>
     {/each}
-  {/each}
+  </div>
 
   <div class="v2-nav-foot">
-    <button class="v2-link v2-nav-search" type="button" onclick={onsearch}>
-      <Search />
-      Search
-      <span class="v2-count">⌘K</span>
-    </button>
     <!-- Personal, not work: your own feed sits with your own profile rather
          than in Serve, where it would read as a queue the team shares. -->
     <a
@@ -152,50 +168,53 @@
       <Bell />
       Notifications
       {#if counts.notifications}
-        <span class="v2-count">{counts.notifications}</span>
+        <span class="v2-count">
+          {counts.notifications}<span class="v2-sr-only"> unread</span>
+        </span>
       {/if}
     </a>
-    <a class="v2-link" href={resolve('profile')}>
-      <CircleUser />
-      Your profile
-    </a>
-    <a class="v2-link" href={resolve('help')}>
-      <CircleHelp />
-      Help
-    </a>
-    <!-- The phone app for people on the hosted service. No pulsing dot. A
-         download link is not something that needs you right now, and v2 keeps
-         attention for the things that do. -->
-    <a
-      class="v2-link"
-      href="https://play.google.com/store/apps/details?id=io.bottlecrm&hl=en"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      <Smartphone />
-      Download app
-    </a>
-    <!-- Leaving the app. Last in the list, and a plain link. /logout is a
-         server load that clears the auth cookies and redirects to /login, so a
-         GET navigation is all it takes and no data-fetching component follows. -->
-    <a class="v2-link" href={resolve('logout')} data-sveltekit-reload>
-      <LogOut />
-      Sign out
-    </a>
+    <div class="v2-nav-foot-row">
+      <a
+        class="v2-link"
+        href={resolve('profile')}
+        aria-current={isActive('/profile', false) ? 'page' : undefined}
+      >
+        <CircleUser />
+        Profile
+      </a>
+      <a
+        class="v2-link"
+        href={resolve('help')}
+        aria-label="Help"
+        title="Help"
+        aria-current={page.url.pathname === '/help' || isActive('/help/', false)
+          ? 'page'
+          : undefined}
+      >
+        <CircleHelp />
+      </a>
+      <!-- The phone app for people on the hosted service. -->
+      <a
+        class="v2-link"
+        href="https://play.google.com/store/apps/details?id=io.bottlecrm&hl=en"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Download app"
+        title="Download app"
+      >
+        <Smartphone />
+      </a>
+      <!-- A plain link: /logout is a server load that clears the auth cookies
+           and redirects to /login, so a GET navigation is all it takes. -->
+      <a
+        class="v2-link"
+        href={resolve('logout')}
+        data-sveltekit-reload
+        aria-label="Sign out"
+        title="Sign out"
+      >
+        <LogOut />
+      </a>
+    </div>
   </div>
 </nav>
-
-<style>
-  /* Search opens an overlay rather than navigating, so it is a button. It
-     borrows .v2-link for everything else. A control that sits in a list of
-     links should not look like the odd one out. */
-  .v2-nav-search {
-    width: 100%;
-    background: none;
-    border: 0;
-    font-family: inherit;
-    font-size: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-</style>

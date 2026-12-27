@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   /**
    * Quota, read against the calendar.
    *
@@ -18,6 +19,7 @@
    */
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import StatCard from '#lib/v2/components/StatCard.svelte';
+  import ViewSwitch from '#lib/v2/components/ViewSwitch.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
@@ -28,8 +30,8 @@
     GOAL_STATUS_TONE,
     PERIOD_TYPE_LABEL
   } from '#lib/v2/enums.js';
-  import { Plus, Target, Trophy, History } from '@lucide/svelte';
-  import type { PageProps } from './$types';
+  import { ChevronRight, Gauge, History, Pencil, Plus, Table2, Target } from '@lucide/svelte';
+  import type { PageData, PageProps } from './$types';
 
   let { data }: PageProps = $props();
 
@@ -66,6 +68,12 @@
   }
 
   const isOver = (g: Goal) => (daysSince(g.period_end) ?? -1) > 0;
+
+  let running = $derived(data.goals.filter((g) => !isOver(g)));
+  let finished = $derived(data.goals.filter(isOver));
+
+  const owner = (g: { assigned_to?: { name: string } | null; team?: { name: string } | null }) =>
+    g.assigned_to?.name ?? (g.team ? `${g.team.name} (team)` : 'Whole org');
 
   /**
    * SalesGoal.status has no terminal "missed": once period_end passes,
@@ -110,6 +118,9 @@
       <span class="v2-num">{moneyTotal(totals.target)}</span> booked,
     {/if}
     <span class="v2-num">{count(totals.active)}</span> active goals
+    {#if data.view === 'pace' && totals.behind}
+      · <span class="v2-num">{count(totals.behind)}</span> behind pace
+    {/if}
   {/snippet}
   {#snippet actions()}
     <a class="v2-btn" href={resolve('goals/history')}><History />History</a>
@@ -119,30 +130,101 @@
   {/snippet}
 </PageHeader>
 
-<div class="v2-pad" style="padding-top:16px;flex:none">
-  <div class="v2-stats">
-    <!-- Money only, so revenue goals only, one figure per currency: a deals
-         target is not an amount, and there are no exchange rates. -->
-    <StatCard
-      label="Committed"
-      value={moneyTotal(totals.target)}
-      tone="ink"
-      detail="Active revenue goals"
-    />
-    <StatCard
-      label="Booked"
-      value={moneyTotal(totals.achieved)}
-      tone="moss"
-      detail="Closed-won in period"
-    />
-    <StatCard
-      label="Behind pace"
-      value={count(totals.behind)}
-      tone={totals.behind ? 'rust' : 'slate'}
-      detail={totals.behind ? 'Slower than the calendar' : 'Everyone is on pace'}
-    />
-    <StatCard label="Active goals" value={count(totals.active)} tone="slate" />
+{#snippet bar(g: Goal)}
+  <!-- Fill is attainment; the hairline is where the calendar says it should be. -->
+  <div class="v2-bar">
+    <i style="width:{g.progress_percent}%;background:{barColor(g)}"></i>
+    {#if !isOver(g)}
+      <span
+        class="v2-bar-pace"
+        style="left:calc({elapsedPercent(g)}% - 1px)"
+        title="{elapsedPercent(g)}% through the period"
+      ></span>
+    {/if}
   </div>
+{/snippet}
+
+{#snippet edit(g: { id: string; name: string })}
+  {#if data.can_edit}
+    <a
+      href={resolve(`goals/${g.id}/edit`)}
+      class="v2-btn v2-btn-sm mark"
+      aria-label="Edit {g.name}"
+      title="Edit {g.name}"
+    >
+      <Pencil />
+    </a>
+  {/if}
+{/snippet}
+
+{#snippet tiles(goals: PageData['goals'])}
+  <ul class="v2-tiles goals">
+    {#each goals as g (g.id)}
+      <li class="v2-tile" class:v2-off={!g.is_active}>
+        <div class="v2-tile-head">
+          <div class="v2-line-body">
+            <span class="v2-line-title" title={g.name}>{g.name}</span>
+            <span class="v2-line-meta">{owner(g)} · {GOAL_TYPE_LABEL[g.goal_type]}</span>
+          </div>
+          <Pill tone={statusTone(g)}>{statusLabel(g)}</Pill>
+        </div>
+        <div class="reached">
+          <b class="v2-num">{value(g, g.progress_value)}</b>
+          <span class="v2-num">of {value(g, g.target_value)}</span>
+          <!-- The server's own percentage: it floors and caps at 100, so one
+               worked out here would disagree with it. -->
+          <b class="v2-num" style="color:{barColor(g)}">{g.progress_percent}%</b>
+        </div>
+        {@render bar(g)}
+        <div class="v2-tile-foot">
+          <span class="when">
+            {#if isOver(g)}
+              Ended {shortDate(g.period_end)}
+            {:else}
+              Ends {shortDate(g.period_end)} ·
+              <span class="v2-num">{elapsedPercent(g)}%</span> of the time gone
+            {/if}
+            {#if weightedTypes(g)}
+              <!-- Progress does not add up to the deals behind it, so say so. -->
+              ·
+              <span title="Some deal types count at an adjusted value">
+                weighted ({weightedTypes(g)})
+              </span>
+            {/if}
+          </span>
+          {@render edit(g)}
+        </div>
+      </li>
+    {/each}
+  </ul>
+{/snippet}
+
+<div class="v2-pad" style="padding-top:12px;flex:none">
+  {#if data.view === 'table'}
+    <div class="v2-stats">
+      <!-- Money only, so revenue goals only, one figure per currency: a deals
+         target is not an amount, and there are no exchange rates. -->
+      <StatCard
+        label="Committed"
+        value={moneyTotal(totals.target)}
+        tone="ink"
+        detail="Active revenue goals"
+      />
+      <StatCard
+        label="Booked"
+        value={moneyTotal(totals.achieved)}
+        tone="moss"
+        detail="Closed-won in period"
+      />
+      <StatCard
+        label="Behind pace"
+        value={count(totals.behind)}
+        tone={totals.behind ? 'rust' : 'slate'}
+        detail={totals.behind ? 'Slower than the calendar' : 'Everyone is on pace'}
+      />
+      <StatCard label="Active goals" value={count(totals.active)} tone="slate" />
+    </div>
+  {/if}
 
   <form class="filters" method="GET" data-sveltekit-reset="false" data-sveltekit-replacestate>
     <input
@@ -168,12 +250,22 @@
     {#if filtered}
       <a class="v2-btn" href={resolve('goals')}>Clear</a>
     {/if}
+    <div class="layout">
+      <ViewSwitch
+        url={page.url}
+        current={data.view}
+        views={[
+          { key: 'pace', label: 'Pace', icon: Gauge },
+          { key: 'table', label: 'Table', icon: Table2 }
+        ]}
+      />
+    </div>
   </form>
 </div>
 
 <div class="v2-scroll">
-  <div class="v2-pad" style="padding-bottom:32px">
-    {#if data.goals.length === 0}
+  {#if data.goals.length === 0}
+    <div class="v2-pad">
       <!-- Three messages. The list is narrowed server-side to the goals a
            non-admin may see (their own and their teams'), so "No goals set" is
            a claim about the org that a member may be reading in front of an org
@@ -206,158 +298,81 @@
           {/snippet}
         </EmptyState>
       {/if}
-    {:else}
-      <div class="v2-split v2-split-wide">
-        <div>
-          <div class="v2-label" style="margin-bottom:10px">This period</div>
-          <div style="display:flex;flex-direction:column;gap:10px">
-            {#each data.goals as g (g.id)}
-              {@const elapsed = elapsedPercent(g)}
-              {@const over = isOver(g)}
-              <div class="v2-card" style="padding:15px 17px;opacity:{g.is_active ? 1 : 0.65}">
-                <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:11px">
-                  <div style="flex:1;min-width:0">
-                    <div style="font-weight:600;font-size:13.5px">{g.name}</div>
-                    <div class="v2-sub" style="font-size:11.5px;margin-top:2px">
-                      {GOAL_TYPE_LABEL[g.goal_type]} · {PERIOD_TYPE_LABEL[g.period_type]} ·
-                      {shortDate(g.period_start)} - {shortDate(g.period_end)}
-                      <!-- Named on the card because a weighted goal's progress
-                           does not add up to the deals behind it, and someone
-                           checking the arithmetic against the pipeline needs to
-                           know that before they file a bug. -->
-                      {#if weightedTypes(g)}
-                        · <span title="Some deal types count at an adjusted value">
-                          weighted ({weightedTypes(g)})
-                        </span>
-                      {/if}
-                    </div>
-                  </div>
-                  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">
-                    <Pill tone={statusTone(g)}>{statusLabel(g)}</Pill>
-                    {#if data.can_edit}
-                      <a
-                        href={resolve(`goals/${g.id}/edit`)}
-                        style="font-size:11px;color:var(--v2-slate);text-decoration:none"
-                      >
-                        Edit
-                      </a>
-                    {/if}
-                  </div>
-                </div>
-
-                <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px">
-                  <span class="v2-num" style="font-weight:650;font-size:15px">
-                    {value(g, g.progress_value)}
-                  </span>
-                  <span class="v2-sub" style="font-size:12px">
-                    of {value(g, g.target_value)}
-                  </span>
-                  <!-- The server's progress_percent, not a division done here.
-                       SalesGoal floors it (int()) and caps it at 100, so
-                       recomputing gives 60% where the model says 59% and a
-                       reader has no way to tell which is real. Over-target is
-                       readable from the two figures to the left. -->
-                  <span
-                    class="v2-num"
-                    style="margin-left:auto;font-weight:600;font-size:12.5px;color:{barColor(g)}"
-                  >
-                    {g.progress_percent}%
-                  </span>
-                </div>
-
-                <!-- Fill is attainment; the hairline is where the calendar
-                     says you should be. Behind means the fill is left of the
-                     line, and you can see that without reading a number. -->
-                <div class="v2-bar">
-                  <i style="width:{g.progress_percent}%;background:{barColor(g)}"></i>
-                  {#if !over}
-                    <span
-                      class="v2-bar-pace"
-                      style="left:calc({elapsed}% - 1px)"
-                      title="{elapsed}% through the period"
-                    ></span>
-                  {/if}
-                </div>
-                <div class="v2-bar-legend">
-                  <span>
-                    {#if g.assigned_to}
-                      {g.assigned_to.name}
-                    {:else if g.team}
-                      {g.team.name} (team)
-                    {:else}
-                      Whole org
-                    {/if}
-                  </span>
-                  <span>
-                    {#if over}
-                      Period ended {shortDate(g.period_end)}
-                    {:else}
-                      <span class="v2-num">{elapsed}%</span> through the period
-                    {/if}
-                  </span>
-                </div>
-              </div>
-            {/each}
-          </div>
-        </div>
-
-        <div>
-          <div class="v2-label" style="margin-bottom:10px">
-            <Trophy size={12} style="vertical-align:-1px;margin-right:4px" />
-            Leaderboard
-          </div>
-          <div class="v2-card" style="overflow:hidden">
-            {#each data.leaderboard as row (row.goal_id)}
-              <div
-                style="display:flex;gap:11px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--v2-line-soft)"
-              >
-                <span
-                  class="v2-num v2-muted"
-                  style="width:15px;text-align:right;font-size:12px;flex:none"
-                >
-                  {row.rank}
+    </div>
+  {:else if data.view === 'table'}
+    <div class="v2-table-wrap">
+      <table class="v2-table v2-rows">
+        <thead>
+          <tr>
+            <th>Goal</th>
+            <th>For</th>
+            <th>Period</th>
+            <th>Progress</th>
+            <th class="v2-r">Reached</th>
+            <th class="v2-r">Target</th>
+            <th>Status</th>
+            {#if data.can_edit}<th class="v2-r">Edit</th>{/if}
+          </tr>
+        </thead>
+        <tbody>
+          {#each data.goals as g (g.id)}
+            <tr class:v2-off={!g.is_active}>
+              <td data-m="title">
+                <span class="v2-table-primary">{g.name}</span>
+                <span class="v2-table-secondary">
+                  {GOAL_TYPE_LABEL[g.goal_type]}{weightedTypes(g) ? ' · weighted' : ''}
                 </span>
-                <Avatar name={row.user} size={26} />
-                <div style="flex:1;min-width:0">
-                  <div style="font-size:12.5px;font-weight:550">{row.user}</div>
-                  <div class="v2-sub v2-num" style="font-size:11px">
-                    {value(row, row.achieved)} of {value(row, row.target)}
-                  </div>
+              </td>
+              <td data-m="meta">{owner(g)}</td>
+              <td data-m="meta">{shortDate(g.period_start)} to {shortDate(g.period_end)}</td>
+              <td data-m="bar">
+                <div class="progress">
+                  {@render bar(g)}
+                  <span class="v2-num">{g.progress_percent}%</span>
                 </div>
-                <!-- Uncapped on purpose: 104% is the interesting number, and
-                     the model caps progress_percent at 100, so the leaderboard
-                     carries its own. -->
-                <span
-                  class="v2-num"
-                  style="font-weight:650;font-size:13px;color:{row.percent >= 100
-                    ? 'var(--v2-moss)'
-                    : 'var(--v2-ink)'}"
-                >
-                  {row.percent}%
-                </span>
-              </div>
-            {:else}
-              <!-- Newly reachable: the board is now scoped the way the list
-                   is, so somebody with no current monthly goal of their own
-                   sees nothing here rather than the whole org. An empty card
-                   under a heading reads as a failure, so it says why. -->
-              <p class="v2-sub" style="padding:14px;margin:0;font-size:12px">
-                Nothing to rank yet. The board covers monthly goals running today, and shows the
-                ones you can see: your own, and your teams'.
-              </p>
-            {/each}
-          </div>
-
-          {#if data.leaderboard.length}
-            <p class="v2-sub" style="font-size:11.5px;margin-top:11px">
-              Ranked on attainment against each person's own target, not on raw revenue. Otherwise
-              the biggest patch wins every quarter regardless of who worked hardest.
-            </p>
-          {/if}
-        </div>
-      </div>
+              </td>
+              <td class="v2-r v2-num" style="font-weight:600">{value(g, g.progress_value)}</td>
+              <td class="v2-r v2-num">{value(g, g.target_value)}</td>
+              <td data-m="tag"><Pill tone={statusTone(g)}>{statusLabel(g)}</Pill></td>
+              {#if data.can_edit}<td class="v2-r">{@render edit(g)}</td>{/if}
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  {:else}
+    {#if running.length}
+      {@render tiles(running)}
     {/if}
-  </div>
+    {#if data.leaderboard.length}
+      <section class="v2-pad board" aria-labelledby="leaderboard">
+        <h2 id="leaderboard" class="v2-section">Leaderboard, by share of own target</h2>
+        <ol>
+          {#each data.leaderboard as row (row.goal_id)}
+            <li>
+              <span class="v2-num v2-muted">{row.rank}</span>
+              <Avatar name={row.user} size={24} />
+              <b>{row.user}</b>
+              <span class="v2-num v2-muted">
+                {value(row, row.achieved)} of {value(row, row.target)}
+              </span>
+              <!-- Uncapped, unlike progress_percent: 104% is the interesting one. -->
+              <b class="v2-num" class:won={row.percent >= 100}>{row.percent}%</b>
+            </li>
+          {/each}
+        </ol>
+      </section>
+    {/if}
+    {#if finished.length}
+      <details class="finished" open={!running.length}>
+        <summary class="v2-pad">
+          <ChevronRight size={14} aria-hidden="true" />
+          Finished periods <span class="v2-num v2-muted">{finished.length}</span>
+        </summary>
+        {@render tiles(finished)}
+      </details>
+    {/if}
+  {/if}
 </div>
 
 <style>
@@ -366,25 +381,115 @@
     squeeze the search box to nothing. It widens into a single row from the
     768px breakpoint v2.css already uses.
   */
+  .mark {
+    width: 28px;
+    padding-inline: 0;
+    justify-content: center;
+    flex: none;
+  }
+  .goals {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  }
+  .reached {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: var(--v2-text-sm);
+    color: var(--v2-slate);
+  }
+  .reached b {
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--v2-ink);
+  }
+  .reached b:last-child {
+    margin-left: auto;
+    font-size: var(--v2-text-md);
+  }
+  .when {
+    flex: 1;
+    min-width: 0;
+  }
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 130px;
+  }
+  .progress :global(.v2-bar) {
+    flex: 1;
+  }
+  .board h2 {
+    margin: 4px 0 6px;
+  }
+  .board ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 0 24px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+  }
+  .board li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    border-top: 1px solid var(--v2-line);
+    font-size: var(--v2-text-md);
+  }
+  .board li b:last-child {
+    margin-left: auto;
+  }
+  .won {
+    color: var(--v2-moss);
+  }
+  .finished summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    font-size: var(--v2-text-md);
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+  .finished summary::-webkit-details-marker {
+    display: none;
+  }
+  .finished summary:focus-visible {
+    outline-offset: -2px;
+  }
+  .finished[open] > summary > :global(svg) {
+    transform: rotate(90deg);
+  }
+  @media (max-width: 768px) {
+    .mark {
+      width: 44px;
+    }
+    .finished summary {
+      min-height: 44px;
+    }
+  }
   .filters {
     display: grid;
     grid-template-columns: 1fr;
     gap: 8px;
-    margin-top: 12px;
+    margin: 12px 0;
   }
 
   .filters :global(.v2-btn) {
-    min-height: 44px;
+    min-height: var(--v2-tap);
     justify-content: center;
   }
 
   .filters :global(.v2-input) {
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
 
   @media (min-width: 768px) {
     .filters {
-      grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+      grid-template-columns: minmax(0, 1fr) repeat(5, auto);
       align-items: center;
     }
   }

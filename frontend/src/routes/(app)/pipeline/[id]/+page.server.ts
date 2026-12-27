@@ -1,9 +1,10 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { addDealNote, deleteDeal, getDeal } from '#lib/server/v2/deals.js';
+import { addDealNote, deleteDeal, getDeal, moveDeal } from '#lib/server/v2/deals.js';
 import { invoiceFromDeal } from '#lib/server/v2/invoices.js';
 import { readableError } from '#lib/server/v2/form-errors.js';
 import { apiErrorBody, apiStatus } from '#lib/api-errors.js';
 import { loadRelated, relatedActions } from '#lib/server/v2/related-records.js';
+import { loadRecordTasks, taskActions } from '#lib/server/v2/record-tasks.js';
 import { commentAction } from '#lib/server/v2/record-notes.js';
 import { getLeadSources } from '#lib/server/v2/lead-sources.js';
 import {
@@ -14,11 +15,12 @@ import {
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
-  const [deal, related, { sources }, logged] = await Promise.all([
+  const [deal, related, { sources }, logged, tasks] = await Promise.all([
     getDeal(event, event.params.id),
     loadRelated(event, 'deal', event.params.id),
     getLeadSources(event),
-    listInteractions(event, 'opportunity', event.params.id)
+    listInteractions(event, 'opportunity', event.params.id),
+    loadRecordTasks(event, 'opportunity', event.params.id)
   ]);
   return {
     ...deal,
@@ -29,14 +31,37 @@ export const load: PageServerLoad = async (event) => {
       more: Math.max(0, logged.count - logged.interactions.length)
     },
     related,
-    sources
+    sources,
+    tasks
   };
 };
 
 export const actions: Actions = {
   ...relatedActions('deal'),
   ...interactionActions('opportunity'),
+  ...taskActions('opportunity'),
   comment: commentAction(addDealNote),
+  /**
+   * Move this deal to another stage of its own pipeline. The API holds the
+   * rules (a won deal needs a value) and answers 404 for a deal that is not
+   * this caller's to move.
+   */
+  stage: async ({ cookies, params, request }) => {
+    const form = await request.formData();
+    const columnId = form.get('stage')?.toString();
+    // Asked for only when closing, so absent is fine and blank is not.
+    const closedOn = form.get('closed_on')?.toString();
+    if (!columnId) return fail(400, { stageError: 'Which stage? None was given.' });
+    if (closedOn === '') return fail(400, { stageError: 'Say which day the deal closed.' });
+    try {
+      await moveDeal({ cookies }, params.id, { columnId, closedOn });
+    } catch (err) {
+      return fail(apiStatus(err) === 404 ? 404 : 400, {
+        stageError: readableError(err, 'Could not move this deal.')
+      });
+    }
+    return { moved: true };
+  },
   /**
    * Raise a Draft invoice from this deal and open it. The deal id is the
    * route's, never the body's, and the API decides the rest: a deal this

@@ -174,7 +174,7 @@
     max-height: 220px;
     overflow-y: auto;
     border: 1px solid var(--v2-line);
-    border-radius: 8px;
+    border-radius: 6px;
     padding: 2px 10px;
     background: var(--v2-card);
   }
@@ -186,8 +186,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 44px;
-    font-size: 13px;
+    min-height: var(--v2-tap);
+    font-size: var(--v2-text-md);
   }
   .rv-box input {
     width: 18px;

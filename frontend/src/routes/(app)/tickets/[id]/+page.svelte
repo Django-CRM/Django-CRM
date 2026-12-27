@@ -4,6 +4,8 @@
   import type { SubmitFunction } from '$app/forms';
   import { enhance } from '#lib/enhance.js';
   import RecordHistory from '#lib/v2/components/RecordHistory.svelte';
+  import ActionMenu from '#lib/v2/components/ActionMenu.svelte';
+  import StatCard from '#lib/v2/components/StatCard.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import RecordButtons from '#lib/v2/components/RecordButtons.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
@@ -347,7 +349,7 @@
 
   /**
    * The one thing that needs a person right now, said as the state it is.
-   * Ember when the ball is in our court, rust when a target has already been
+   * Accent when the ball is in our court, rust when a target has already been
    * missed. Only "needs you" states earn a banner: a ticket waiting on the
    * customer is not blocked on us, so it stays a quiet line below, and a healthy
    * open ticket gets nothing at all.
@@ -355,7 +357,7 @@
    * The mock had a `next_action` sentence telling the agent what to do; nothing
    * on `Case` supports inventing that, so this states the situation and stops.
    */
-  let alert: { tone: 'ember' | 'rust'; label: string; text: string } | null = $derived.by(() => {
+  let alert: { tone: 'accent' | 'rust'; label: string; text: string } | null = $derived.by(() => {
     if (!ticket.is_open) return null;
     if (!ticket.first_response_at) {
       return ticket.first_response_breached
@@ -365,7 +367,7 @@
             text: 'Past its first-reply target and still unanswered. A reply below is the first response. It stops the clock.'
           }
         : {
-            tone: 'ember',
+            tone: 'accent',
             label: 'Needs a first reply',
             text: 'Nobody has replied yet. A reply below is the first response. It is what stops the first-reply clock.'
           };
@@ -375,7 +377,7 @@
     if (ticket.status === 'Pending') return null;
     if (!ticket.assignee) {
       return {
-        tone: 'ember',
+        tone: 'accent',
         label: 'No owner',
         text: 'Answered, but nobody owns it. Assign someone so it does not stall between people.'
       };
@@ -393,10 +395,9 @@
    * and ordinary text for on track. Breached wins, because the two are
    * exclusive server-side and a tie would mean a bug worth seeing as red.
    */
-  function slaColor(breached: boolean, atRisk: boolean) {
-    if (breached) return 'color:var(--v2-rust)';
-    if (atRisk) return 'color:var(--v2-clay)';
-    return '';
+  function slaTone(breached: boolean, atRisk: boolean) {
+    if (breached) return 'rust';
+    return atRisk ? 'clay' : 'ink';
   }
 </script>
 
@@ -417,33 +418,44 @@
       <a href={resolve(`accounts/${ticket.account.id}`)}>{ticket.account.name}</a>
     {/if}
   {/snippet}
-  {#snippet actions()}
-    <!-- Anyone who may open the ticket may watch it. The state is the API's
-         `is_current_user_watching`; hidden when that could not be loaded. -->
-    {#if data.watchers}
-      <form
-        method="POST"
-        action={data.watchers.watching ? '?/unwatch' : '?/watch'}
-        use:enhance
-        style="display:contents"
-      >
-        <button class="v2-btn" aria-pressed={data.watchers.watching}>
-          {#if data.watchers.watching}<EyeOff size={12} />Unwatch{:else}<Eye size={12} />Watch{/if}
-        </button>
-      </form>
+  {#snippet sub()}
+    {ticket.case_type ? `${ticket.case_type} · ` : ''}Opened {shortAge(ticket.opened_at)} ago
+    {#if ticket.escalation_count > 0}
+      · <span style="color:var(--v2-rust)">escalated {ticket.escalation_count}×</span>
     {/if}
+  {/snippet}
+  {#snippet actions()}
     {#if canReply}
       <a class="v2-btn" href={resolve(`tickets/${ticket.id}/edit`)}><Pencil size={12} />Edit</a>
     {/if}
-    {#if data.canMerge && !data.merge.open}
-      <a class="v2-btn" href={resolve(`tickets/${ticket.id}?merge=1`)}>
-        <GitMerge size={12} />Merge into…
-      </a>
-    {/if}
-    {#if canReply && !inTree && !data.link.open}
-      <a class="v2-btn" href={resolve(`tickets/${ticket.id}?link=1`)}>
-        <GitBranch size={12} />Link parent…
-      </a>
+    {#if data.watchers || canReply || data.canMerge}
+      <ActionMenu label="More">
+        <!-- Anyone who may open the ticket may watch it. The state is the API's
+             `is_current_user_watching`; hidden when that could not be loaded. -->
+        {#if data.watchers}
+          <li>
+            <form
+              method="POST"
+              action={data.watchers.watching ? '?/unwatch' : '?/watch'}
+              use:enhance
+            >
+              <button aria-pressed={data.watchers.watching}>
+                {#if data.watchers.watching}<EyeOff />Unwatch{:else}<Eye />Watch{/if}
+              </button>
+            </form>
+          </li>
+        {/if}
+        {#if data.canMerge && !data.merge.open}
+          <li>
+            <a href={resolve(`tickets/${ticket.id}?merge=1`)}><GitMerge />Merge into…</a>
+          </li>
+        {/if}
+        {#if canReply && !inTree && !data.link.open}
+          <li>
+            <a href={resolve(`tickets/${ticket.id}?link=1`)}><GitBranch />Link parent…</a>
+          </li>
+        {/if}
+      </ActionMenu>
     {/if}
     <!-- Status changes and the close-with-children cascade take the ticket's
          write rule on the server (`comment_permission`); a reader who may not
@@ -474,24 +486,41 @@
 
 <div class="v2-with-rail">
   <div class="v2-main">
-    <div
-      class="v2-pad"
-      style="padding-top:12px;display:flex;gap:7px;align-items:center;flex-wrap:wrap;flex:none"
-    >
-      <Pill tone={PRIORITY_TONE[ticket.priority]}>{ticket.priority}</Pill>
-      <Pill tone={CASE_STATUS_TONE[ticket.status]}>{ticket.status}</Pill>
-      {#if ticket.case_type}<Pill tone="slate">{ticket.case_type}</Pill>{/if}
-      <span class="v2-sub">
-        <!-- There is no ticket number. `Case` has a UUID and a subject, so the
-             subject is the identifier and the age is the useful fact. -->
-        Opened {shortAge(ticket.opened_at)} ago
-        {#if ticket.first_response_at}
-          · first reply {relativeTime(ticket.first_response_at)}
-        {/if}
-        {#if ticket.escalation_count > 0}
-          · <span style="color:var(--v2-rust)">escalated {ticket.escalation_count}×</span>
-        {/if}
-      </span>
+    <div class="v2-pad" style="padding-top:12px;flex:none">
+      <div class="v2-stats" style="margin:0">
+        <StatCard
+          label="Status"
+          value={ticket.status}
+          detail={ticket.paused_at ? 'Clock paused' : null}
+        />
+        <StatCard
+          label="Priority"
+          value={ticket.priority}
+          tone={PRIORITY_TONE[ticket.priority] === 'rust' ? 'rust' : 'ink'}
+        />
+        <StatCard
+          label="First reply"
+          value={ticket.first_response_at
+            ? relativeTime(ticket.first_response_at)
+            : ticket.first_response_deadline
+              ? `due ${relativeTime(ticket.first_response_deadline)}`
+              : 'No target'}
+          tone={ticket.first_response_at
+            ? 'ink'
+            : slaTone(ticket.first_response_breached, ticket.first_response_at_risk)}
+        />
+        <StatCard
+          label={ticket.resolved_at ? 'Resolved' : 'Resolve by'}
+          value={ticket.resolved_at
+            ? relativeTime(ticket.resolved_at)
+            : ticket.resolution_deadline
+              ? relativeTime(ticket.resolution_deadline)
+              : 'No target'}
+          tone={ticket.resolved_at
+            ? 'ink'
+            : slaTone(ticket.resolution_breached, ticket.resolution_at_risk)}
+        />
+      </div>
     </div>
 
     <div class="v2-scroll">
@@ -499,33 +528,42 @@
         {#if form?.error}
           <p
             class="v2-card"
-            style="padding:10px 13px;margin-bottom:16px;color:var(--v2-rust);font-size:13px"
+            style="padding:10px 13px;margin-bottom:16px;color:var(--v2-rust);font-size:var(--v2-text-md)"
           >
             {form.error}
           </p>
         {/if}
 
         {#if form?.closed}
-          <p class="v2-card" style="padding:10px 13px;margin-bottom:16px;font-size:13px">
+          <p
+            class="v2-card"
+            style="padding:10px 13px;margin-bottom:16px;font-size:var(--v2-text-md)"
+          >
             {form.closed}
           </p>
         {/if}
 
         {#if form?.unmerged}
-          <p class="v2-card" style="padding:10px 13px;margin-bottom:16px;font-size:13px">
+          <p
+            class="v2-card"
+            style="padding:10px 13px;margin-bottom:16px;font-size:var(--v2-text-md)"
+          >
             {form.unmerged}
           </p>
         {/if}
 
         {#if form?.detached}
-          <p class="v2-card" style="padding:10px 13px;margin-bottom:16px;font-size:13px">
+          <p
+            class="v2-card"
+            style="padding:10px 13px;margin-bottom:16px;font-size:var(--v2-text-md)"
+          >
             {form.detached}
           </p>
         {/if}
 
         {#if data.merge.open}
           <section class="v2-card merge-panel">
-            <div style="font-weight:600;font-size:13.5px">
+            <div style="font-weight:600;font-size:var(--v2-text-md)">
               Merge {ticket.name} into another ticket
             </div>
             <form method="GET" class="merge-search">
@@ -546,7 +584,7 @@
             {#if data.merge.error}
               <p class="v2-error" style="margin:12px 0 0">{data.merge.error}</p>
             {:else if data.merge.targets.length === 0}
-              <p class="v2-sub" style="font-size:12.5px;margin:12px 0 0">
+              <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:12px 0 0">
                 {data.merge.q
                   ? 'No ticket you could merge this into matches that search.'
                   : 'There is no ticket you could merge this into.'}
@@ -562,7 +600,7 @@
                       onclick={() => (mergeTarget = target)}
                     >
                       <span class="merge-option-name">{target.name}</span>
-                      <span class="v2-sub" style="font-size:11.5px">
+                      <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                         {target.status} · {target.priority}{target.account_name
                           ? ` · ${target.account_name}`
                           : ''}
@@ -576,7 +614,7 @@
             {#if mergeTarget}
               <form method="POST" action="?/merge" use:enhance class="merge-confirm">
                 <input type="hidden" name="into" value={mergeTarget.id} />
-                <p style="margin:0;font-size:12.5px;line-height:1.5">
+                <p style="margin:0;font-size:var(--v2-text-sm);line-height:1.5">
                   "{ticket.name}" will be marked Duplicate and its comments, attachments, and emails
                   will move into "{mergeTarget.name}". You can undo this from the target ticket.
                 </p>
@@ -612,8 +650,8 @@
                   closePanel = false;
                 }}
             >
-              <div style="font-weight:600;font-size:13.5px">Close {ticket.name}</div>
-              <p class="v2-sub" style="font-size:12.5px;margin:6px 0 0;line-height:1.5">
+              <div style="font-weight:600;font-size:var(--v2-text-md)">Close {ticket.name}</div>
+              <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:6px 0 0;line-height:1.5">
                 {cascadeSummary({
                   count: data.close.descendants.length,
                   truncated: data.close.truncated
@@ -634,7 +672,10 @@
                   <input type="checkbox" name="cascade" bind:checked={cascade} />
                   <span>
                     <span style="font-weight:600">Close these as well</span>
-                    <span class="v2-sub" style="display:block;font-size:11.5px;margin-top:2px">
+                    <span
+                      class="v2-sub"
+                      style="display:block;font-size:var(--v2-text-xs);margin-top:2px"
+                    >
                       Each one gets a note saying it was closed with this ticket. Leave it unticked
                       to close only this one.
                     </span>
@@ -670,23 +711,17 @@
             <NextAction label={alert.label} text={alert.text} tone={alert.tone} />
           </div>
         {:else if waiting}
-          <p class="v2-sub" style="margin:0 0 18px;font-size:12.5px">
+          <p class="v2-sub" style="margin:0 0 18px;font-size:var(--v2-text-sm)">
             Waiting on the customer: the first-reply clock is paused while it sits in Pending.
           </p>
         {/if}
 
         {#if ticket.description}
-          <div class="v2-card" style="padding:13px 15px;margin-bottom:18px">
-            <div class="v2-label" style="margin-bottom:7px">What was reported</div>
-            <div style="font-size:13.5px;line-height:1.55;white-space:pre-wrap">
+          <div class="v2-card" style="padding:9px 13px 11px;margin-bottom:12px">
+            <div class="v2-label" style="margin-bottom:3px">What was reported</div>
+            <div style="font-size:var(--v2-text-md);line-height:1.55;white-space:pre-wrap">
               {ticket.description}
             </div>
-          </div>
-        {/if}
-
-        {#if data.customFields?.length}
-          <div style="margin-bottom:18px">
-            <CustomFieldsCard fields={data.customFields} flush />
           </div>
         {/if}
 
@@ -707,7 +742,7 @@
                       </a>
                     {/if}
                     {#if src.merged_at}
-                      <div class="v2-sub" style="font-size:11.5px">
+                      <div class="v2-sub" style="font-size:var(--v2-text-xs)">
                         merged {relativeTime(src.merged_at)}
                       </div>
                     {/if}
@@ -729,7 +764,7 @@
                       class="merge-confirm"
                     >
                       <input type="hidden" name="source_id" value={src.id} />
-                      <p style="margin:0;font-size:12.5px;line-height:1.5">
+                      <p style="margin:0;font-size:var(--v2-text-sm);line-height:1.5">
                         "{src.name}" will be restored and its comments, attachments, and emails
                         moved back out of this ticket.
                       </p>
@@ -771,7 +806,7 @@
             {#if ticket.parent}
               <div class="tree-parent">
                 <div style="min-width:0;flex:1">
-                  <div class="v2-sub" style="font-size:11.5px">Parent</div>
+                  <div class="v2-sub" style="font-size:var(--v2-text-xs)">Parent</div>
                   {#if ticket.parent.restricted}
                     <span class="tree-name tree-restricted">{ticket.parent.name}</span>
                   {:else}
@@ -804,7 +839,7 @@
                     }}
                   class="merge-confirm"
                 >
-                  <p style="margin:0;font-size:12.5px;line-height:1.5">
+                  <p style="margin:0;font-size:var(--v2-text-sm);line-height:1.5">
                     This ticket will no longer sit under {ticket.parent.restricted
                       ? 'its parent'
                       : `"${ticket.parent.name}"`}. Neither ticket is otherwise changed.
@@ -835,26 +870,29 @@
                     {/if}
                   </li>
                   {#if row.truncated}
-                    <li class="v2-sub tree-row" style="--depth:{row.depth + 1};font-size:11.5px">
+                    <li
+                      class="v2-sub tree-row"
+                      style="--depth:{row.depth + 1};font-size:var(--v2-text-xs)"
+                    >
                       More tickets further down are not shown.
                     </li>
                   {/if}
                 {/each}
               </ul>
             {:else if ticket.child_count > 0}
-              <p class="v2-sub" style="font-size:12.5px;margin:10px 0 0">
+              <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:10px 0 0">
                 {ticket.child_count} linked {ticket.child_count === 1 ? 'ticket' : 'tickets'} under this
                 one. The tree could not be loaded.
               </p>
             {:else if !ticket.parent}
-              <p class="v2-sub" style="font-size:12.5px;margin:10px 0 0">
+              <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:10px 0 0">
                 Not linked to another ticket yet.
               </p>
             {/if}
 
             {#if data.link.open}
               <div class="tree-picker">
-                <div style="font-weight:600;font-size:13.5px">
+                <div style="font-weight:600;font-size:var(--v2-text-md)">
                   Link {ticket.name} under a parent
                 </div>
                 <form method="GET" class="merge-search">
@@ -875,7 +913,7 @@
                 {#if data.link.error}
                   <p class="v2-error" style="margin:12px 0 0">{data.link.error}</p>
                 {:else if data.link.candidates.length === 0}
-                  <p class="v2-sub" style="font-size:12.5px;margin:12px 0 0">
+                  <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:12px 0 0">
                     {data.link.q
                       ? 'No ticket you could link this under matches that search.'
                       : 'There is no ticket you could link this under.'}
@@ -891,7 +929,7 @@
                           onclick={() => (linkTarget = candidate)}
                         >
                           <span class="merge-option-name">{candidate.name}</span>
-                          <span class="v2-sub" style="font-size:11.5px">
+                          <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                             {candidate.status} · {candidate.priority}
                           </span>
                         </button>
@@ -912,7 +950,7 @@
                     class="merge-confirm"
                   >
                     <input type="hidden" name="parent_id" value={linkTarget.id} />
-                    <p style="margin:0;font-size:12.5px;line-height:1.5">
+                    <p style="margin:0;font-size:var(--v2-text-sm);line-height:1.5">
                       "{ticket.name}" will sit under "{linkTarget.name}"{ticket.parent
                         ? ', instead of its current parent'
                         : ''}. A tree is at most three levels deep.
@@ -1033,391 +1071,8 @@
           </section>
         {/if}
 
-        <!--
-          Time on this ticket.
-
-          Above the conversation rather than under it. The timer is what an
-          agent reaches for on arriving, and a forty-message thread would
-          otherwise sit between them and the button. Every control is a form
-          post, so the panel works by keyboard and, apart from the delete
-          confirm, without JavaScript at all; `enhance` only saves the reload.
-        -->
-        {#if timesheetOn}
-          <section class="v2-card time-panel">
-            <div class="time-head">
-              <div class="time-title">
-                <div class="v2-label">Time</div>
-                <div class="v2-sub time-total">
-                  {#if timeSummary?.total_minutes}
-                    <b class="v2-num">{hm(timeSummary.total_minutes)}</b> logged
-                    {#if timeSummary.billable_minutes}
-                      · {hm(timeSummary.billable_minutes)} billable
-                    {/if}
-                  {:else}
-                    Nothing logged yet
-                  {/if}
-                </div>
-              </div>
-
-              <!-- The person's own timer, and only theirs. An admin sees the
-                 team's rows here, and stopping someone else's clock from a
-                 button labelled "Stop" with no name on it is not something to
-                 do by accident; that one is on its row. -->
-              {#if myTimer}
-                <form
-                  method="POST"
-                  action="?/stopTimer"
-                  use:enhance={timeSubmit}
-                  class="time-timer"
-                >
-                  <input type="hidden" name="entry_id" value={myTimer.id} />
-                  <button class="v2-btn v2-btn-primary" disabled={timeBusy}>
-                    <Square size={12} />Stop {hm(runningMinutes(myTimer))}
-                  </button>
-                </form>
-              {:else if canReply}
-                <!-- Starting a timer and logging time are work on the ticket, so
-                   they take the rule replying takes (`comment_permission`);
-                   the API answers anyone else 403. Stopping stays above. -->
-                <form
-                  method="POST"
-                  action="?/startTimer"
-                  use:enhance={timeSubmit}
-                  class="time-timer"
-                >
-                  <button class="v2-btn" disabled={timeBusy}><Play size={12} />Start timer</button>
-                </form>
-              {/if}
-
-              <!-- Native disclosure, so the form opens without JavaScript. Open,
-                 it takes a row of its own rather than the button's column. -->
-              {#if canReply}
-                <details class="time-log">
-                  <summary class="v2-btn"><Plus size={12} />Log time</summary>
-                  <form
-                    method="POST"
-                    action="?/logTime"
-                    use:enhance={timeSubmit}
-                    class="time-log-form"
-                  >
-                    <div class="v2-field">
-                      <label for="time-minutes">Minutes</label>
-                      <input
-                        id="time-minutes"
-                        class="v2-input"
-                        name="minutes"
-                        type="number"
-                        inputmode="numeric"
-                        min="1"
-                        max="1440"
-                        step="1"
-                        value="30"
-                        required
-                      />
-                    </div>
-                    <div class="v2-field">
-                      <label for="time-rate">Rate per hour</label>
-                      <input
-                        id="time-rate"
-                        class="v2-input"
-                        name="hourly_rate"
-                        type="number"
-                        inputmode="decimal"
-                        min="0"
-                        step="0.01"
-                        placeholder="Optional"
-                      />
-                    </div>
-                    <div class="v2-field time-wide">
-                      <label for="time-what">What was done</label>
-                      <input
-                        id="time-what"
-                        class="v2-input"
-                        name="description"
-                        placeholder="Traced the failed import to the CSV encoding"
-                        required
-                      />
-                    </div>
-                    <div class="time-wide time-log-foot">
-                      <label class="time-check">
-                        <input type="checkbox" name="billable" />
-                        Billable
-                      </label>
-                      <button class="v2-btn v2-btn-primary" disabled={timeBusy}>Log time</button>
-                    </div>
-                    <p class="v2-hint time-wide">
-                      Counted back from now. To record a session from an earlier day, start and stop
-                      the timer on it.
-                    </p>
-                  </form>
-                </details>
-              {/if}
-
-              {#if billOffered && toBill.ids.length}
-                <details class="time-log">
-                  <summary class="v2-btn">Bill time</summary>
-                  <form
-                    method="POST"
-                    action="?/billTime"
-                    use:enhance={timeSubmit}
-                    class="time-log-form"
-                  >
-                    <input type="hidden" name="account_id" value={ticket.account?.id} />
-                    <p class="time-wide time-bill-text">
-                      <b class="v2-num">{toBill.ids.length}</b>
-                      billable {toBill.ids.length === 1 ? 'entry' : 'entries'},
-                      <b class="v2-num">{hm(toBill.minutes)}</b>, not yet billed, onto a draft
-                      invoice for {ticket.account?.name}.
-                    </p>
-                    {#if toBill.currencies.length > 1}
-                      <p class="v2-error time-wide">
-                        These entries are in {toBill.currencies.join(' and ')}. An invoice takes one
-                        currency, so change the entries to one before billing them.
-                      </p>
-                    {:else}
-                      <div class="v2-field time-wide">
-                        <label for="time-group">Invoice lines</label>
-                        <select id="time-group" class="v2-input" name="group_by" value="entry">
-                          {#each BILL_GROUPINGS.filter((g) => g.value !== 'task') as g (g.value)}
-                            <option value={g.value}>{g.label}</option>
-                          {/each}
-                        </select>
-                      </div>
-                      <div class="time-wide time-log-foot">
-                        <button class="v2-btn v2-btn-primary" disabled={timeBusy}>
-                          Create draft invoice
-                        </button>
-                      </div>
-                    {/if}
-                  </form>
-                </details>
-              {/if}
-            </div>
-
-            {#if form?.timeError}
-              <p class="v2-error time-error">
-                <span>{form.timeError}</span>
-                {#if form.runningProjectId}
-                  <a href={resolve(`projects/${form.runningProjectId}`)}>Open that project</a>
-                {:else if form.runningTicketId}
-                  <a href={resolve(`tickets/${form.runningTicketId}`)}>Open that ticket</a>
-                {/if}
-              </p>
-            {/if}
-
-            {#if entries === null}
-              <p class="v2-sub time-empty">
-                The time entries could not be loaded. Nothing else on this ticket is affected.
-              </p>
-            {:else if entries.length === 0}
-              <p class="v2-sub time-empty">
-                {canReply
-                  ? 'No time logged yet. Start the timer, or log a session you have already worked.'
-                  : 'No time logged yet.'}
-              </p>
-            {:else}
-              <div class="v2-table-wrap">
-                <table class="v2-table">
-                  <thead>
-                    <tr>
-                      <th>What was done</th>
-                      <th>Who</th>
-                      <th>When</th>
-                      <th class="v2-r">Logged</th>
-                      <th class="v2-r">Billing</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {#each entries as e (e.id)}
-                      <tr>
-                        <td data-m="title">
-                          {e.description || 'No description'}
-                          {#if !e.ended_at}<span class="time-running">Running</span>{/if}
-                          {#if e.auto_stopped}
-                            <span
-                              class="v2-sub"
-                              title="Stopped automatically after running overnight"
-                            >
-                              auto-stopped
-                            </span>
-                          {/if}
-                        </td>
-                        <td data-m="meta">
-                          {e.profile?.user_details?.name ||
-                            e.profile?.user_details?.email ||
-                            'Someone'}
-                        </td>
-                        <td data-m="meta">{shortAge(e.started_at)} ago</td>
-                        <td class="v2-num v2-r" data-m="tag">
-                          {e.ended_at ? hm(e.duration_minutes) : hm(runningMinutes(e))}
-                        </td>
-                        <td class="v2-r time-row-actions">
-                          {#if !e.ended_at}
-                            <form method="POST" action="?/stopTimer" use:enhance={timeSubmit}>
-                              <input type="hidden" name="entry_id" value={e.id} />
-                              <button class="v2-btn v2-btn-sm" disabled={timeBusy}>
-                                <Square size={11} />Stop
-                              </button>
-                            </form>
-                          {:else if isBilled(e)}
-                            <!-- Billed. The toggle and the delete are both gone:
-                               the API refuses to delete an invoiced entry, and
-                               flipping one to non-billable after it has been
-                               charged for would leave the invoice standing. -->
-                            {#if e.invoice}
-                              <a class="v2-sub" href={resolve(`invoices/${e.invoice}`)}>Invoiced</a>
-                            {:else}
-                              <span class="v2-sub">Invoiced</span>
-                            {/if}
-                          {:else if confirmDelete === e.id}
-                            <form method="POST" action="?/deleteTime" use:enhance={timeSubmit}>
-                              <input type="hidden" name="entry_id" value={e.id} />
-                              <button class="v2-btn v2-btn-sm time-danger" disabled={timeBusy}>
-                                Delete
-                              </button>
-                            </form>
-                            <button
-                              type="button"
-                              class="v2-btn v2-btn-sm"
-                              onclick={() => (confirmDelete = '')}
-                            >
-                              Keep
-                            </button>
-                          {:else}
-                            <form method="POST" action="?/setBillable" use:enhance={timeSubmit}>
-                              <input type="hidden" name="entry_id" value={e.id} />
-                              <!-- The value to move to, decided when the row was
-                                 rendered, so two quick clicks cannot both send
-                                 "make it billable". -->
-                              <input
-                                type="hidden"
-                                name="billable"
-                                value={e.billable ? 'false' : 'true'}
-                              />
-                              <button
-                                class="v2-btn v2-btn-sm"
-                                class:time-billable={e.billable}
-                                disabled={timeBusy}
-                                title={e.billable ? 'Mark as non-billable' : 'Mark as billable'}
-                              >
-                                {#if e.billable}
-                                  {e.hourly_rate
-                                    ? money(e.hourly_rate, e.currency) + '/hr'
-                                    : 'Billable'}
-                                {:else}
-                                  Not billable
-                                {/if}
-                              </button>
-                            </form>
-                            <button
-                              type="button"
-                              class="v2-btn v2-btn-sm"
-                              aria-label="Delete this entry"
-                              title="Delete this entry"
-                              onclick={() => (confirmDelete = e.id)}
-                            >
-                              <Trash2 size={11} />
-                            </button>
-                          {/if}
-                        </td>
-                      </tr>
-                    {/each}
-                  </tbody>
-                </table>
-              </div>
-            {/if}
-          </section>
-        {/if}
-
-        {#if knowledgeOn && (articles.length || canReply)}
-          <!-- Knowledge-base articles filed against this ticket. In the main
-               column rather than the rail, which drops below the page under 1180px, so a
-               phone sees them too. Linking and unlinking take the ticket's
-               write rule (`comment_permission`), as on mobile. -->
-          <section class="v2-card articles-panel" id="articles">
-            <div class="articles-head">
-              <BookOpen size={14} />
-              <div class="v2-label">Articles</div>
-              {#if articles.length}<span class="v2-sub v2-num">{articles.length}</span>{/if}
-            </div>
-
-            {#if articles.length}
-              <ul class="articles-list">
-                {#each articles as a (a.id)}
-                  <li class="articles-row">
-                    <a href={resolve(`solutions/${a.id}`)} class="articles-link">
-                      <span class="articles-title">{a.title}</span>
-                      <span class="v2-sub articles-meta">
-                        {a.is_published ? 'Published' : 'Not published'} · updated {relativeDays(
-                          a.updated_at
-                        )}
-                      </span>
-                    </a>
-                    {#if canReply}
-                      <form method="POST" action="?/unlinkArticle" use:enhance>
-                        <input type="hidden" name="article_id" value={a.id} />
-                        <button class="v2-btn v2-btn-sm" aria-label={`Unlink ${a.title}`}>
-                          Unlink
-                        </button>
-                      </form>
-                    {/if}
-                  </li>
-                {/each}
-              </ul>
-            {:else}
-              <p class="v2-sub articles-empty">No article is linked to this ticket.</p>
-            {/if}
-
-            {#if canReply}
-              <form method="GET" action="#articles" class="articles-search">
-                <input
-                  name="aq"
-                  class="v2-input"
-                  placeholder="Find an article to link"
-                  value={data.articlePicker.q}
-                  aria-label="Find an article to link"
-                />
-                <button class="v2-btn">Search</button>
-              </form>
-              {#if data.articlePicker.candidates === null}
-                <p class="v2-sub articles-empty">The articles could not be loaded.</p>
-              {:else if data.articlePicker.candidates.length}
-                <div class="v2-sub articles-sub">
-                  {data.articlePicker.q
-                    ? 'Matching published articles'
-                    : 'Suggested for this ticket'}
-                </div>
-                <ul class="articles-list">
-                  {#each data.articlePicker.q ? data.articlePicker.candidates : data.articlePicker.candidates.slice(0, 3) as c (c.id)}
-                    <li class="articles-row">
-                      <a href={resolve(`solutions/${c.id}`)} class="articles-link">
-                        <span class="articles-title">{c.title}</span>
-                        {#if c.snippet}<span class="v2-sub articles-meta">{c.snippet}</span>{/if}
-                      </a>
-                      <form method="POST" action="?/linkArticle" use:enhance>
-                        <input type="hidden" name="article_id" value={c.id} />
-                        <button class="v2-btn v2-btn-sm" aria-label={`Link ${c.title}`}>
-                          Link
-                        </button>
-                      </form>
-                    </li>
-                  {/each}
-                </ul>
-              {:else if data.articlePicker.q}
-                <p class="v2-sub articles-empty">No published article matches that.</p>
-              {/if}
-            {/if}
-
-            {#if form?.articleError}
-              <p class="v2-error articles-empty">{form.articleError}</p>
-            {/if}
-          </section>
-        {/if}
-
-        <RelatedRecords {related} error={form?.related?.error} />
-
         {#if conversation.length === 0}
-          <p class="v2-sub" style="margin:0 0 18px;font-size:12.5px">
+          <p class="v2-sub" style="margin:0 0 18px;font-size:var(--v2-text-sm)">
             Nothing has been said on this ticket yet. A reply below is the first response. It is
             what stops the first-reply clock.
           </p>
@@ -1433,13 +1088,13 @@
             >
               <div
                 class="v2-sub"
-                style="font-size:11.5px;margin-bottom:5px;display:flex;align-items:center;gap:5px"
+                style="font-size:var(--v2-text-xs);margin-bottom:5px;display:flex;align-items:center;gap:5px"
               >
                 <Lock size={11} />
                 <b style="color:var(--v2-ink);font-weight:600">{m.author}</b>
                 · internal note · {shortAge(m.at)} ago
               </div>
-              <div style="font-size:13.5px;line-height:1.55;white-space:pre-wrap">
+              <div style="font-size:var(--v2-text-md);line-height:1.55;white-space:pre-wrap">
                 <MentionBody body={m.body} people={data.mentionPeople} />
               </div>
             </div>
@@ -1456,16 +1111,18 @@
                   ? 'background:var(--v2-line-soft)'
                   : ''}"
               >
-                <div class="v2-sub" style="font-size:11.5px;margin-bottom:5px">
+                <div class="v2-sub" style="font-size:var(--v2-text-xs);margin-bottom:5px">
                   <b style="color:var(--v2-ink);font-weight:600">{m.author}</b>
                   {#if m.kind === 'email'}· email{/if}
                   · {shortAge(m.at)} ago
                 </div>
                 {#if m.subject}
-                  <div style="font-size:12.5px;font-weight:600;margin-bottom:4px">{m.subject}</div>
+                  <div style="font-size:var(--v2-text-sm);font-weight:600;margin-bottom:4px">
+                    {m.subject}
+                  </div>
                 {/if}
                 <!-- The backend reads mentions in comments and notes, never in emails. -->
-                <div style="font-size:13.5px;line-height:1.55;white-space:pre-wrap">
+                <div style="font-size:var(--v2-text-md);line-height:1.55;white-space:pre-wrap">
                   {#if m.kind === 'email'}{m.body}{:else}<MentionBody
                       body={m.body}
                       people={data.mentionPeople}
@@ -1551,15 +1208,16 @@
                 people={data.mentionPeople}
                 name="body"
                 rows={3}
+                aria-label={internal ? 'Internal note' : 'Reply'}
                 placeholder={internal ? 'Note for the team…' : 'Write a reply…'}
-                style="width:100%;border:none;background:transparent;resize:vertical;font:inherit;font-size:13.5px;line-height:1.55;color:var(--v2-ink);outline:none"
+                style="width:100%;border:none;background:transparent;resize:vertical;font:inherit;font-size:var(--v2-text-md);line-height:1.55;color:var(--v2-ink);outline:none"
               />
               <div
                 style="display:flex;gap:9px;align-items:center;border-top:1px solid var(--v2-line);padding-top:12px;flex-wrap:wrap"
               >
                 <label
                   class="v2-sub"
-                  style="display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer"
+                  style="display:flex;align-items:center;gap:5px;min-height:28px;font-size:var(--v2-text-sm);cursor:pointer"
                 >
                   <input type="checkbox" name="internal" bind:checked={internal} />
                   Internal note
@@ -1585,11 +1243,11 @@
                 {#if kept.includes('status')}
                   <!-- The macro's status chip sets it; two status controls
                        on one send would contradict each other. -->
-                  <span class="v2-sub" style="margin-left:auto;font-size:11.5px">
+                  <span class="v2-sub" style="margin-left:auto;font-size:var(--v2-text-xs)">
                     Status set by the macro
                   </span>
                 {:else}
-                  <span class="v2-sub" style="margin-left:auto;font-size:11.5px">
+                  <span class="v2-sub" style="margin-left:auto;font-size:var(--v2-text-xs)">
                     Status on send
                   </span>
                   <!-- Answering and moving the ticket is one decision, so it is
@@ -1597,7 +1255,7 @@
                   <select
                     name="status"
                     class="v2-input"
-                    style="width:auto;font-size:12px"
+                    style="width:auto;font-size:var(--v2-text-sm)"
                     aria-label="Status on send"
                   >
                     <option value="">Unchanged</option>
@@ -1624,21 +1282,409 @@
               <p class="v2-sub macro-note">{form.macroNote}</p>
             {/if}
             {#if internal}
-              <p class="v2-sub" style="margin:8px 2px 0;font-size:11.5px">
+              <p class="v2-sub" style="margin:8px 2px 0;font-size:var(--v2-text-xs)">
                 A note stays inside the team and does not stop the first-reply clock.
               </p>
             {:else}
-              <p class="v2-sub" style="margin:8px 2px 0;font-size:11.5px">
+              <p class="v2-sub" style="margin:8px 2px 0;font-size:var(--v2-text-xs)">
                 A reply is emailed to the contacts on this ticket and shown in their portal.
               </p>
             {/if}
           </form>
         {:else}
-          <p class="v2-sub" style="margin-top:18px;font-size:12.5px">
+          <p class="v2-sub" style="margin-top:18px;font-size:var(--v2-text-sm)">
             You can read this ticket but not reply to it. Ask an admin, or whoever it is assigned
             to.
           </p>
         {/if}
+
+        <div class="after">
+          <!--
+          Time on this ticket.
+
+          Under the conversation: answering is what the page is opened for, and
+          these panels used to push the reply box off the screen. Every control is a form
+          post, so the panel works by keyboard and, apart from the delete
+          confirm, without JavaScript at all; `enhance` only saves the reload.
+        -->
+          {#if timesheetOn}
+            <section class="v2-card time-panel">
+              <div class="time-head">
+                <div class="time-title">
+                  <div class="v2-label">Time</div>
+                  <div class="v2-sub time-total">
+                    {#if timeSummary?.total_minutes}
+                      <b class="v2-num">{hm(timeSummary.total_minutes)}</b> logged
+                      {#if timeSummary.billable_minutes}
+                        · {hm(timeSummary.billable_minutes)} billable
+                      {/if}
+                    {:else}
+                      Nothing logged yet
+                    {/if}
+                  </div>
+                </div>
+
+                <!-- The person's own timer, and only theirs. An admin sees the
+                 team's rows here, and stopping someone else's clock from a
+                 button labelled "Stop" with no name on it is not something to
+                 do by accident; that one is on its row. -->
+                {#if myTimer}
+                  <form
+                    method="POST"
+                    action="?/stopTimer"
+                    use:enhance={timeSubmit}
+                    class="time-timer"
+                  >
+                    <input type="hidden" name="entry_id" value={myTimer.id} />
+                    <button class="v2-btn v2-btn-primary" disabled={timeBusy}>
+                      <Square size={12} />Stop {hm(runningMinutes(myTimer))}
+                    </button>
+                  </form>
+                {:else if canReply}
+                  <!-- Starting a timer and logging time are work on the ticket, so
+                   they take the rule replying takes (`comment_permission`);
+                   the API answers anyone else 403. Stopping stays above. -->
+                  <form
+                    method="POST"
+                    action="?/startTimer"
+                    use:enhance={timeSubmit}
+                    class="time-timer"
+                  >
+                    <button class="v2-btn" disabled={timeBusy}>
+                      <Play size={12} />Start timer
+                    </button>
+                  </form>
+                {/if}
+
+                <!-- Native disclosure, so the form opens without JavaScript. Open,
+                 it takes a row of its own rather than the button's column. -->
+                {#if canReply}
+                  <details class="time-log">
+                    <summary class="v2-btn"><Plus size={12} />Log time</summary>
+                    <form
+                      method="POST"
+                      action="?/logTime"
+                      use:enhance={timeSubmit}
+                      class="time-log-form"
+                    >
+                      <div class="v2-field">
+                        <label for="time-minutes">Minutes</label>
+                        <input
+                          id="time-minutes"
+                          class="v2-input"
+                          name="minutes"
+                          type="number"
+                          inputmode="numeric"
+                          min="1"
+                          max="1440"
+                          step="1"
+                          value="30"
+                          required
+                        />
+                      </div>
+                      <div class="v2-field">
+                        <label for="time-rate">Rate per hour</label>
+                        <input
+                          id="time-rate"
+                          class="v2-input"
+                          name="hourly_rate"
+                          type="number"
+                          inputmode="decimal"
+                          min="0"
+                          step="0.01"
+                          placeholder="Optional"
+                        />
+                      </div>
+                      <div class="v2-field time-wide">
+                        <label for="time-what">What was done</label>
+                        <input
+                          id="time-what"
+                          class="v2-input"
+                          name="description"
+                          placeholder="Traced the failed import to the CSV encoding"
+                          required
+                        />
+                      </div>
+                      <div class="time-wide time-log-foot">
+                        <label class="time-check">
+                          <input type="checkbox" name="billable" />
+                          Billable
+                        </label>
+                        <button class="v2-btn v2-btn-primary" disabled={timeBusy}>Log time</button>
+                      </div>
+                      <p class="v2-hint time-wide">
+                        Counted back from now. To record a session from an earlier day, start and
+                        stop the timer on it.
+                      </p>
+                    </form>
+                  </details>
+                {/if}
+
+                {#if billOffered && toBill.ids.length}
+                  <details class="time-log">
+                    <summary class="v2-btn">Bill time</summary>
+                    <form
+                      method="POST"
+                      action="?/billTime"
+                      use:enhance={timeSubmit}
+                      class="time-log-form"
+                    >
+                      <input type="hidden" name="account_id" value={ticket.account?.id} />
+                      <p class="time-wide time-bill-text">
+                        <b class="v2-num">{toBill.ids.length}</b>
+                        billable {toBill.ids.length === 1 ? 'entry' : 'entries'},
+                        <b class="v2-num">{hm(toBill.minutes)}</b>, not yet billed, onto a draft
+                        invoice for {ticket.account?.name}.
+                      </p>
+                      {#if toBill.currencies.length > 1}
+                        <p class="v2-error time-wide">
+                          These entries are in {toBill.currencies.join(' and ')}. An invoice takes
+                          one currency, so change the entries to one before billing them.
+                        </p>
+                      {:else}
+                        <div class="v2-field time-wide">
+                          <label for="time-group">Invoice lines</label>
+                          <select id="time-group" class="v2-input" name="group_by" value="entry">
+                            {#each BILL_GROUPINGS.filter((g) => g.value !== 'task') as g (g.value)}
+                              <option value={g.value}>{g.label}</option>
+                            {/each}
+                          </select>
+                        </div>
+                        <div class="time-wide time-log-foot">
+                          <button class="v2-btn v2-btn-primary" disabled={timeBusy}>
+                            Create draft invoice
+                          </button>
+                        </div>
+                      {/if}
+                    </form>
+                  </details>
+                {/if}
+              </div>
+
+              {#if form?.timeError}
+                <p class="v2-error time-error">
+                  <span>{form.timeError}</span>
+                  {#if form.runningProjectId}
+                    <a href={resolve(`projects/${form.runningProjectId}`)}>Open that project</a>
+                  {:else if form.runningTicketId}
+                    <a href={resolve(`tickets/${form.runningTicketId}`)}>Open that ticket</a>
+                  {/if}
+                </p>
+              {/if}
+
+              {#if entries === null}
+                <p class="v2-sub time-empty">
+                  The time entries could not be loaded. Nothing else on this ticket is affected.
+                </p>
+              {:else if entries.length === 0}
+                <p class="v2-sub time-empty">
+                  {canReply
+                    ? 'No time logged yet. Start the timer, or log a session you have already worked.'
+                    : 'No time logged yet.'}
+                </p>
+              {:else}
+                <div class="v2-table-wrap">
+                  <table class="v2-table">
+                    <thead>
+                      <tr>
+                        <th>What was done</th>
+                        <th>Who</th>
+                        <th>When</th>
+                        <th class="v2-r">Logged</th>
+                        <th class="v2-r">Billing</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {#each entries as e (e.id)}
+                        <tr>
+                          <td data-m="title">
+                            {e.description || 'No description'}
+                            {#if !e.ended_at}<span class="time-running">Running</span>{/if}
+                            {#if e.auto_stopped}
+                              <span
+                                class="v2-sub"
+                                title="Stopped automatically after running overnight"
+                              >
+                                auto-stopped
+                              </span>
+                            {/if}
+                          </td>
+                          <td data-m="meta">
+                            {e.profile?.user_details?.name ||
+                              e.profile?.user_details?.email ||
+                              'Someone'}
+                          </td>
+                          <td data-m="meta">{shortAge(e.started_at)} ago</td>
+                          <td class="v2-num v2-r" data-m="tag">
+                            {e.ended_at ? hm(e.duration_minutes) : hm(runningMinutes(e))}
+                          </td>
+                          <td class="v2-r time-row-actions">
+                            {#if !e.ended_at}
+                              <form method="POST" action="?/stopTimer" use:enhance={timeSubmit}>
+                                <input type="hidden" name="entry_id" value={e.id} />
+                                <button class="v2-btn v2-btn-sm" disabled={timeBusy}>
+                                  <Square size={11} />Stop
+                                </button>
+                              </form>
+                            {:else if isBilled(e)}
+                              <!-- Billed. The toggle and the delete are both gone:
+                               the API refuses to delete an invoiced entry, and
+                               flipping one to non-billable after it has been
+                               charged for would leave the invoice standing. -->
+                              {#if e.invoice}
+                                <a class="v2-sub" href={resolve(`invoices/${e.invoice}`)}>
+                                  Invoiced
+                                </a>
+                              {:else}
+                                <span class="v2-sub">Invoiced</span>
+                              {/if}
+                            {:else if confirmDelete === e.id}
+                              <form method="POST" action="?/deleteTime" use:enhance={timeSubmit}>
+                                <input type="hidden" name="entry_id" value={e.id} />
+                                <button class="v2-btn v2-btn-sm time-danger" disabled={timeBusy}>
+                                  Delete
+                                </button>
+                              </form>
+                              <button
+                                type="button"
+                                class="v2-btn v2-btn-sm"
+                                onclick={() => (confirmDelete = '')}
+                              >
+                                Keep
+                              </button>
+                            {:else}
+                              <form method="POST" action="?/setBillable" use:enhance={timeSubmit}>
+                                <input type="hidden" name="entry_id" value={e.id} />
+                                <!-- The value to move to, decided when the row was
+                                 rendered, so two quick clicks cannot both send
+                                 "make it billable". -->
+                                <input
+                                  type="hidden"
+                                  name="billable"
+                                  value={e.billable ? 'false' : 'true'}
+                                />
+                                <button
+                                  class="v2-btn v2-btn-sm"
+                                  class:time-billable={e.billable}
+                                  disabled={timeBusy}
+                                  title={e.billable ? 'Mark as non-billable' : 'Mark as billable'}
+                                >
+                                  {#if e.billable}
+                                    {e.hourly_rate
+                                      ? money(e.hourly_rate, e.currency) + '/hr'
+                                      : 'Billable'}
+                                  {:else}
+                                    Not billable
+                                  {/if}
+                                </button>
+                              </form>
+                              <button
+                                type="button"
+                                class="v2-btn v2-btn-sm"
+                                aria-label="Delete this entry"
+                                title="Delete this entry"
+                                onclick={() => (confirmDelete = e.id)}
+                              >
+                                <Trash2 size={11} />
+                              </button>
+                            {/if}
+                          </td>
+                        </tr>
+                      {/each}
+                    </tbody>
+                  </table>
+                </div>
+              {/if}
+            </section>
+          {/if}
+
+          {#if knowledgeOn && (articles.length || canReply)}
+            <!-- Knowledge-base articles filed against this ticket. In the main
+               column rather than the rail, which drops below the page under 1180px, so a
+               phone sees them too. Linking and unlinking take the ticket's
+               write rule (`comment_permission`), as on mobile. -->
+            <section class="v2-card articles-panel" id="articles">
+              <div class="articles-head">
+                <BookOpen size={14} />
+                <div class="v2-label">Articles</div>
+                {#if articles.length}<span class="v2-sub v2-num">{articles.length}</span>{/if}
+              </div>
+
+              {#if articles.length}
+                <ul class="articles-list">
+                  {#each articles as a (a.id)}
+                    <li class="articles-row">
+                      <a href={resolve(`solutions/${a.id}`)} class="articles-link">
+                        <span class="articles-title">{a.title}</span>
+                        <span class="v2-sub articles-meta">
+                          {a.is_published ? 'Published' : 'Not published'} · updated {relativeDays(
+                            a.updated_at
+                          )}
+                        </span>
+                      </a>
+                      {#if canReply}
+                        <form method="POST" action="?/unlinkArticle" use:enhance>
+                          <input type="hidden" name="article_id" value={a.id} />
+                          <button class="v2-btn v2-btn-sm" aria-label={`Unlink ${a.title}`}>
+                            Unlink
+                          </button>
+                        </form>
+                      {/if}
+                    </li>
+                  {/each}
+                </ul>
+              {:else}
+                <p class="v2-sub articles-empty">No article is linked to this ticket.</p>
+              {/if}
+
+              {#if canReply}
+                <form method="GET" action="#articles" class="articles-search">
+                  <input
+                    name="aq"
+                    class="v2-input"
+                    placeholder="Find an article to link"
+                    value={data.articlePicker.q}
+                    aria-label="Find an article to link"
+                  />
+                  <button class="v2-btn">Search</button>
+                </form>
+                {#if data.articlePicker.candidates === null}
+                  <p class="v2-sub articles-empty">The articles could not be loaded.</p>
+                {:else if data.articlePicker.candidates.length}
+                  <div class="v2-sub articles-sub">
+                    {data.articlePicker.q
+                      ? 'Matching published articles'
+                      : 'Suggested for this ticket'}
+                  </div>
+                  <ul class="articles-list">
+                    {#each data.articlePicker.q ? data.articlePicker.candidates : data.articlePicker.candidates.slice(0, 3) as c (c.id)}
+                      <li class="articles-row">
+                        <a href={resolve(`solutions/${c.id}`)} class="articles-link">
+                          <span class="articles-title">{c.title}</span>
+                          {#if c.snippet}<span class="v2-sub articles-meta">{c.snippet}</span>{/if}
+                        </a>
+                        <form method="POST" action="?/linkArticle" use:enhance>
+                          <input type="hidden" name="article_id" value={c.id} />
+                          <button class="v2-btn v2-btn-sm" aria-label={`Link ${c.title}`}>
+                            Link
+                          </button>
+                        </form>
+                      </li>
+                    {/each}
+                  </ul>
+                {:else if data.articlePicker.q}
+                  <p class="v2-sub articles-empty">No published article matches that.</p>
+                {/if}
+              {/if}
+
+              {#if form?.articleError}
+                <p class="v2-error articles-empty">{form.articleError}</p>
+              {/if}
+            </section>
+          {/if}
+
+          <RelatedRecords {related} error={form?.related?.error} />
+        </div>
         <RecordHistory object="ticket" record={ticket} />
       </div>
     </div>
@@ -1647,10 +1693,6 @@
   <aside class="v2-rail">
     <div class="v2-label v2-rail-head">Ticket</div>
     <dl class="v2-kv">
-      <dt>Priority</dt>
-      <dd><Pill tone={PRIORITY_TONE[ticket.priority]}>{ticket.priority}</Pill></dd>
-      <dt>Status</dt>
-      <dd><Pill tone={CASE_STATUS_TONE[ticket.status]}>{ticket.status}</Pill></dd>
       <dt>Type</dt>
       <dd>{ticket.case_type ?? 'Not set'}</dd>
       <dt>Assignee</dt>
@@ -1662,34 +1704,9 @@
       </dd>
       <dt>Opened</dt>
       <dd>{longDate(ticket.opened_at)}</dd>
-      <dt>First reply</dt>
-      <dd>
-        {#if ticket.first_response_at}
-          {relativeTime(ticket.first_response_at)}
-        {:else if ticket.first_response_deadline}
-          <span style={slaColor(ticket.first_response_breached, ticket.first_response_at_risk)}>
-            due {relativeTime(ticket.first_response_deadline)}
-          </span>
-        {:else}
-          No target
-        {/if}
-      </dd>
-      {#if ticket.resolved_at}
-        <dt>Resolved</dt>
-        <dd>{longDate(ticket.resolved_at)}</dd>
-      {:else if ticket.resolution_deadline}
-        <dt>Resolve by</dt>
-        <dd>
-          <span style={slaColor(ticket.resolution_breached, ticket.resolution_at_risk)}>
-            {relativeTime(ticket.resolution_deadline)}
-          </span>
-        </dd>
-      {/if}
-      {#if ticket.paused_at}
-        <dt>SLA</dt>
-        <dd>Paused while pending</dd>
-      {/if}
     </dl>
+
+    <CustomFieldsCard fields={data.customFields} rail />
 
     {#if ticket.account}
       <div class="v2-label v2-rail-head">Account</div>
@@ -1700,8 +1717,8 @@
       >
         <Avatar name={ticket.account.name} size={29} />
         <div>
-          <div style="font-size:12.5px;font-weight:550">{ticket.account.name}</div>
-          <div class="v2-sub" style="font-size:11px">
+          <div style="font-size:var(--v2-text-sm);font-weight:550">{ticket.account.name}</div>
+          <div class="v2-sub" style="font-size:var(--v2-text-xs)">
             {#if contacts.length === 1}
               Reported by {contacts[0].name}
             {:else if contacts.length > 1}
@@ -1723,7 +1740,7 @@
           style="color:inherit;text-decoration:none"
         >
           <Avatar name={c.name} size={26} />
-          <div style="font-size:12.5px;font-weight:550">{c.name}</div>
+          <div style="font-size:var(--v2-text-sm);font-weight:550">{c.name}</div>
         </a>
       {/each}
     {/if}
@@ -1742,12 +1759,16 @@
             style="color:inherit;text-decoration:none"
           >
             <Paperclip size={13} />
-            <div style="font-size:12.5px;font-weight:550;overflow-wrap:anywhere">{f.name}</div>
+            <div style="font-size:var(--v2-text-sm);font-weight:550;overflow-wrap:anywhere">
+              {f.name}
+            </div>
           </a>
         {:else}
           <div class="v2-rail-row">
             <Paperclip size={13} />
-            <div style="font-size:12.5px;font-weight:550;overflow-wrap:anywhere">{f.name}</div>
+            <div style="font-size:var(--v2-text-sm);font-weight:550;overflow-wrap:anywhere">
+              {f.name}
+            </div>
           </div>
         {/if}
       {/each}
@@ -1762,8 +1783,8 @@
           style="color:inherit;text-decoration:none"
         >
           <div>
-            <div style="font-size:12.5px;font-weight:550;line-height:1.35">{t.name}</div>
-            <div class="v2-sub" style="font-size:11px">
+            <div style="font-size:var(--v2-text-sm);font-weight:550;line-height:1.35">{t.name}</div>
+            <div class="v2-sub" style="font-size:var(--v2-text-xs)">
               {t.priority} · {shortAge(t.opened_at)} old
             </div>
           </div>
@@ -1776,8 +1797,10 @@
       {#each activity.slice(0, 8) as a (a.id)}
         <div class="v2-rail-row">
           <div>
-            <div style="font-size:12.5px;font-weight:550;line-height:1.35">{a.label}</div>
-            <div class="v2-sub" style="font-size:11px">
+            <div style="font-size:var(--v2-text-sm);font-weight:550;line-height:1.35">
+              {a.label}
+            </div>
+            <div class="v2-sub" style="font-size:var(--v2-text-xs)">
               {a.by ?? 'System'} · {shortAge(a.at)} ago
             </div>
           </div>
@@ -1788,6 +1811,9 @@
 </div>
 
 <style>
+  .after {
+    margin-top: 22px;
+  }
   /* The confirm step for closing a parent. Everything in it stacks, so it
      holds at 390px without a media query of its own. */
   .v2-close-panel {
@@ -1809,7 +1835,7 @@
     gap: 8px;
     align-items: center;
     justify-content: space-between;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
   }
   /* The name truncates and the status pill never does: which tickets these are
      matters less than the fact that they are open. */
@@ -1824,7 +1850,7 @@
     gap: 9px;
     align-items: flex-start;
     margin-top: 13px;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     cursor: pointer;
   }
   .v2-close-check input {
@@ -1877,7 +1903,7 @@
     background: var(--v2-hover);
   }
   .merge-option-name {
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     font-weight: 550;
     color: inherit;
     overflow-wrap: anywhere;
@@ -1939,7 +1965,7 @@
   }
   .tree-name {
     min-width: 0;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     font-weight: 550;
     color: inherit;
     overflow-wrap: anywhere;
@@ -1976,11 +2002,12 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    min-height: 28px;
     padding: 5px 9px;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
     border: 1px solid var(--v2-line);
-    border-radius: 7px;
+    border-radius: 6px;
     cursor: pointer;
   }
   .attach:hover,
@@ -2053,17 +2080,17 @@
     padding: 4px 0;
   }
   .articles-title {
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     font-weight: 550;
     overflow-wrap: anywhere;
   }
   .articles-meta {
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     overflow-wrap: anywhere;
   }
   .articles-empty,
   .articles-sub {
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     margin: 10px 0 0;
   }
   .articles-search {
@@ -2087,7 +2114,7 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
   }
   .macro-select {
     flex: 1 1 12rem;
@@ -2096,11 +2123,11 @@
   }
   .macro-error {
     margin: 8px 2px 0;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
   }
   .macro-note {
     margin: 8px 2px 0;
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
   }
   .macro-chips {
     display: flex;
@@ -2110,7 +2137,7 @@
     margin-bottom: 10px;
   }
   .macro-chips-label {
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
   }
   /* A long assignee list must wrap inside the chip, not push the composer
      wider than a phone. */
@@ -2142,13 +2169,13 @@
     flex-wrap: wrap;
   }
   .approval-line {
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     margin: 8px 0 0;
     overflow-wrap: anywhere;
   }
   .approval-note,
   .approval-reason {
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     margin: 8px 0 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -2205,7 +2232,7 @@
     margin-right: auto;
   }
   .time-total {
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     margin-top: 3px;
   }
   /* The summary is the button; the default triangle would sit inside it. */
@@ -2249,7 +2276,8 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12.5px;
+    min-height: 28px;
+    font-size: var(--v2-text-sm);
     cursor: pointer;
   }
   .time-log-form .v2-hint {
@@ -2257,7 +2285,7 @@
   }
   .time-bill-text {
     margin: 0;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
   }
   .time-error {
     margin: 12px 0 0;
@@ -2265,7 +2293,7 @@
     flex-wrap: wrap;
   }
   .time-empty {
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     margin: 12px 0 2px;
   }
   .time-panel .v2-table-wrap {
@@ -2273,8 +2301,8 @@
     border: 0;
   }
   .time-running {
-    color: var(--v2-ember);
-    font-size: 11.5px;
+    color: var(--v2-accent);
+    font-size: var(--v2-text-xs);
     font-weight: 600;
     margin-left: 6px;
   }

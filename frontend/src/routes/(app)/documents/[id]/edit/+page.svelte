@@ -280,14 +280,14 @@
         >
           Delete this document
         </button>
-        <p class="v2-sub" style="font-size:12px;margin-top:8px">
+        <p class="v2-sub" style="font-size:var(--v2-text-sm);margin-top:8px">
           Archiving keeps the document and its history; delete removes it for everyone who could
           open it. Delete only when it was uploaded by mistake.
         </p>
       {:else}
         <form method="POST" action="?/delete" use:enhance>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <span class="v2-sub" style="font-size:13px">
+            <span class="v2-sub" style="font-size:var(--v2-text-md)">
               Delete “{data.document.title}” for good?
             </span>
             <button class="v2-btn v2-btn-primary" type="submit" style="background:var(--v2-rust)">
@@ -306,7 +306,7 @@
 <style>
   .share {
     border: 1px solid var(--v2-line-soft);
-    border-radius: 8px;
+    border-radius: 6px;
     padding: 14px 16px;
   }
   .share legend {
@@ -323,7 +323,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     font-weight: 600;
     color: var(--v2-slate);
     margin: 12px 0 6px;
@@ -342,7 +342,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13.5px;
+    font-size: var(--v2-text-md);
     cursor: pointer;
   }
   .share-opt input {
@@ -350,7 +350,7 @@
   }
   .v2-file-static {
     font-family: var(--v2-mono);
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
     margin: 0;
   }

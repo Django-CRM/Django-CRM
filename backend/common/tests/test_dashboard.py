@@ -5,8 +5,10 @@ Run with: pytest common/tests/test_dashboard.py -v
 """
 
 import uuid
+from datetime import timedelta
 
 import pytest
+from django.utils import timezone
 from rest_framework import status
 
 from accounts.models import Account
@@ -232,6 +234,26 @@ class TestDashboardScopedMetrics:
         assert metrics["pipeline_value"] == 300.0
         # The all-stage count is still published, and still counts all stages.
         assert response.data["opportunities_count"] == 4
+
+    def test_won_this_month_goes_by_close_date_not_last_edit(
+        self, admin_client, org_a, admin_user
+    ):
+        month_start = timezone.localdate().replace(day=1)
+        next_month = (month_start + timedelta(days=32)).replace(day=1)
+        for name, amount, closed_on in (
+            ("First day", 100, month_start),
+            ("Last day", 20, next_month - timedelta(days=1)),
+            # Saved just now, like the others, but won in another month.
+            ("Last month", 5000, month_start - timedelta(days=1)),
+            ("Next month", 7000, next_month),
+        ):
+            deal = self._deal(org_a, name, "CLOSED_WON", amount, admin_user)
+            Opportunity.objects.filter(pk=deal.pk).update(closed_on=closed_on)
+        lost = self._deal(org_a, "Lost", "CLOSED_LOST", 900, admin_user)
+        Opportunity.objects.filter(pk=lost.pk).update(closed_on=month_start)
+
+        response = admin_client.get(self.url)
+        assert response.data["revenue_metrics"]["won_this_month"] == 120.0
 
     def test_conversion_rate_is_scoped_to_the_caller(
         self, user_client, org_a, admin_user, regular_user, user_profile

@@ -199,7 +199,7 @@
       {/if}
 
       {#if !data.people?.length && !data.teams?.length}
-        <p class="v2-sub" style="font-size:12px">
+        <p class="v2-sub" style="font-size:var(--v2-text-sm)">
           No teammates or teams to share with yet. The document will be visible to you and admins.
         </p>
       {/if}
@@ -210,7 +210,7 @@
         <Upload size={15} /> Upload
       </button>
       <a class="v2-btn" href={resolve('documents')}>Cancel</a>
-      <span class="v2-sub" style="margin-left:auto;font-size:12px">
+      <span class="v2-sub" style="margin-left:auto;font-size:var(--v2-text-sm)">
         <span class="v2-num">{REQUIRED.filter((f) => !errors[f]).length}</span>
         of <span class="v2-num">{REQUIRED.length}</span> required fields done
       </span>
@@ -221,7 +221,7 @@
 <style>
   .share {
     border: 1px solid var(--v2-line-soft);
-    border-radius: 8px;
+    border-radius: 6px;
     padding: 14px 16px;
   }
   .share legend {
@@ -238,7 +238,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     font-weight: 600;
     color: var(--v2-slate);
     margin: 12px 0 6px;
@@ -257,7 +257,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13.5px;
+    font-size: var(--v2-text-md);
     cursor: pointer;
   }
   .share-opt input {

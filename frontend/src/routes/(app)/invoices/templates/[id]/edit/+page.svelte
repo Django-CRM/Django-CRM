@@ -79,7 +79,7 @@
       style="padding-top:18px;padding-bottom:36px;max-width:72ch;margin-left:auto;margin-right:auto"
     >
       {#if form?.error}
-        <p style="color:var(--v2-rust);font-size:12.5px;margin:0 0 14px" role="alert">
+        <p style="color:var(--v2-rust);font-size:var(--v2-text-sm);margin:0 0 14px" role="alert">
           {form.error}
         </p>
       {/if}
@@ -165,7 +165,7 @@
       </label>
 
       {#if data.template?.is_default}
-        <p class="v2-sub" style="font-size:11.5px;margin:0 0 16px">
+        <p class="v2-sub" style="font-size:var(--v2-text-xs);margin:0 0 16px">
           This is the org default, so these changes apply to every new invoice. Which template is
           the default is changed from the templates page, not here.
         </p>
@@ -200,7 +200,7 @@
     height: 38px;
     padding: 3px;
     border: 1px solid var(--v2-line);
-    border-radius: 8px;
+    border-radius: 6px;
     background: var(--v2-card);
     cursor: pointer;
   }
@@ -208,16 +208,16 @@
     display: flex;
     gap: 9px;
     align-items: flex-start;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     padding: 11px 12px;
     margin: 4px 0 16px;
     border: 1px solid var(--v2-line);
-    border-radius: 9px;
+    border-radius: 6px;
     background: var(--v2-card);
   }
   .mono {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     line-height: 1.55;
   }
 </style>

@@ -19,7 +19,8 @@ export default defineConfig(({ mode }) => {
       // src/instrumentation.server.ts is picked up because it exists.
       sveltekit({
         adapter: adapter(),
-        prebundleSvelteLibraries: false,
+        // The icon package is about 1,800 modules, each a request on every dev page load.
+        prebundleSvelteLibraries: true,
         version: {
           pollInterval: 60000
         },

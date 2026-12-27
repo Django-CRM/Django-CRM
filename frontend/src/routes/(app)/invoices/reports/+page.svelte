@@ -155,13 +155,13 @@
               {/each}
             </div>
 
-            <div class="v2-sub" style="font-size:11.5px;margin-top:12px">
+            <div class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:12px">
               <i class="v2-swatch v2-swatch-in"></i>invoiced
               <i class="v2-swatch" style="margin-left:10px"></i>collected
             </div>
 
             <!-- Said once, here, rather than left to be misread every month. -->
-            <p class="v2-sub" style="font-size:11.5px;margin:11px 0 0;line-height:1.5">
+            <p class="v2-sub" style="font-size:var(--v2-text-xs);margin:11px 0 0;line-height:1.5">
               Each is counted in the month it happened, so they do not line up: the gap in the most
               recent month is earlier invoices still being paid, not a drop in sales.
             </p>
@@ -175,12 +175,15 @@
               {#each aging.buckets as b (b.key)}
                 <div>
                   <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:5px">
-                    <span style="font-size:12.5px">{b.label}</span>
-                    <span class="v2-sub" style="font-size:11px">
+                    <span style="font-size:var(--v2-text-sm)">{b.label}</span>
+                    <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                       <span class="v2-num">{count(b.count)}</span>
                       {b.count === 1 ? 'invoice' : 'invoices'}
                     </span>
-                    <span class="v2-num" style="margin-left:auto;font-size:13px;font-weight:600">
+                    <span
+                      class="v2-num"
+                      style="margin-left:auto;font-size:var(--v2-text-md);font-weight:600"
+                    >
                       {money(b.amount, cur)}
                     </span>
                   </div>
@@ -202,10 +205,10 @@
           -->
             <div class="v2-aging-note">
               <span class="v2-sub">Not yet due</span>
-              <span class="v2-num" style="font-size:13px">
+              <span class="v2-num" style="font-size:var(--v2-text-md)">
                 {money(aging.not_yet_due.amount, cur)}
               </span>
-              <span class="v2-sub" style="font-size:11px">
+              <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                 across {count(aging.not_yet_due.count)} invoices, not late, not shown above
               </span>
             </div>
@@ -254,7 +257,7 @@
             </tbody>
           </table>
         </div>
-        <p class="v2-sub" style="font-size:11.5px;margin-top:10px">
+        <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:10px">
           These {v.overdueByAccount.length} accounts are the whole overdue balance, not the top few of
           a longer list.
         </p>
@@ -273,7 +276,7 @@
   }
   .rep-locked p {
     margin: 8px 0 0;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     line-height: 1.55;
     color: var(--v2-slate);
   }
@@ -288,6 +291,6 @@
     margin-top: 16px;
     padding-top: 13px;
     border-top: 1px solid var(--v2-line-soft);
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
   }
 </style>

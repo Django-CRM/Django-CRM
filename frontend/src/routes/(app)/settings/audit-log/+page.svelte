@@ -122,7 +122,7 @@
       </form>
 
       {#if data.filters.actor}
-        <p class="v2-sub" style="font-size:12.5px;margin:0 0 12px">
+        <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:0 0 12px">
           Showing one person's entries.
           <a href={resolve(`settings/audit-log?${pageQuery({ actor: null })}`)}>Show everyone</a>
         </p>
@@ -236,7 +236,7 @@
   .al-toggle {
     flex: 1 1 100%;
     gap: 8px;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     cursor: pointer;
   }
   .al-buttons {
@@ -244,7 +244,7 @@
     gap: 8px;
   }
   .al-tap {
-    min-height: 44px;
+    min-height: var(--v2-tap);
     display: inline-flex;
     align-items: center;
   }

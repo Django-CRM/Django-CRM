@@ -214,7 +214,7 @@
                 {/each}
               </select>
             {:else}
-              <div style="font-size:13px">
+              <div style="font-size:var(--v2-text-md)">
                 {TARGET_MODEL_LABEL[current.target_model] ?? current.target_model}
               </div>
               <p class="v2-hint">Fixed after creation.</p>
@@ -239,7 +239,7 @@
                    as something to change; `UPDATE_FIELDS` drops `field_type`
                    from the outgoing body regardless of what this holds. -->
               <input type="hidden" name="field_type" value={fieldType} />
-              <div style="font-size:13px">{typeLabel(current)}</div>
+              <div style="font-size:var(--v2-text-md)">{typeLabel(current)}</div>
               <p class="v2-hint">
                 Fixed after creation. Values already stored were written and checked against this
                 type.
@@ -378,10 +378,10 @@
       <div class="v2-cf-banner">
         <TriangleAlert size={16} style="color:var(--v2-clay);flex:none;margin-top:1px" />
         <div>
-          <div style="font-weight:600;font-size:13px">
+          <div style="font-weight:600;font-size:var(--v2-text-md)">
             Required does not mean every record has one
           </div>
-          <p class="v2-sub" style="font-size:12px;margin:4px 0 0;line-height:1.5">
+          <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 0;line-height:1.5">
             {gaps
               .map(
                 (f) =>
@@ -407,13 +407,13 @@
           <div class="v2-label" style="margin-bottom:10px">On {g.label.toLowerCase()}</div>
           <div class="v2-card" style="overflow:hidden">
             {#each g.fields as f (f.id)}
-              <div class="v2-setting" style="opacity:{f.is_active ? 1 : 0.6}">
+              <div class="v2-setting" class:v2-off={!f.is_active}>
                 <div class="v2-setting-body">
                   <div style="display:flex;gap:7px;align-items:baseline;flex-wrap:wrap">
                     <b>{f.label}</b>
                     <code class="v2-cf-key">{f.key}</code>
                   </div>
-                  <span class="v2-sub" style="font-size:11.5px">
+                  <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                     {typeLabel(f)}{#if f.formula}&nbsp;· <code
                         class="v2-cf-key"
                         style="overflow-wrap:anywhere"
@@ -478,7 +478,7 @@
       {/each}
     </div>
 
-    <p class="v2-sub" style="font-size:11.5px;margin-top:16px;max-width:66ch">
+    <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:16px;max-width:66ch">
       A field marked with the filter icon can be used to narrow a list; the rest are readable only
       on the record itself. Turning a field off stops it being collected and hides it, and leaves
       the values already stored on each record untouched.
@@ -495,7 +495,7 @@
   }
   .v2-cf-key {
     font-family: var(--v2-mono);
-    font-size: 11px;
+    font-size: var(--v2-text-xs);
     color: var(--v2-slate);
     background: var(--v2-hover);
     border-radius: 3px;

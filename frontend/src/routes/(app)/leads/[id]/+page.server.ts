@@ -4,6 +4,7 @@ import { readableError } from '#lib/server/v2/form-errors.js';
 import { apiStatus } from '#lib/api-errors.js';
 import { eraseAction } from '#lib/server/v2/personal-data.js';
 import { loadRelated, relatedActions } from '#lib/server/v2/related-records.js';
+import { loadRecordTasks, taskActions } from '#lib/server/v2/record-tasks.js';
 import { getLeadSources } from '#lib/server/v2/lead-sources.js';
 import { viewerIsAdmin } from '#lib/server/v2/organization.js';
 import {
@@ -14,11 +15,12 @@ import {
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ cookies, params }) => {
-  const [lead, related, { sources }, logged] = await Promise.all([
+  const [lead, related, { sources }, logged, tasks] = await Promise.all([
     getLead({ cookies }, params.id),
     loadRelated({ cookies }, 'lead', params.id),
     getLeadSources({ cookies }),
-    listInteractions({ cookies }, 'lead', params.id)
+    listInteractions({ cookies }, 'lead', params.id),
+    loadRecordTasks({ cookies }, 'lead', params.id)
   ]);
   return {
     ...lead,
@@ -30,6 +32,7 @@ export const load: PageServerLoad = async ({ cookies, params }) => {
     },
     related,
     sources,
+    tasks,
     isAdmin: viewerIsAdmin(cookies)
   };
 };
@@ -37,6 +40,7 @@ export const load: PageServerLoad = async ({ cookies, params }) => {
 export const actions: Actions = {
   ...relatedActions('lead'),
   ...interactionActions('lead'),
+  ...taskActions('lead'),
   /**
    * Log a note against the lead. The body carries only the note text; who
    * wrote it and which org it belongs to are derived server-side from the JWT

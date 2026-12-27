@@ -319,7 +319,11 @@
             </div>
 
             {#if n.read_at === null}
-              <button class="v2-btn v2-btn-sm read-btn" type="button" onclick={() => markRead(n)}>
+              <button
+                class="v2-btn v2-btn-sm v2-btn-quiet read-btn"
+                type="button"
+                onclick={() => markRead(n)}
+              >
                 Mark read
               </button>
             {/if}
@@ -355,7 +359,7 @@
     grid-template-columns: 14px 22px 1fr auto;
     gap: 10px;
     align-items: start;
-    padding: 13px 0;
+    padding: 10px 0;
     border-bottom: 1px solid var(--v2-line);
   }
 
@@ -367,8 +371,8 @@
     justify-content: center;
     padding-top: 6px;
   }
-  /* Ink, not ember. Ember is the action token, and on a page where every row
-     is unread by default an ember dot on all of them would say "urgent" about
+  /* Ink, not accent. Accent is the action token, and on a page where every row
+     is unread by default an accent dot on all of them would say "urgent" about
      the whole list and therefore about nothing. */
   .dot {
     width: 6px;
@@ -391,7 +395,7 @@
   }
   .line {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--v2-fs);
     line-height: 1.5;
     display: flex;
     align-items: center;
@@ -405,6 +409,7 @@
     color: var(--v2-slate);
   }
   .line a {
+    padding: 2px 0;
     color: inherit;
     text-decoration: underline;
     text-underline-offset: 2px;
@@ -421,7 +426,7 @@
     margin: 5px 0 0;
     padding-left: 10px;
     border-left: 2px solid var(--v2-line);
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     color: var(--v2-slate);
     max-width: 72ch;
     line-height: 1.55;
@@ -429,7 +434,7 @@
 
   .source {
     margin: 3px 0 0;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
   }
   .auto-text {
@@ -442,7 +447,7 @@
     flex-wrap: wrap;
     gap: 10px;
     margin: 5px 0 0;
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     color: var(--v2-slate);
   }
   .tag {
@@ -453,23 +458,12 @@
   .meta code,
   .footnote code {
     font-family: var(--v2-mono);
-    font-size: 10.5px;
-  }
-
-  /* Appears on hover or keyboard focus, but is always in the accessibility
-     tree. A control you can only reach with a mouse is not a control. */
-  .read-btn {
-    opacity: 0;
-    transition: opacity 0.1s;
-  }
-  .row:hover .read-btn,
-  .read-btn:focus-visible {
-    opacity: 1;
+    font-size: var(--v2-text-xs);
   }
 
   .footnote {
     margin: 16px 0 0;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
     max-width: 76ch;
     line-height: 1.6;
@@ -480,7 +474,9 @@
       grid-template-columns: 10px 18px 1fr;
     }
     .read-btn {
-      display: none;
+      grid-column: 3;
+      justify-self: start;
+      margin-left: -10px;
     }
   }
 </style>

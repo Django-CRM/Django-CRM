@@ -162,9 +162,13 @@
                         <Pill tone="slate">Removed</Pill>
                       {/if}
                     </div>
-                    <span class="v2-sub" style="font-size:11.5px">{app.description}</span>
+                    <span class="v2-sub" style="font-size:var(--v2-text-xs)">
+                      {app.description}
+                    </span>
                     {#if statusLine(app)}
-                      <span class="v2-sub" style="font-size:11.5px">{statusLine(app)}</span>
+                      <span class="v2-sub" style="font-size:var(--v2-text-xs)">
+                        {statusLine(app)}
+                      </span>
                     {/if}
                     {#if app.status === 'installed' && app.updateAvailable}
                       <span class="v2-sub app-update">
@@ -172,7 +176,7 @@
                       </span>
                     {/if}
                     {#if app.status === 'installed' && app.skippedModules.length}
-                      <span class="v2-sub" style="font-size:11.5px">
+                      <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                         Skipped while switched off: {app.skippedModules
                           .map((k: string) => labelOf(data.modules, k))
                           .join(', ')}.
@@ -213,7 +217,7 @@
                     {#if open.error}
                       <p class="v2-error" role="alert" style="margin:0 0 10px">{open.error}</p>
                     {:else}
-                      <div style="font-weight:600;font-size:13px;margin-bottom:6px">
+                      <div style="font-weight:600;font-size:var(--v2-text-md);margin-bottom:6px">
                         {VERB[open.action]}
                         {app.name}?
                       </div>
@@ -270,7 +274,7 @@
                             Add sample records{open.preview.sampleData.records
                               ? ` (${open.preview.sampleData.records})`
                               : ''}
-                            <span class="v2-sub" style="display:block;font-size:11.5px">
+                            <span class="v2-sub" style="display:block;font-size:var(--v2-text-xs)">
                               Marked as samples, so "Clear sample data" below removes them.
                             </span>
                           </span>
@@ -402,7 +406,7 @@
           use:enhance={submitting}
           class="v2-card own-upload"
         >
-          <div style="font-weight:600;font-size:13px">Upload an app</div>
+          <div style="font-weight:600;font-size:var(--v2-text-md)">Upload an app</div>
           <p class="v2-sub app-lede">
             A .json file, or paste its text. A new version of an app you have installed updates it.
           </p>
@@ -476,9 +480,9 @@
                       {row.available ? 'On' : 'Off'}
                     </Pill>
                   </div>
-                  <span class="v2-sub" style="font-size:11.5px">{row.covers}</span>
+                  <span class="v2-sub" style="font-size:var(--v2-text-xs)">{row.covers}</span>
                   {#if blocked && row.needs}
-                    <span class="v2-sub" style="font-size:11.5px">
+                    <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                       Needs {labelOf(data.modules, row.needs)}.{row.enabled
                         ? ` It comes back when ${labelOf(data.modules, row.needs)} is switched on.`
                         : ''}
@@ -541,7 +545,7 @@
             use:enhance={clearSubmit}
             style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"
           >
-            <span class="v2-sub" style="font-size:12px">
+            <span class="v2-sub" style="font-size:var(--v2-text-sm)">
               Permanently delete every sample record an app created for this organization? This
               cannot be undone. Your real records are never touched, and any sample record you have
               since attached real work to is kept.
@@ -559,7 +563,7 @@
             </button>
           </form>
         {:else if form?.cleared !== undefined}
-          <span class="v2-sub" style="font-size:12.5px">
+          <span class="v2-sub" style="font-size:var(--v2-text-sm)">
             {form.cleared
               ? `Deleted ${form.cleared} sample ${form.cleared === 1 ? 'record' : 'records'}.`
               : 'No sample data to clear.'}
@@ -572,7 +576,7 @@
           <button class="v2-btn danger-btn" type="button" onclick={() => (confirmingClear = true)}>
             <Trash2 size={14} /> Clear sample data
           </button>
-          <span class="v2-sub" style="font-size:11.5px">
+          <span class="v2-sub" style="font-size:var(--v2-text-xs)">
             Removes only the records an app created as samples. Your real records are never touched.
           </span>
         {/if}
@@ -590,15 +594,15 @@
   .app-done {
     border: 1px solid color-mix(in srgb, var(--v2-moss) 40%, var(--v2-line));
     background: color-mix(in srgb, var(--v2-moss) 8%, transparent);
-    border-radius: 8px;
+    border-radius: 6px;
     padding: 12px 14px;
     margin-bottom: 18px;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
   }
   .app-note {
     padding: 14px 16px;
     margin-bottom: 22px;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
   }
   .own-name,
@@ -606,7 +610,7 @@
     overflow-wrap: anywhere;
   }
   .own-text {
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
   }
   .own-upload {
     padding: 14px 16px;
@@ -617,10 +621,10 @@
   .own-text-area {
     width: 100%;
     font-family: var(--v2-mono, monospace);
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
   }
   .app-update {
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     color: var(--v2-clay);
   }
   .app-confirm {
@@ -629,21 +633,21 @@
     padding: 12px 0 14px;
   }
   .app-lede {
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     margin: 0;
     line-height: 1.5;
   }
   .app-items {
     margin: 0;
     padding-left: 18px;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     line-height: 1.6;
   }
   .app-items li {
     overflow-wrap: anywhere;
   }
   .app-effect {
-    font-size: 11px;
+    font-size: var(--v2-text-xs);
   }
   .app-effect::before {
     content: ' · ';
@@ -661,8 +665,8 @@
     display: flex;
     gap: 10px;
     align-items: flex-start;
-    font-size: 13px;
-    min-height: 44px;
+    font-size: var(--v2-text-md);
+    min-height: var(--v2-tap);
     cursor: pointer;
   }
   .app-sample input {
@@ -693,10 +697,10 @@
   .mod-errors {
     border: 1px solid color-mix(in srgb, var(--v2-rust) 28%, transparent);
     background: color-mix(in srgb, var(--v2-rust) 9%, transparent);
-    border-radius: 8px;
+    border-radius: 6px;
     padding: 12px 14px;
     margin-bottom: 18px;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
   }
   .mod-errors ul {
     margin: 0;
@@ -752,8 +756,8 @@
     gap: 6px;
   }
   .mod-icon {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--v2-tap);
+    min-height: var(--v2-tap);
     justify-content: center;
   }
   @media (max-width: 768px) {

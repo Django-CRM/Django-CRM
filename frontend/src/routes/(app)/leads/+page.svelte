@@ -3,6 +3,9 @@
   import { page } from '$app/state';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
+  import ViewSwitch from '#lib/v2/components/ViewSwitch.svelte';
+  import ActionMenu from '#lib/v2/components/ActionMenu.svelte';
+  import SplitView from '#lib/v2/components/SplitView.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import BulkActionBar from '#lib/v2/components/BulkActionBar.svelte';
@@ -11,12 +14,26 @@
   import { money, count, relativeDays, daysSince } from '#lib/v2/format.js';
   import { leadBulkActions } from '#lib/v2/bulk.js';
   import { BulkSelection } from '#lib/v2/bulk-selection.svelte.js';
-  import { LEAD_STATUS_TONE } from '#lib/v2/enums.js';
+  import { LEAD_STATUS_LABEL, LEAD_STATUS_TONE, industryLabel } from '#lib/v2/enums.js';
   import { sourceFilterOptions, sourceLabel } from '#lib/v2/lead-sources.js';
   import { secondsSince, spanText } from '#lib/v2/interactions.js';
-  import { Download, Plus, Upload, Target, Timer, Trophy } from '@lucide/svelte';
+  import {
+    Columns3,
+    Download,
+    Ellipsis,
+    Mail,
+    PanelLeft,
+    Phone,
+    Plus,
+    Table2,
+    Target,
+    Timer,
+    Trophy,
+    Upload
+  } from '@lucide/svelte';
   import { t } from '#lib/terminology.js';
-  import type { PageProps } from './$types';
+  import { rememberQueue } from '#lib/v2/record-queue.js';
+  import type { PageData, PageProps } from './$types';
 
   let { data }: PageProps = $props();
 
@@ -64,7 +81,115 @@
   let bulkActions = $derived(
     leadBulkActions({ people: data.people, tags: data.tags, teams: data.teams })
   );
+
+  type Lead = PageData['leads'][number];
+  const nameOf = (l: Lead) => `${l.first_name} ${l.last_name}`.trim();
+  const touch = (l: Lead) => {
+    const waiting = waitFor(l);
+    if (waiting) return `Waiting ${waiting}`;
+    return l.last_contacted ? relativeDays(l.last_contacted) : 'Not contacted';
+  };
+
+  $effect(() =>
+    rememberQueue(
+      {
+        label: 'Leads',
+        back: page.url.pathname + page.url.search,
+        hrefs: data.leads.map((row) => `/leads/${row.id}`)
+      },
+      sessionStorage
+    )
+  );
 </script>
+
+{#snippet footer()}
+  <p class="v2-sub v2-pad" style="font-size:var(--v2-text-sm);padding-bottom:24px">
+    Showing <span class="v2-num">{leads.length}</span> of
+    <span class="v2-num">{count(totals.count)}</span>
+  </p>
+{/snippet}
+
+{#snippet layoutSwitch()}
+  <ViewSwitch
+    url={page.url}
+    current={data.view}
+    views={[
+      { key: 'preview', label: 'Preview', icon: PanelLeft },
+      { key: 'table', label: 'Table', icon: Table2 },
+      { key: 'board', label: 'Board', icon: Columns3, href: '/leads/board' }
+    ]}
+  />
+{/snippet}
+
+{#snippet pick(l: Lead, tabindex = 0)}
+  <label class="v2-pick">
+    <input
+      type="checkbox"
+      {tabindex}
+      aria-label={`Select ${nameOf(l)}`}
+      checked={bulk.has(l.id)}
+      onchange={() => bulk.toggle(l.id)}
+    />
+  </label>
+{/snippet}
+
+{#snippet row(l: Lead)}
+  <span style="display:flex;gap:8px;align-items:baseline">
+    <span class="v2-line-title" style="flex:1">{nameOf(l)}</span>
+    <span class="v2-line-end" class:v2-late={stale(l) || waitFor(l)}>{touch(l)}</span>
+  </span>
+  <span class="v2-line-meta">
+    {[
+      l.company_name,
+      LEAD_STATUS_LABEL[l.status] ?? l.status,
+      l.opportunity_amount && money(l.opportunity_amount, l.currency)
+    ]
+      .filter(Boolean)
+      .join(' · ')}
+  </span>
+{/snippet}
+
+{#snippet preview(l: Lead)}
+  <div class="v2-peek">
+    <div class="v2-tile-head">
+      <Avatar name={nameOf(l)} size={36} />
+      <div class="v2-line-body">
+        <h2>{nameOf(l)}</h2>
+        <span class="v2-line-meta">{[l.job_title, l.company_name].filter(Boolean).join(', ')}</span>
+      </div>
+      <Pill tone={LEAD_STATUS_TONE[l.status]}>{LEAD_STATUS_LABEL[l.status] ?? l.status}</Pill>
+    </div>
+    <div class="v2-peek-acts">
+      <a class="v2-btn" href={resolve(`leads/${l.id}`)}>Open {singular.toLowerCase()}</a>
+      {#if l.phone}<a class="v2-btn" href="tel:{l.phone}"><Phone />Call</a>{/if}
+      {#if l.email}<a class="v2-btn" href="mailto:{l.email}"><Mail />Email</a>{/if}
+    </div>
+    <dl class="v2-kv">
+      <dt>Last touch</dt>
+      <dd class:v2-late={stale(l) || waitFor(l)}>{touch(l)}</dd>
+      <dt>Added</dt>
+      <dd>{relativeDays(l.created_at)}</dd>
+      <dt>Est. value</dt>
+      <dd class="v2-num">
+        {l.opportunity_amount ? money(l.opportunity_amount, l.currency) : '—'}
+      </dd>
+      {#if data.scoring}
+        <dt>Score</dt>
+        <dd class="v2-num">{l.score ?? '—'}</dd>
+      {/if}
+      <dt>Source</dt>
+      <dd>{sourceLabel(data.sources, l.source) || '—'}</dd>
+      <dt>Industry</dt>
+      <dd>{industryLabel(l.industry) || '—'}</dd>
+      <dt>Phone</dt>
+      <dd>{l.phone || '—'}</dd>
+      <dt>Email</dt>
+      <dd>{l.email || '—'}</dd>
+      <dt>Owner</dt>
+      <dd>{l.assigned_to || 'Unassigned'}</dd>
+    </dl>
+  </div>
+{/snippet}
 
 <PageHeader title={plural}>
   {#snippet sub()}
@@ -76,27 +201,28 @@
     {/if}
   {/snippet}
   {#snippet actions()}
-    <a class="v2-btn" href={resolve('leads/board')}>Board</a>
-    {#if !responseOff}
-      <a class="v2-btn" href={resolve('leads/response-times')}><Timer />Response time</a>
-      <a class="v2-btn" href={resolve('leads/outcomes')}><Trophy />Outcomes</a>
-    {/if}
-    <button class="v2-btn" onclick={() => (importOpen = true)}><Upload />Import</button>
-    <!-- The page's own query string: the export rebuilds the same API query
-         from it, so the file holds every row this list would page through. -->
-    <a
-      class="v2-btn"
-      href="{resolve('api/leads/export')}?{page.url.searchParams}"
-      data-sveltekit-reload
-    >
-      <Download />Export
-    </a>
+    <ActionMenu label="More" icon={Ellipsis}>
+      {#if !responseOff}
+        <li><a href={resolve('leads/response-times')}><Timer />Response time</a></li>
+        <li><a href={resolve('leads/outcomes')}><Trophy />Outcomes</a></li>
+      {/if}
+      <li><button type="button" onclick={() => (importOpen = true)}><Upload />Import</button></li>
+      <!-- The page's own query string: the export rebuilds the same API query
+           from it, so the file holds every row this list would page through. -->
+      <li>
+        <a href="{resolve('api/leads/export')}?{page.url.searchParams}" data-sveltekit-reload>
+          <Download />Export
+        </a>
+      </li>
+    </ActionMenu>
     <a class="v2-btn v2-btn-primary" href={resolve('leads/new')}><Plus />New {singular}</a>
   {/snippet}
 </PageHeader>
 
 {#if bulk.banner}
-  <p class="v2-sub v2-pad" role="status" style="font-size:12px;margin:8px 0 0">{bulk.banner}</p>
+  <p class="v2-sub v2-pad" role="status" style="font-size:var(--v2-text-sm);margin:8px 0 0">
+    {bulk.banner}
+  </p>
 {/if}
 {#if bulk.ids.length > 0}
   <BulkActionBar {bulk} actions={bulkActions} />
@@ -116,10 +242,11 @@
     : unanswered
       ? 'Longest wait first'
       : 'Least recently touched first'}
+  trailing={layoutSwitch}
 />
 
 {#if asked && responseOff}
-  <p class="v2-sub v2-pad" style="font-size:12.5px;margin:10px 0 0">
+  <p class="v2-sub v2-pad" style="font-size:var(--v2-text-sm);margin:10px 0 0">
     Unanswered leads are not available here, so this lists every open lead.
   </p>
 {/if}
@@ -149,18 +276,30 @@
         <button class="v2-btn" onclick={() => (importOpen = true)}>Import</button>
       {/snippet}
     </EmptyState>
+  {:else if data.view === 'preview'}
+    <SplitView
+      items={leads}
+      label={plural}
+      href={(l) => `/leads/${l.id}`}
+      {row}
+      {preview}
+      {pick}
+      {footer}
+    />
   {:else}
     <div class="v2-table-wrap">
-      <table class="v2-table">
+      <table class="v2-table v2-rows">
         <thead>
           <tr>
             <th style="width:34px">
-              <input
-                type="checkbox"
-                aria-label="Select all loaded"
-                checked={bulk.all}
-                onchange={bulk.toggleAll}
-              />
+              <label class="v2-pick">
+                <input
+                  type="checkbox"
+                  aria-label="Select all loaded"
+                  checked={bulk.all}
+                  onchange={bulk.toggleAll}
+                />
+              </label>
             </th>
             <th>Lead</th>
             <th>Company</th>
@@ -176,14 +315,7 @@
           {#each leads as l (l.id)}
             <tr>
               <td data-m="lead">
-                <label class="v2-pick">
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${`${l.first_name} ${l.last_name}`}`}
-                    checked={bulk.has(l.id)}
-                    onchange={() => bulk.toggle(l.id)}
-                  />
-                </label>
+                {@render pick(l)}
               </td>
               <td data-m="title">
                 <a class="v2-row-link" href={resolve(`leads/${l.id}`)}>
@@ -192,14 +324,18 @@
                 </a>
               </td>
               <td>
-                <div>{l.company_name}</div>
-                <div class="v2-table-secondary" data-m="hide">{l.industry}</div>
+                {l.company_name}
+                <span class="v2-table-secondary" data-m="hide">{industryLabel(l.industry)}</span>
               </td>
-              <td data-m="tag"><Pill tone={LEAD_STATUS_TONE[l.status]}>{l.status}</Pill></td>
+              <td data-m="tag">
+                <Pill tone={LEAD_STATUS_TONE[l.status]}>
+                  {LEAD_STATUS_LABEL[l.status] ?? l.status}
+                </Pill>
+              </td>
               {#if data.scoring}
                 <td class="v2-r v2-num"><span class="score-label">Score</span>{l.score}</td>
               {/if}
-              <td class="v2-muted" data-m="hide" style="font-size:12.5px">
+              <td class="v2-muted" data-m="hide" style="font-size:var(--v2-text-sm)">
                 {sourceLabel(data.sources, l.source)}
               </td>
               <td class="v2-r v2-num">
@@ -228,16 +364,13 @@
                   </div>
                 {/if}
               </td>
-              <td data-m="hide"><Avatar name={l.assigned_to} size={22} /></td>
+              <td data-m="hide"><Avatar name={l.assigned_to} size={26} labelled /></td>
             </tr>
           {/each}
         </tbody>
       </table>
     </div>
-    <p class="v2-sub v2-pad" style="font-size:12px;padding-bottom:24px">
-      Showing <span class="v2-num">{leads.length}</span> of
-      <span class="v2-num">{count(totals.count)}</span>
-    </p>
+    {@render footer()}
   {/if}
 </div>
 

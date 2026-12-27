@@ -115,18 +115,18 @@
     overflow-y: auto;
     background: var(--v2-card);
     border: 1px solid var(--v2-line);
-    border-radius: 8px;
+    border-radius: 6px;
   }
   .mention-list li {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    min-height: 44px;
+    min-height: var(--v2-tap);
     padding: 0 10px;
     border-radius: 6px;
     cursor: pointer;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
   }
   .mention-list li.active,
   .mention-list li:hover {
@@ -144,6 +144,6 @@
   }
   .mention-handle {
     color: var(--v2-slate);
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
   }
 </style>

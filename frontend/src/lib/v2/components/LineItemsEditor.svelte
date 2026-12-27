@@ -133,26 +133,26 @@
     width: 100%;
     padding: 7px 9px;
     font: inherit;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     color: var(--v2-ink);
     background: var(--v2-card);
-    border: 1px solid var(--v2-line);
+    border: 1px solid var(--v2-control);
     border-radius: 6px;
   }
   input:focus,
   select:focus {
-    outline: 2px solid var(--v2-ember);
+    outline: 2px solid var(--v2-accent);
     outline-offset: -1px;
   }
   input[type='number'] {
     font-family: var(--v2-mono);
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
   }
   .catalogue {
     width: auto;
     min-width: 0;
     margin-left: auto;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     padding: 5px 8px;
   }
   .line {
@@ -174,19 +174,17 @@
   }
   .line-desc {
     margin-top: 5px;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
   }
   .line-n > span {
     display: block;
-    font-size: 10px;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
     margin-bottom: 3px;
   }
   .line-total {
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     font-weight: 600;
     text-align: right;
     min-width: 74px;
@@ -194,14 +192,18 @@
   }
   .line-off {
     display: block;
-    font-size: 11px;
+    font-size: var(--v2-text-xs);
     font-weight: 400;
     color: var(--v2-slate);
   }
   .line-del {
+    display: grid;
+    place-items: center;
+    min-width: 28px;
+    min-height: 32px;
     background: none;
     border: 0;
-    padding: 0 0 9px;
+    padding: 0;
     color: var(--v2-slate);
     cursor: pointer;
   }
@@ -211,7 +213,7 @@
   .line-err {
     grid-column: 1 / -1;
     margin: 0;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-clay);
   }
 

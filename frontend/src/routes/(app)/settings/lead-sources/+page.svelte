@@ -178,7 +178,10 @@
       {/each}
     </div>
 
-    <p class="v2-sub" style="font-size:12px;margin:16px 0 0;max-width:68ch;line-height:1.5">
+    <p
+      class="v2-sub"
+      style="font-size:var(--v2-text-sm);margin:16px 0 0;max-width:68ch;line-height:1.5"
+    >
       A retired source stays on every lead, contact and deal that has it, and can no longer be
       picked for new ones. Spreadsheet imports match a source by its name or by the key under it,
       and lead webhooks and lead addresses record one of these. A source's own waiting reminder is
@@ -214,7 +217,7 @@
     border-top: 0;
   }
   .ls-retired .ls-body {
-    opacity: 0.68;
+    color: var(--v2-slate);
   }
   .ls-body {
     flex: 1 1 220px;
@@ -230,7 +233,7 @@
     flex-wrap: wrap;
   }
   .ls-key {
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     overflow-wrap: anywhere;
   }
   .ls-actions {
@@ -259,11 +262,11 @@
     margin: 0;
   }
   .ls-tap {
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   .ls-icon {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--v2-tap);
+    min-height: var(--v2-tap);
     justify-content: center;
   }
   @media (max-width: 768px) {

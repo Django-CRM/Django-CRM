@@ -176,7 +176,7 @@
     align-items: center;
     gap: 8px;
     margin-bottom: 14px;
-    font-size: 13.5px;
+    font-size: var(--v2-text-md);
   }
   .se-on input {
     width: 18px;

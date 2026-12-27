@@ -81,8 +81,10 @@ export const load: PageServerLoad = async ({ url, cookies, locals, getClientAddr
     throw redirect(307, locals.org ? '/' : '/org');
   }
 
-  // Generate OAuth parameters and return login URL
-  return await generateOAuthUrl(cookies);
+  return {
+    // Null hides the button: without a client id Google answers with an error page.
+    google_url: env.GOOGLE_CLIENT_ID ? (await generateOAuthUrl(cookies)).google_url : null
+  };
 };
 
 /**

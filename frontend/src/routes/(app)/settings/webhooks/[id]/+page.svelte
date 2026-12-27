@@ -94,12 +94,12 @@
           <Pill tone={e.is_active ? 'moss' : e.disabled_reason ? 'clay' : 'slate'}>
             {e.is_active ? 'Sending' : e.disabled_reason ? 'Paused' : 'Off'}
           </Pill>
-          <span class="v2-sub" style="font-size:12px">
+          <span class="v2-sub" style="font-size:var(--v2-text-sm)">
             {webhookFormatName(e.format)} · secret
             <span class="v2-num">{e.secret_hint}</span>
           </span>
         </div>
-        <p class="v2-sub" style="font-size:12px;margin:8px 0 0;overflow-wrap:anywhere">
+        <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:8px 0 0;overflow-wrap:anywhere">
           Answers for it:
           {#if e.created_by}
             {e.created_by.name || e.created_by.email}
@@ -109,11 +109,11 @@
           {/if}
         </p>
         {#if e.disabled_reason}
-          <p class="v2-sub" style="font-size:12px;color:var(--v2-clay);margin:8px 0 0">
+          <p class="v2-sub" style="font-size:var(--v2-text-sm);color:var(--v2-clay);margin:8px 0 0">
             {e.disabled_reason}
           </p>
         {/if}
-        <p class="v2-sub" style="font-size:12px;margin:8px 0 0">
+        <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:8px 0 0">
           Turning it on, changing its URL, events or format, or rotating its secret makes you the
           admin who answers for it.
         </p>
@@ -160,7 +160,9 @@
 
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
         <div class="v2-label">Deliveries</div>
-        <span class="v2-sub v2-num" style="font-size:12px">{count(data.deliveryCount)}</span>
+        <span class="v2-sub v2-num" style="font-size:var(--v2-text-sm)">
+          {count(data.deliveryCount)}
+        </span>
         <a
           class="v2-btn v2-btn-sm wh-tap"
           style="margin-left:auto"
@@ -171,7 +173,7 @@
       </div>
 
       {#if !data.deliveries.length}
-        <p class="v2-sub" style="font-size:12.5px">
+        <p class="v2-sub" style="font-size:var(--v2-text-sm)">
           Nothing sent yet. Send a test, or change a record this webhook listens for.
         </p>
       {:else}
@@ -257,13 +259,13 @@
     margin-top: 12px;
   }
   .wh-tap {
-    min-height: 44px;
+    min-height: var(--v2-tap);
     display: inline-flex;
     align-items: center;
   }
   .wh-note {
     color: var(--v2-moss);
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     margin: 0 0 14px;
     font-weight: 550;
   }

@@ -171,7 +171,7 @@
   }
 
   .note {
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     margin: 12px 0 0;
   }
 
@@ -212,12 +212,12 @@
     gap: 10px;
     align-items: center;
     min-width: 0;
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
   }
 
   .who a,
   .name {
-    font-size: 13.5px;
+    font-size: var(--v2-text-md);
     font-weight: 600;
     color: var(--v2-ink);
   }
@@ -225,7 +225,7 @@
   .who a {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--v2-tap);
     text-decoration: underline;
     text-decoration-color: var(--v2-line);
     text-underline-offset: 3px;
@@ -243,13 +243,13 @@
   }
 
   dt {
-    font-size: 11px;
+    font-size: var(--v2-text-xs);
     color: var(--v2-slate);
   }
 
   dd {
     margin: 2px 0 0;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     overflow-wrap: anywhere;
   }
 
@@ -260,7 +260,7 @@
     }
 
     .who a {
-      min-height: 0;
+      min-height: 24px;
     }
   }
 </style>

@@ -5,6 +5,8 @@
   import { page } from '$app/state';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
+  import ViewSwitch from '#lib/v2/components/ViewSwitch.svelte';
+  import ActionMenu from '#lib/v2/components/ActionMenu.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import StageMeter from '#lib/v2/components/StageMeter.svelte';
@@ -17,14 +19,18 @@
   import { dealNextStep } from '#lib/v2/deal-next-step.js';
   import { isOn } from '#lib/v2/modules.js';
   import { AGING_TONE, AGING_LABEL } from '#lib/v2/enums.js';
-  import { activeChips, activePresetKey, withoutParam } from '#lib/v2/filters.js';
+  import { activeChips, activePresetKey, withParams } from '#lib/v2/filters.js';
+  import { stageGroups } from '#lib/v2/lanes.js';
   import { sourceFilterOptions } from '#lib/v2/lead-sources.js';
   import {
     CalendarClock,
+    ChevronRight,
     Columns3,
     Download,
-    List,
+    Ellipsis,
     Plus,
+    Rows3,
+    Table2,
     TrendingUp,
     TriangleAlert
   } from '@lucide/svelte';
@@ -33,6 +39,7 @@
   import { refreshAll } from '$app/navigation';
   import { deserialize } from '$app/forms';
   import { holdLockedCard } from '#lib/v2/board-drag.js';
+  import { rememberQueue } from '#lib/v2/record-queue.js';
   import type { PageData, PageProps } from './$types';
 
   type Lane = PageData['lanes'][number];
@@ -179,17 +186,14 @@
   );
 
   /**
-   * The List<->Board toggle used to be two static hrefs, `/pipeline` and
-   * `/pipeline?view=board`, so switching layout silently dropped every active
-   * filter. Board to List keeps every param and drops only `view`: the list
-   * can run everything the board could and more. List to Board keeps
+   * Leaving the board keeps every param: the list can run everything the
+   * board could and more. Going to the board keeps
    * `view=board` plus only the params the board offers
    * (`data.boardFields`, always returned by `load` regardless of the current
    * view, see the note in `+page.server.ts`); the rest are deliberately
    * dropped, and it is visible rather than silent, since the chips for them
    * disappear along with the params.
    */
-  let listHref = $derived(withoutParam(page.url, 'view'));
   let boardHref = $derived.by(() => {
     const next = new SvelteURLSearchParams();
     next.set('view', 'board');
@@ -203,7 +207,83 @@
     }
     return `/pipeline?${next}`;
   });
+
+  type Deal = PageData['deals'][number];
+  let stages = $derived(
+    view === 'stages'
+      ? stageGroups(
+          deals,
+          stagePool.flatMap((p) => p.stages).map((s) => s.code)
+        )
+      : []
+  );
+  let allClosed = $derived(deals.every((d) => d.stage_kind !== 'open'));
+
+  $effect(() =>
+    rememberQueue(
+      {
+        label: 'Pipeline',
+        back: page.url.pathname + page.url.search,
+        hrefs: (data.view === 'stages' ? stages.flatMap((s) => s.rows) : deals).map(
+          (row) => `/pipeline/${row.id}`
+        )
+      },
+      sessionStorage
+    )
+  );
 </script>
+
+{#snippet footer()}
+  <p class="v2-sub v2-pad" style="font-size:var(--v2-text-sm);padding-bottom:24px">
+    Showing <span class="v2-num">{deals.length}</span> of
+    <span class="v2-num">{count(totals.count)}</span>
+  </p>
+{/snippet}
+
+{#snippet layoutSwitch()}
+  <ViewSwitch
+    url={page.url}
+    current={view}
+    views={[
+      {
+        key: 'stages',
+        label: 'Stages',
+        icon: Rows3,
+        href: withParams(page.url, { view: 'stages' })
+      },
+      { key: 'board', label: 'Board', icon: Columns3, href: boardHref },
+      { key: 'table', label: 'Table', icon: Table2, href: withParams(page.url, { view: 'table' }) }
+    ]}
+  />
+{/snippet}
+
+{#snippet nextStep(d: Deal, step: { text: string; late: boolean })}
+  {#if d.next_activity === null}
+    <a
+      class="v2-next-step late plan"
+      href={resolve(asInternalPath(`/pipeline/${d.id}#next-steps`))}
+      aria-label="{step.text}: plan one for {d.name}"
+    >
+      <CalendarClock size={12} style="flex:none" aria-hidden="true" />
+      <span>{step.text}</span>
+    </a>
+  {:else}
+    <span class="v2-next-step" class:late={step.late}>
+      <CalendarClock size={12} style="flex:none" aria-hidden="true" />
+      <span>{step.text}</span>
+    </span>
+  {/if}
+{/snippet}
+{#snippet pick(d: Deal)}
+  <label class="v2-pick">
+    <input
+      type="checkbox"
+      aria-label={`Select ${d.name}`}
+      checked={bulk.has(d.id)}
+      onchange={() => bulk.toggle(d.id)}
+    />
+  </label>
+{/snippet}
 
 <PageHeader title="Pipeline">
   {#snippet sub()}
@@ -219,29 +299,22 @@
     <span class="v2-num" style="color:var(--v2-rust)">{totals.stalled_count}</span> stalled
   {/snippet}
   {#snippet actions()}
-    {#if view === 'board'}
-      <a class="v2-btn v2-btn-quiet" href={resolve(asInternalPath(listHref))}><List />List</a>
-      <span class="v2-btn" aria-current="true"><Columns3 />Board</span>
-    {:else}
-      <span class="v2-btn" aria-current="true"><List />List</span>
-      <a class="v2-btn v2-btn-quiet" href={resolve(asInternalPath(boardHref))}><Columns3 />Board</a>
-    {/if}
-    <a class="v2-btn" href={resolve('pipeline/forecast')}><TrendingUp />Forecast</a>
-    <!-- The page's own query string: the export rebuilds the same API query
-         from it, so the file holds every row this list would page through. -->
-    <a
-      class="v2-btn"
-      href="{resolve('api/deals/export')}?{page.url.searchParams}"
-      data-sveltekit-reload
-    >
-      <Download />Export
-    </a>
+    <ActionMenu label="More" icon={Ellipsis}>
+      <li><a href={resolve('pipeline/forecast')}><TrendingUp />Forecast</a></li>
+      <!-- The page's own query string: the export rebuilds the same API query
+           from it, so the file holds every row this list would page through. -->
+      <li>
+        <a href="{resolve('api/deals/export')}?{page.url.searchParams}" data-sveltekit-reload>
+          <Download />Export
+        </a>
+      </li>
+    </ActionMenu>
     <a class="v2-btn v2-btn-primary" href={resolve('pipeline/new')}><Plus />New deal</a>
   {/snippet}
 </PageHeader>
 
 {#if isFiltered}
-  <p class="v2-sub" style="font-size:11.5px;margin:8px 0 0">
+  <p class="v2-sub v2-pad" style="font-size:var(--v2-text-xs);margin:8px 0 0">
     These numbers describe the filtered pipeline.
   </p>
 {/if}
@@ -256,7 +329,9 @@
 </div>
 
 {#if bulk.banner}
-  <p class="v2-sub v2-pad" role="status" style="font-size:12px;margin:8px 0 0">{bulk.banner}</p>
+  <p class="v2-sub v2-pad" role="status" style="font-size:var(--v2-text-sm);margin:8px 0 0">
+    {bulk.banner}
+  </p>
 {/if}
 {#if bulk.ids.length > 0}
   <BulkActionBar {bulk} actions={bulkActions} />
@@ -274,6 +349,7 @@
   onlyFields={data.onlyFields}
   onlyPresets={data.onlyPresets}
   meta={view === 'board' ? 'Open stages only. Drag a card to change its stage' : 'Sorted by value'}
+  trailing={layoutSwitch}
 />
 
 {#if moveError}
@@ -300,7 +376,7 @@
           <!-- The API caps a column at 100 cards. Saying so beats a lane that
                silently stops. Outside the dndzone below, so it never becomes a
                drop target of its own. -->
-          <p class="v2-sub" style="padding:0 2px 6px;font-size:11.5px">
+          <p class="v2-sub" style="padding:0 2px 6px;font-size:var(--v2-text-xs)">
             Showing the first <span class="v2-num">{lane.rows.length}</span>. Filter to see the
             rest.
           </p>
@@ -332,29 +408,30 @@
               >
                 {d.name}
               </a>
-              <div class="v2-sub" style="margin-top:2px">{d.account.name}</div>
+              <div class="v2-sub deal-of">
+                {d.account.name}{d.closed_on ? ` · closes ${shortDate(d.closed_on)}` : ''}
+              </div>
               {#if step}
                 <div class="v2-next-step" class:late={step.late}>
                   <CalendarClock size={12} style="flex:none" aria-hidden="true" />
                   <span>{step.text}</span>
                 </div>
               {/if}
-              <div style="margin-top:9px">
-                <Pill tone={AGING_TONE[d.aging_status]} dot>
-                  {AGING_LABEL[d.aging_status] +
-                    (d.aging_status === 'green' ? '' : ` · ${d.days_in_current_stage}d`)}
-                </Pill>
-              </div>
               <div class="v2-deal-card-foot">
-                <Avatar name={d.assigned_to} size={21} />
-                <span class="v2-num" style="font-weight:600">{money(d.amount, d.currency)}</span>
-                <span class="v2-sub" style="margin-left:auto;font-size:11.5px">
-                  {shortDate(d.closed_on)}
+                <span class="v2-num" style="font-weight:640">{money(d.amount, d.currency)}</span>
+                <span style="margin-left:auto">
+                  <Pill tone={AGING_TONE[d.aging_status]} dot>
+                    {AGING_LABEL[d.aging_status] +
+                      (d.aging_status === 'green' ? '' : ` · ${d.days_in_current_stage}d`)}
+                  </Pill>
                 </span>
+                <Avatar name={d.assigned_to} size={24} labelled />
               </div>
             </div>
           {:else}
-            <p class="v2-sub" style="padding:10px 2px;font-size:12px">Nothing in this stage.</p>
+            <p class="v2-sub" style="padding:10px 2px;font-size:var(--v2-text-sm)">
+              Nothing in this stage.
+            </p>
           {/each}
         </div>
       </section>
@@ -387,19 +464,72 @@
       </EmptyState>
     {/if}
   </div>
+{:else if view === 'stages'}
+  <div class="v2-scroll">
+    <div class="stages">
+      {#each stages as stage (stage.code)}
+        <!-- Won and lost deals start folded: they are history, not work. -->
+        <details open={allClosed || stage.rows[0].stage_kind === 'open'}>
+          <summary class="v2-group-head">
+            <ChevronRight size={14} aria-hidden="true" />
+            <h2>{stage.label}</h2>
+            <span class="v2-num">
+              {stage.rows.length}
+              {plural(stage.rows.length, 'deal', 'deals')}{deals.length < (totals.count ?? 0)
+                ? ' shown'
+                : ''}
+            </span>
+            <span class="v2-num">{perCurrency(sumByCurrency(stage.rows))}</span>
+          </summary>
+          <ul class="v2-lines">
+            {#each stage.rows as d (d.id)}
+              {@const step = d.stage_kind === 'open' ? dealNextStep(d, tasksOn) : null}
+              <li class="v2-line deal">
+                {@render pick(d)}
+                <div class="v2-line-body">
+                  <a class="v2-line-title" href={resolve(`pipeline/${d.id}`)} title={d.name}>
+                    {d.name}
+                  </a>
+                  <span class="v2-line-meta">{d.account.name}</span>
+                </div>
+                <span class="step">
+                  {#if step}
+                    {@render nextStep(d, step)}
+                  {/if}
+                </span>
+                <span class="health">
+                  {#if d.stage_kind === 'open'}
+                    <Pill tone={AGING_TONE[d.aging_status]} dot>
+                      {AGING_LABEL[d.aging_status]} · {d.days_in_current_stage}d
+                    </Pill>
+                  {/if}
+                </span>
+                <span class="closing v2-line-end">{shortDate(d.closed_on)}</span>
+                <span class="who"><Avatar name={d.assigned_to} size={26} labelled /></span>
+                <span class="amount v2-num">{money(d.amount, d.currency)}</span>
+              </li>
+            {/each}
+          </ul>
+        </details>
+      {/each}
+    </div>
+    {@render footer()}
+  </div>
 {:else}
   <div class="v2-scroll">
     <div class="v2-table-wrap">
-      <table class="v2-table">
+      <table class="v2-table v2-rows">
         <thead>
           <tr>
             <th style="width:34px">
-              <input
-                type="checkbox"
-                aria-label="Select all loaded"
-                checked={bulk.all}
-                onchange={bulk.toggleAll}
-              />
+              <label class="v2-pick">
+                <input
+                  type="checkbox"
+                  aria-label="Select all loaded"
+                  checked={bulk.all}
+                  onchange={bulk.toggleAll}
+                />
+              </label>
             </th>
             <th>Deal</th>
             <th>Stage</th>
@@ -416,14 +546,7 @@
             {@const step = dealNextStep(d, tasksOn)}
             <tr>
               <td data-m="lead">
-                <label class="v2-pick">
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${d.name}`}
-                    checked={bulk.has(d.id)}
-                    onchange={() => bulk.toggle(d.id)}
-                  />
-                </label>
+                {@render pick(d)}
               </td>
               <td data-m="title">
                 <a class="v2-row-link" href={resolve(`pipeline/${d.id}`)}>
@@ -445,10 +568,7 @@
               {#if tasksOn}
                 <td>
                   {#if step}
-                    <span class="v2-next-step" class:late={step.late}>
-                      <CalendarClock size={12} style="flex:none" aria-hidden="true" />
-                      <span>{step.text}</span>
-                    </span>
+                    {@render nextStep(d, step)}
                   {/if}
                 </td>
               {/if}
@@ -466,20 +586,105 @@
               >
                 {d.days_in_current_stage}d
               </td>
-              <td data-m="hide"><Avatar name={d.assigned_to} size={22} /></td>
+              <td data-m="hide"><Avatar name={d.assigned_to} size={26} labelled /></td>
             </tr>
           {/each}
         </tbody>
       </table>
     </div>
-    <p class="v2-sub v2-pad" style="font-size:12px;padding-bottom:24px">
-      Showing <span class="v2-num">{deals.length}</span> of
-      <span class="v2-num">{count(totals.count)}</span>
-    </p>
+    {@render footer()}
   </div>
 {/if}
 
 <style>
+  .deal-of {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--v2-text-sm);
+  }
+  .stages {
+    display: grid;
+    gap: 10px;
+    padding: 2px var(--v2-pad) 12px;
+  }
+  .stages details {
+    border: 1px solid var(--v2-line);
+    border-radius: var(--v2-radius);
+    background: var(--v2-card);
+    overflow: hidden;
+  }
+  .stages summary {
+    align-items: center;
+    min-height: 34px;
+    list-style: none;
+    cursor: pointer;
+  }
+  .stages summary::-webkit-details-marker {
+    display: none;
+  }
+  .stages summary:hover {
+    background: var(--v2-fill);
+  }
+  .stages summary:focus-visible {
+    outline-offset: -2px;
+  }
+  .stages details[open] > summary > :global(svg) {
+    transform: rotate(90deg);
+  }
+  .stages .v2-group-head {
+    background: var(--v2-head);
+  }
+  .deal {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) 200px 130px 90px 34px 100px;
+    gap: 10px;
+    min-height: 38px;
+  }
+  .deal .v2-line-body {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .deal .v2-line-title {
+    flex: 0 1 auto;
+  }
+  .deal .v2-line-meta {
+    flex: 0 100 auto;
+    min-width: 0;
+  }
+  .step {
+    min-width: 0;
+  }
+  .step .v2-next-step {
+    margin-top: 0;
+  }
+  .amount {
+    text-align: right;
+    font-size: var(--v2-text-md);
+    font-weight: 640;
+  }
+  @media (max-width: 768px) {
+    .deal {
+      grid-template-columns: 28px minmax(0, 1fr) auto;
+      gap: 2px 8px;
+      padding-block: 8px;
+    }
+    .deal .v2-line-body {
+      display: block;
+    }
+    .deal .amount {
+      grid-area: 1 / 3;
+    }
+    .step {
+      grid-column: 2 / -1;
+    }
+    .health,
+    .closing,
+    .who {
+      display: none;
+    }
+  }
   /* One line on a card and in a row: the title can be anything a person
      typed, so it truncates rather than pushing the card or the row wider at
      390px. `late` is overdue or nothing scheduled, the two that need a hand. */
@@ -490,7 +695,7 @@
     min-width: 0;
     max-width: 100%;
     margin-top: 6px;
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     color: var(--v2-slate);
   }
   .v2-next-step > span {
@@ -499,12 +704,19 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .plan {
+    min-height: 24px;
+    text-decoration: none;
+  }
+  .plan:hover {
+    text-decoration: underline;
+  }
   .v2-next-step.late {
     color: var(--v2-rust);
   }
   td > .v2-next-step {
     display: inline-flex;
-    max-width: 240px;
+    max-width: 170px;
     margin-top: 0;
   }
 </style>

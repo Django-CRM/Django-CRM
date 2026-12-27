@@ -85,7 +85,7 @@
   }
   .v2-sfp-head {
     font-weight: 600;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     margin-bottom: 13px;
   }
   /* Two columns on a wide screen, one on a narrow one. A settings form is

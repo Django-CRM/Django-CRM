@@ -67,7 +67,7 @@
 <div class="v2-scroll">
   <div class="v2-pad" style="padding-top:18px;padding-bottom:32px">
     {#if !current}
-      <p class="v2-sub" style="font-size:12.5px;margin:0 0 16px">
+      <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:0 0 16px">
         No template is the default, so new invoices print with the built-in layout.
       </p>
     {/if}
@@ -85,12 +85,12 @@
 
           <div style="padding:14px 16px 15px">
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <b style="font-size:13.5px">{t.name}</b>
+              <b style="font-size:var(--v2-text-md)">{t.name}</b>
               {#if t.is_default}<Pill tone="moss" dot>Default</Pill>{/if}
               {#if t.has_custom_html}<Pill tone="clay">Custom layout</Pill>{/if}
             </div>
 
-            <div class="v2-sub" style="font-size:11.5px;margin-top:5px">
+            <div class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:5px">
               {#if t.used_on_invoices}
                 on <span class="v2-num">{count(t.used_on_invoices)}</span>
                 {plural(t.used_on_invoices, 'invoice', 'invoices')}
@@ -155,7 +155,7 @@
     </div>
 
     {#if totals.unused > 0}
-      <p class="v2-sub" style="font-size:11.5px;margin-top:16px">
+      <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:16px">
         <span class="v2-num">{count(totals.unused)}</span>
         {totals.unused === 1 ? 'template has' : 'templates have'} never been used and
         {totals.unused === 1 ? 'is' : 'are'} not the default, deleting
@@ -167,8 +167,10 @@
       <div style="display:flex;gap:10px;align-items:flex-start">
         <ShieldAlert size={16} style="color:var(--v2-slate);flex:none;margin-top:2px" />
         <div>
-          <div style="font-weight:600;font-size:13px">Custom markup is not previewed here</div>
-          <p class="v2-sub" style="font-size:12.5px;margin:5px 0 0;line-height:1.5">
+          <div style="font-weight:600;font-size:var(--v2-text-md)">
+            Custom markup is not previewed here
+          </div>
+          <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:5px 0 0;line-height:1.5">
             A template's HTML and CSS are rendered into a PDF on the server, never into this page.
             The only way to see a custom layout is to generate a document from it, which is also the
             only way to see what a customer will actually receive.
@@ -198,18 +200,18 @@
     gap: 7px;
     align-items: flex-start;
     margin-top: 12px;
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     color: var(--v2-clay);
     line-height: 1.45;
   }
   .tpl-error {
     margin: 0;
     padding: 9px 12px;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-clay);
     background: color-mix(in srgb, var(--v2-clay) 8%, transparent);
     border: 1px solid color-mix(in srgb, var(--v2-clay) 25%, transparent);
-    border-radius: 7px;
+    border-radius: 6px;
   }
   form {
     display: contents;

@@ -176,8 +176,8 @@
     justify-self: end;
   }
   .ar-btn {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--v2-tap);
+    min-height: var(--v2-tap);
     padding: 0;
     justify-content: center;
   }
@@ -189,7 +189,7 @@
     margin-top: 6px;
   }
   .ar-add {
-    min-height: 44px;
+    min-height: var(--v2-tap);
   }
   @media (max-width: 768px) {
     .ar-head {

@@ -383,7 +383,7 @@
   }
   .af-label {
     display: block;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     font-weight: 600;
     margin-bottom: 4px;
   }
@@ -391,8 +391,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 44px;
-    font-size: 13px;
+    min-height: var(--v2-tap);
+    font-size: var(--v2-text-md);
   }
   .af-check input {
     width: 18px;

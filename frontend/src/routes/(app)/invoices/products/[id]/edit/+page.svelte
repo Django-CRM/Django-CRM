@@ -71,7 +71,7 @@
       style="padding-top:18px;padding-bottom:36px;max-width:62ch;margin-left:auto;margin-right:auto"
     >
       {#if form?.error}
-        <p style="color:var(--v2-rust);font-size:12.5px;margin:0 0 14px" role="alert">
+        <p style="color:var(--v2-rust);font-size:var(--v2-text-sm);margin:0 0 14px" role="alert">
           {form.error}
         </p>
       {/if}
@@ -126,7 +126,7 @@
           <option value="false">Retired, kept for history, hidden from the picker</option>
         </select>
         {#if invoicesOn && usedOn > 0}
-          <span class="v2-sub" style="font-size:11.5px">
+          <span class="v2-sub" style="font-size:var(--v2-text-xs)">
             On <span class="v2-num">{usedOn}</span>
             {usedOn === 1 ? 'invoice' : 'invoices'} already. Retiring keeps those intact.
           </span>
@@ -155,7 +155,7 @@
             <Trash2 size={14} /> Delete permanently
           </button>
           {#if invoicesOn}
-            <span class="v2-sub" style="font-size:11.5px">
+            <span class="v2-sub" style="font-size:var(--v2-text-xs)">
               {usedOn > 0
                 ? 'This product is on invoices already. Prefer Retire above.'
                 : 'Never invoiced, so it is safe to remove.'}
@@ -168,7 +168,9 @@
             use:enhance
             style="display:flex;gap:8px;align-items:center"
           >
-            <span class="v2-sub" style="font-size:12px">Delete this product for good?</span>
+            <span class="v2-sub" style="font-size:var(--v2-text-sm)">
+              Delete this product for good?
+            </span>
             <button class="v2-btn danger-btn" type="submit"><Trash2 size={14} /> Delete</button>
             <button class="v2-btn" type="button" onclick={() => (confirming = false)}>
               Keep it

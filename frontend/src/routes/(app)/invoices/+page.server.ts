@@ -6,6 +6,7 @@ import { getOrgPeopleAndTeams, resolveMe } from '#lib/server/v2/org-people.js';
 import { readableError } from '#lib/server/v2/form-errors.js';
 import { apiStatus } from '#lib/api-errors.js';
 import { loadSavedViews, savedViewActions } from '#lib/server/v2/saved-views.js';
+import { listView } from '#lib/server/v2/list-view.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -40,6 +41,7 @@ export const load: PageServerLoad = async ({ cookies, url, locals }) => {
   return {
     invoices,
     totals,
+    view: listView({ cookies, url }, 'invoices', ['due', 'table']),
     people: orgPeople.people,
     accounts: accountList.accounts ?? [],
     savedViews,

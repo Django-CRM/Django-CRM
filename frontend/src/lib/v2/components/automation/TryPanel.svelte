@@ -105,9 +105,9 @@
     margin-top: 12px;
     padding: 10px 12px;
     border: 1px solid var(--v2-line);
-    border-radius: 8px;
+    border-radius: 6px;
     background: var(--v2-line-soft);
-    font-size: 13px;
+    font-size: var(--v2-text-md);
   }
   .au-result p {
     margin: 4px 0 0;

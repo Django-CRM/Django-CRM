@@ -5,6 +5,7 @@ import { getTags } from '#lib/server/v2/tags.js';
 import { forwardCsvImport } from '#lib/server/v2/csv-import.js';
 import { loadSavedViews, savedViewActions } from '#lib/server/v2/saved-views.js';
 import { bulkActions } from '#lib/server/v2/bulk.js';
+import { listView, roomyPage } from '#lib/server/v2/list-view.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -22,7 +23,7 @@ import type { Actions, PageServerLoad } from './$types';
  * alone.
  */
 export const load: PageServerLoad = async ({ cookies, url, locals }) => {
-  const params = contactListQuery(url);
+  const params = roomyPage(contactListQuery(url));
   const includeInactive = url.searchParams.get('inactive') === '1';
 
   const [{ results, totals }, orgPeople, tagList, savedViews] = await Promise.all([
@@ -36,6 +37,7 @@ export const load: PageServerLoad = async ({ cookies, url, locals }) => {
 
   return {
     contacts: results,
+    view: listView({ cookies, url }, 'contacts', ['cards', 'table']),
     totals,
     includeInactive,
     search: params.get('search') ?? '',

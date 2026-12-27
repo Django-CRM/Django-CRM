@@ -168,7 +168,10 @@
                   <td data-m="title">
                     <a class="v2-row-link" href={resolve(`help/${ticket.id}`)}>
                       <span class="v2-table-primary">{ticket.subject}</span>
-                      <span class="v2-sub" style="display:block;font-size:11px;margin-top:2px">
+                      <span
+                        class="v2-sub"
+                        style="display:block;font-size:var(--v2-text-xs);margin-top:2px"
+                      >
                         {ticket.reference}
                       </span>
                     </a>
@@ -260,7 +263,7 @@
     display: flex;
     align-items: center;
     gap: 3px;
-    font-size: 13.5px;
+    font-size: var(--v2-text-md);
     font-weight: 600;
   }
   .card :global(.ext) {
@@ -268,14 +271,14 @@
   }
   .card p {
     margin: 4px 0 0;
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
     line-height: 1.5;
   }
 
   .lead {
     margin: 0 0 12px;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
   }
   .facts {
@@ -283,7 +286,7 @@
     grid-template-columns: auto 1fr;
     gap: 8px 18px;
     margin: 0;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     line-height: 1.5;
   }
   .facts dt {
@@ -297,7 +300,7 @@
     margin: 14px 0 0;
     padding-top: 12px;
     border-top: 1px solid var(--v2-line);
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     color: var(--v2-slate);
     line-height: 1.55;
   }

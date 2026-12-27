@@ -4,6 +4,7 @@ import {
   tabBar,
   fabAction,
   paletteActions,
+  quickAdds,
   searchPlaceholder,
   noHitsText
 } from '#lib/v2/nav.js';
@@ -87,6 +88,21 @@ describe('sidebarGroups', () => {
     expect(sell?.items.map((i) => i.label)).toContain('Clients');
     expect(hrefs(g, 'Run')).toContain('/team');
     expect(hrefs(sidebarGroups(null, { isAdmin: false }), 'Run')).toEqual(['/settings']);
+  });
+});
+
+describe('quickAdds', () => {
+  it('offers one per module that is on, the floating button first', () => {
+    expect(quickAdds(null).map((a) => a.label)).toEqual([
+      'New deal',
+      'New ticket',
+      'New lead',
+      'New task'
+    ]);
+    expect(quickAdds(rows(ALL, ['deals', 'leads'])).map((a) => a.href)).toEqual([
+      '/tickets/new',
+      '/tasks/new'
+    ]);
   });
 });
 

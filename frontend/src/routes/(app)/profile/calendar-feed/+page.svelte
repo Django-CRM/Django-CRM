@@ -59,15 +59,15 @@
         class="v2-card"
         style="padding:15px 16px;margin-bottom:18px;border-color:color-mix(in srgb, var(--v2-moss) 40%, var(--v2-line))"
       >
-        <div style="font-weight:650;font-size:13px">Your feed URL, copy it now</div>
-        <p class="v2-sub" style="font-size:12px;margin:4px 0 10px">
+        <div style="font-weight:650;font-size:var(--v2-text-md)">Your feed URL, copy it now</div>
+        <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 10px">
           This is the only time it is shown. Paste it into your calendar app below. If you lose it,
           regenerate it.
         </p>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <code
             class="v2-num"
-            style="flex:1;min-width:0;background:var(--v2-bg-sunk);border:1px solid var(--v2-line);border-radius:var(--v2-radius);padding:9px 11px;font-size:12.5px;word-break:break-all"
+            style="flex:1;min-width:0;background:var(--v2-bg-sunk);border:1px solid var(--v2-line);border-radius:var(--v2-radius);padding:9px 11px;font-size:var(--v2-text-sm);word-break:break-all"
           >
             {form.url}
           </code>
@@ -89,7 +89,7 @@
         <CalendarDays size={16} style="color:var(--v2-slate);flex:none" />
         <div class="v2-setting-body">
           <b>Your open tasks, in your calendar</b>
-          <span class="v2-sub" style="font-size:11.5px">
+          <span class="v2-sub" style="font-size:var(--v2-text-xs)">
             Tasks that are New or In progress and have a due date, from 90 days ago to a year ahead,
             as all-day events. Each shows the title, the priority and a link back here.
           </span>
@@ -104,7 +104,7 @@
         <div class="v2-setting">
           <div class="v2-setting-body">
             <b>Last fetched</b>
-            <span class="v2-sub" style="font-size:11.5px">
+            <span class="v2-sub" style="font-size:var(--v2-text-xs)">
               {#if feed.last_used_at}
                 A calendar app read the feed {relativeDays(feed.last_used_at)}.
               {:else}
@@ -116,7 +116,7 @@
         <div class="v2-setting feed-actions">
           <div class="v2-setting-body">
             <b>Regenerate or turn off</b>
-            <span class="v2-sub" style="font-size:11.5px">
+            <span class="v2-sub" style="font-size:var(--v2-text-xs)">
               Either one stops the current URL at once, and calendars subscribed to it stop
               updating.
             </span>
@@ -149,7 +149,7 @@
         >
           <div class="v2-setting-body">
             <b>Turn on</b>
-            <span class="v2-sub" style="font-size:11.5px">
+            <span class="v2-sub" style="font-size:var(--v2-text-xs)">
               Creates your private feed URL and shows it once.
             </span>
           </div>
@@ -165,7 +165,7 @@
       <div class="v2-setting">
         <div class="v2-setting-body">
           <b>Google Calendar</b>
-          <span class="v2-sub" style="font-size:11.5px">
+          <span class="v2-sub" style="font-size:var(--v2-text-xs)">
             On a computer, open Google Calendar. Beside Other calendars choose +, then From URL,
             paste the feed URL and choose Add calendar. Google refreshes it every few hours, so
             changes take a while to appear.
@@ -175,7 +175,7 @@
       <div class="v2-setting">
         <div class="v2-setting-body">
           <b>Outlook</b>
-          <span class="v2-sub" style="font-size:11.5px">
+          <span class="v2-sub" style="font-size:var(--v2-text-xs)">
             In Outlook on the web choose Add calendar, then Subscribe from web, paste the feed URL
             and choose Import.
           </span>
@@ -184,7 +184,7 @@
       <div class="v2-setting">
         <div class="v2-setting-body">
           <b>Apple Calendar</b>
-          <span class="v2-sub" style="font-size:11.5px">
+          <span class="v2-sub" style="font-size:var(--v2-text-xs)">
             Choose File, then New Calendar Subscription, and paste the feed URL.
           </span>
         </div>
@@ -196,8 +196,8 @@
     >
       <ShieldAlert size={16} style="color:var(--v2-clay);flex:none;margin-top:1px" />
       <div>
-        <div style="font-weight:600;font-size:13px">The URL is the key</div>
-        <p class="v2-sub" style="font-size:12px;margin:4px 0 0">
+        <div style="font-weight:600;font-size:var(--v2-text-md)">The URL is the key</div>
+        <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 0">
           Anyone who has it can see the titles and priorities of your open tasks, without signing
           in. Share it with nobody but your calendar app, and regenerate it if it leaks. It stops
           working on its own if you leave the organisation or your account is deactivated.

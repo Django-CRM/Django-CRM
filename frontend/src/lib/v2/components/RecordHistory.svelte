@@ -124,7 +124,7 @@
     border-top: 1px solid var(--v2-line-soft);
   }
   .rh-change {
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     line-height: 1.55;
     overflow-wrap: anywhere;
     white-space: pre-line;
@@ -138,11 +138,11 @@
   }
   .rh-meta {
     margin-top: 3px;
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
   }
   .rh p {
     margin: 6px 0;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
   }
   @media (max-width: 768px) {
     .rh summary {

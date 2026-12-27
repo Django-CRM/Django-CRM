@@ -25,6 +25,7 @@
   import PersonalDataExport from '#lib/v2/components/PersonalDataExport.svelte';
   import RecordHistory from '#lib/v2/components/RecordHistory.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
+  import StatCard from '#lib/v2/components/StatCard.svelte';
   import RecordButtons from '#lib/v2/components/RecordButtons.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
@@ -207,6 +208,15 @@
    * than that gets no banner at all. A page that always shouts is a page
    * people stop reading.
    */
+  /** The overdue task is what the banner is about only when nothing above it is. */
+  let lateTask = $derived(
+    contact.is_active &&
+      (contact.email || (contact.phone && !contact.do_not_call)) &&
+      !(dealsOn && openCount && !contact.owner) &&
+      tasksOn
+      ? overdueTasks[0]
+      : undefined
+  );
   let headline = $derived(
     !contact.is_active
       ? `${contact.first_name} is marked inactive${contact.account ? ` at ${contact.account.name}` : ''}. Find out who replaced them before the next conversation.`
@@ -287,15 +297,39 @@
 <div class="v2-with-rail">
   <div class="v2-main">
     <div class="v2-scroll">
-      <div class="v2-pad" style="padding-top:16px;padding-bottom:32px">
+      <div class="v2-pad" style="padding-top:12px;padding-bottom:32px">
+        <div class="v2-stats" style="margin-bottom:12px">
+          {#if dealsOn}
+            <StatCard
+              label="Open deals"
+              value={openCount ? openPipeline : 'None'}
+              tone={openCount ? 'ink' : 'slate'}
+              detail={openCount ? `${openCount} open` : null}
+            />
+          {/if}
+          {#if tasksOn}
+            <StatCard
+              label="Overdue tasks"
+              value={String(overdueTasks.length)}
+              tone={overdueTasks.length ? 'rust' : 'slate'}
+            />
+          {/if}
+          {#if ticketsOn}
+            <StatCard label="Open tickets" value={String(openTickets.length)} />
+          {/if}
+          <StatCard
+            label="Last activity"
+            value={activity[0]?.at ? relativeDays(activity[0].at) : 'None yet'}
+          />
+        </div>
         {#if headline}
           <div style="margin-bottom:20px">
             <NextAction
               label={contact.is_active ? 'Needs you' : 'Out of date'}
               text={headline}
-              action="Edit this contact"
-              href="/contacts/{contact.id}/edit"
-              tone={contact.is_active ? 'ember' : 'rust'}
+              action={lateTask ? 'Open the task' : 'Edit this contact'}
+              href={lateTask ? `/tasks/${lateTask.id}` : `/contacts/${contact.id}/edit`}
+              tone={contact.is_active ? 'accent' : 'rust'}
             />
           </div>
         {/if}
@@ -311,24 +345,24 @@
         />
 
         {#if dealsOn}
-          <div class="v2-label" style="margin-bottom:10px">
+          <div class="v2-label" style="margin-bottom:6px">
             Deals they are named on
             {#if openCount}
               <span class="v2-num" style="margin-left:6px">{openPipeline}</span> open
             {/if}
           </div>
-          <div class="v2-card" style="overflow:hidden;margin-bottom:22px">
+          <div class="v2-card" style="overflow:hidden;margin-bottom:14px">
             {#each deals as d (d.id)}
               <a
                 href={resolve(`pipeline/${d.id}`)}
                 style="display:flex;gap:12px;align-items:center;padding:11px 15px;border-bottom:1px solid var(--v2-line-soft);color:inherit;text-decoration:none"
               >
                 <div style="flex:1;min-width:0">
-                  <div style="font-weight:550;font-size:13px">{d.name}</div>
+                  <div style="font-weight:550;font-size:var(--v2-text-md)">{d.name}</div>
                   <!-- `closed_on` is an expectation while the deal is open and a
                      fact once it is not. A won deal that "closes 22 Aug" reads
                      as still running. -->
-                  <div class="v2-sub" style="font-size:11.5px">
+                  <div class="v2-sub" style="font-size:var(--v2-text-xs)">
                     {d.stage_label}{d.closed_on
                       ? CLOSED_KINDS.includes(d.stage_kind ?? '')
                         ? ` · closed ${shortDate(d.closed_on)}`
@@ -336,12 +370,12 @@
                       : ''}
                   </div>
                 </div>
-                <span class="v2-num" style="font-weight:600;font-size:13px">
+                <span class="v2-num" style="font-weight:600;font-size:var(--v2-text-md)">
                   {money(d.amount, d.currency)}
                 </span>
               </a>
             {:else}
-              <p class="v2-sub" style="padding:14px 15px;font-size:12.5px">
+              <p class="v2-sub" style="padding:14px 15px;font-size:var(--v2-text-sm)">
                 No deals name this person. Add them to the deal they are actually involved in. The
                 account having deals is a different fact.
               </p>
@@ -350,7 +384,7 @@
         {/if}
 
         {#if tasksOn}
-          <div class="v2-label" style="margin-bottom:10px">
+          <div class="v2-label" style="margin-bottom:6px">
             Tasks
             {#if overdueTasks.length}
               <span style="margin-left:6px;color:var(--v2-rust);font-weight:600">
@@ -358,7 +392,7 @@
               </span>
             {/if}
           </div>
-          <div class="v2-card" style="overflow:hidden;margin-bottom:22px">
+          <div class="v2-card" style="overflow:hidden;margin-bottom:14px">
             {#each tasks as t (t.id)}
               <!-- Overdue reads the same here as it does on the Tasks page. A
                  task that is six days late should not look calmer because you
@@ -371,13 +405,13 @@
                 href={resolve(`tasks/${t.id}`)}
                 style="display:flex;gap:12px;align-items:center;padding:11px 15px;border-bottom:1px solid var(--v2-line-soft);color:inherit;text-decoration:none"
               >
-                <span style="flex:1;font-size:13px;min-width:0">{t.title}</span>
+                <span style="flex:1;font-size:var(--v2-text-md);min-width:0">{t.title}</span>
                 <Pill tone={TASK_PRIORITY_TONE[t.priority]}>{t.priority}</Pill>
                 <span
                   class="v2-sub"
                   style={late && t.status !== 'Completed'
-                    ? 'font-size:11.5px;white-space:nowrap;color:var(--v2-rust);font-weight:600'
-                    : 'font-size:11.5px;white-space:nowrap'}
+                    ? 'font-size:var(--v2-text-xs);white-space:nowrap;color:var(--v2-rust);font-weight:600'
+                    : 'font-size:var(--v2-text-xs);white-space:nowrap'}
                 >
                   {t.status === 'Completed'
                     ? 'done'
@@ -389,7 +423,7 @@
                 </span>
               </a>
             {:else}
-              <p class="v2-sub" style="padding:14px 15px;font-size:12.5px">
+              <p class="v2-sub" style="padding:14px 15px;font-size:var(--v2-text-sm)">
                 Nothing outstanding that names this person.
               </p>
             {/each}
@@ -397,13 +431,13 @@
         {/if}
 
         {#if ticketsOn}
-          <div class="v2-label" style="margin-bottom:10px">
+          <div class="v2-label" style="margin-bottom:6px">
             Tickets
             {#if openTickets.length}
               <span class="v2-num" style="margin-left:6px">{openTickets.length}</span> open
             {/if}
           </div>
-          <div class="v2-card" style="overflow:hidden;margin-bottom:22px">
+          <div class="v2-card" style="overflow:hidden;margin-bottom:14px">
             {#each tickets as t (t.id)}
               <!-- A link again: tickets is wired, so a real id sent to
                  `/tickets/<uuid>` opens the ticket. -->
@@ -411,22 +445,22 @@
                 href={resolve(`tickets/${t.id}`)}
                 style="display:flex;gap:12px;align-items:center;padding:11px 15px;border-bottom:1px solid var(--v2-line-soft);color:inherit;text-decoration:none"
               >
-                <span style="flex:1;font-size:13px;min-width:0">{t.name}</span>
+                <span style="flex:1;font-size:var(--v2-text-md);min-width:0">{t.name}</span>
                 <Pill tone={CASE_STATUS_TONE[t.status]}>{t.status}</Pill>
                 <Pill tone={PRIORITY_TONE[t.priority]}>{t.priority}</Pill>
               </a>
             {:else}
-              <p class="v2-sub" style="padding:14px 15px;font-size:12.5px">No tickets.</p>
+              <p class="v2-sub" style="padding:14px 15px;font-size:var(--v2-text-sm)">
+                No tickets.
+              </p>
             {/each}
           </div>
         {/if}
 
         {#if contact.description}
-          <div class="v2-label" style="margin:0 0 10px">About</div>
+          <div class="v2-label" style="margin:0 0 6px">About</div>
           <div class="v2-card about">{contact.description}</div>
         {/if}
-
-        <CustomFieldsCard fields={data.customFields ?? []} flush />
 
         <RelatedRecords {related} error={form?.related?.error} />
 
@@ -586,27 +620,27 @@
                     <div class="tl-text" class:note={e.type === 'note'}>{e.body}</div>
                   {/if}
                   <div class="tl-meta">{metaFor(e)}</div>
-                  {#if e.canDelete}
-                    <div class="tl-act">
-                      <ConfirmAction
-                        action="?/deleteActivity"
-                        hidden={{ interaction: e.interaction ?? '' }}
-                        label="Delete"
-                        confirmLabel="Delete for good"
-                        explain="Removes it from every timeline it is on."
-                      />
-                    </div>
-                  {/if}
                 </div>
+                {#if e.canDelete}
+                  <div class="tl-act">
+                    <ConfirmAction
+                      action="?/deleteActivity"
+                      hidden={{ interaction: e.interaction ?? '' }}
+                      label="Delete"
+                      confirmLabel="Delete for good"
+                      explain="Removes it from every timeline it is on."
+                    />
+                  </div>
+                {/if}
               </div>
             {/if}
           {:else}
-            <p class="v2-sub" style="font-size:12.5px">
+            <p class="v2-sub" style="font-size:var(--v2-text-sm)">
               Nothing logged yet. The first note you add shows up here.
             </p>
           {/each}
           {#if data.interactions.more}
-            <p class="v2-sub" style="font-size:12px">
+            <p class="v2-sub" style="font-size:var(--v2-text-sm)">
               Showing the latest calls and messages; {data.interactions.more} older ones are not shown.
             </p>
           {/if}
@@ -649,20 +683,20 @@
         <dd>{contact.organization}</dd>
       {/if}
       <dt>Email</dt>
-      <dd style="font-size:12px;word-break:break-all">
+      <dd style="font-size:var(--v2-text-sm);word-break:break-all">
         {#if contact.email}<a href="mailto:{contact.email}" style="color:inherit">
             {contact.email}
           </a>{:else}Not recorded{/if}
       </dd>
       <dt>Phone</dt>
-      <dd class="v2-num" style="font-size:12px">
+      <dd class="v2-num" style="font-size:var(--v2-text-sm)">
         {#if contact.phone}<a href="tel:{contact.phone}" style="color:inherit">
             {contact.phone}
           </a>{:else}Not recorded{/if}
       </dd>
       {#if contact.linkedin_url}
         <dt>LinkedIn</dt>
-        <dd style="font-size:12px;word-break:break-all">
+        <dd style="font-size:var(--v2-text-sm);word-break:break-all">
           <a href={contact.linkedin_url} rel="external noreferrer noopener" target="_blank">
             Profile
           </a>
@@ -693,7 +727,9 @@
       {/if}
       {#if contact.source_ref}
         <dt>Reference</dt>
-        <dd class="v2-num" style="font-size:12px;overflow-wrap:anywhere">{contact.source_ref}</dd>
+        <dd class="v2-num" style="font-size:var(--v2-text-sm);overflow-wrap:anywhere">
+          {contact.source_ref}
+        </dd>
       {/if}
       {#each campaignRows(contact.campaign_tags) as tag (tag.key)}
         <dt>{tag.label}</dt>
@@ -712,6 +748,8 @@
       <dd>{contact.updated_at ? relativeDays(contact.updated_at) : '—'}</dd>
     </dl>
 
+    <CustomFieldsCard fields={data.customFields ?? []} rail />
+
     {#if colleagues.length}
       <div class="v2-label v2-rail-head">
         Also at {contact.account?.name ?? 'this account'}
@@ -724,8 +762,10 @@
         >
           <Avatar name={c.name} size={27} />
           <div style="min-width:0">
-            <div style="font-size:12.5px;font-weight:550">{c.name}</div>
-            <div class="v2-sub" style="font-size:11.5px">{c.title || 'No title recorded'}</div>
+            <div style="font-size:var(--v2-text-sm);font-weight:550">{c.name}</div>
+            <div class="v2-sub" style="font-size:var(--v2-text-xs)">
+              {c.title || 'No title recorded'}
+            </div>
           </div>
         </a>
       {/each}
@@ -736,11 +776,11 @@
 
 <style>
   .about {
-    padding: 14px 16px;
-    font-size: 13px;
+    padding: 9px 14px;
+    font-size: var(--v2-text-md);
     line-height: 1.6;
     white-space: pre-wrap;
-    margin-bottom: 22px;
+    margin-bottom: 14px;
   }
 
   /* ── note composer ──────────────────────────────────────────────────────── */
@@ -751,16 +791,16 @@
     width: 100%;
     padding: 9px 11px;
     font: inherit;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     color: var(--v2-ink);
     background: var(--v2-card);
-    border: 1px solid var(--v2-line);
-    border-radius: 8px;
+    border: 1px solid var(--v2-control);
+    border-radius: 6px;
     resize: vertical;
     line-height: 1.5;
   }
   .note-input:focus {
-    outline: 2px solid var(--v2-ember);
+    outline: 2px solid var(--v2-accent);
     outline-offset: -1px;
   }
   .note-actions {
@@ -769,6 +809,20 @@
     gap: 8px;
     margin-top: 8px;
     flex-wrap: wrap;
+  }
+  /* Beside the box while there is width for it, so writing costs one row. */
+  @media (min-width: 1000px) {
+    .note-form {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .note-form .note-input {
+      flex: 1;
+    }
+    .note-form .note-actions {
+      margin-top: 0;
+    }
   }
   /* The attach control is a label wrapping a hidden input, so the whole chip is
      the click target. */
@@ -790,7 +844,7 @@
   }
   .note-err {
     color: var(--v2-rust);
-    font-size: 12px;
+    font-size: var(--v2-text-sm);
   }
 
   /* ── activity ───────────────────────────────────────────────────────────── */
@@ -804,14 +858,14 @@
   .seg {
     display: flex;
     border: 1px solid var(--v2-line);
-    border-radius: 7px;
+    border-radius: 6px;
     overflow: hidden;
     flex: none;
   }
   .seg button {
     padding: 4px 11px;
     font: inherit;
-    font-size: 11.8px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
     background: var(--v2-card);
     border: 0;
@@ -829,7 +883,7 @@
     flex-wrap: wrap;
   }
   .composer {
-    margin-bottom: 22px;
+    margin-bottom: 14px;
   }
   .composer .note-form {
     margin-bottom: 0;
@@ -839,7 +893,7 @@
     margin-bottom: 8px;
   }
   .tl-detail {
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     line-height: 1.5;
     color: var(--v2-ink);
     white-space: pre-wrap;
@@ -847,7 +901,7 @@
     margin-top: 2px;
   }
   .tl-act {
-    margin-top: 4px;
+    margin-left: auto;
   }
   @media (max-width: 767px) {
     .seg button {
@@ -857,7 +911,7 @@
   }
 
   .tl-day {
-    font-size: 11px;
+    font-size: var(--v2-text-xs);
     font-weight: 650;
     letter-spacing: 0.02em;
     color: var(--v2-slate);
@@ -870,7 +924,7 @@
     display: flex;
     gap: 11px;
     align-items: flex-start;
-    padding-bottom: 15px;
+    padding-bottom: 10px;
   }
   /* A small icon chip instead of a bare dot: the kind of event is legible at a
      glance, which is the whole point of a mixed feed. */
@@ -896,13 +950,13 @@
     padding-top: 3px;
   }
   .tl-text {
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     line-height: 1.5;
     color: var(--v2-ink);
   }
   .tl-file {
     display: inline-flex;
-    font-size: 13px;
+    font-size: var(--v2-text-md);
     font-weight: 550;
     color: var(--v2-ink);
     text-decoration: none;
@@ -912,7 +966,7 @@
     text-decoration: underline;
   }
   .tl-meta {
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     color: var(--v2-slate);
     margin-top: 2px;
     overflow-wrap: anywhere;

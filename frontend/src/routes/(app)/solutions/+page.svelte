@@ -18,15 +18,17 @@
   import { page } from '$app/state';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
+  import ViewSwitch from '#lib/v2/components/ViewSwitch.svelte';
   import StatCard from '#lib/v2/components/StatCard.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import { count, relativeDays } from '#lib/v2/format.js';
   import { SOLUTION_STATUS_LABEL, SOLUTION_STATUS_TONE } from '#lib/v2/enums.js';
   import { enhance } from '#lib/enhance.js';
-  import { BookOpen, Eye, EyeOff, Plus } from '@lucide/svelte';
+  import { isNarrowed } from '#lib/v2/filters.js';
+  import { BookOpen, Eye, EyeOff, LayoutGrid, Plus, Table2 } from '@lucide/svelte';
   import { isOn } from '#lib/v2/modules.js';
-  import type { PageProps } from './$types';
+  import type { PageData, PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
 
@@ -35,6 +37,50 @@
   // With Tickets off the API empties each article's ticket count.
   let ticketsOn = $derived(isOn(data.modules, 'tickets'));
 </script>
+
+{#snippet publish(s: PageData['articles'][number])}
+  <!--
+                  Only the rows that are actually ready get the publish
+                  control, and only for somebody who may press it. Offering it
+                  on a draft would mean a state transition the server has to
+                  reject; offering it to a non-admin would mean a 403.
+                -->
+  {#if s.awaiting_release && data.canRelease}
+    <form method="POST" action="?/publish" use:enhance>
+      <input type="hidden" name="id" value={s.id} />
+      <button class="v2-btn v2-btn-sm" type="submit">Publish</button>
+    </form>
+  {/if}
+{/snippet}
+
+{#snippet footer()}
+  <p class="v2-sub v2-pad" style="font-size:var(--v2-text-sm);padding-bottom:24px">
+    Showing <span class="v2-num">{articles.length}</span> of
+    <span class="v2-num">{count(totals.matched)}</span>
+    {#if isNarrowed(page.url)}
+      · <a href={resolve('solutions')} style="color:inherit">clear filters</a>
+    {/if}
+  </p>
+{/snippet}
+
+{#snippet layoutSwitch()}
+  <ViewSwitch
+    url={page.url}
+    current={data.view}
+    views={[
+      { key: 'cards', label: 'Cards', icon: LayoutGrid },
+      { key: 'table', label: 'Table', icon: Table2 }
+    ]}
+  />
+{/snippet}
+
+{#snippet visibility(s: PageData['articles'][number])}
+  {#if s.is_published}
+    <span class="seen"><Eye size={13} />Live to customers</span>
+  {:else}
+    <span class="seen" class:ready={s.awaiting_release}><EyeOff size={13} />Internal only</span>
+  {/if}
+{/snippet}
 
 <PageHeader title="Knowledge base">
   {#snippet sub()}
@@ -45,6 +91,10 @@
     <span class="v2-num">{count(totals.count)}</span>
     {totals.count === 1 ? 'article' : 'articles'} ·
     <span class="v2-num">{count(totals.published)}</span> live to customers
+    {#if data.view === 'cards'}
+      · <span class="v2-num">{count(totals.approved_unpublished)}</span> approved, not published ·
+      <span class="v2-num">{count(totals.draft)}</span> draft
+    {/if}
   {/snippet}
   {#snippet actions()}
     <a class="v2-btn v2-btn-primary" href={resolve('solutions/new')}><Plus />New article</a>
@@ -57,44 +107,49 @@
      base and recomputing them inside `?status=draft` would leave the other
      four reading zero. True whether or not a filter is applied, so it always
      renders. -->
-<p class="v2-sub" style="font-size:11.5px;margin:8px 0 0">
-  These numbers cover every article, not just the ones shown.
-</p>
+{#if data.view === 'table'}
+  <p class="v2-sub v2-pad" style="font-size:var(--v2-text-xs);margin:8px 0 0">
+    These numbers cover every article, not just the ones shown.
+  </p>
 
-<div class="v2-pad" style="padding-top:14px;flex:none">
-  <div class="v2-stats">
-    <StatCard
-      label="Approved, not published"
-      value={count(totals.approved_unpublished)}
-      tone={totals.approved_unpublished ? 'clay' : 'slate'}
-      detail={totals.approved_unpublished
-        ? data.canRelease
-          ? 'Ready to go live'
-          : 'Waiting on an admin'
-        : 'Nothing waiting'}
-    />
-    <StatCard label="Published" value={count(totals.published)} tone="moss" />
-    <StatCard label="Draft" value={count(totals.draft)} tone="slate" />
-    <StatCard label="Total" value={count(totals.count)} tone="ink" />
+  <div class="v2-pad" style="padding-top:14px;flex:none">
+    <div class="v2-stats">
+      <StatCard
+        label="Approved, not published"
+        value={count(totals.approved_unpublished)}
+        tone={totals.approved_unpublished ? 'clay' : 'slate'}
+        detail={totals.approved_unpublished
+          ? data.canRelease
+            ? 'Ready to go live'
+            : 'Waiting on an admin'
+          : 'Nothing waiting'}
+      />
+      <StatCard label="Published" value={count(totals.published)} tone="moss" />
+      <StatCard label="Draft" value={count(totals.draft)} tone="slate" />
+      <StatCard label="Total" value={count(totals.count)} tone="ink" />
+    </div>
   </div>
-</div>
+{/if}
 
 <FilterBar
   page="solutions"
   url={page.url}
   tags={data.tags}
   meta="Published means customers can read it. Approving it is a separate step"
+  trailing={layoutSwitch}
 />
 
 {#if form?.error}
-  <p class="v2-pad" style="color:var(--v2-rust);font-size:12.5px;padding-top:10px">{form.error}</p>
+  <p class="v2-pad" style="color:var(--v2-rust);font-size:var(--v2-text-sm);padding-top:10px">
+    {form.error}
+  </p>
 {/if}
 
 <div class="v2-scroll">
   {#if articles.length === 0}
     <EmptyState
-      title={page.url.search ? 'No articles match that' : 'No articles yet'}
-      body={page.url.search
+      title={isNarrowed(page.url) ? 'No articles match that' : 'No articles yet'}
+      body={isNarrowed(page.url)
         ? 'Nothing in the knowledge base matches those filters. Clearing them shows everything.'
         : ticketsOn
           ? 'Write the answer once, link it from the tickets that ask for it, and stop retyping it. The first one usually comes straight out of a ticket you just resolved.'
@@ -102,7 +157,7 @@
     >
       {#snippet icon()}<BookOpen size={21} />{/snippet}
       {#snippet actions()}
-        {#if page.url.search}
+        {#if isNarrowed(page.url)}
           <a class="v2-btn" href={resolve('solutions')}>Clear filters</a>
         {/if}
         <a class="v2-btn v2-btn-primary" href={resolve('solutions/new')}>New article</a>
@@ -111,9 +166,37 @@
         {/if}
       {/snippet}
     </EmptyState>
+  {:else if data.view === 'cards'}
+    <ul class="v2-tiles">
+      {#each articles as s (s.id)}
+        <li class="v2-tile">
+          <div class="v2-tile-head">
+            <a
+              class="v2-line-title v2-line-body"
+              href={resolve(`solutions/${s.id}`)}
+              title={s.title}
+            >
+              {s.title}
+            </a>
+            <Pill tone={SOLUTION_STATUS_TONE[s.status]}>{SOLUTION_STATUS_LABEL[s.status]}</Pill>
+          </div>
+          {#if s.description}<p class="gist">{s.description}</p>{/if}
+          <div class="v2-tile-foot">
+            {@render visibility(s)}
+            <span style="margin-left:auto">
+              {ticketsOn && s.use_count
+                ? `${s.use_count} solved`
+                : `Edited ${relativeDays(s.updated_at)}`}
+            </span>
+            {@render publish(s)}
+          </div>
+        </li>
+      {/each}
+    </ul>
+    {@render footer()}
   {:else}
     <div class="v2-table-wrap">
-      <table class="v2-table">
+      <table class="v2-table v2-rows">
         <thead>
           <tr>
             <th>Article</th>
@@ -139,20 +222,7 @@
                 </Pill>
               </td>
               <td>
-                {#if s.is_published}
-                  <span
-                    style="display:inline-flex;gap:5px;align-items:center;color:var(--v2-slate);font-size:12.5px"
-                  >
-                    <Eye size={13} />Live to customers
-                  </span>
-                {:else}
-                  <span
-                    style="display:inline-flex;gap:5px;align-items:center;font-size:12.5px"
-                    style:color={s.awaiting_release ? 'var(--v2-clay)' : 'var(--v2-slate)'}
-                  >
-                    <EyeOff size={13} />Internal only
-                  </span>
-                {/if}
+                {@render visibility(s)}
               </td>
               <!-- The unit lives in the header, so the cell stays a bare
                    number and the column reads as a column. -->
@@ -164,30 +234,36 @@
               <td data-m="hide">{s.author || '—'}</td>
               <td class="v2-r v2-muted" data-m="hide">{relativeDays(s.updated_at)}</td>
               <td>
-                <!--
-                  Only the rows that are actually ready get the publish
-                  control, and only for somebody who may press it. Offering it
-                  on a draft would mean a state transition the server has to
-                  reject; offering it to a non-admin would mean a 403.
-                -->
-                {#if s.awaiting_release && data.canRelease}
-                  <form method="POST" action="?/publish" use:enhance>
-                    <input type="hidden" name="id" value={s.id} />
-                    <button class="v2-btn v2-btn-sm" type="submit">Publish</button>
-                  </form>
-                {/if}
+                {@render publish(s)}
               </td>
             </tr>
           {/each}
         </tbody>
       </table>
     </div>
-    <p class="v2-sub v2-pad" style="font-size:12px;padding-bottom:24px">
-      Showing <span class="v2-num">{articles.length}</span> of
-      <span class="v2-num">{count(totals.matched)}</span>
-      {#if page.url.search}
-        · <a href={resolve('solutions')} style="color:inherit">clear filters</a>
-      {/if}
-    </p>
+    {@render footer()}
   {/if}
 </div>
+
+<style>
+  .seen {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: var(--v2-text-sm);
+    color: var(--v2-slate);
+  }
+  .seen.ready {
+    color: var(--v2-clay);
+  }
+  .gist {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 0;
+    font-size: var(--v2-text-sm);
+    color: var(--v2-slate);
+  }
+</style>

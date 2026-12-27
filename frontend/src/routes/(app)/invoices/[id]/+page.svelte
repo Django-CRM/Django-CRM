@@ -81,7 +81,7 @@
                schedule's, not this button's. Say so, or the click looks inert. -->
           <p
             class="v2-sub"
-            style="color:var(--v2-moss);font-size:12.5px;margin:0 0 16px;font-weight:550"
+            style="color:var(--v2-moss);font-size:var(--v2-text-sm);margin:0 0 16px;font-weight:550"
           >
             Sent to the client.
           </p>
@@ -162,7 +162,11 @@
                 </tr>
               {:else}
                 <tr>
-                  <td colspan="5" class="v2-sub" style="padding:14px 15px;font-size:12.5px">
+                  <td
+                    colspan="5"
+                    class="v2-sub"
+                    style="padding:14px 15px;font-size:var(--v2-text-sm)"
+                  >
                     No line items on this invoice.
                   </td>
                 </tr>
@@ -233,7 +237,7 @@
               <button class="v2-btn v2-btn-primary" disabled={busy}>Record</button>
             </form>
           </div>
-          <p class="v2-sub" style="text-align:right;font-size:11.5px;margin-top:6px">
+          <p class="v2-sub" style="text-align:right;font-size:var(--v2-text-xs);margin-top:6px">
             Leave the amount blank to settle the full {money(invoice.amount_due, invoice.currency)} balance.
           </p>
         {/if}
@@ -296,7 +300,7 @@
     <a
       href={resolve(`accounts/${invoice.account.id}`)}
       class="v2-sub"
-      style="font-size:12.5px;line-height:1.65;text-decoration:none;display:block"
+      style="font-size:var(--v2-text-sm);line-height:1.65;text-decoration:none;display:block"
     >
       {invoice.account.name}
     </a>

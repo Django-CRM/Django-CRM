@@ -297,7 +297,7 @@
     align-items: center;
     gap: 8px;
     margin-top: 14px;
-    font-size: 13.5px;
+    font-size: var(--v2-text-md);
   }
   .au-stop input {
     width: 18px;

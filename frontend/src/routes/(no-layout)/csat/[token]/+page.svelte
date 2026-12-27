@@ -276,14 +276,14 @@
     transform: translateY(-1px);
   }
   .star.on {
-    color: var(--v2-ember);
+    color: var(--v2-accent);
     opacity: 1;
   }
   .star.on :global(svg) {
     fill: currentColor;
   }
   .star:focus-visible {
-    outline: 2px solid var(--v2-ember);
+    outline: 2px solid var(--v2-accent);
     outline-offset: 1px;
   }
   .scale {
@@ -322,15 +322,15 @@
     resize: vertical;
   }
   .comment textarea:focus {
-    outline: 2px solid var(--v2-ember);
+    outline: 2px solid var(--v2-accent);
     outline-offset: -1px;
   }
   .err {
     margin-top: 12px;
     padding: 8px 11px;
-    border: 1px solid var(--v2-ember-line);
+    border: 1px solid var(--v2-accent-line);
     border-radius: 6px;
-    background: var(--v2-ember-soft);
+    background: var(--v2-accent-soft);
     color: var(--v2-rust);
     font-size: 12px;
     line-height: 1.5;

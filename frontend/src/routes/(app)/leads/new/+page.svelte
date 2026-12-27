@@ -163,59 +163,63 @@
       </div>
     {/if}
 
-    <div class="v2-field">
-      <label for="f-first">First name</label>
-      <input
-        id="f-first"
-        name="first_name"
-        class="v2-input"
-        bind:value={form.first_name}
-        onblur={() => (touched.first_name = true)}
-      />
-    </div>
-    <div class="v2-field">
-      <label for="f-last">Last name</label>
-      <input
-        id="f-last"
-        name="last_name"
-        class="v2-input"
-        bind:value={form.last_name}
-        onblur={() => (touched.last_name = true)}
-        aria-invalid={show('last_name') ? 'true' : undefined}
-        aria-describedby={show('last_name') ? 'e-last' : undefined}
-      />
-      {#if show('last_name')}<p class="v2-error" id="e-last">{errors.last_name}</p>{/if}
+    <div class="v2-pair">
+      <div class="v2-field">
+        <label for="f-first">First name</label>
+        <input
+          id="f-first"
+          name="first_name"
+          class="v2-input"
+          bind:value={form.first_name}
+          onblur={() => (touched.first_name = true)}
+        />
+      </div>
+      <div class="v2-field">
+        <label for="f-last">Last name</label>
+        <input
+          id="f-last"
+          name="last_name"
+          class="v2-input"
+          bind:value={form.last_name}
+          onblur={() => (touched.last_name = true)}
+          aria-invalid={show('last_name') ? 'true' : undefined}
+          aria-describedby={show('last_name') ? 'e-last' : undefined}
+        />
+        {#if show('last_name')}<p class="v2-error" id="e-last">{errors.last_name}</p>{/if}
+      </div>
     </div>
     <div class="v2-field">
       <label for="f-company">Company</label>
       <input id="f-company" name="company_name" class="v2-input" bind:value={form.company_name} />
     </div>
-    <div class="v2-field">
-      <label for="f-email">Email</label>
-      <input
-        id="f-email"
-        name="email"
-        class="v2-input"
-        type="email"
-        bind:value={form.email}
-        onblur={() => (touched.email = true)}
-        aria-invalid={show('email') ? 'true' : undefined}
-        aria-describedby={show('email') ? 'e-email' : undefined}
-      />
-      {#if show('email')}<p class="v2-error" id="e-email">{errors.email}</p>{/if}
-    </div>
-    <div class="v2-field">
-      <label for="f-phone">Phone</label>
-      <input
-        id="f-phone"
-        name="phone"
-        class="v2-input"
-        bind:value={form.phone}
-        onblur={() => (touched.phone = true)}
-        aria-invalid={show('phone') ? 'true' : undefined}
-        aria-describedby={show('phone') ? 'e-phone' : undefined}
-      />
-      {#if show('phone')}<p class="v2-error" id="e-phone">{errors.phone}</p>{/if}
+    <div class="v2-pair">
+      <div class="v2-field">
+        <label for="f-email">Email</label>
+        <input
+          id="f-email"
+          name="email"
+          class="v2-input"
+          type="email"
+          bind:value={form.email}
+          onblur={() => (touched.email = true)}
+          aria-invalid={show('email') ? 'true' : undefined}
+          aria-describedby={show('email') ? 'e-email' : undefined}
+        />
+        {#if show('email')}<p class="v2-error" id="e-email">{errors.email}</p>{/if}
+      </div>
+      <div class="v2-field">
+        <label for="f-phone">Phone</label>
+        <input
+          id="f-phone"
+          name="phone"
+          class="v2-input"
+          bind:value={form.phone}
+          onblur={() => (touched.phone = true)}
+          aria-invalid={show('phone') ? 'true' : undefined}
+          aria-describedby={show('phone') ? 'e-phone' : undefined}
+        />
+        {#if show('phone')}<p class="v2-error" id="e-phone">{errors.phone}</p>{/if}
+      </div>
     </div>
     <div class="v2-field">
       <label for="f-notes">Notes</label>
@@ -353,6 +357,5 @@
     align-items: center;
     gap: 9px;
     margin-top: 22px;
-    padding-bottom: 40px;
   }
 </style>

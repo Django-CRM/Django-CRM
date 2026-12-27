@@ -14688,6 +14688,9 @@ export interface components {
          *
          *     `above_id`/`below_id` name the cards the drop landed between; either, both,
          *     or neither may be sent. An explicit `kanban_order` wins over both.
+         *
+         *     `closed_on` is the day the deal closed, for a move into a won or lost stage
+         *     only. Without it the deal keeps the close date it has, or gets today.
          */
         PatchedOpportunityMoveRequest: {
             column_id?: string;
@@ -14697,6 +14700,8 @@ export interface components {
             above_id?: string | null;
             /** Format: uuid */
             below_id?: string | null;
+            /** Format: date */
+            closed_on?: string;
         };
         /**
          * @description The org's own settings: company profile, locale, and case-handling switches.

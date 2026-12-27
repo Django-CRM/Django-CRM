@@ -71,48 +71,55 @@
           {#if canManage}
             <a class="v2-btn v2-btn-primary" href={resolve('invoices/products/new')}>New product</a>
           {:else}
-            <span class="v2-sub" style="font-size:12px">Ask an admin to add products.</span>
+            <span class="v2-sub" style="font-size:var(--v2-text-sm)">
+              Ask an admin to add products.
+            </span>
           {/if}
         {/snippet}
       </EmptyState>
     {:else}
-      {#each groups as group (group.category)}
-        <div class="v2-label" style="margin-bottom:9px">{group.category}</div>
-        <div class="v2-card" style="overflow:hidden;margin-bottom:20px">
-          {#each group.items as p (p.id)}
-            <div class="v2-setting" style={p.is_active ? '' : 'opacity:.62'}>
-              <div class="v2-setting-body">
-                <b>{p.name}</b>
-                <span class="v2-sub" style="font-size:11.5px">
-                  <span class="v2-num">{p.sku}</span>
-                  {#if isOn(data.modules, 'invoices')}
-                    · on <span class="v2-num">{p.used_on}</span>
-                    {p.used_on === 1 ? 'invoice' : 'invoices'}
-                  {/if}
-                </span>
-              </div>
-              {#if !p.is_active}
-                <!-- Retired, not gone. Says why it is still listed. -->
-                <Pill tone="slate">Retired</Pill>
-              {/if}
-              <span class="v2-num" style="font-weight:600;font-size:13px">
-                {money(p.price, p.currency || data.org.currency)}
-              </span>
-              {#if canManage}
-                <a
-                  class="prod-edit"
-                  href={resolve(`invoices/products/${p.id}/edit`)}
-                  title="Edit {p.name}"
-                >
-                  <Pencil size={14} />
-                </a>
-              {/if}
+      <div class="shelves">
+        {#each groups as group (group.category)}
+          <section class="v2-card">
+            <div class="v2-group-head">
+              <h2>{group.category}</h2>
+              <span class="v2-num">{group.items.length}</span>
             </div>
-          {/each}
-        </div>
-      {/each}
+            <ul class="v2-lines">
+              {#each group.items as p (p.id)}
+                <li class="v2-line" class:v2-off={!p.is_active}>
+                  <div class="v2-line-body">
+                    <span class="v2-line-title" title={p.name}>{p.name}</span>
+                    <span class="v2-line-meta">
+                      {p.sku}{isOn(data.modules, 'invoices')
+                        ? ` · on ${p.used_on} ${p.used_on === 1 ? 'invoice' : 'invoices'}`
+                        : ''}
+                    </span>
+                  </div>
+                  {#if !p.is_active}
+                    <Pill tone="slate">Retired</Pill>
+                  {/if}
+                  <span class="v2-line-end v2-num" style="color:var(--v2-ink);font-weight:600">
+                    {money(p.price, p.currency || data.org.currency)}
+                  </span>
+                  {#if canManage}
+                    <a
+                      class="prod-edit"
+                      href={resolve(`invoices/products/${p.id}/edit`)}
+                      aria-label="Edit {p.name}"
+                      title="Edit {p.name}"
+                    >
+                      <Pencil size={14} />
+                    </a>
+                  {/if}
+                </li>
+              {/each}
+            </ul>
+          </section>
+        {/each}
+      </div>
 
-      <p class="v2-sub" style="font-size:11.5px">
+      <p class="v2-sub" style="font-size:var(--v2-text-xs)">
         Retired products stay listed because they appear on invoices already issued. Removing one
         would change what those invoices say was sold.
       </p>
@@ -121,6 +128,15 @@
 </div>
 
 <style>
+  .shelves {
+    columns: 330px;
+    column-gap: 12px;
+  }
+  .shelves section {
+    break-inside: avoid;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
   /* Sits after the price on each catalogue row; only drawn for an admin. */
   .prod-edit {
     display: inline-flex;
@@ -132,6 +148,12 @@
     border-radius: 6px;
     color: var(--v2-slate);
     flex: none;
+  }
+  @media (max-width: 768px) {
+    .prod-edit {
+      width: 44px;
+      height: 44px;
+    }
   }
   .prod-edit:hover {
     background: var(--v2-line-soft);

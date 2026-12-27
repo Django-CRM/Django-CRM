@@ -71,7 +71,7 @@
 <div class="v2-scroll">
   <div class="v2-pad" style="padding-bottom:32px">
     {#if data.can_edit && !data.answer.has_custom_objects}
-      <p class="v2-sub" style="font-size:12.5px;margin:0 0 16px;max-width:66ch">
+      <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:0 0 16px;max-width:66ch">
         Custom objects are not included in this organization's plan. Existing objects stay readable,
         and can be archived, restored or deleted.
         {#if plansHref}
@@ -179,7 +179,7 @@
           </thead>
           <tbody>
             {#each objects as o (o.key)}
-              <tr style="opacity:{o.is_active ? 1 : 0.7}">
+              <tr class:v2-off={!o.is_active}>
                 <td data-m="title">
                   <a
                     class="v2-row-link o-tap"
@@ -217,7 +217,7 @@
   }
   .o-key {
     font-family: var(--v2-mono);
-    font-size: 11px;
+    font-size: var(--v2-text-xs);
     color: var(--v2-slate);
   }
   .o-tap {

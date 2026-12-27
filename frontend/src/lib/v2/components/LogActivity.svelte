@@ -170,7 +170,7 @@
     padding: 13px 14px 14px;
     background: var(--v2-card);
     border: 1px solid var(--v2-line);
-    border-radius: 9px;
+    border-radius: 6px;
   }
   .chips {
     display: flex;
@@ -184,7 +184,7 @@
     align-items: center;
     min-height: 32px;
     padding: 5px 11px;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
     color: var(--v2-slate);
     background: var(--v2-card);
     border: 1px solid var(--v2-line);
@@ -198,7 +198,7 @@
     font-weight: 600;
   }
   .chip:has(input:focus-visible) {
-    outline: 2px solid var(--v2-ember);
+    outline: 2px solid var(--v2-accent);
     outline-offset: 1px;
   }
   /* Visually hidden, still in the tab order and announced as a radio. */

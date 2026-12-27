@@ -25,10 +25,22 @@
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import StatCard from '#lib/v2/components/StatCard.svelte';
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
+  import ViewSwitch from '#lib/v2/components/ViewSwitch.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import { count, relativeDays } from '#lib/v2/format.js';
-  import { FileText, FileSpreadsheet, File, Users, Upload, Lock, Pencil } from '@lucide/svelte';
-  import type { PageProps } from './$types';
+  import { isNarrowed } from '#lib/v2/filters.js';
+  import {
+    File,
+    FileSpreadsheet,
+    FileText,
+    LayoutGrid,
+    Lock,
+    Pencil,
+    Table2,
+    Upload,
+    Users
+  } from '@lucide/svelte';
+  import type { PageData, PageProps } from './$types';
 
   let { data }: PageProps = $props();
 
@@ -70,37 +82,94 @@
   }
 </script>
 
+{#snippet reach(d: PageData['results'][number])}
+  {#if reachLabel(d)}
+    <span class="reach" class:narrow={!d.shared_to.length && !d.teams.length}>
+      {#if !d.shared_to.length && !d.teams.length}<Lock size={11} />{/if}
+      {reachLabel(d)}
+    </span>
+  {/if}
+
+  <!-- Named as the team, not flattened into its members: the
+                     team is what somebody chose, and it keeps being right as
+                     people join and leave it. -->
+  {#if d.teams.length}
+    <span class="team-share">
+      <Users size={11} />
+      {d.teams
+        .map((t: { name: string; member_count: number }) => `${t.name} (${t.member_count})`)
+        .join(', ')}
+    </span>
+  {/if}
+{/snippet}
+
+{#snippet manage(d: PageData['results'][number])}
+  {#if d.can_write}
+    <a
+      class="edit"
+      href={resolve(`documents/${d.id}/edit`)}
+      aria-label="Manage {d.title}"
+      title="Manage this document"
+    >
+      <Pencil size={16} />
+    </a>
+  {/if}
+{/snippet}
+
+{#snippet footer()}
+  <p class="v2-sub v2-pad" style="font-size:var(--v2-text-sm);padding-bottom:24px">
+    Showing <span class="v2-num">{documents.length}</span> of
+    <span class="v2-num">{count(totals.count)}</span>
+  </p>
+{/snippet}
+
+{#snippet layoutSwitch()}
+  <ViewSwitch
+    url={page.url}
+    current={data.view}
+    views={[
+      { key: 'cards', label: 'Cards', icon: LayoutGrid },
+      { key: 'table', label: 'Table', icon: Table2 }
+    ]}
+  />
+{/snippet}
+
 <PageHeader title="Documents">
   {#snippet sub()}
     <span class="v2-num">{count(totals.active)}</span> active ·
     <span class="v2-num">{count(totals.inactive)}</span> archived
+    {#if data.view === 'cards' && totals.unshared}
+      · <span class="v2-num">{count(totals.unshared)}</span> given to nobody
+    {/if}
   {/snippet}
   {#snippet actions()}
     <a class="v2-btn v2-btn-primary" href={resolve('documents/new')}><Upload />Upload</a>
   {/snippet}
 </PageHeader>
 
-{#if page.url.search}
-  <p class="v2-sub" style="font-size:11.5px;margin:8px 0 0">
+{#if isNarrowed(page.url)}
+  <p class="v2-sub v2-pad" style="font-size:var(--v2-text-xs);margin:8px 0 0">
     These numbers describe the filtered list.
   </p>
 {/if}
 
-<div class="v2-pad" style="padding-top:14px;flex:none">
-  <div class="v2-stats">
-    <StatCard
-      label="Given to nobody"
-      value={count(totals.unshared)}
-      tone={totals.unshared ? 'clay' : 'slate'}
-      detail="Only the uploader and admins"
-    />
-    <StatCard label="Active" value={count(totals.active)} tone="ink" />
-    <StatCard label="Archived" value={count(totals.inactive)} tone="slate" />
-    <StatCard label="Total" value={count(totals.count)} tone="slate" />
+{#if data.view === 'table'}
+  <div class="v2-pad" style="padding-top:14px;flex:none">
+    <div class="v2-stats">
+      <StatCard
+        label="Given to nobody"
+        value={count(totals.unshared)}
+        tone={totals.unshared ? 'clay' : 'slate'}
+        detail="Only the uploader and admins"
+      />
+      <StatCard label="Active" value={count(totals.active)} tone="ink" />
+      <StatCard label="Archived" value={count(totals.inactive)} tone="slate" />
+      <StatCard label="Total" value={count(totals.count)} tone="slate" />
+    </div>
   </div>
-</div>
+{/if}
 
-<FilterBar page="documents" url={page.url} meta="Newest first" />
+<FilterBar page="documents" url={page.url} meta="Newest first" trailing={layoutSwitch} />
 
 <div class="v2-scroll">
   {#if documents.length === 0}
@@ -113,9 +182,41 @@
         <a class="v2-btn v2-btn-primary" href={resolve('documents/new')}>Upload a document</a>
       {/snippet}
     </EmptyState>
+  {:else if data.view === 'cards'}
+    <ul class="v2-tiles">
+      {#each documents as d (d.id)}
+        {@const Icon = iconFor(d.file_kind)}
+        <li class="v2-tile" class:v2-off={d.status === 'inactive'}>
+          <div class="v2-tile-head">
+            <span class="kind"><Icon size={16} aria-hidden="true" /></span>
+            <div class="v2-line-body">
+              {#if d.download_href}
+                <a class="v2-line-title" href={d.download_href} title={d.title} download>
+                  {d.title}
+                </a>
+              {:else}
+                <span class="v2-line-title" title={d.title}>{d.title}</span>
+              {/if}
+              <span class="v2-line-meta">
+                {[
+                  d.size_bytes != null && fileSize(d.size_bytes),
+                  relativeDays(d.created_at),
+                  d.status === 'inactive' && 'Archived'
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            </div>
+            {@render manage(d)}
+          </div>
+          <div class="v2-tile-foot">{@render reach(d)}</div>
+        </li>
+      {/each}
+    </ul>
+    {@render footer()}
   {:else}
     <div class="v2-table-wrap">
-      <table class="v2-table">
+      <table class="v2-table v2-rows">
         <thead>
           <tr>
             <th>Document</th>
@@ -152,27 +253,7 @@
               </td>
 
               <td style="white-space:normal;max-width:280px">
-                {#if reachLabel(d)}
-                  <span class="reach" class:narrow={!d.shared_to.length && !d.teams.length}>
-                    {#if !d.shared_to.length && !d.teams.length}<Lock size={11} />{/if}
-                    {reachLabel(d)}
-                  </span>
-                {/if}
-
-                <!-- Named as the team, not flattened into its members: the
-                     team is what somebody chose, and it keeps being right as
-                     people join and leave it. -->
-                {#if d.teams.length}
-                  <span class="team-share">
-                    <Users size={11} />
-                    {d.teams
-                      .map(
-                        (t: { name: string; member_count: number }) =>
-                          `${t.name} (${t.member_count})`
-                      )
-                      .join(', ')}
-                  </span>
-                {/if}
+                {@render reach(d)}
               </td>
 
               <td>{d.created_by.name}</td>
@@ -185,15 +266,7 @@
                    that would 403. Managing shares and deleting both live behind
                    it. Reading is broader, but that is what the row already is. -->
               <td class="v2-r">
-                {#if d.can_write}
-                  <a
-                    class="edit"
-                    href={resolve(`documents/${d.id}/edit`)}
-                    title="Manage this document"
-                  >
-                    <Pencil size={13} />
-                  </a>
-                {/if}
+                {@render manage(d)}
               </td>
             </tr>
           {/each}
@@ -201,14 +274,21 @@
       </table>
     </div>
 
-    <p class="v2-sub v2-pad" style="font-size:12px;padding-bottom:24px">
-      Showing <span class="v2-num">{documents.length}</span> of
-      <span class="v2-num">{count(totals.count)}</span>
-    </p>
+    {@render footer()}
   {/if}
 </div>
 
 <style>
+  .kind {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    border-radius: 6px;
+    background: var(--v2-accent-soft);
+    color: var(--v2-accent);
+  }
   .doc {
     display: flex;
     gap: 8px;
@@ -216,7 +296,7 @@
   }
   .path {
     font-family: var(--v2-mono);
-    font-size: 11px;
+    font-size: var(--v2-text-xs);
   }
 
   /* A block so the whole title line is the tap target on a phone, where the
@@ -235,7 +315,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 12.5px;
+    font-size: var(--v2-text-sm);
   }
   .reach.narrow {
     color: var(--v2-clay);
@@ -246,7 +326,7 @@
     align-items: center;
     gap: 4px;
     margin-top: 3px;
-    font-size: 11.5px;
+    font-size: var(--v2-text-xs);
     color: var(--v2-slate);
   }
 
@@ -260,6 +340,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
     color: var(--v2-slate);
   }
   .edit:hover {
