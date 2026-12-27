@@ -24,7 +24,7 @@
   import { ESTIMATE_STATUS_TONE, invoiceStatusLabel } from '#lib/v2/enums.js';
   import { Columns3, FileText, Plus, Table2 } from '@lucide/svelte';
   import { isOn } from '#lib/v2/modules.js';
-  import { convertNote } from '#lib/v2/estimates.js';
+  import { approvalStep, convertNote } from '#lib/v2/estimates.js';
   import type { PageData, PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
@@ -32,7 +32,10 @@
   /** The row whose "Raise invoice" is asking first about its deposit invoice. */
   let confirmConvert = $state('');
 
-  /** Where the keyboard lands when that question opens: its confirm button. */
+  /** The row whose "Ask for approval" is taking a note. */
+  let asking = $state('');
+
+  /** Where the keyboard lands when a row's question opens. */
   const focusConfirm = (node: HTMLElement) => node.focus();
 
   let totals = $derived(data.totals);
@@ -110,6 +113,44 @@
         {/if}
       </form>
     {/if}
+  {:else if canSend(e) && approvalStep(e.approval)}
+    {@const step = approvalStep(e.approval)}
+    <div class="approval">
+      <span title={step?.rules}>
+        {step?.text}{#if step?.reason}: “{step.reason}”{/if}
+      </span>
+      {#if step?.ask && asking !== e.id}
+        <button class="v2-btn v2-btn-sm" type="button" onclick={() => (asking = e.id)}>
+          Ask for approval
+        </button>
+      {:else if step?.ask}
+        <form
+          class="convert"
+          method="POST"
+          action="?/ask"
+          use:enhance={() =>
+            async ({ result, update }) => {
+              await update();
+              if (result.type === 'success') asking = '';
+            }}
+        >
+          <input type="hidden" name="id" value={e.id} />
+          <p class="convert-note">Covered by: {step.rules}</p>
+          <input
+            class="v2-input note"
+            name="note"
+            aria-label="Note for the approver"
+            placeholder="Note for the approver (optional)"
+            maxlength="2000"
+            {@attach focusConfirm}
+          />
+          <button class="v2-btn v2-btn-sm v2-btn-primary" type="submit">Ask</button>
+          <button class="v2-btn v2-btn-sm" type="button" onclick={() => (asking = '')}>
+            Cancel
+          </button>
+        </form>
+      {/if}
+    </div>
   {:else if canSend(e)}
     <form method="POST" action="?/send" use:enhance>
       <input type="hidden" name="id" value={e.id} />
@@ -179,6 +220,12 @@
 {:else if form?.sent}
   <div class="v2-pad" style="padding-top:12px;flex:none">
     <p class="v2-sub" role="status" style="margin:0">Estimate sent.</p>
+  </div>
+{:else if form?.asked}
+  <div class="v2-pad" style="padding-top:12px;flex:none">
+    <p class="v2-sub" role="status" style="margin:0">
+      Asked. You will be told when it is decided, and can send it once it is approved.
+    </p>
   </div>
 {/if}
 
@@ -354,6 +401,18 @@
     align-items: center;
     gap: 6px;
     max-width: 280px;
+  }
+  .approval {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    font-size: var(--v2-text-sm);
+    overflow-wrap: anywhere;
+  }
+  .note {
+    flex: 1 1 100%;
+    min-width: 0;
   }
   .convert-note {
     flex-basis: 100%;

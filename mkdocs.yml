@@ -71,6 +71,7 @@ nav:
       - Documents: features/documents.md
       - Projects: features/projects.md
       - Proposals: features/proposals.md
+      - Estimate approvals: features/estimate-approvals.md
       - Knowledge base: features/knowledge-base.md
       - Tickets: features/tickets.md
       - Recycle bin: features/recycle-bin.md

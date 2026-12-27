@@ -119,6 +119,7 @@ const ROUTES: Record<string, Requirement> = {
   '/settings/help-center': { all: ['knowledge_base'] },
   '/timesheet': { all: ['timesheet'] },
   '/invoices': { all: ['invoices'] },
+  '/settings/estimate-approvals': { all: ['invoices'] },
   '/accounts/[id]/statement': { all: ['invoices'] },
   '/invoices/products': { anyOf: ['invoices', 'deals'] },
   '/documents': { all: ['documents'] }

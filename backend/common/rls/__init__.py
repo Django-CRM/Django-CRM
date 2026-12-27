@@ -98,6 +98,8 @@ ORG_SCOPED_TABLES = [
     "payment",
     "estimate",
     "estimate_line_item",
+    "estimate_approval_rule",
+    "estimate_approval",
     "recurring_invoice",
     "recurring_invoice_line_item",
     # Products

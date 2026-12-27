@@ -98,6 +98,8 @@ class AppRoutes {
   static const String settingsInboundEmail = '/more/settings/inbound-email';
   static const String settingsTicketApprovals =
       '/more/settings/ticket-approvals';
+  static const String settingsEstimateApprovals =
+      '/more/settings/estimate-approvals';
   static const String settingsApiTokens = '/more/settings/api-tokens';
   static const String settingsWebForms = '/more/settings/web-forms';
 
@@ -242,6 +244,7 @@ class AppRoutes {
   /// The estimate form. Pass the `Deal` it starts from as `extra`, or nothing
   /// for a blank one.
   static const String estimateNew = '/invoices/estimates/new';
+  static const String estimateApprovals = '/invoices/approvals';
   static const String recurring = '/invoices/recurring';
   static const String products = '/invoices/products';
   static const String invoiceTemplates = '/invoices/templates';

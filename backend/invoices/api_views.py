@@ -44,6 +44,8 @@ from common.validators import (
     validate_uuid,
 )
 from contacts.access import visible_contacts_qs
+from invoices.approvals import refusal as approval_refusal
+from invoices.approvals import standing as approval_standing
 from invoices.models import (
     UNPAID_STATUSES,
     Estimate,
@@ -1528,6 +1530,7 @@ class EstimateListView(APIView, CappedLimitOffsetPagination):
             queryset.order_by("-created_at"), request, view=self
         )
         context = _estimate_link_visibility(request.profile, results)
+        context["approvals"] = approval_standing(results, request.profile.org)
         return Response(
             {
                 "count": self.count,
@@ -1713,6 +1716,13 @@ class EstimateConvertView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        unapproved = approval_refusal(estimate, "invoiced")
+        if unapproved:
+            return Response(
+                {"error": True, "message": unapproved},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         with transaction.atomic():
             # Raising the invoice first must not skip the project the client's
             # acceptance would have started. No deposit: the whole estimate is
@@ -1852,6 +1862,13 @@ class EstimateSendView(APIView):
                         "sending it."
                     ),
                 },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        unapproved = approval_refusal(estimate, "sent")
+        if unapproved:
+            return Response(
+                {"error": True, "message": unapproved},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

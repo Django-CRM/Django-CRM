@@ -428,6 +428,13 @@ export function hubGroups(data: HubData): {
         ...(isOn(data.modules, 'invoices')
           ? [
               {
+                href: '/settings/estimate-approvals',
+                title: 'Estimate approvals',
+                body: 'Which estimates someone else checks before they are sent.',
+                value: null,
+                warn: false
+              },
+              {
                 href: '/invoices/templates',
                 title: 'Invoice templates',
                 body: 'How an invoice looks when a customer receives it.',

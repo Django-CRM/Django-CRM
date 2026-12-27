@@ -17,6 +17,7 @@ import 'deals_provider.dart';
 import 'documents_provider.dart';
 import 'goals_provider.dart';
 import 'help_center_provider.dart';
+import 'estimate_approvals_provider.dart';
 import 'invoice_extras_provider.dart';
 import 'invoices_provider.dart';
 import 'lead_board_provider.dart';
@@ -371,6 +372,7 @@ class AuthNotifier extends Notifier<AuthState> {
     ref.invalidate(documentsProvider);
     ref.invalidate(invoicesProvider);
     ref.invalidate(estimatesProvider);
+    ref.invalidate(estimateApprovalsProvider);
     ref.invalidate(recurringProvider);
     ref.invalidate(productsProvider);
     ref.invalidate(invoiceTemplatesProvider);
@@ -411,6 +413,7 @@ class AuthNotifier extends Notifier<AuthState> {
     ref.invalidate(businessHoursProvider);
     ref.invalidate(reopenPolicyProvider);
     ref.invalidate(approvalRulesProvider);
+    ref.invalidate(estimateApprovalRulesProvider);
     ref.invalidate(mailboxesProvider);
     ref.invalidate(accessTokensProvider);
     ref.invalidate(helpCenterSettingsProvider);

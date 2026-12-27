@@ -1,6 +1,6 @@
 from django.urls import path
 
-from invoices import api_views, export_views
+from invoices import api_views, approval_views, export_views
 
 app_name = "api_invoices"
 
@@ -94,6 +94,41 @@ urlpatterns = [
         "estimates/<uuid:pk>/send/",
         api_views.EstimateSendView.as_view(),
         name="estimate_send",
+    ),
+    path(
+        "estimates/<uuid:pk>/request-approval/",
+        approval_views.EstimateRequestApprovalView.as_view(),
+        name="estimate_request_approval",
+    ),
+    path(
+        "approval-rules/",
+        approval_views.EstimateApprovalRuleListView.as_view(),
+        name="estimate_approval_rules",
+    ),
+    path(
+        "approval-rules/<uuid:pk>/",
+        approval_views.EstimateApprovalRuleDetailView.as_view(),
+        name="estimate_approval_rule_detail",
+    ),
+    path(
+        "approvals/",
+        approval_views.EstimateApprovalListView.as_view(),
+        name="estimate_approvals",
+    ),
+    path(
+        "approvals/<uuid:pk>/approve/",
+        approval_views.EstimateApprovalApproveView.as_view(),
+        name="estimate_approval_approve",
+    ),
+    path(
+        "approvals/<uuid:pk>/reject/",
+        approval_views.EstimateApprovalRejectView.as_view(),
+        name="estimate_approval_reject",
+    ),
+    path(
+        "approvals/<uuid:pk>/cancel/",
+        approval_views.EstimateApprovalCancelView.as_view(),
+        name="estimate_approval_cancel",
     ),
     path(
         "estimates/<uuid:pk>/pdf/",

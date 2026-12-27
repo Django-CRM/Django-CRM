@@ -129,6 +129,16 @@ class SettingsHubScreen extends StatelessWidget {
                   : const SizedBox.shrink(),
             ),
             _ModuleGate(
+              module: 'invoices',
+              child: MenuRow(
+                icon: LucideIcons.shieldCheck,
+                label: 'Estimate approvals',
+                description:
+                    'Which estimates someone else checks before they are sent',
+                onTap: () => context.push(AppRoutes.settingsEstimateApprovals),
+              ),
+            ),
+            _ModuleGate(
               module: 'tickets',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

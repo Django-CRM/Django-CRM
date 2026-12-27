@@ -762,3 +762,61 @@ def send_estimate_to_client(
         logger.info("Sent estimate %s to %s", estimate_id, estimate.client_email)
     except Exception as e:
         logger.error("Failed to send estimate email: %s", e)
+
+
+@shared_task
+def send_estimate_approval_email(approval_id, org_id, profile_ids):
+    """Email about one approval: to the people asked while it is pending, to
+    whoever asked once it is decided. One request made under several rules at
+    once is one email."""
+    from invoices.approvals import EstimateApproval, discount_label
+
+    set_rls_context(org_id)
+    try:
+        approval = (
+            EstimateApproval.objects.filter(pk=approval_id)
+            .select_related(
+                "estimate__account",
+                "estimate__org",
+                "requested_by__user",
+                "approver__user",
+            )
+            .first()
+        )
+        if approval is None or approval.state == "cancelled":
+            return
+        estimate = approval.estimate
+        if not module_is_available(estimate.org, "invoices"):
+            return
+        number = estimate.estimate_number
+        if approval.state == "pending":
+            asker = approval.requested_by.user.email if approval.requested_by else ""
+            subject = f"Approval needed: estimate {number}"
+            headline = f"{asker} asked you to approve this estimate before it is sent."
+            note = approval.note
+        else:
+            decider = approval.approver.user.email if approval.approver else ""
+            subject = f"Estimate {number} was {approval.state}"
+            headline = f"{decider} {approval.state} this estimate."
+            note = approval.decision_note
+        html = render_to_string(
+            "invoices/emails/estimate_approval.html",
+            {
+                "headline": headline,
+                "estimate": estimate,
+                "discount": discount_label(estimate),
+                "note": note,
+                "url": frontend_url("/invoices/approvals"),
+            },
+        )
+        for person in Profile.objects.filter(
+            pk__in=profile_ids, org_id=org_id, is_active=True, user__is_active=True
+        ).select_related("user"):
+            msg = EmailMessage(subject, html, to=[person.user.email])
+            msg.content_subtype = "html"
+            try:
+                msg.send()
+            except Exception:
+                logger.exception("Estimate approval email failed for %s", person.pk)
+    finally:
+        clear_rls_context()

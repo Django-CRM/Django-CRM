@@ -2904,6 +2904,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invoices/approval-rules/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["estimate_approval_rules_list"];
+        put?: never;
+        post: operations["estimate_approval_rules_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/approval-rules/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["estimate_approval_rules_update"];
+        post?: never;
+        /**
+         * @description Delete a rule nobody has used; turn off one that has requests, which
+         *     have to go on naming it.
+         */
+        delete: operations["estimate_approval_rules_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/approvals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The queue: requests the caller may see, newest first.
+         *
+         *     ``state`` is ``pending`` unless given, or ``all``. ``mine=true`` keeps only
+         *     those the caller can decide now. ``estimate`` keeps one estimate's history.
+         */
+        get: operations["estimate_approvals_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/approvals/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["estimate_approvals_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/approvals/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["estimate_approvals_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/approvals/{id}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["estimate_approvals_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invoices/attachments/{id}/": {
         parameters: {
             query?: never;
@@ -3031,6 +3137,23 @@ export interface paths {
         get: operations["estimates_pdf"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/estimates/{id}/request-approval/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ask for every approval an estimate still needs, one per matching rule. */
+        post: operations["estimates_request_approval"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7264,7 +7387,7 @@ export interface components {
         Approval: {
             /** Format: uuid */
             readonly id: string;
-            state: components["schemas"]["StateEnum"];
+            state: components["schemas"]["StateB39Enum"];
             note: string;
             reason: string;
             /** Format: date-time */
@@ -7306,6 +7429,19 @@ export interface components {
             status: string;
             priority: string;
             account: components["schemas"]["AccountPicker"] | null;
+        };
+        /** @description What an approver needs to decide, who may not be able to open it. */
+        ApprovalEstimate: {
+            /** Format: uuid */
+            id: string;
+            estimate_number: string;
+            title: string;
+            status: string;
+            account_name: string | null;
+            total_amount: string;
+            currency: string;
+            discount_percent: string;
+            can_open: boolean;
         };
         ApprovalInboxResponse: {
             approvals: components["schemas"]["Approval"][];
@@ -7416,6 +7552,12 @@ export interface components {
         ApprovalRuleTeam: {
             id: string;
             name: string;
+        };
+        ApproverLabel: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: email */
+            readonly email: string;
         };
         /**
          * @description * `ADMIN` - Admin
@@ -10797,6 +10939,84 @@ export interface components {
             /** Format: uuid */
             org: string;
         };
+        /** @description One request as ``context["profile"]`` sees it. */
+        EstimateApproval: {
+            /** Format: uuid */
+            readonly id: string;
+            state: components["schemas"]["StateB39Enum"];
+            note: string;
+            decision_note: string;
+            /** Format: date-time */
+            decided_at: string | null;
+            readonly estimate: components["schemas"]["ApprovalEstimate"];
+            readonly rule: components["schemas"]["EstimateApprovalRuleRef"];
+            readonly requested_by: components["schemas"]["ApproverLabel"] | null;
+            readonly approver: components["schemas"]["ApproverLabel"] | null;
+            /** @description False once the estimate's prices changed after the request. */
+            readonly is_current: boolean;
+            readonly can_act: boolean;
+            readonly can_cancel: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        EstimateApprovalApproveRequest: {
+            note?: string;
+        };
+        EstimateApprovalAskRequest: {
+            note?: string;
+        };
+        EstimateApprovalList: {
+            approvals: components["schemas"]["EstimateApproval"][];
+        };
+        EstimateApprovalRejectRequest: {
+            reason: string;
+        };
+        EstimateApprovalRule: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            /** Format: decimal */
+            min_discount_percent: string | null;
+            /** Format: decimal */
+            min_total: string | null;
+            currency: components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"];
+            approver_role: components["schemas"]["ApproverRoleEnum"];
+            readonly approvers: components["schemas"]["ApproverLabel"][];
+            is_active: boolean;
+            readonly pending_count: number;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        EstimateApprovalRuleList: {
+            rules: components["schemas"]["EstimateApprovalRule"][];
+            totals: components["schemas"]["EstimateApprovalRuleTotals"];
+        };
+        EstimateApprovalRuleRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        EstimateApprovalRuleRequest: {
+            name: string;
+            /** Format: decimal */
+            min_discount_percent?: string | null;
+            /** Format: decimal */
+            min_total?: string | null;
+            currency?: components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"];
+            approver_role?: components["schemas"]["ApproverRoleEnum"];
+            approver_ids?: string[];
+            is_active?: boolean;
+        };
+        EstimateApprovalRuleTotals: {
+            count: number;
+            active: number;
+            pending: number;
+        };
+        EstimateApprovalRuleTurnedOff: {
+            /** Format: uuid */
+            id: string;
+            is_active: boolean;
+        };
         /** @description Serializer for creating/updating Estimates */
         EstimateBodyRequest: {
             title: string;
@@ -10972,6 +11192,7 @@ export interface components {
             readonly project: components["schemas"]["EstimateListProject"] | null;
             readonly deposit_invoice: components["schemas"]["DepositInvoice"] | null;
             readonly deposit: components["schemas"]["EstimateDeposit"] | null;
+            readonly approval: components["schemas"]["EstimateStanding"] | null;
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -11003,6 +11224,26 @@ export interface components {
             error: boolean;
             message: string;
         };
+        /** @description Where an unsent estimate stands with the approval rules it matches. */
+        EstimateStanding: {
+            state: components["schemas"]["EstimateStandingStateEnum"];
+            rules: components["schemas"]["EstimateStandingRule"][];
+        };
+        EstimateStandingRule: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            state: string;
+            reason: string;
+        };
+        /**
+         * @description * `needed` - needed
+         *     * `pending` - pending
+         *     * `approved` - approved
+         *     * `rejected` - rejected
+         * @enum {string}
+         */
+        EstimateStandingStateEnum: "needed" | "pending" | "approved" | "rejected";
         /**
          * @description * `text` - Text
          *     * `textarea` - Textarea
@@ -14249,6 +14490,17 @@ export interface components {
             notify_team_id?: string | null;
             is_active?: boolean;
         };
+        PatchedEstimateApprovalRuleRequest: {
+            name?: string;
+            /** Format: decimal */
+            min_discount_percent?: string | null;
+            /** Format: decimal */
+            min_total?: string | null;
+            currency?: components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"];
+            approver_role?: components["schemas"]["ApproverRoleEnum"];
+            approver_ids?: string[];
+            is_active?: boolean;
+        };
         /** @description Serializer for creating/updating Estimates */
         PatchedEstimateBodyRequest: {
             title?: string;
@@ -17170,7 +17422,7 @@ export interface components {
          *     * `cancelled` - Cancelled
          * @enum {string}
          */
-        StateEnum: "pending" | "approved" | "rejected" | "cancelled";
+        StateB39Enum: "pending" | "approved" | "rejected" | "cancelled";
         StatementAccount: {
             /** Format: uuid */
             id: string;
@@ -24414,6 +24666,199 @@ export interface operations {
             };
         };
     };
+    estimate_approval_rules_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateApprovalRuleList"];
+                };
+            };
+        };
+    };
+    estimate_approval_rules_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EstimateApprovalRuleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EstimateApprovalRuleRequest"];
+                "multipart/form-data": components["schemas"]["EstimateApprovalRuleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateApprovalRule"];
+                };
+            };
+        };
+    };
+    estimate_approval_rules_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEstimateApprovalRuleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEstimateApprovalRuleRequest"];
+                "multipart/form-data": components["schemas"]["PatchedEstimateApprovalRuleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateApprovalRule"];
+                };
+            };
+        };
+    };
+    estimate_approval_rules_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateApprovalRuleTurnedOff"];
+                };
+            };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    estimate_approvals_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateApprovalList"];
+                };
+            };
+        };
+    };
+    estimate_approvals_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EstimateApprovalApproveRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EstimateApprovalApproveRequest"];
+                "multipart/form-data": components["schemas"]["EstimateApprovalApproveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateApproval"];
+                };
+            };
+        };
+    };
+    estimate_approvals_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateApproval"];
+                };
+            };
+        };
+    };
+    estimate_approvals_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EstimateApprovalRejectRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EstimateApprovalRejectRequest"];
+                "multipart/form-data": components["schemas"]["EstimateApprovalRejectRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateApproval"];
+                };
+            };
+        };
+    };
     attachments_destroy: {
         parameters: {
             query?: never;
@@ -24634,6 +25079,33 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": string;
+                };
+            };
+        };
+    };
+    estimates_request_approval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EstimateApprovalAskRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EstimateApprovalAskRequest"];
+                "multipart/form-data": components["schemas"]["EstimateApprovalAskRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateApprovalList"];
                 };
             };
         };

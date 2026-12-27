@@ -39,6 +39,9 @@ export const PRODUCED_VERBS = [
   'project.retainer_invoice',
   'estimate.accepted',
   'estimate.declined',
+  'estimate.approval_requested',
+  'estimate.approval_approved',
+  'estimate.approval_rejected',
   'lead.assigned',
   'lead.created',
   'lead.enquired',
@@ -68,7 +71,9 @@ export function resolvedLink(link: unknown): string {
  * estimates write; every id a UUID.
  */
 function automationLink(link: string) {
-  if (link === '/settings/automation' || link === '/invoices/estimates') return link;
+  if (['/settings/automation', '/invoices/estimates', '/invoices/approvals'].includes(link)) {
+    return link;
+  }
   const rec = link.match(
     /^\/(leads|contacts|accounts|pipeline|tasks|projects|invoices|settings\/automation)\/([^/?#]+)$/
   );

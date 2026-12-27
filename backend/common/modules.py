@@ -170,7 +170,7 @@ _CASES = (
 _INVOICES = (
     "InvoiceTemplate", "Invoice", "InvoiceLineItem", "Payment", "Estimate",
     "EstimateLineItem", "RecurringInvoice", "RecurringInvoiceLineItem",
-    "InvoiceHistory",
+    "InvoiceHistory", "EstimateApprovalRule", "EstimateApproval",
 )  # fmt: skip
 
 # invoices.Product is absent on purpose: it follows deals or invoices.

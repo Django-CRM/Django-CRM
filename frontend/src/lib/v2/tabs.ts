@@ -35,6 +35,7 @@ export const TAB_SETS = {
   invoices: [
     { href: '/invoices', label: 'Invoices', exact: true, count: 'invoices', module: 'invoices' },
     { href: '/invoices/estimates', label: 'Estimates', module: 'invoices' },
+    { href: '/invoices/approvals', label: 'Approvals', module: 'invoices' },
     { href: '/invoices/recurring', label: 'Recurring', module: 'invoices' },
     { href: '/invoices/products', label: 'Products', anyOf: ['invoices', 'deals'] },
     { href: '/invoices/reports', label: 'Reports', admin: true, module: 'invoices' },
