@@ -21,6 +21,9 @@ enum InteractionKind {
   /// Every kind a person may log. An enquiry is written by the server only.
   static const loggable = [call, meeting, email, whatsapp, sms];
 
+  bool get hasDirection => this != meeting;
+  bool get hasSubject => this == email || this == meeting;
+
   static InteractionKind? parse(String? value) {
     for (final kind in values) {
       if (kind.value == value) return kind;
@@ -178,16 +181,19 @@ class RecordInteractions {
   final bool offered;
 }
 
-/// What a person logs. Outbound always: the phone logs what its user did.
+/// What a person logs. A meeting has no direction, and only an email or a
+/// meeting has a subject, as on the web's form.
 class InteractionDraft {
   const InteractionDraft({
     required this.target,
     required this.kind,
     required this.occurredAt,
     required this.origin,
+    this.inbound = false,
     this.durationSeconds,
     this.durationEstimated = false,
     this.outcome,
+    this.subject = '',
     this.body = '',
   });
 
@@ -197,14 +203,16 @@ class InteractionDraft {
 
   /// `phone_tap` after a tap on Call, WhatsApp, SMS or Email, else `manual`.
   final String origin;
+  final bool inbound;
   final int? durationSeconds;
   final bool durationEstimated;
   final CallOutcome? outcome;
+  final String subject;
   final String body;
 
   Map<String, dynamic> toJson() => {
     'kind': kind.value,
-    'direction': 'outbound',
+    'direction': inbound && kind.hasDirection ? 'inbound' : 'outbound',
     'occurred_at': occurredAt.toUtc().toIso8601String(),
     if (durationSeconds != null) ...{
       'duration_seconds': durationSeconds,
@@ -212,6 +220,7 @@ class InteractionDraft {
     },
     if (kind == InteractionKind.call && outcome != null)
       'outcome': outcome!.value,
+    if (kind.hasSubject && subject.trim().isNotEmpty) 'subject': subject.trim(),
     if (body.trim().isNotEmpty) 'body': body.trim(),
     'origin': origin,
     target.home.param: target.id,
