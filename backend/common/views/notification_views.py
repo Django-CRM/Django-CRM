@@ -28,7 +28,6 @@ Rules:
 
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from django.utils.dateparse import parse_datetime
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
@@ -37,6 +36,7 @@ from rest_framework.views import APIView
 
 from common.models import Notification
 from common.serializer import NotificationSerializer
+from common.validators import datetime_param
 
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 100
@@ -89,10 +89,9 @@ class NotificationListView(APIView):
         unread_only = params.get("unread", "").lower() == "true"
         if unread_only:
             qs = qs.filter(read_at__isnull=True)
-        if params.get("since"):
-            since_dt = parse_datetime(params.get("since"))
-            if since_dt is not None:
-                qs = qs.filter(created_at__gt=since_dt)
+        since = datetime_param(params, "since")
+        if since:
+            qs = qs.filter(created_at__gt=since)
 
         total = qs.count()
         unread_count = _user_qs(request).filter(read_at__isnull=True).count()
@@ -136,10 +135,8 @@ class NotificationReadAllView(APIView):
         responses={204: None},
     )
     def post(self, request, *args, **kwargs):
-        before = request.data.get("before") if isinstance(request.data, dict) else None
-        cutoff = parse_datetime(before) if before else timezone.now()
-        if cutoff is None:
-            cutoff = timezone.now()
+        data = request.data if isinstance(request.data, dict) else {}
+        cutoff = datetime_param(data, "before") or timezone.now()
         _user_qs(request).filter(read_at__isnull=True, created_at__lte=cutoff).update(
             read_at=timezone.now()
         )
