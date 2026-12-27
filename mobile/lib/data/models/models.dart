@@ -2,7 +2,6 @@
 /// Barrel export for all model files
 library;
 
-export 'user.dart';
 export 'lead.dart';
 export 'lead_source.dart';
 export 'deal.dart';
