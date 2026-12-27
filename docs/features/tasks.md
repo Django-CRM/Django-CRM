@@ -59,6 +59,7 @@ be moved to another one. Finishing the main task leaves its subtasks as they are
 
 Everyone newly added to a task gets an email with a link to it, including you if you add yourself
 (`notify_newly_assigned` in `backend/tasks/updates.py`). People already on it are not emailed again.
+From 1.66.0 they are also told [in the app and on the phone](notifications.md).
 
 An admin can pick any active member. For anyone else, **Assign to** on the web lists only the people
 whose role is admin (`TaskListView.get_context_data` and `TaskDetailView.get_context_data`), a

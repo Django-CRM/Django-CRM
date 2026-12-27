@@ -2,6 +2,7 @@
 
 from rest_framework import serializers
 
+from common.alerts import quiet
 from common.bulk import (
     BulkDeleteView,
     BulkFieldsSerializer,
@@ -14,7 +15,6 @@ from common.bulk import (
 from common.utils import LEAD_STATUS
 from leads import swagger_params
 from leads.access import may_delete_lead, visible_leads_qs
-from leads.alerts import quiet
 from leads.updates import update_lead
 from leads.views.lead_views import lead_list_queryset
 

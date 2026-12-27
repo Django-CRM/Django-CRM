@@ -150,6 +150,14 @@ describe('getProfile notification settings', () => {
     expect(result.profile.daily_email).toBeNull();
   });
 
+  it('reads each phone switch, on when the API leaves it out', async () => {
+    respond({ profile: ownProfile({ ticket_alerts_push: false }) });
+    const { profile } = await getProfile({ cookies: cookiesWith() });
+    expect(profile.task_alerts_push).toBe(true);
+    expect(profile.ticket_alerts_push).toBe(false);
+    expect(profile.estimate_alerts_push).toBe(true);
+  });
+
   it('keeps settings the API sends as false', async () => {
     respond({
       profile: ownProfile({ lead_alerts_email: false, lead_alerts_push: false, daily_email: false })

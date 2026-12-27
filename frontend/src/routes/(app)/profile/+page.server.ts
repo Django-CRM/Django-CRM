@@ -15,7 +15,14 @@ export const load: PageServerLoad = async ({ cookies }) => {
   return await getProfile({ cookies });
 };
 
-const ALERTS = ['daily_email', 'lead_alerts_email', 'lead_alerts_push'] as const;
+const ALERTS = [
+  'daily_email',
+  'lead_alerts_email',
+  'lead_alerts_push',
+  'task_alerts_push',
+  'ticket_alerts_push',
+  'estimate_alerts_push'
+] as const;
 
 export const actions: Actions = {
   /**

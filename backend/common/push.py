@@ -4,7 +4,7 @@
 unreadable, push is off: `push_configured()` answers False and callers
 schedule nothing. Only a phone app built with the same Firebase project
 receives the pushes, which is why a self-hosted server cannot reach the Play
-Store build (docs/features/lead-alerts.md).
+Store build (docs/features/notifications.md).
 
 A device token is a secret of the phone it belongs to, and the service account
 holds a private key, so neither is ever logged, and a retry carries device row
@@ -38,6 +38,18 @@ _REQUIRED_KEYS = ("project_id", "client_email", "private_key")
 # A member's newest phones in an org get the pushes, and registering another
 # drops the rest (`common.views.device_views`).
 DEVICES_PER_MEMBER = 5
+# The member's switch for each kind of alert, by the verb's first part.
+_SWITCHES = {
+    "lead": "lead_alerts_push",
+    "task": "task_alerts_push",
+    "case": "ticket_alerts_push",
+    "estimate": "estimate_alerts_push",
+}
+
+
+def push_switch(verb):
+    """The profile field that says whether `verb` may reach the member's phone."""
+    return _SWITCHES[verb.partition(".")[0]]
 
 
 def _service_account():
@@ -120,11 +132,11 @@ def _retry_delay(response, retries):
 
 
 @shared_task(bind=True, max_retries=MAX_RETRIES)
-def send_push(self, profile_id, title, body, link, verb="", devices=None):
+def send_push(self, profile_id, title, body, link, verb, devices=None):
     """Push one notification to each of the profile's newest phones in its org.
 
     `devices` (row ids) is set only by a retry, to the phones that failed.
-    Sends nothing to an inactive member or user, or one who switched push off.
+    Sends nothing to an inactive member or user, or one who switched that kind of push off.
     A phone that has not registered for a refresh token's lifetime is deleted
     unsent: it was signed out, perhaps while offline, or registered by
     someone who has since lost the account.
@@ -132,12 +144,13 @@ def send_push(self, profile_id, title, body, link, verb="", devices=None):
     info = _service_account()
     if info is None:
         return
+    switch = push_switch(verb)
     profile = (
         Profile.objects.filter(pk=profile_id, is_active=True, user__is_active=True)
-        .only("id", "org_id", "user_id", "lead_alerts_push")
+        .only("id", "org_id", "user_id", switch)
         .first()
     )
-    if profile is None or not profile.lead_alerts_push:
+    if profile is None or not getattr(profile, switch):
         return
     set_rls_context(profile.org_id)
     try:

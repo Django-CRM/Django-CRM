@@ -62,19 +62,32 @@ class ProfileNotifier extends AsyncNotifier<Profile> {
   /// Set the alert switches that changed. They travel as explicit booleans, since
   /// "off" is a value and not an omission. Applied at once and put back if
   /// the server refuses; returns whether it was kept.
-  Future<bool> setAlerts({bool? email, bool? push, bool? daily}) async {
+  Future<bool> setAlerts({
+    bool? email,
+    bool? push,
+    bool? daily,
+    bool? tasks,
+    bool? tickets,
+    bool? estimates,
+  }) async {
     final current = state.value;
     if (current == null) return false;
     state = AsyncValue.data(
       current.copyWith(
         leadAlertsEmail: email,
         leadAlertsPush: push,
+        taskAlertsPush: tasks,
+        ticketAlertsPush: tickets,
+        estimateAlertsPush: estimates,
         dailyEmail: daily,
       ),
     );
     final response = await _api.patch(ApiConfig.profileUpdate, {
       'lead_alerts_email': ?email,
       'lead_alerts_push': ?push,
+      'task_alerts_push': ?tasks,
+      'ticket_alerts_push': ?tickets,
+      'estimate_alerts_push': ?estimates,
       'daily_email': ?daily,
     });
     if (response.success) return true;
@@ -87,6 +100,11 @@ class ProfileNotifier extends AsyncNotifier<Profile> {
         latest.copyWith(
           leadAlertsEmail: email == null ? null : current.leadAlertsEmail,
           leadAlertsPush: push == null ? null : current.leadAlertsPush,
+          taskAlertsPush: tasks == null ? null : current.taskAlertsPush,
+          ticketAlertsPush: tickets == null ? null : current.ticketAlertsPush,
+          estimateAlertsPush: estimates == null
+              ? null
+              : current.estimateAlertsPush,
           dailyEmail: daily == null ? null : current.dailyEmail,
         ),
       );

@@ -36,6 +36,9 @@ type OwnProfile = {
   lead_alerts_email: boolean;
   daily_email: boolean | null;
   lead_alerts_push: boolean;
+  task_alerts_push: boolean;
+  ticket_alerts_push: boolean;
+  estimate_alerts_push: boolean;
 };
 
 /** Split a single display name into first/last for the page's header.
@@ -111,9 +114,12 @@ export async function getProfile({
       last_login: ud.last_login || null,
       orgs,
       active_token_count,
-      // An API older than these fields leaves them out; both default on there.
+      // An API older than these fields leaves them out; all default on there.
       lead_alerts_email: u.lead_alerts_email ?? true,
       lead_alerts_push: u.lead_alerts_push ?? true,
+      task_alerts_push: u.task_alerts_push ?? true,
+      ticket_alerts_push: u.ticket_alerts_push ?? true,
+      estimate_alerts_push: u.estimate_alerts_push ?? true,
       // Null hides the switch: an API older than 1.56.0 has no morning email.
       daily_email: u.daily_email ?? null
     },

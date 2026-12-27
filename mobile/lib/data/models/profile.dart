@@ -30,6 +30,12 @@ class Profile {
   final bool leadAlertsEmail;
   final bool leadAlertsPush;
 
+  /// Which other alerts also reach the phone. Null from a server that has no
+  /// such switches.
+  final bool? taskAlertsPush;
+  final bool? ticketAlertsPush;
+  final bool? estimateAlertsPush;
+
   /// The morning email. Null from a server older than 1.56.0, which has none.
   final bool? dailyEmail;
 
@@ -48,6 +54,9 @@ class Profile {
     this.lastLogin,
     this.leadAlertsEmail = true,
     this.leadAlertsPush = true,
+    this.taskAlertsPush,
+    this.ticketAlertsPush,
+    this.estimateAlertsPush,
     this.dailyEmail,
   });
 
@@ -70,6 +79,9 @@ class Profile {
       lastLogin: DateTime.tryParse(w.lastLogin ?? ''),
       leadAlertsEmail: w.leadAlertsEmail ?? true,
       leadAlertsPush: w.leadAlertsPush ?? true,
+      taskAlertsPush: w.taskAlertsPush,
+      ticketAlertsPush: w.ticketAlertsPush,
+      estimateAlertsPush: w.estimateAlertsPush,
       dailyEmail: w.dailyEmail,
     );
   }
@@ -78,6 +90,9 @@ class Profile {
     String? phone,
     bool? leadAlertsEmail,
     bool? leadAlertsPush,
+    bool? taskAlertsPush,
+    bool? ticketAlertsPush,
+    bool? estimateAlertsPush,
     bool? dailyEmail,
   }) {
     return Profile(
@@ -95,6 +110,9 @@ class Profile {
       lastLogin: lastLogin,
       leadAlertsEmail: leadAlertsEmail ?? this.leadAlertsEmail,
       leadAlertsPush: leadAlertsPush ?? this.leadAlertsPush,
+      taskAlertsPush: taskAlertsPush ?? this.taskAlertsPush,
+      ticketAlertsPush: ticketAlertsPush ?? this.ticketAlertsPush,
+      estimateAlertsPush: estimateAlertsPush ?? this.estimateAlertsPush,
       dailyEmail: dailyEmail ?? this.dailyEmail,
     );
   }

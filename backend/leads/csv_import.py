@@ -34,6 +34,7 @@ from django.db.models.functions import Lower
 
 from automation.capture import suppress_rules
 from automation.save_rules import row_problem
+from common.alerts import quiet
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.import_mapping import (
     FULL_NAME,
@@ -50,7 +51,6 @@ from common.spreadsheet import SpreadsheetError, Table
 from common.validators import normalize_phone
 from contacts.services.csv_import import CONTACT_SYNONYMS
 from leads.access import visible_leads_qs
-from leads.alerts import quiet
 from leads.models import Lead
 from leads.serializer import LeadCreateSerializer
 from leads.sources import org_sources

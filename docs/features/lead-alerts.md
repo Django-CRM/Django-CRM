@@ -2,7 +2,7 @@
 
 New in django-crm 1.39.0. A member learns at once when a lead needs them: in the app's
 notifications, by email as before, and on an Android phone. Everything here is in
-`backend/leads/alerts.py`, `backend/common/push.py` and `backend/leads/tasks.py`; the API is in
+`backend/leads/alerts.py`, `backend/common/alerts.py`, `backend/common/push.py` and `backend/leads/tasks.py`; the API is in
 [Leads](../api/leads.md#lead-alerts).
 
 ## What is sent, and to whom
@@ -58,7 +58,8 @@ belong to:
   submission email when it comes to you because you are on the lead (or on the contact a converted
   lead became). A member the form itself names to be told of every submission still gets that
   email.
-- **Lead alerts on the phone**: pushes.
+- **On your phone, Leads**: pushes. Tasks, tickets and estimates have their own switches; see
+  [Notifications](notifications.md).
 
 The in-app notification is always written. Only the member can change their switches; nobody else
 can, an admin included.

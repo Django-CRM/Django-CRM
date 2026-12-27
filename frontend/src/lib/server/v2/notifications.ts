@@ -27,6 +27,7 @@ import type { components } from '#lib/api-schema.js';
 /** Verbs the backend actually dispatches. Everything else has no copy and is
  *  flagged on the page as "no producer" rather than shown as a raw identifier. */
 export const PRODUCED_VERBS = [
+  'case.assigned',
   'case.mentioned',
   'case.commented',
   'support.replied',
@@ -42,6 +43,7 @@ export const PRODUCED_VERBS = [
   'estimate.approval_requested',
   'estimate.approval_approved',
   'estimate.approval_rejected',
+  'task.assigned',
   'lead.assigned',
   'lead.created',
   'lead.enquired',

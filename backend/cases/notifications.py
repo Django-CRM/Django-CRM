@@ -24,6 +24,7 @@ from django.utils import timezone
 
 from cases.models import CaseWatcher
 from common import notifications as notif_mod
+from common.alerts import one_line, person_name, tell
 from common.models import Notification, Profile
 
 logger = logging.getLogger(__name__)
@@ -147,14 +148,15 @@ def dispatch_for_comment(comment, case, actor: Profile | None = None) -> dict:
         _ensure_watcher(case, p, via="mention")
         if _was_recently_mentioned(p, case.id):
             continue
-        notif_mod.create(
-            p,
+        tell(
+            [p],
             "case.mentioned",
+            case,
+            case_link(case.id),
+            name=case.name,
             actor=actor,
-            entity=case,
-            entity_name=case.name,
-            link=case_link(case.id),
             data={"comment_excerpt": _excerpt(body)},
+            push=f"{person_name(actor)} mentioned you on {one_line(case.name)}",
         )
         mentioned.append(p)
 

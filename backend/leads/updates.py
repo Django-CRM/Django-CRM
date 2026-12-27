@@ -14,11 +14,11 @@ import json
 
 from django.db import transaction
 
+from common.alerts import assigned_by
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.models import Profile, Tags, Teams
 from common.validators import payload_id_list
 from contacts.access import replace_visible_contacts
-from leads.alerts import assigned_by
 from leads.serializer import LeadCreateSerializer
 from leads.tasks import send_email_to_assigned_user
 

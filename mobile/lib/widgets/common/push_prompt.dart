@@ -21,9 +21,10 @@ Future<void> offerPushPrompt(BuildContext context) async {
   final allow = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Get lead alerts'),
+      title: const Text('Get alerts on this phone'),
       content: const Text(
-        'Allow notifications so a lead assigned to you reaches you at once.',
+        'Allow notifications so leads, tasks and tickets assigned to you '
+        'reach you at once.',
       ),
       actions: [
         TextButton(

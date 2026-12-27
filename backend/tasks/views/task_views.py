@@ -581,12 +581,12 @@ class TaskDetailView(APIView):
             previous_assignee_ids = list(
                 task_obj.assigned_to.values_list("id", flat=True)
             )
-            task_obj.assigned_to.clear()
-            if assigned_ids:
-                profiles = Profile.objects.filter(
+            # `set`, not clear and add: only who is new is told (`common.alerts`).
+            task_obj.assigned_to.set(
+                Profile.objects.filter(
                     id__in=assigned_ids, org=request.profile.org, is_active=True
                 )
-                task_obj.assigned_to.add(*profiles)
+            )
 
             task_obj.tags.clear()
             if tag_ids:

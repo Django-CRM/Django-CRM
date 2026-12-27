@@ -11,7 +11,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from common import notifications
+from common.alerts import person_name, tell
 from common.models import Profile
 from common.permissions import HasOrgContext, is_org_admin, may_configure
 from common.validators import uuid_param
@@ -426,6 +426,13 @@ class EstimateRequestApprovalView(APIView):
         )
 
 
+_PUSH_WORDS = {
+    "approval_requested": "asked you to approve",
+    "approval_approved": "approved",
+    "approval_rejected": "did not approve",
+}
+
+
 def _tell(people, what, approval, note):
     """In the app now, and by email once this commits. The actor is whoever
     just asked or decided."""
@@ -433,16 +440,17 @@ def _tell(people, what, approval, note):
 
     actor = approval.approver or approval.requested_by
     people = [p for p in people if p.is_active]
-    for person in people:
-        notifications.create(
-            person,
-            f"estimate.{what}",
-            actor=actor,
-            entity=approval.estimate,
-            entity_name=approval.estimate.estimate_number,
-            link=QUEUE,
-            data={"note": note, "estimate_number": approval.estimate.estimate_number},
-        )
+    number = approval.estimate.estimate_number
+    tell(
+        people,
+        f"estimate.{what}",
+        approval.estimate,
+        QUEUE,
+        name=number,
+        actor=actor,
+        data={"note": note, "estimate_number": number},
+        push=f"{person_name(actor)} {_PUSH_WORDS[what]} estimate {number}",
+    )
     if people:
         args = (str(approval.pk), str(approval.org_id), [str(p.pk) for p in people])
         transaction.on_commit(lambda: send_estimate_approval_email.delay(*args))

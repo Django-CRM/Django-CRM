@@ -160,6 +160,17 @@ describe('lead notifications', () => {
   });
 });
 
+describe('assignment notifications', () => {
+  const id = '4d60686d-bd3d-4e33-b114-ab36f194a6cd';
+
+  it('knows both verbs and links to the record', () => {
+    expect(PRODUCED_VERBS).toContain('task.assigned');
+    expect(PRODUCED_VERBS).toContain('case.assigned');
+    expect(resolvedLink(`/tasks/${id}`)).toBe(`/tasks/${id}`);
+    expect(resolvedLink(`/tickets/${id}`)).toBe(`/tickets/${id}`);
+  });
+});
+
 describe('object match and seat notifications', () => {
   const id = '4d60686d-bd3d-4e33-b114-ab36f194a6cd';
 

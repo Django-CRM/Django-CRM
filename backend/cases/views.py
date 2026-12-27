@@ -533,13 +533,12 @@ class CaseDetailView(APIView):
                 if teams.exists():
                     cases_object.teams.add(*teams)
 
-            cases_object.assigned_to.clear()
-            if assigned_ids:
-                profiles = Profile.objects.filter(
+            # `set`, not clear and add: only who is new is told (`common.alerts`).
+            cases_object.assigned_to.set(
+                Profile.objects.filter(
                     id__in=assigned_ids, org=request.profile.org, is_active=True
                 )
-                if profiles:
-                    cases_object.assigned_to.add(*profiles)
+            )
 
             cases_object.tags.clear()
             if tag_ids:

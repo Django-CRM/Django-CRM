@@ -37,6 +37,7 @@ from cases.models import Case, InboundMailbox, ReopenPolicy, Solution, TimeEntry
 from cases.workflow import resolve_sla_targets
 from common import calculated, history
 from common.actor import current_actor
+from common.alerts import tell_assigned
 from common.models import Activity, Comment, PortalAccessToken
 from common.portal_tokens import register_portal_token
 
@@ -527,7 +528,7 @@ def case_post_delete_emit_activity(sender, instance, **kwargs):
 
 
 @receiver(m2m_changed, sender=Case.assigned_to.through)
-def case_assigned_to_changed(sender, instance, action, pk_set, **kwargs):
+def case_assigned_to_changed(sender, instance, action, reverse, pk_set, **kwargs):
     if action not in ("post_add", "post_remove"):
         return
     if not pk_set:
@@ -535,6 +536,18 @@ def case_assigned_to_changed(sender, instance, action, pk_set, **kwargs):
     ids = [str(pk) for pk in pk_set]
     metadata = {"added": ids} if action == "post_add" else {"removed": ids}
     _create_activity(instance, "ASSIGN", metadata)
+    from cases.notifications import case_link
+
+    tell_assigned(
+        "case.assigned",
+        instance,
+        instance.name,
+        case_link(instance.pk),
+        "New ticket assigned: ",
+        action=action,
+        reverse=reverse,
+        pk_set=pk_set,
+    )
 
 
 @receiver(m2m_changed, sender=Solution.cases.through)

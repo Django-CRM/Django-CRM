@@ -412,6 +412,9 @@ class OwnProfileSerializer(ProfileSerializer):
             "teams",
             "lead_alerts_email",
             "lead_alerts_push",
+            "task_alerts_push",
+            "ticket_alerts_push",
+            "estimate_alerts_push",
             "daily_email",
         )
         read_only_fields = fields
@@ -480,7 +483,15 @@ class ProfileView(APIView):
 
         own = [
             f
-            for f in ("phone", "lead_alerts_email", "lead_alerts_push", "daily_email")
+            for f in (
+                "phone",
+                "lead_alerts_email",
+                "lead_alerts_push",
+                "task_alerts_push",
+                "ticket_alerts_push",
+                "estimate_alerts_push",
+                "daily_email",
+            )
             if f in data
         ]
         if own:

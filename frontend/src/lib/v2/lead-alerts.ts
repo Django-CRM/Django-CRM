@@ -19,6 +19,8 @@ export function reminderExtra(minutes: number | null | undefined): number[] {
 }
 
 export const DOCS_LEAD_ALERTS = 'https://django-crm.readthedocs.io/en/latest/features/lead-alerts/';
+export const DOCS_NOTIFICATIONS =
+  'https://django-crm.readthedocs.io/en/latest/features/notifications/';
 export const DOCS_WEBHOOKS = 'https://django-crm.readthedocs.io/en/latest/integrations/webhooks/';
 
 export const WEBHOOK_FORMATS: { value: string; label: string; short: string }[] = [

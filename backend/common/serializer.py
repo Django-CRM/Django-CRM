@@ -1040,6 +1040,9 @@ class ProfileSelfUpdateSerializer(serializers.Serializer):
     )
     lead_alerts_email = serializers.BooleanField(required=False)
     lead_alerts_push = serializers.BooleanField(required=False)
+    task_alerts_push = serializers.BooleanField(required=False)
+    ticket_alerts_push = serializers.BooleanField(required=False)
+    estimate_alerts_push = serializers.BooleanField(required=False)
     daily_email = serializers.BooleanField(required=False)
 
 
@@ -1467,6 +1470,9 @@ class ProfileDetailSerializer(serializers.ModelSerializer):
             "last_login",
             "lead_alerts_email",
             "lead_alerts_push",
+            "task_alerts_push",
+            "ticket_alerts_push",
+            "estimate_alerts_push",
             "daily_email",
         ]
 

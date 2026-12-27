@@ -25,6 +25,7 @@ from django.utils import timezone
 from faker import Faker
 
 from automation.capture import suppress_rules
+from common.alerts import quiet
 from common.models import Org, Profile, Tags, Teams, User
 from common.org_time import activate_org_timezone
 from common.rls import get_set_context_sql
@@ -38,7 +39,6 @@ from common.utils import (
     SOURCES,
 )
 from invoices.seed import InvoiceSeeder
-from leads.alerts import quiet
 
 
 class Command(BaseCommand):

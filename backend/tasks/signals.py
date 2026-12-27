@@ -1,9 +1,24 @@
-"""Board membership receivers. Connected by `TasksConfig.ready`."""
+"""Board membership and assignment receivers. Connected by `TasksConfig.ready`."""
 
-from django.db.models.signals import post_delete
+from django.db.models.signals import m2m_changed, post_delete
 from django.dispatch import receiver
 
-from tasks.models import Board, BoardMember, BoardTask
+from common.alerts import tell_assigned
+from tasks.models import Board, BoardMember, BoardTask, Task
+
+
+@receiver(m2m_changed, sender=Task.assigned_to.through)
+def task_assigned(sender, instance, action, reverse, pk_set, **kwargs):
+    tell_assigned(
+        "task.assigned",
+        instance,
+        instance.title,
+        f"/tasks/{instance.pk}",
+        "New task assigned: ",
+        action=action,
+        reverse=reverse,
+        pk_set=pk_set,
+    )
 
 
 @receiver(post_delete, sender=BoardMember)
