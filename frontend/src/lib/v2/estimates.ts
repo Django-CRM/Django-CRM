@@ -123,6 +123,66 @@ export function convertNote(
   return `Deposit invoice ${deposit.invoice_number} for ${money(deposit.total_amount, currency)} is not taken off automatically. Edit the new invoice before you send it.`;
 }
 
+/** An approval rule's conditions as one sentence, without its full stop. */
+export function ruleText(rule: {
+  min_discount_percent: string | null;
+  min_total: string | null;
+  currency: string;
+}) {
+  const when = [
+    rule.min_discount_percent && `a discount of ${percentText(rule.min_discount_percent)} or more`,
+    rule.min_total && `a total of ${money(num(rule.min_total), rule.currency)} or more`
+  ].filter(Boolean);
+  return when.length ? `Estimates with ${when.join(' and ')}` : 'Every estimate';
+}
+
+/** Who can approve under a rule: its role, and anybody it names. */
+export function approverText(rule: { approver_role: string; approvers: { email: string }[] }) {
+  const role = rule.approver_role === 'MANAGER' ? 'a manager of their team' : 'any admin';
+  return [role, ...rule.approvers.map((a) => a.email)].join(' or ');
+}
+
+/** `discount_percent` as the API rounds it, for the approver. */
+export function discountText(percent: Figure) {
+  return num(percent) > 0 ? `${percentText(percent)} off list price` : 'No discount';
+}
+
+/**
+ * The estimate's next step under the approval rules, or null when it may be
+ * sent: no rule matches, or every one is approved. `reason` is the first
+ * rejection's.
+ */
+export function approvalStep(
+  approval: { state: string; rules: { name: string; state: string; reason: string }[] } | null
+) {
+  if (!approval || approval.state === 'approved') return null;
+  const rules = approval.rules.filter((r) => r.state !== 'approved').map((r) => r.name);
+  return {
+    ask: approval.state !== 'pending',
+    text: {
+      pending: 'Waiting for approval',
+      rejected: 'Not approved',
+      needed: 'Needs approval'
+    }[approval.state as 'pending' | 'rejected' | 'needed'],
+    rules: rules.join(', '),
+    reason: approval.rules.find((r) => r.state === 'rejected')?.reason ?? ''
+  };
+}
+
+const APPROVAL_TEXT: Record<string, string> = {
+  'estimate.approval_requested': 'asked you to approve',
+  'estimate.approval_approved': 'approved',
+  'estimate.approval_rejected': 'did not approve'
+};
+
+/** What follows the person's name on an approval notification, or null. */
+export function approvalNotificationText(verb: string | undefined, data: unknown): string | null {
+  const did = APPROVAL_TEXT[verb ?? ''];
+  if (!did) return null;
+  const number = (data as { estimate_number?: unknown } | null)?.estimate_number;
+  return `${did} ${typeof number === 'string' && number ? `estimate ${number}` : 'an estimate'}`;
+}
+
 /** The row's copy when an estimate notification's data cannot be read, as on the phone. */
 const ESTIMATE_FALLBACK: Record<string, string> = {
   'estimate.accepted': 'A client accepted an estimate.',

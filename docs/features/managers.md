@@ -52,6 +52,11 @@ manager of the person the ticket belongs to: one who may edit that ticket. No ma
 ticket that is outside all of their teams, so name approvers on the rule as well. As with every
 rule, nobody approves their own request.
 
+## Approving estimates
+
+An [estimate approval rule](estimate-approvals.md) approved by a manager works the same way: the
+manager of the team the estimate belongs to approves it, and never their own request.
+
 ## For developers
 
 The rule is `reach(profile)` in `backend/common/permissions.py`: the people whose records the caller

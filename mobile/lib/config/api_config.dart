@@ -819,6 +819,23 @@ class ApiConfig {
   static String estimateSend(String id) =>
       '$apiBaseUrl/invoices/estimates/$id/send/';
 
+  static String estimateRequestApproval(String id) =>
+      '$apiBaseUrl/invoices/estimates/$id/request-approval/';
+
+  /// Requests to approve an estimate. Takes `state`, `mine` and `estimate`.
+  static String get estimateApprovals => '$apiBaseUrl/invoices/approvals/';
+
+  /// [action] is `approve`, `reject` or `cancel`.
+  static String estimateApprovalAction(String id, String action) =>
+      '$apiBaseUrl/invoices/approvals/$id/$action/';
+
+  /// Which estimates need approval. Any member reads; only an admin writes.
+  static String get estimateApprovalRules =>
+      '$apiBaseUrl/invoices/approval-rules/';
+
+  static String estimateApprovalRule(String id) =>
+      '$apiBaseUrl/invoices/approval-rules/$id/';
+
   /// Recurring billing schedules. Takes `is_active=true|false`.
   static String get recurringInvoices => '$apiBaseUrl/invoices/recurring/';
 

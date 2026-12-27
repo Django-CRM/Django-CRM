@@ -64,6 +64,7 @@ import '../screens/settings/api_tokens_screen.dart';
 import '../screens/settings/calendar_feed_screen.dart';
 import '../screens/settings/my_api_tokens_screen.dart';
 import '../screens/settings/approval_rules_screen.dart';
+import '../screens/settings/estimate_approval_rules_screen.dart';
 import '../screens/settings/business_hours_screen.dart';
 import '../screens/settings/escalation_screen.dart';
 import '../screens/settings/inbound_email_screen.dart';
@@ -113,6 +114,7 @@ import '../screens/goals/goal_form_screen.dart';
 import '../screens/goals/goal_history_screen.dart';
 import '../screens/invoices/invoices_list_screen.dart';
 import '../screens/invoices/invoice_detail_screen.dart';
+import '../screens/invoices/estimate_approvals_screen.dart';
 import '../screens/invoices/estimates_list_screen.dart';
 import '../screens/invoices/recurring_list_screen.dart';
 import '../screens/invoices/products_list_screen.dart';
@@ -580,6 +582,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: AppRoutes.estimateApprovals,
+        name: 'estimateApprovals',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => ModuleGate(
+          path: AppRoutes.estimateApprovals,
+          child: const EstimateApprovalsScreen(),
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.recurring,
         name: 'recurring',
         parentNavigatorKey: _rootNavigatorKey,
@@ -991,6 +1002,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => ModuleGate(
           path: AppRoutes.settingsTicketApprovals,
           child: const ApprovalRulesScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.settingsEstimateApprovals,
+        name: 'settingsEstimateApprovals',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => ModuleGate(
+          path: AppRoutes.settingsEstimateApprovals,
+          child: const EstimateApprovalRulesScreen(),
         ),
       ),
       GoRoute(

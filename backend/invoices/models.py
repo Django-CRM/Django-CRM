@@ -1536,3 +1536,9 @@ class InvoiceHistory(BaseModel):
     @property
     def created_on_arrow(self):
         return timesince(self.created_at) + " ago"
+
+
+from invoices.approvals import (  # noqa: E402,F401
+    EstimateApproval,
+    EstimateApprovalRule,
+)

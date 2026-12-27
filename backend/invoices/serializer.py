@@ -1208,6 +1208,22 @@ class EstimateLineItemSerializer(serializers.ModelSerializer):
         read_only_fields = ("id", "discount_amount", "tax_amount", "subtotal", "total")
 
 
+class EstimateStandingRuleSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    state = serializers.CharField()
+    reason = serializers.CharField(allow_blank=True)
+
+
+class EstimateStandingSerializer(serializers.Serializer):
+    """Where an unsent estimate stands with the approval rules it matches."""
+
+    state = serializers.ChoiceField(
+        choices=["needed", "pending", "approved", "rejected"]
+    )
+    rules = EstimateStandingRuleSerializer(many=True)
+
+
 class EstimateListSerializer(serializers.ModelSerializer):
     """Lightweight serializer for Estimate list views.
 
@@ -1226,6 +1242,7 @@ class EstimateListSerializer(serializers.ModelSerializer):
     project = serializers.SerializerMethodField()
     deposit_invoice = serializers.SerializerMethodField()
     deposit = serializers.SerializerMethodField()
+    approval = serializers.SerializerMethodField()
     is_expired = serializers.BooleanField(read_only=True)
 
     class Meta:
@@ -1254,6 +1271,7 @@ class EstimateListSerializer(serializers.ModelSerializer):
             "project",
             "deposit_invoice",
             "deposit",
+            "approval",
             "created_at",
         )
 
@@ -1313,6 +1331,12 @@ class EstimateListSerializer(serializers.ModelSerializer):
     @extend_schema_field(EstimateDepositSerializer(allow_null=True))
     def get_deposit(self, obj):
         return estimate_deposit(obj)
+
+    @extend_schema_field(EstimateStandingSerializer(allow_null=True))
+    def get_approval(self, obj):
+        # `invoices.approvals.standing`, worked out for the whole page. Null
+        # when no rule matches or the client already has it.
+        return self.context.get("approvals", {}).get(obj.pk)
 
 
 class EstimateSerializer(serializers.ModelSerializer):

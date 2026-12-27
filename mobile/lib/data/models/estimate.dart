@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../api/schema.g.dart' as api;
 import 'deal.dart' show Currency;
 import 'invoice.dart' show InvoiceStatus;
+import 'estimate_approval.dart' show EstimateStanding;
 import 'project.dart' show ProjectRef;
 
 /// `invoices.models.ESTIMATE_STATUS`. Six values, no underscores this time.
@@ -55,6 +56,7 @@ class Estimate {
     this.opportunityName,
     this.project,
     this.depositInvoice,
+    this.standing,
   });
 
   final String id;
@@ -79,6 +81,14 @@ class Estimate {
   final ProjectRef? project;
   final EstimateDepositInvoice? depositInvoice;
 
+  /// Where it stands with the approval rules; null when none covers it.
+  final EstimateStanding? standing;
+
+  /// The approval still missing. Until it is given the server refuses both
+  /// sending the estimate and raising its invoice.
+  EstimateStanding? get missingApproval =>
+      standing == null || standing!.isApproved ? null : standing;
+
   /// A deposit invoice that still bills the client. Raising the full invoice
   /// does not take it off, so the person is told before converting.
   EstimateDepositInvoice? get liveDepositInvoice {
@@ -94,10 +104,10 @@ class Estimate {
 
   bool get isConverted => convertedInvoiceId != null;
 
-  /// Convert is refused once an invoice exists, and that is the only refusal
-  /// `EstimateConvertView` makes. A declined estimate can still be converted,
+  /// Convert is refused once an invoice exists and while an approval is
+  /// missing, and those are `EstimateConvertView`'s only refusals. A declined estimate can still be converted,
   /// which is the server's rule and not this client's to tighten.
-  bool get canConvert => !isConverted;
+  bool get canConvert => !isConverted && missingApproval == null;
 
   /// Mirrors `EstimateSendView`, which refuses Accepted, Declined and Expired,
   /// and separately refuses anything already past its expiry date.
@@ -109,6 +119,7 @@ class Estimate {
   /// that answers 400.
   bool get canSend =>
       !isExpired &&
+      missingApproval == null &&
       (status == EstimateStatus.draft ||
           status == EstimateStatus.sent ||
           status == EstimateStatus.viewed);
@@ -136,6 +147,7 @@ class Estimate {
       convertedInvoiceId: converted?.id,
       convertedInvoiceNumber: converted?.invoiceNumber,
       opportunityName: w.opportunity?.name,
+      standing: EstimateStanding.fromApi(w.approval),
       project: projectId.isEmpty
           ? null
           : ProjectRef(id: projectId, name: w.project?.name ?? ''),

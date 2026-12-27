@@ -21,7 +21,7 @@ import '../services/api_service.dart';
 /// The server's own message where there is one, since these endpoints refuse
 /// for reasons the user can act on ("Only an administrator can change the
 /// product catalog", "Estimate already converted to invoice").
-String _message(dynamic response) {
+String invoiceErrorMessage(dynamic response) {
   final errors = response.data?['errors'];
   if (errors is Map) {
     for (final value in errors.values) {
@@ -89,15 +89,26 @@ class EstimatesNotifier extends AsyncNotifier<List<Estimate>> {
   /// then hunting for the invoice is the whole point of the action.
   Future<({String? invoiceId, String? error})> convert(String id) async {
     final response = await _api.post(ApiConfig.estimateConvert(id), const {});
-    if (!response.success) return (invoiceId: null, error: _message(response));
+    if (!response.success)
+      return (invoiceId: null, error: invoiceErrorMessage(response));
     await refresh();
     final saved = api.InvoiceSaved.fromJson(response.data ?? {});
     return (invoiceId: saved.invoice?.id, error: null);
   }
 
+  /// Asks everybody an estimate's approval rules name, at its current prices.
+  Future<String?> askForApproval(String id, String note) async {
+    final response = await _api.post(ApiConfig.estimateRequestApproval(id), {
+      'note': note,
+    });
+    if (!response.success) return invoiceErrorMessage(response);
+    await refresh();
+    return null;
+  }
+
   Future<String?> send(String id) async {
     final response = await _api.post(ApiConfig.estimateSend(id), const {});
-    if (!response.success) return _message(response);
+    if (!response.success) return invoiceErrorMessage(response);
     await refresh();
     return null;
   }
@@ -107,7 +118,7 @@ class EstimatesNotifier extends AsyncNotifier<List<Estimate>> {
   /// with a message worth showing, so that message is returned as written.
   Future<String?> create(Map<String, dynamic> payload) async {
     final response = await _api.post(ApiConfig.estimates, payload);
-    if (!response.success) return _message(response);
+    if (!response.success) return invoiceErrorMessage(response);
     await refresh();
     return null;
   }
@@ -169,7 +180,7 @@ class RecurringNotifier extends AsyncNotifier<List<RecurringInvoice>> {
   /// reason, never from a retry loop.
   Future<String?> toggle(String id) async {
     final response = await _api.post(ApiConfig.recurringToggle(id), const {});
-    if (!response.success) return _message(response);
+    if (!response.success) return invoiceErrorMessage(response);
     await refresh();
     return null;
   }
@@ -182,7 +193,7 @@ class RecurringNotifier extends AsyncNotifier<List<RecurringInvoice>> {
   /// accepts, and a second copy of that shape would drift from it.
   Future<String?> createSchedule(Map<String, dynamic> payload) async {
     final response = await _api.post(ApiConfig.recurringInvoices, payload);
-    if (!response.success) return _message(response);
+    if (!response.success) return invoiceErrorMessage(response);
     await refresh();
     return null;
   }
@@ -238,21 +249,21 @@ class ProductsNotifier extends AsyncNotifier<List<Product>> {
   /// message rather than a generic failure.
   Future<String?> createProduct(Product product) async {
     final response = await _api.post(ApiConfig.products, product.toPayload());
-    if (!response.success) return _message(response);
+    if (!response.success) return invoiceErrorMessage(response);
     await refresh();
     return null;
   }
 
   Future<String?> updateProduct(String id, Product product) async {
     final response = await _api.put(ApiConfig.product(id), product.toPayload());
-    if (!response.success) return _message(response);
+    if (!response.success) return invoiceErrorMessage(response);
     await refresh();
     return null;
   }
 
   Future<String?> deleteProduct(String id) async {
     final response = await _api.delete(ApiConfig.product(id));
-    if (!response.success) return _message(response);
+    if (!response.success) return invoiceErrorMessage(response);
     await refresh();
     return null;
   }
@@ -321,7 +332,7 @@ class InvoiceTemplatesNotifier extends AsyncNotifier<List<InvoiceTemplate>> {
             filePath: logoPath,
             fields: draft.toMultipartFields(),
           );
-    if (!response.success) return _message(response);
+    if (!response.success) return invoiceErrorMessage(response);
     await refresh();
     return null;
   }
@@ -343,7 +354,7 @@ class InvoiceTemplatesNotifier extends AsyncNotifier<List<InvoiceTemplate>> {
             fields: draft.toMultipartFields(),
             method: 'PUT',
           );
-    if (!response.success) return _message(response);
+    if (!response.success) return invoiceErrorMessage(response);
     await refresh();
     return null;
   }
@@ -358,7 +369,7 @@ class InvoiceTemplatesNotifier extends AsyncNotifier<List<InvoiceTemplate>> {
     final response = await _api.put(ApiConfig.invoiceTemplate(id), const {
       'is_default': true,
     });
-    if (!response.success) return _message(response);
+    if (!response.success) return invoiceErrorMessage(response);
     await refresh();
     return null;
   }
@@ -402,7 +413,7 @@ final invoiceReportsProvider = FutureProvider<InvoiceReports>((ref) async {
   final api = ApiService();
   final dashboard = await api.get(ApiConfig.invoiceReportDashboard);
   if (dashboard.statusCode == 403) {
-    throw ReportsForbidden(_message(dashboard));
+    throw ReportsForbidden(invoiceErrorMessage(dashboard));
   }
   if (!dashboard.success || dashboard.data == null) {
     throw Exception(dashboard.message ?? 'Failed to load reports');
@@ -410,7 +421,7 @@ final invoiceReportsProvider = FutureProvider<InvoiceReports>((ref) async {
 
   final aging = await api.get(ApiConfig.invoiceReportAging);
   if (aging.statusCode == 403) {
-    throw ReportsForbidden(_message(aging));
+    throw ReportsForbidden(invoiceErrorMessage(aging));
   }
   if (!aging.success || aging.data == null) {
     throw Exception(aging.message ?? 'Failed to load the ageing report');

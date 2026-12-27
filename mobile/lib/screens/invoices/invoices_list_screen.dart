@@ -132,6 +132,10 @@ class _InvoicesListScreenState extends ConsumerState<InvoicesListScreen> {
                 child: Text('Estimates'),
               ),
               PopupMenuItem(
+                value: AppRoutes.estimateApprovals,
+                child: Text('Estimate approvals'),
+              ),
+              PopupMenuItem(
                 value: AppRoutes.recurring,
                 child: Text('Recurring'),
               ),

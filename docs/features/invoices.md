@@ -44,7 +44,8 @@ Common actions on an invoice include **Send** (`POST /api/invoices/<id>/send/`),
 ## Related areas
 
 - **Estimates** (`/invoices/estimates/`): Draft and send quotes, export PDFs, and convert an
-  estimate into an invoice (`/api/invoices/estimates/<id>/convert/`).
+  estimate into an invoice (`/api/invoices/estimates/<id>/convert/`). Rules can ask for a second
+  person's yes first: [Estimate approvals](estimate-approvals.md).
 - **Recurring invoices** (`/invoices/recurring/`): Schedule `WEEKLY`, `BIWEEKLY`, `MONTHLY`,
   `QUARTERLY`, `SEMI_ANNUALLY`, `YEARLY`, or `CUSTOM` billing and pause or resume it via
   `/api/invoices/recurring/<id>/toggle/`.

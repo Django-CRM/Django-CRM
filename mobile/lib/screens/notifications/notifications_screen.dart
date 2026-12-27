@@ -163,6 +163,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         ? n.estimateText ?? 'A client accepted an estimate.'
         : n.verb == 'estimate.declined'
         ? n.estimateText ?? 'A client declined an estimate.'
+        : n.approvalText != null
+        ? n.approvalText
         : n.verb == 'project.retainer_invoice'
         ? n.retainerText ?? 'A retainer invoice was drafted.'
         : n.verb.startsWith('lead.')
@@ -417,6 +419,9 @@ class _AutomationIcon extends StatelessWidget {
         'project.budget' => LucideIcons.gauge,
         'estimate.accepted' => LucideIcons.fileCheck,
         'estimate.declined' => LucideIcons.fileX,
+        'estimate.approval_requested' => LucideIcons.shieldCheck,
+        'estimate.approval_approved' => LucideIcons.fileCheck,
+        'estimate.approval_rejected' => LucideIcons.fileX,
         'project.retainer_invoice' => LucideIcons.receipt,
         'lead.assigned' => LucideIcons.userPlus,
         'lead.created' => LucideIcons.userPlus,

@@ -44,6 +44,7 @@ const _needs = <String, ModuleNeed>{
   '/more/settings/help-center': _knowledgeBase,
   '/timesheet': _timesheet,
   '/invoices': _invoices,
+  '/more/settings/estimate-approvals': _invoices,
   '/accounts/:id/statement': _invoices,
   '/invoices/products': _products,
   '/documents': _documents,

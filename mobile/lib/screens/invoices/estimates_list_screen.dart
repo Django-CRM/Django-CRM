@@ -6,10 +6,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/theme.dart';
 import '../../data/models/estimate.dart';
+import '../../data/models/estimate_approval.dart';
 import '../../providers/invoice_extras_provider.dart';
 import '../../providers/org_modules_provider.dart';
 import '../../routes/app_router.dart';
 import '../../widgets/common/badge.dart';
+import '../../widgets/common/note_dialog.dart';
 import 'invoice_format.dart';
 import 'invoice_shell.dart';
 
@@ -163,6 +165,28 @@ class _EstimateCardState extends ConsumerState<_EstimateCard> {
     return confirmed == true;
   }
 
+  Future<void> _ask(EstimateStanding standing) async {
+    final note = await showNoteDialog(
+      context,
+      title: 'Ask for approval',
+      body: 'Covered by: ${standing.openRules.join(', ')}',
+      hint: 'Note for the approver (optional)',
+      action: 'Ask',
+    );
+    if (note == null || !mounted) return;
+    setState(() => _busy = true);
+    final error = await ref
+        .read(estimatesProvider.notifier)
+        .askForApproval(widget.estimate.id, note);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error ?? 'Asked. You will be told when it is decided.'),
+      ),
+    );
+  }
+
   Future<void> _send() async {
     setState(() => _busy = true);
     final error = await ref
@@ -180,6 +204,7 @@ class _EstimateCardState extends ConsumerState<_EstimateCard> {
     final estimate = widget.estimate;
     final project = estimate.project;
     final deposit = estimate.depositInvoice;
+    final missing = estimate.missingApproval;
     final projectsOn = ref.watch(moduleOnProvider('projects'));
     return Container(
       color: AppColors.surface,
@@ -275,6 +300,25 @@ class _EstimateCardState extends ConsumerState<_EstimateCard> {
               ].join(' · '),
               onTap: () => context.push('${AppRoutes.invoices}/${deposit.id}'),
             ),
+          if (missing != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              missing.reason.isEmpty
+                  ? missing.label
+                  : '${missing.label}: “${missing.reason}”',
+              style: AppTypography.caption.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+            if (missing.canAsk) ...[
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: _busy ? null : () => _ask(missing),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                child: const Text('Ask for approval'),
+              ),
+            ],
+          ],
           if (estimate.canSend || estimate.canConvert) ...[
             const SizedBox(height: 10),
             Wrap(

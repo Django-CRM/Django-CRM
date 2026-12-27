@@ -56,7 +56,8 @@
     UserPlus,
     Clock,
     House,
-    Armchair
+    Armchair,
+    ShieldCheck
   } from '@lucide/svelte';
   import type { PageData, PageProps } from './$types';
 
@@ -88,6 +89,9 @@
     'project.retainer_invoice': FileText,
     'estimate.accepted': FileCheck,
     'estimate.declined': FileX,
+    'estimate.approval_requested': ShieldCheck,
+    'estimate.approval_approved': FileCheck,
+    'estimate.approval_rejected': FileX,
     'lead.assigned': UserPlus,
     'lead.created': UserPlus,
     'lead.enquired': MessageSquare,

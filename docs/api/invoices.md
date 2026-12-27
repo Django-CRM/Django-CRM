@@ -210,6 +210,31 @@ deposit: `deposit` is `null` and acceptance drafts no invoice.
 and queues `send_estimate_to_client`. `GET /api/invoices/estimates/{id}/pdf/`
 (`EstimatePDFView.get`, `:1294-1334`) streams the PDF the same way the invoice one does.
 
+### Estimate approvals
+
+What the rules do is in [Estimate approvals](../features/estimate-approvals.md). While an approval is
+missing, `send/` and `convert/` answer `400` with the reason in `message`.
+
+| Endpoint | Who | What |
+| --- | --- | --- |
+| `GET /api/invoices/approval-rules/` | Any member | `rules`, each with `pending_count`, and `totals` |
+| `POST`, `PUT`, `DELETE` on the rules | Admins | `PUT` is partial. `DELETE` is `204`, or `200` with `is_active: false` when the rule has been used and was turned off instead |
+| `POST /api/invoices/estimates/{id}/request-approval/` | Whoever may open the estimate | Optional `note`. One request per rule still open; asking twice makes no second one. `400` when no rule covers it or nobody else could approve |
+| `GET /api/invoices/approvals/` | Any member | The requests the caller made or may decide; an admin gets all. Filters: `state` (`pending` by default, `all` for every one), `mine=true`, `estimate` |
+| `POST /api/invoices/approvals/{id}/approve/` | Whoever the rule names | `409` when the prices changed since it was asked |
+| `POST /api/invoices/approvals/{id}/reject/` | The same people | `reason` is required |
+| `POST /api/invoices/approvals/{id}/cancel/` | Whoever asked, or an admin | Withdraws a pending request |
+
+A rule takes `name`, `min_discount_percent`, `min_total`, `currency` (needed with a total),
+`approver_role` (`ADMIN` or `MANAGER`), `approver_ids` and `is_active`. An app's API key can never
+approve.
+
+Each estimate list row has `approval`: `null` when no rule covers it or it was already sent, else
+`{"state", "rules": [{"id", "name", "state", "reason"}]}` with a state of `needed`, `pending`,
+`rejected` or `approved`. The notifications are `estimate.approval_requested`,
+`estimate.approval_approved` and `estimate.approval_rejected`, each with `estimate_number` and
+`note` in `data` and `/invoices/approvals` as the link.
+
 ## Line items
 
 Two ways line items reach the database, with different validation coverage.

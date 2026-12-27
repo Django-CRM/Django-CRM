@@ -908,6 +908,38 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'terms',
     },
   },
+  '/api/invoices/approval-rules/': {
+    'GET': <String>{},
+    'POST': <String>{
+      'approver_ids',
+      'approver_role',
+      'currency',
+      'is_active',
+      'min_discount_percent',
+      'min_total',
+      'name',
+    },
+  },
+  '/api/invoices/approval-rules/{id}/': {
+    'PUT': <String>{
+      'approver_ids',
+      'approver_role',
+      'currency',
+      'is_active',
+      'min_discount_percent',
+      'min_total',
+      'name',
+    },
+    'DELETE': <String>{},
+  },
+  '/api/invoices/approvals/': {'GET': <String>{}},
+  '/api/invoices/approvals/{id}/approve/': {
+    'POST': <String>{'note'},
+  },
+  '/api/invoices/approvals/{id}/cancel/': {'POST': <String>{}},
+  '/api/invoices/approvals/{id}/reject/': {
+    'POST': <String>{'reason'},
+  },
   '/api/invoices/attachments/{id}/': {'DELETE': <String>{}},
   '/api/invoices/comments/{id}/': {
     'PUT': <String>{'comment'},
@@ -980,6 +1012,9 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   },
   '/api/invoices/estimates/{id}/convert/': {'POST': <String>{}},
   '/api/invoices/estimates/{id}/pdf/': {'GET': <String>{}},
+  '/api/invoices/estimates/{id}/request-approval/': {
+    'POST': <String>{'note'},
+  },
   '/api/invoices/estimates/{id}/send/': {'POST': <String>{}},
   '/api/invoices/export/': {'GET': <String>{}},
   '/api/invoices/from-opportunity/{opportunity_id}/': {'POST': <String>{}},
@@ -4406,6 +4441,47 @@ class ApprovalCaseSummary {
   final AccountPicker? account;
 }
 
+class ApprovalEstimate {
+  const ApprovalEstimate(
+    this.json, {
+    this.id,
+    this.estimateNumber,
+    this.title,
+    this.status,
+    this.accountName,
+    this.totalAmount,
+    this.currency,
+    this.discountPercent,
+    this.canOpen,
+  });
+
+  factory ApprovalEstimate.fromJson(Map<String, dynamic> json) =>
+      ApprovalEstimate(
+        json,
+        id: _string(json['id']),
+        estimateNumber: _string(json['estimate_number']),
+        title: _string(json['title']),
+        status: _string(json['status']),
+        accountName: _string(json['account_name']),
+        totalAmount: _string(json['total_amount']),
+        currency: _string(json['currency']),
+        discountPercent: _string(json['discount_percent']),
+        canOpen: _bool(json['can_open']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? estimateNumber;
+  final String? title;
+  final String? status;
+  final String? accountName;
+  final String? totalAmount;
+  final String? currency;
+  final String? discountPercent;
+  final bool? canOpen;
+}
+
 class ApprovalInboxResponse {
   const ApprovalInboxResponse(this.json, {this.approvals});
 
@@ -4661,6 +4737,21 @@ class ApprovalRuleTeam {
   final Map<String, dynamic> json;
   final String? id;
   final String? name;
+}
+
+class ApproverLabel {
+  const ApproverLabel(this.json, {this.id, this.email});
+
+  factory ApproverLabel.fromJson(Map<String, dynamic> json) => ApproverLabel(
+    json,
+    id: _string(json['id']),
+    email: _string(json['email']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? email;
 }
 
 class Attachments {
@@ -9596,6 +9687,197 @@ class Estimate {
   final String? org;
 }
 
+class EstimateApproval {
+  const EstimateApproval(
+    this.json, {
+    this.id,
+    this.state,
+    this.note,
+    this.decisionNote,
+    this.decidedAt,
+    this.estimate,
+    this.rule,
+    this.requestedBy,
+    this.approver,
+    this.isCurrent,
+    this.canAct,
+    this.canCancel,
+    this.createdAt,
+  });
+
+  factory EstimateApproval.fromJson(Map<String, dynamic> json) =>
+      EstimateApproval(
+        json,
+        id: _string(json['id']),
+        state: _string(json['state']),
+        note: _string(json['note']),
+        decisionNote: _string(json['decision_note']),
+        decidedAt: _string(json['decided_at']),
+        estimate: _object(json['estimate'], ApprovalEstimate.fromJson),
+        rule: _object(json['rule'], EstimateApprovalRuleRef.fromJson),
+        requestedBy: _object(json['requested_by'], ApproverLabel.fromJson),
+        approver: _object(json['approver'], ApproverLabel.fromJson),
+        isCurrent: _bool(json['is_current']),
+        canAct: _bool(json['can_act']),
+        canCancel: _bool(json['can_cancel']),
+        createdAt: _string(json['created_at']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? state;
+  final String? note;
+  final String? decisionNote;
+  final String? decidedAt;
+  final ApprovalEstimate? estimate;
+  final EstimateApprovalRuleRef? rule;
+  final ApproverLabel? requestedBy;
+  final ApproverLabel? approver;
+  final bool? isCurrent;
+  final bool? canAct;
+  final bool? canCancel;
+  final String? createdAt;
+}
+
+class EstimateApprovalList {
+  const EstimateApprovalList(this.json, {this.approvals});
+
+  factory EstimateApprovalList.fromJson(Map<String, dynamic> json) =>
+      EstimateApprovalList(
+        json,
+        approvals: _list(
+          json['approvals'],
+          (v) => _object(v, EstimateApproval.fromJson),
+        ),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<EstimateApproval>? approvals;
+}
+
+class EstimateApprovalRule {
+  const EstimateApprovalRule(
+    this.json, {
+    this.id,
+    this.name,
+    this.minDiscountPercent,
+    this.minTotal,
+    this.currency,
+    this.approverRole,
+    this.approvers,
+    this.isActive,
+    this.pendingCount,
+    this.createdAt,
+  });
+
+  factory EstimateApprovalRule.fromJson(Map<String, dynamic> json) =>
+      EstimateApprovalRule(
+        json,
+        id: _string(json['id']),
+        name: _string(json['name']),
+        minDiscountPercent: _string(json['min_discount_percent']),
+        minTotal: _string(json['min_total']),
+        currency: _string(json['currency']),
+        approverRole: _string(json['approver_role']),
+        approvers: _list(
+          json['approvers'],
+          (v) => _object(v, ApproverLabel.fromJson),
+        ),
+        isActive: _bool(json['is_active']),
+        pendingCount: _int(json['pending_count']),
+        createdAt: _string(json['created_at']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? name;
+  final String? minDiscountPercent;
+  final String? minTotal;
+  final String? currency;
+  final String? approverRole;
+  final List<ApproverLabel>? approvers;
+  final bool? isActive;
+  final int? pendingCount;
+  final String? createdAt;
+}
+
+class EstimateApprovalRuleList {
+  const EstimateApprovalRuleList(this.json, {this.rules, this.totals});
+
+  factory EstimateApprovalRuleList.fromJson(Map<String, dynamic> json) =>
+      EstimateApprovalRuleList(
+        json,
+        rules: _list(
+          json['rules'],
+          (v) => _object(v, EstimateApprovalRule.fromJson),
+        ),
+        totals: _object(json['totals'], EstimateApprovalRuleTotals.fromJson),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<EstimateApprovalRule>? rules;
+  final EstimateApprovalRuleTotals? totals;
+}
+
+class EstimateApprovalRuleRef {
+  const EstimateApprovalRuleRef(this.json, {this.id, this.name});
+
+  factory EstimateApprovalRuleRef.fromJson(Map<String, dynamic> json) =>
+      EstimateApprovalRuleRef(
+        json,
+        id: _string(json['id']),
+        name: _string(json['name']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? name;
+}
+
+class EstimateApprovalRuleTotals {
+  const EstimateApprovalRuleTotals(
+    this.json, {
+    this.count,
+    this.active,
+    this.pending,
+  });
+
+  factory EstimateApprovalRuleTotals.fromJson(Map<String, dynamic> json) =>
+      EstimateApprovalRuleTotals(
+        json,
+        count: _int(json['count']),
+        active: _int(json['active']),
+        pending: _int(json['pending']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final int? count;
+  final int? active;
+  final int? pending;
+}
+
+class EstimateApprovalRuleTurnedOff {
+  const EstimateApprovalRuleTurnedOff(this.json, {this.id, this.isActive});
+
+  factory EstimateApprovalRuleTurnedOff.fromJson(Map<String, dynamic> json) =>
+      EstimateApprovalRuleTurnedOff(
+        json,
+        id: _string(json['id']),
+        isActive: _bool(json['is_active']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final bool? isActive;
+}
+
 class EstimateConverted {
   const EstimateConverted(
     this.json, {
@@ -9749,6 +10031,7 @@ class EstimateList {
     this.project,
     this.depositInvoice,
     this.deposit,
+    this.approval,
     this.createdAt,
   });
 
@@ -9780,6 +10063,7 @@ class EstimateList {
     project: _object(json['project'], EstimateListProject.fromJson),
     depositInvoice: _object(json['deposit_invoice'], DepositInvoice.fromJson),
     deposit: _object(json['deposit'], EstimateDeposit.fromJson),
+    approval: _object(json['approval'], EstimateStanding.fromJson),
     createdAt: _string(json['created_at']),
   );
 
@@ -9808,6 +10092,7 @@ class EstimateList {
   final EstimateListProject? project;
   final DepositInvoice? depositInvoice;
   final EstimateDeposit? deposit;
+  final EstimateStanding? approval;
   final String? createdAt;
 }
 
@@ -9899,6 +10184,51 @@ class EstimateSaved {
   final Estimate? estimate;
   final bool? error;
   final String? message;
+}
+
+class EstimateStanding {
+  const EstimateStanding(this.json, {this.state, this.rules});
+
+  factory EstimateStanding.fromJson(Map<String, dynamic> json) =>
+      EstimateStanding(
+        json,
+        state: _string(json['state']),
+        rules: _list(
+          json['rules'],
+          (v) => _object(v, EstimateStandingRule.fromJson),
+        ),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? state;
+  final List<EstimateStandingRule>? rules;
+}
+
+class EstimateStandingRule {
+  const EstimateStandingRule(
+    this.json, {
+    this.id,
+    this.name,
+    this.state,
+    this.reason,
+  });
+
+  factory EstimateStandingRule.fromJson(Map<String, dynamic> json) =>
+      EstimateStandingRule(
+        json,
+        id: _string(json['id']),
+        name: _string(json['name']),
+        state: _string(json['state']),
+        reason: _string(json['reason']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? name;
+  final String? state;
+  final String? reason;
 }
 
 class Forecast {

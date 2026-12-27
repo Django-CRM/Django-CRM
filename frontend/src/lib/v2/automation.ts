@@ -5,7 +5,7 @@
 import { runTime } from '#lib/v2/format.js';
 import { isOn, OBJECT_MODULES, type ModuleRow } from '#lib/v2/modules.js';
 import { budgetNotificationText, retainerInvoiceNotificationText } from '#lib/v2/projects.js';
-import { estimateNotificationText } from '#lib/v2/estimates.js';
+import { approvalNotificationText, estimateNotificationText } from '#lib/v2/estimates.js';
 import type { Tone } from '#lib/v2/enums.js';
 import type { components } from '#lib/api-schema.js';
 
@@ -1025,6 +1025,11 @@ export function notificationText(
 ): { text: string; source: string | null } | null {
   const estimate = estimateNotificationText(n?.verb, n?.data);
   if (estimate) return { text: estimate, source: null };
+  const approval = approvalNotificationText(n?.verb, n?.data);
+  if (approval) {
+    const note = asObject(n?.data)?.note;
+    return { text: approval, source: str(note) ? `“${note}”` : null };
+  }
   const d = asObject(n?.data);
   if (!d || !n) return null;
   switch (n.verb) {

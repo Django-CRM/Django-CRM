@@ -132,6 +132,7 @@ class AppNotification {
     // them: no trailing slash, no case folding.
     if (value == '/settings/automation') return AppRoutes.settingsAutomation;
     if (value == '/invoices/estimates') return AppRoutes.estimates;
+    if (value == '/invoices/approvals') return AppRoutes.estimateApprovals;
     final invoice = RegExp(
       r'^/invoices/([^/?#]+)$',
     ).firstMatch(value)?.group(1);
@@ -235,6 +236,21 @@ class AppNotification {
       if ((startedProjectId ?? '').isNotEmpty) 'project started',
       if ((depositInvoiceId ?? '').isNotEmpty) 'deposit invoice drafted',
     ].join(', ');
+  }
+
+  /// The sentence for an approval request or its answer, as the web words it,
+  /// or null for any other verb.
+  String? get approvalText {
+    final did = switch (verb) {
+      'estimate.approval_requested' => 'asked you to approve',
+      'estimate.approval_approved' => 'approved',
+      'estimate.approval_rejected' => 'did not approve',
+      _ => null,
+    };
+    if (did == null) return null;
+    final number = estimateNumber?.trim() ?? '';
+    final what = number.isEmpty ? 'an estimate' : 'estimate $number';
+    return '${actorName ?? 'Somebody'} $did $what';
   }
 
   /// The `project.retainer_invoice` sentence, as the web writes it, or null
@@ -378,6 +394,9 @@ const List<String> producedVerbs = [
   'project.budget',
   'estimate.accepted',
   'estimate.declined',
+  'estimate.approval_requested',
+  'estimate.approval_approved',
+  'estimate.approval_rejected',
   'project.retainer_invoice',
   'lead.assigned',
   'lead.created',

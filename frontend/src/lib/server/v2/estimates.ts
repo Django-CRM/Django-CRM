@@ -101,6 +101,7 @@ function toRow(row: Schemas['EstimateList']) {
     currency: row.currency ?? 'USD',
     valid_until: row.expiry_date ?? null,
     is_expired: Boolean(row.is_expired),
+    approval: row.approval ?? null,
     converted_invoice: converted
       ? { id: converted.id, invoice_number: converted.invoice_number }
       : null,

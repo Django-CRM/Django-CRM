@@ -157,12 +157,19 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/interactions/` | GET, POST |
 | `/api/interactions/{id}/` | DELETE, PATCH |
 | `/api/invoices/` | GET, POST |
+| `/api/invoices/approval-rules/` | GET, POST |
+| `/api/invoices/approval-rules/{id}/` | DELETE, PUT |
+| `/api/invoices/approvals/` | GET |
+| `/api/invoices/approvals/{id}/approve/` | POST |
+| `/api/invoices/approvals/{id}/cancel/` | POST |
+| `/api/invoices/approvals/{id}/reject/` | POST |
 | `/api/invoices/attachments/{id}/` | DELETE |
 | `/api/invoices/comments/{id}/` | DELETE, PUT |
 | `/api/invoices/estimates/` | GET, POST |
 | `/api/invoices/estimates/{id}/` | DELETE, GET, PUT |
 | `/api/invoices/estimates/{id}/convert/` | POST |
 | `/api/invoices/estimates/{id}/pdf/` | GET |
+| `/api/invoices/estimates/{id}/request-approval/` | POST |
 | `/api/invoices/estimates/{id}/send/` | POST |
 | `/api/invoices/export/` | GET |
 | `/api/invoices/from-opportunity/{opportunity_id}/` | POST |

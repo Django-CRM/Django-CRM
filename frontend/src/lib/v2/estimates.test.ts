@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
+  approvalNotificationText,
+  approvalStep,
+  approverText,
   convertNote,
   DEPOSIT_FOLLOWS,
   DEPOSIT_ROUNDS_TO_ZERO,
@@ -7,7 +10,9 @@ import {
   depositOffer,
   depositPercentError,
   estimateNotificationText,
-  proposalFields
+  discountText,
+  proposalFields,
+  ruleText
 } from '#lib/v2/estimates.js';
 import { blankLine, documentTotals, lineTotals, type Line } from '#lib/v2/line-items.js';
 
@@ -266,4 +271,62 @@ describe('estimateNotificationText', () => {
     expect(estimateNotificationText('estimate.sent', data)).toBeNull();
     expect(estimateNotificationText(undefined, data)).toBeNull();
   });
+});
+
+describe('approval rules in words', () => {
+  const none = { min_discount_percent: null, min_total: null, currency: '' };
+
+  it('says what a rule covers', () => {
+    expect(ruleText(none)).toBe('Every estimate');
+    expect(ruleText({ ...none, min_discount_percent: '20.00' })).toBe(
+      'Estimates with a discount of 20% or more'
+    );
+    const both = { min_discount_percent: '12.50', min_total: '5000.00', currency: 'USD' };
+    expect(ruleText(both)).toMatch(
+      /^Estimates with a discount of 12.5% or more and a total of \$5,000/
+    );
+  });
+
+  it('says who approves', () => {
+    expect(approverText({ approver_role: 'ADMIN', approvers: [] })).toBe('any admin');
+    expect(approverText({ approver_role: 'MANAGER', approvers: [{ email: 'a@b.co' }] })).toBe(
+      'a manager of their team or a@b.co'
+    );
+  });
+
+  it('says how much is off', () => {
+    expect(discountText('25.0')).toBe('25% off list price');
+    expect(discountText('0.0')).toBe('No discount');
+  });
+});
+
+describe('approvalStep', () => {
+  const rule = (state: string, reason = '') => ({ name: state, state, reason });
+
+  it('leaves an estimate that may be sent alone', () => {
+    expect(approvalStep(null)).toBeNull();
+    expect(approvalStep({ state: 'approved', rules: [rule('approved')] })).toBeNull();
+  });
+
+  it('offers to ask only when nobody has been asked', () => {
+    expect(approvalStep({ state: 'pending', rules: [rule('pending')] })?.ask).toBe(false);
+    expect(approvalStep({ state: 'needed', rules: [rule('needed')] })?.ask).toBe(true);
+  });
+
+  it('names the rules still open and why one was refused', () => {
+    expect(
+      approvalStep({ state: 'rejected', rules: [rule('approved'), rule('rejected', 'Too low')] })
+    ).toEqual({ ask: true, text: 'Not approved', rules: 'rejected', reason: 'Too low' });
+  });
+});
+
+it('words an approval notification, with or without its number', () => {
+  const data = { estimate_number: 'EST-7' };
+  expect(approvalNotificationText('estimate.approval_requested', data)).toBe(
+    'asked you to approve estimate EST-7'
+  );
+  expect(approvalNotificationText('estimate.approval_rejected', null)).toBe(
+    'did not approve an estimate'
+  );
+  expect(approvalNotificationText('estimate.accepted', data)).toBeNull();
 });
