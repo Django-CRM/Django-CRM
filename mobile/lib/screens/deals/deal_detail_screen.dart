@@ -24,6 +24,7 @@ import '../../widgets/cards/deal_aging_badge.dart';
 import '../../widgets/common/common.dart';
 import '../../widgets/interactions/after_tap_logging.dart';
 import '../../widgets/interactions/record_timeline.dart';
+import '../../widgets/misc/confirm_deal_close.dart';
 import '../../widgets/misc/stage_stepper.dart';
 import '../../widgets/objects/related_objects_section.dart';
 
@@ -1305,7 +1306,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                   color: AppColors.danger600,
                   onPressed: _isUpdatingStage
                       ? null
-                      : () => _handleMarkLost(lost),
+                      : () => _confirmStageChange(lost),
                 ),
             ],
           ),
@@ -1358,6 +1359,12 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
   Future<void> _confirmStageChange(DealPipelineStage newStage) async {
     if (_deal == null) return;
     if (newStage.code == _deal!.stage) return;
+    if (newStage.isClosed) {
+      final closedOn = await confirmDealClose(context, _deal!, newStage);
+      if (closedOn == null || !mounted) return;
+      await _changeStage(newStage, closedOn: closedOn);
+      return;
+    }
     final isReopen = _deal!.isLost && newStage.isOpen;
     final dialogTitle = isReopen
         ? 'Reopen as ${newStage.label}?'
@@ -1387,37 +1394,15 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
     await _changeStage(newStage);
   }
 
-  Future<void> _handleMarkLost(DealPipelineStage lost) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Mark as Lost?'),
-        content: const Text('Are you sure you want to mark this deal as lost?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              'Mark Lost',
-              style: TextStyle(color: AppColors.danger600),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    await _changeStage(lost);
-  }
-
-  Future<void> _changeStage(DealPipelineStage newStage) async {
+  Future<void> _changeStage(
+    DealPipelineStage newStage, {
+    DateTime? closedOn,
+  }) async {
     if (_isUpdatingStage) return;
     setState(() => _isUpdatingStage = true);
     final result = await ref
         .read(dealsProvider.notifier)
-        .updateDealStage(widget.dealId, newStage);
+        .updateDealStage(widget.dealId, newStage, closedOn: closedOn);
     if (!mounted) return;
     setState(() => _isUpdatingStage = false);
     if (result.success) {

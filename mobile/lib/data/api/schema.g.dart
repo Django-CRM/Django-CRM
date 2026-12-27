@@ -1663,7 +1663,13 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'DELETE': <String>{},
   },
   '/api/opportunities/{id}/move/': {
-    'PATCH': <String>{'above_id', 'below_id', 'column_id', 'kanban_order'},
+    'PATCH': <String>{
+      'above_id',
+      'below_id',
+      'closed_on',
+      'column_id',
+      'kanban_order',
+    },
   },
   '/api/opportunities/{opportunity_id}/line-items/': {
     'GET': <String>{},
