@@ -17,6 +17,8 @@ class TimeReportFilters {
     required this.end,
     this.groupBy = 'agent',
     this.billable,
+    this.projectId,
+    this.projectName,
   });
 
   final DateTime start;
@@ -29,6 +31,12 @@ class TimeReportFilters {
   /// 'true', 'false', or null for everything. Null is not the same as 'false':
   /// one asks for all time, the other for non-billable time only.
   final String? billable;
+
+  /// The one project the report is narrowed to, or null for every project;
+  /// the name rides along so the screen can say which project without another
+  /// request.
+  final String? projectId;
+  final String? projectName;
 
   /// The last 30 days, matching what the API picks when asked without a
   /// window, so the screen opens on the same report either way. Ends on the
@@ -44,12 +52,17 @@ class TimeReportFilters {
     String? groupBy,
     String? billable,
     bool clearBillable = false,
+    String? projectId,
+    String? projectName,
+    bool clearProject = false,
   }) {
     return TimeReportFilters(
       start: start ?? this.start,
       end: end ?? this.end,
       groupBy: groupBy ?? this.groupBy,
       billable: clearBillable ? null : (billable ?? this.billable),
+      projectId: clearProject ? null : (projectId ?? this.projectId),
+      projectName: clearProject ? null : (projectName ?? this.projectName),
     );
   }
 
@@ -73,6 +86,14 @@ class TimeReportFiltersNotifier extends Notifier<TimeReportFilters> {
   void setBillable(String? billable) => state = billable == null
       ? state.copyWith(clearBillable: true)
       : state.copyWith(billable: billable);
+
+  void setProject(String id, String name) =>
+      state = state.copyWith(projectId: id, projectName: name);
+
+  void clearProject() {
+    if (state.projectId == null) return;
+    state = state.copyWith(clearProject: true);
+  }
 
   void setWindow(DateTime start, DateTime end) =>
       state = state.copyWith(start: start, end: end);
@@ -104,6 +125,7 @@ class TimeReportNotifier extends AsyncNotifier<TimeReport> {
         end: filters.endParam,
         groupBy: filters.groupBy,
         billable: filters.billable,
+        project: filters.projectId,
       ),
     );
     if (!response.success || response.data == null) {
