@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../core/theme/theme.dart';
 import '../../data/models/custom_field_definition.dart';
 import '../../data/models/ticket.dart';
@@ -38,6 +39,10 @@ class _TicketFormScreenState extends ConsumerState<TicketFormScreen> {
   List<String> _tagIds = [];
   List<String> _contactIds = [];
   Map<String, dynamic> _customFields = {};
+
+  /// The server's sentence for each custom field a refused save named, shown
+  /// under that field until it is edited.
+  Map<String, String> _customFieldErrors = const {};
   DateTime? _closedOn;
 
   /// The close date the ticket already had. A save without `closed_on`
@@ -163,7 +168,16 @@ class _TicketFormScreenState extends ConsumerState<TicketFormScreen> {
         ? await notifier.updateTicket(widget.ticketId!, payload)
         : await notifier.createTicket(payload);
     if (!mounted) return;
-    setState(() => _isLoading = false);
+    setState(() {
+      _isLoading = false;
+      _customFieldErrors = res.success
+          ? const {}
+          : customFieldRefusal(
+              res.data,
+              ref.read(customFieldDefinitionsProvider('Case')).value ??
+                  const [],
+            );
+    });
     if (res.success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -409,7 +423,15 @@ class _TicketFormScreenState extends ConsumerState<TicketFormScreen> {
             CustomFieldsForm(
               targetModel: 'Case',
               values: _customFields,
-              onChanged: (v) => setState(() => _customFields = v),
+              errors: _customFieldErrors,
+              onChanged: (v) => setState(() {
+                _customFieldErrors = withoutEditedFields(
+                  _customFieldErrors,
+                  _customFields,
+                  v,
+                );
+                _customFields = v;
+              }),
             ),
           ],
         );
