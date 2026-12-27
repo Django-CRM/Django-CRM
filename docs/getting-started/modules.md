@@ -27,12 +27,12 @@ it is on: the web shows an On or Off label, and the phone a switch.
   the module cannot be switched on until the need is back on.
 - A refused switch-off lists what to clear, with links to Web forms and Inbound email.
 
-The order is the order of the web sidebar and of the phone's More screen. In Sell, Today stays
-first and Accounts and Contacts stay last. On the phone, the bottom bar shows the first three
+The order is the order of the web sidebar and of the phone's More screen. In the web
+sidebar, Today sits above every group, and Accounts and Contacts stay last in Sell. On the phone, the bottom bar shows the first three
 switched-on modules of Leads, Pipeline, Tickets and Tasks. In a browser as narrow as a phone, the
 web's bottom bar shows Today and the first three switched-on modules of Pipeline, Tickets,
-Invoices, Leads and Tasks. Its floating button starts a new deal, ticket, lead or task: the first
-of those whose module is on.
+Invoices, Leads and Tasks. **New**, in the middle of that bar, starts a deal, ticket, lead or
+task, whichever of those modules are on.
 
 The same settings are available through the API: read the list with `GET /api/org/modules/` and
 change it with `PUT /api/org/modules/`, as [Modules (API)](../api/modules.md#change-the-setting)
