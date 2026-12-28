@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/board.dart';
 import 'package:bottle_crm/data/models/lead.dart' show Priority;
 import 'package:bottle_crm/providers/board_provider.dart';
@@ -33,7 +34,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [boardProvider.overrideWith(_FakeBoard.new)],
-          child: const MaterialApp(home: BoardScreen()),
+          child: MaterialApp(theme: AppTheme.light, home: BoardScreen()),
         ),
       );
       await tester.pumpAndSettle();

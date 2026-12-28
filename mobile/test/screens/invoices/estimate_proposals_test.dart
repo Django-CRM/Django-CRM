@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/estimate.dart';
 import 'package:bottle_crm/providers/invoice_extras_provider.dart';
 import 'package:bottle_crm/providers/org_modules_provider.dart';
@@ -97,7 +98,7 @@ void main() {
           ),
           estimatesProvider.overrideWith(() => estimates),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();

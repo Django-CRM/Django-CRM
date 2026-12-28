@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/ticket.dart';
 import 'package:bottle_crm/data/models/ticket_board.dart';
 import 'package:bottle_crm/providers/ticket_board_provider.dart';
@@ -31,7 +32,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [ticketBoardProvider.overrideWith(() => fake)],
-        child: const MaterialApp(home: TicketBoardScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: TicketBoardScreen()),
       ),
     );
     await tester.pumpAndSettle();

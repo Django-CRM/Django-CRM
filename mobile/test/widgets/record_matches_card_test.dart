@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/record_matches.dart';
 import 'package:bottle_crm/providers/custom_objects_provider.dart';
 import 'package:bottle_crm/routes/app_router.dart';
@@ -102,7 +103,7 @@ Future<void> _pump(WidgetTester tester, _Api api, {bool settle = true}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [customObjectsApiProvider.overrideWithValue(api)],
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
     ),
   );
   if (settle) {

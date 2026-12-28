@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/api/schema.g.dart' as api;
 import 'package:bottle_crm/data/models/custom_field_definition.dart';
 import 'package:bottle_crm/providers/org_modules_provider.dart';
@@ -60,6 +61,7 @@ void main() {
           ),
         ],
         child: MaterialApp(
+          theme: AppTheme.light,
           home: Builder(
             builder: (context) => TextButton(
               onPressed: () => showCustomFieldFormSheet(
@@ -146,6 +148,7 @@ void main() {
   ) => tester.pumpWidget(
     ProviderScope(
       child: MaterialApp(
+        theme: AppTheme.light,
         home: Scaffold(
           body: CustomFieldsSection(
             definitions: definitions,

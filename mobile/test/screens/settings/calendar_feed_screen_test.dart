@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/calendar_feed.dart';
 import 'package:bottle_crm/providers/calendar_feed_provider.dart';
 import 'package:bottle_crm/screens/settings/calendar_feed_screen.dart';
@@ -51,7 +52,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [calendarFeedProvider.overrideWith(() => fake)],
-        child: const MaterialApp(home: CalendarFeedScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: CalendarFeedScreen()),
       ),
     );
     await tester.pumpAndSettle();

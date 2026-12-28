@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/auth_response.dart';
 import 'package:bottle_crm/providers/auth_provider.dart';
 import 'package:bottle_crm/providers/notifications_provider.dart';
@@ -102,6 +103,7 @@ void main() {
           appRouterProvider.overrideWithValue(router),
         ],
         child: MaterialApp.router(
+          theme: AppTheme.light,
           routerConfig: router,
           builder: (context, child) => PushHost(child: child!),
         ),
@@ -245,6 +247,7 @@ void main() {
             appRouterProvider.overrideWithValue(router),
           ],
           child: MaterialApp.router(
+            theme: AppTheme.light,
             routerConfig: router,
             builder: (context, child) => PushHost(child: child!),
           ),
@@ -349,6 +352,7 @@ void main() {
     Future<void> pumpPrompt(WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          theme: AppTheme.light,
           home: Builder(
             builder: (context) => Scaffold(
               body: Center(

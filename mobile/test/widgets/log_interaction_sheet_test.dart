@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/interaction.dart';
 import 'package:bottle_crm/services/after_tap.dart';
 import 'package:bottle_crm/widgets/interactions/log_interaction_sheet.dart';
@@ -13,6 +14,7 @@ void main() {
     saved = [];
     await tester.pumpWidget(
       MaterialApp(
+        theme: AppTheme.light,
         home: Scaffold(
           body: LogInteractionSheet(
             target: lead,

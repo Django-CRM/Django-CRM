@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/models.dart';
 import 'package:bottle_crm/providers/deal_pipelines_provider.dart';
 import 'package:bottle_crm/providers/deals_provider.dart';
@@ -139,7 +140,7 @@ void main() {
           productsProvider.overrideWith(_FakeProducts.new),
           estimatesProvider.overrideWith(() => estimates),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
       );
       await tester.pumpWidget(app(admin: admin));
       await tester.pumpAndSettle();
@@ -578,7 +579,10 @@ void main() {
             dealPipelinesProvider.overrideWith(_FakePipelines.new),
             invoicesProvider.overrideWith(() => invoices),
           ],
-          child: MaterialApp.router(routerConfig: router),
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
+          ),
         ),
       );
       await tester.pumpAndSettle();

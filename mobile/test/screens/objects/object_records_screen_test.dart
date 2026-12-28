@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/custom_field_definition.dart';
 import 'package:bottle_crm/data/models/custom_object.dart';
 import 'package:bottle_crm/providers/custom_objects_provider.dart';
@@ -122,7 +123,7 @@ Widget _app({
         'property',
       ).overrideWith(() => _FakeRecords('property', records, queries ?? [])),
     ],
-    child: MaterialApp.router(routerConfig: router),
+    child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
   );
 }
 
@@ -235,7 +236,10 @@ void malformedKeys() {
               () => _FakeObjects(const CustomObjectsAnswer()),
             ),
           ],
-          child: MaterialApp(home: ObjectRecordsScreen(objectKey: key)),
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: ObjectRecordsScreen(objectKey: key),
+          ),
         ),
       );
       await tester.pumpAndSettle();

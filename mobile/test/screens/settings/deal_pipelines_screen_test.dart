@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/providers/auth_provider.dart';
 import 'package:bottle_crm/screens/settings/deal_pipeline_detail_screen.dart';
 import 'package:bottle_crm/screens/settings/deal_pipelines_screen.dart';
@@ -92,6 +93,7 @@ void main() {
       ProviderScope(
         overrides: [isOrgAdminProvider.overrideWithValue(isAdmin)],
         child: MaterialApp.router(
+          theme: AppTheme.light,
           routerConfig: GoRouter(
             initialLocation: '/here',
             routes: [
@@ -121,7 +123,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [isOrgAdminProvider.overrideWithValue(isAdmin)],
-        child: const MaterialApp(
+        child: MaterialApp(
+          theme: AppTheme.light,
           home: DealPipelineDetailScreen(pipelineId: 'p1'),
         ),
       ),

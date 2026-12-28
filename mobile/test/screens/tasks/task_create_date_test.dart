@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/screens/tasks/task_form_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +10,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   Widget host(DateTime? due) => ProviderScope(
-    child: MaterialApp(home: TaskFormScreen(initialDueDate: due)),
+    child: MaterialApp(
+      theme: AppTheme.light,
+      home: TaskFormScreen(initialDueDate: due),
+    ),
   );
 
   testWidgets('a new task with no starting day still asks for one', (

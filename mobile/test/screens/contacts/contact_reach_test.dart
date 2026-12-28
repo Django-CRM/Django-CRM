@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/config/api_config.dart';
 import 'package:bottle_crm/providers/interactions_provider.dart';
 import 'package:bottle_crm/screens/contacts/contact_detail_screen.dart';
@@ -94,7 +95,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [clockProvider.overrideWithValue(() => now)],
-        child: const MaterialApp(home: ContactDetailScreen(contactId: 'c1')),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: ContactDetailScreen(contactId: 'c1'),
+        ),
       ),
     );
     await tester.pumpAndSettle();

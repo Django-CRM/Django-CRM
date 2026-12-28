@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/theme.dart';
 import '../../data/models/models.dart';
-import '../../services/money_format.dart';
+import '../../screens/invoices/invoice_format.dart' show money;
 import '../../services/org_date.dart';
 
 /// Asks before [deal] moves to the won or lost stage [target], and which day
@@ -29,7 +29,7 @@ Future<DateTime?> confirmDealClose(
           children: [
             Text(
               won
-                  ? 'Closing "${deal.title}" as Won will lock in ${formatCompactMoney(deal.value, symbol: deal.currency.symbol)}. You can still reopen it later.'
+                  ? 'Closing "${deal.title}" as Won will lock in ${money(deal.value, deal.currency.symbol)}. You can still reopen it later.'
                   : 'Closing "${deal.title}" as Lost will move it out of the active pipeline.',
             ),
             const SizedBox(height: 16),

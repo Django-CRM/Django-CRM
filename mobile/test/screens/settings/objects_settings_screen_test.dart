@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/custom_field_definition.dart';
 import 'package:bottle_crm/data/models/custom_object.dart';
 import 'package:bottle_crm/providers/auth_provider.dart';
@@ -153,7 +154,7 @@ Widget _app({
         return ObjectSettingsData(summary: summary, fields: fields);
       }),
     ],
-    child: MaterialApp(home: home),
+    child: MaterialApp(theme: AppTheme.light, home: home),
   );
 }
 
@@ -550,7 +551,8 @@ void main() {
                 const ObjectSettingsData(summary: _active, fields: _fields),
           ),
         ],
-        child: const MaterialApp(
+        child: MaterialApp(
+          theme: AppTheme.light,
           home: ObjectSettingsScreen(objectKey: 'property'),
         ),
       ),
@@ -585,7 +587,8 @@ void main() {
                 const ObjectSettingsData(summary: _active, fields: _fields),
           ),
         ],
-        child: const MaterialApp(
+        child: MaterialApp(
+          theme: AppTheme.light,
           home: ObjectSettingsScreen(objectKey: 'property'),
         ),
       ),

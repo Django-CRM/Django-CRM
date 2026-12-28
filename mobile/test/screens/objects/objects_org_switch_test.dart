@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/auth_response.dart';
 import 'package:bottle_crm/data/models/custom_object.dart';
 import 'package:bottle_crm/providers/auth_provider.dart';
@@ -129,7 +130,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(home: home),
+        child: MaterialApp(theme: AppTheme.light, home: home),
       ),
     );
     await tester.pumpAndSettle();

@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/org_settings.dart';
 import 'package:bottle_crm/providers/settings_provider.dart';
 import 'package:bottle_crm/providers/webhooks_provider.dart';
@@ -88,7 +89,7 @@ void main() {
           ),
           webhooksProvider.overrideWith(_Hooks.new),
         ],
-        child: MaterialApp(home: screen),
+        child: MaterialApp(theme: AppTheme.light, home: screen),
       ),
     );
     await tester.pumpAndSettle();

@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/validation_rule.dart';
 import 'package:bottle_crm/providers/validation_rules_provider.dart';
 import 'package:bottle_crm/screens/settings/automation/validation_rule_screen.dart';
@@ -81,6 +82,7 @@ Future<_FakeApi> _pump(
         validationRulesApiProvider.overrideWithValue(fake),
       ],
       child: MaterialApp.router(
+        theme: AppTheme.light,
         routerConfig: router,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(

@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/custom_field_definition.dart';
 import 'package:bottle_crm/data/models/auth_response.dart';
 import 'package:bottle_crm/data/models/custom_object.dart';
@@ -166,6 +167,7 @@ Widget _app(
       ]),
     ],
     child: MaterialApp.router(
+      theme: AppTheme.light,
       routerConfig: router,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(

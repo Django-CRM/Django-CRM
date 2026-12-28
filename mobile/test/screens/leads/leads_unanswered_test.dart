@@ -96,7 +96,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [clockProvider.overrideWithValue(() => now)],
-        child: MaterialApp(home: LeadsListScreen(initialView: view)),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: LeadsListScreen(initialView: view),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -210,6 +213,7 @@ void main() {
       ProviderScope(
         overrides: [clockProvider.overrideWithValue(() => now)],
         child: MaterialApp.router(
+          theme: AppTheme.light,
           routerConfig: GoRouter(
             routes: [
               GoRoute(

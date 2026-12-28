@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/audit_entry.dart';
 import 'package:bottle_crm/providers/audit_log_provider.dart';
 import 'package:bottle_crm/providers/auth_provider.dart';
@@ -129,7 +130,7 @@ void main() {
             return data ?? page;
           }),
         ],
-        child: const MaterialApp(home: AuditLogScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: AuditLogScreen()),
       ),
     );
     await tester.pumpAndSettle();

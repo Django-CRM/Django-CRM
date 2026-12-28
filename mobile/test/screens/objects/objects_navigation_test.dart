@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/custom_object.dart';
 import 'package:bottle_crm/providers/auth_provider.dart';
 import 'package:bottle_crm/providers/custom_objects_provider.dart';
@@ -60,7 +61,7 @@ Widget _app(Widget home, CustomObjectsAnswer? answer, {bool admin = false}) =>
         customObjectsProvider.overrideWith(() => _FakeObjects(answer)),
         isOrgAdminProvider.overrideWithValue(admin),
       ],
-      child: MaterialApp(home: home),
+      child: MaterialApp(theme: AppTheme.light, home: home),
     );
 
 Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
@@ -127,7 +128,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(home: MoreScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: MoreScreen()),
       ),
     );
     await tester.pumpAndSettle();
@@ -203,7 +204,10 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp.router(routerConfig: router),
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
+          ),
         ),
       );
       await tester.pumpAndSettle();

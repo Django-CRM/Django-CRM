@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/app_notification.dart';
 import 'package:bottle_crm/providers/notifications_provider.dart';
 import 'package:bottle_crm/routes/app_router.dart';
@@ -84,6 +85,7 @@ void main() {
       ProviderScope(
         overrides: [notificationsProvider.overrideWith(_FakeFeed.new)],
         child: MaterialApp.router(
+          theme: AppTheme.light,
           routerConfig: GoRouter(
             initialLocation: '/here',
             routes: [

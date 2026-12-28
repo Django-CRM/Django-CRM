@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/help_center_settings.dart';
 import 'package:bottle_crm/providers/help_center_provider.dart';
 import 'package:bottle_crm/screens/settings/help_center_screen.dart';
@@ -56,7 +57,7 @@ void main() {
             () => _FakeHelpCenter(settings, saveError),
           ),
         ],
-        child: const MaterialApp(home: HelpCenterScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: HelpCenterScreen()),
       ),
     );
     await tester.pumpAndSettle();

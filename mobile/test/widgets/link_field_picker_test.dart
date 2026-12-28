@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/custom_object.dart';
 import 'package:bottle_crm/providers/custom_objects_provider.dart';
 import 'package:bottle_crm/widgets/objects/link_field_picker.dart';
@@ -33,6 +34,7 @@ Widget _host({
     linkTargetSearchProvider.overrideWith((ref, arg) async => [_ravi, _meera]),
   ],
   child: MaterialApp(
+    theme: AppTheme.light,
     home: Scaffold(
       body: LinkFieldPicker(
         field: field,
@@ -50,6 +52,7 @@ Widget _searchHost(Future<List<LinkedRecord>> Function() search) =>
         linkTargetSearchProvider.overrideWith((ref, arg) => search()),
       ],
       child: MaterialApp(
+        theme: AppTheme.light,
         home: Scaffold(
           body: LinkSearchSheet(
             title: 'Property: Agents',

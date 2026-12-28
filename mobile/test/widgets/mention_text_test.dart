@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/lookup_models.dart';
 import 'package:bottle_crm/widgets/common/mention_text.dart';
 import 'package:flutter/material.dart';
@@ -67,7 +68,8 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
+        theme: AppTheme.light,
         home: Scaffold(body: MentionText('Ask @sam or @bob', handles: {'sam'})),
       ),
     );

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/config/api_config.dart';
 import 'package:bottle_crm/screens/deals/deal_detail_screen.dart';
 import 'package:bottle_crm/services/api_service.dart';
@@ -85,6 +86,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          theme: AppTheme.light,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(
               context,

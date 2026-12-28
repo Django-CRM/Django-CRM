@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/account.dart';
 import 'package:bottle_crm/providers/accounts_provider.dart';
 import 'package:bottle_crm/providers/auth_provider.dart';
@@ -29,7 +30,10 @@ void main() {
       isOrgAdminProvider.overrideWithValue(false),
       currentUserProvider.overrideWithValue(null),
     ],
-    child: const MaterialApp(home: AccountDetailScreen(accountId: 'a1')),
+    child: MaterialApp(
+      theme: AppTheme.light,
+      home: AccountDetailScreen(accountId: 'a1'),
+    ),
   );
 
   Future<void> pump(
