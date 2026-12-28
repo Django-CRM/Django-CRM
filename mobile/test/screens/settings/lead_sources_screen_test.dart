@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/lead_source.dart';
 import 'package:bottle_crm/providers/auth_provider.dart';
 import 'package:bottle_crm/providers/lead_sources_provider.dart';
@@ -44,7 +45,7 @@ void main() {
           isOrgAdminProvider.overrideWithValue(admin),
           leadSourcesProvider.overrideWith(() => fake),
         ],
-        child: const MaterialApp(home: LeadSourcesScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: LeadSourcesScreen()),
       ),
     );
     await tester.pumpAndSettle();

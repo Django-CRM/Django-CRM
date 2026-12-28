@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/providers/analytics_provider.dart';
 import 'package:bottle_crm/screens/tickets/ticket_analytics_screen.dart';
 import 'package:bottle_crm/services/api_service.dart';
@@ -122,7 +123,10 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [analyticsProvider.overrideWith(() => fake)],
-            child: const MaterialApp(home: TicketAnalyticsScreen()),
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: TicketAnalyticsScreen(),
+            ),
           ),
         );
         await tester.pumpAndSettle();

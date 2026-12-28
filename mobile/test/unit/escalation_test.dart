@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/escalation_policy.dart';
 import 'package:bottle_crm/data/models/lookup_models.dart';
 import 'package:bottle_crm/providers/lookup_provider.dart';
@@ -702,6 +703,7 @@ void main() {
             teamsProvider.overrideWithValue(const <TeamLookup>[]),
           ],
           child: MaterialApp(
+            theme: AppTheme.light,
             home: Scaffold(
               body: Builder(
                 builder: (context) => Center(

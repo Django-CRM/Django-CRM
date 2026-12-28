@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/invoice_report.dart';
 import 'package:bottle_crm/providers/auth_provider.dart';
 import 'package:bottle_crm/providers/invoice_extras_provider.dart';
@@ -37,7 +38,7 @@ void main() {
           invoiceReportsProvider.overrideWith((ref) async => data),
           selectedOrgProvider.overrideWithValue(null),
         ],
-        child: const MaterialApp(home: InvoiceReportsScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: InvoiceReportsScreen()),
       ),
     );
     await tester.pumpAndSettle();

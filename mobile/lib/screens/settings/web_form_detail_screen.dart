@@ -1359,6 +1359,9 @@ class _Snippet extends StatelessWidget {
               SizedBox(
                 height: 44,
                 child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: AppLayout.buttonMinSizeInRow,
+                  ),
                   onPressed: onCopy,
                   icon: const Icon(LucideIcons.copy, size: 15),
                   label: const Text('Copy'),

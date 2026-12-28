@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/account.dart';
 import 'package:bottle_crm/data/models/account_statement.dart';
 import 'package:bottle_crm/providers/account_statement_provider.dart';
@@ -113,7 +114,10 @@ void main() {
             return answer(request);
           }),
         ],
-        child: const MaterialApp(home: AccountStatementScreen(accountId: 'a1')),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: AccountStatementScreen(accountId: 'a1'),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -232,7 +236,10 @@ void main() {
             duplicatesApiProvider.overrideWithValue(_NoDuplicates()),
             isOrgAdminProvider.overrideWithValue(admin),
           ],
-          child: const MaterialApp(home: AccountDetailScreen(accountId: 'a1')),
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: AccountDetailScreen(accountId: 'a1'),
+          ),
         ),
       );
       await tester.pumpAndSettle();

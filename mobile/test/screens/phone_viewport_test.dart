@@ -206,7 +206,7 @@ void main() {
           customObjectsProvider.overrideWith(() => _FakeObjectsAnswer(answer)),
           isOrgAdminProvider.overrideWithValue(isAdmin),
         ],
-        child: const MaterialApp(home: SettingsHubScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: SettingsHubScreen()),
       );
 
   /// [isAdmin] is overridden rather than left to fall out of a signed-in
@@ -217,7 +217,7 @@ void main() {
       customFieldsProvider.overrideWith(_FakeCustomFields.new),
       isOrgAdminProvider.overrideWithValue(isAdmin),
     ],
-    child: const MaterialApp(home: CustomFieldsScreen()),
+    child: MaterialApp(theme: AppTheme.light, home: CustomFieldsScreen()),
   );
 
   /// [myEmail] decides ownership of the personal rows, which is what the edit
@@ -229,7 +229,7 @@ void main() {
       isOrgAdminProvider.overrideWithValue(isAdmin),
       myEmailProvider.overrideWithValue(myEmail),
     ],
-    child: const MaterialApp(home: MacrosScreen()),
+    child: MaterialApp(theme: AppTheme.light, home: MacrosScreen()),
   );
 
   /// Both answers again: a member reads the tag list, and every write on it is
@@ -239,7 +239,7 @@ void main() {
       tagSettingsProvider.overrideWith(empty ? _FakeNoTags.new : _FakeTags.new),
       isOrgAdminProvider.overrideWithValue(isAdmin),
     ],
-    child: const MaterialApp(home: TagsScreen()),
+    child: MaterialApp(theme: AppTheme.light, home: TagsScreen()),
   );
 
   /// The routing list, whose fixture carries every state a rule can be in:
@@ -253,7 +253,7 @@ void main() {
           ),
           isOrgAdminProvider.overrideWithValue(isAdmin),
         ],
-        child: const MaterialApp(home: RoutingScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: RoutingScreen()),
       );
 
   /// The rule form over a button, with the people and team pickers stubbed.
@@ -276,6 +276,7 @@ void main() {
       ]),
     ],
     child: MaterialApp(
+      theme: AppTheme.light,
       home: Scaffold(
         body: Builder(
           builder: (context) => Center(
@@ -300,7 +301,7 @@ void main() {
           ),
           isOrgAdminProvider.overrideWithValue(isAdmin),
         ],
-        child: const MaterialApp(home: EscalationScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: EscalationScreen()),
       );
 
   /// The policy form over a button. `people` omits the deactivated target for
@@ -326,6 +327,7 @@ void main() {
       ]),
     ],
     child: MaterialApp(
+      theme: AppTheme.light,
       home: Scaffold(
         body: Builder(
           builder: (context) => Center(
@@ -360,12 +362,13 @@ void main() {
       ),
       isOrgAdminProvider.overrideWithValue(isAdmin),
     ],
-    child: const MaterialApp(home: BusinessHoursScreen()),
+    child: MaterialApp(theme: AppTheme.light, home: BusinessHoursScreen()),
   );
 
   /// The holiday sheet over a button, with a calendar that already carries
   /// 25 December so the duplicate warning has something to warn about.
   Widget holidayFormApp() => MaterialApp(
+    theme: AppTheme.light,
     home: Scaffold(
       body: Builder(
         builder: (context) => Center(
@@ -379,6 +382,7 @@ void main() {
   );
 
   Widget weekFormApp() => MaterialApp(
+    theme: AppTheme.light,
     home: Scaffold(
       body: Builder(
         builder: (context) => Center(
@@ -401,7 +405,7 @@ void main() {
           ),
           isOrgAdminProvider.overrideWithValue(isAdmin),
         ],
-        child: const MaterialApp(home: ApiTokensScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: ApiTokensScreen()),
       );
 
   /// Your own tokens. No role override: the screen has no gate, because the
@@ -412,12 +416,13 @@ void main() {
         empty ? _FakeNoMyTokens.new : _FakeMyTokens.new,
       ),
     ],
-    child: const MaterialApp(home: MyApiTokensScreen()),
+    child: MaterialApp(theme: AppTheme.light, home: MyApiTokensScreen()),
   );
 
   /// A button that opens the create sheet, so it renders the way it is really
   /// reached: over a screen, with the keyboard inset in play.
   Widget tokenFormApp() => MaterialApp(
+    theme: AppTheme.light,
     home: Scaffold(
       body: Builder(
         builder: (context) => ElevatedButton(
@@ -438,13 +443,14 @@ void main() {
           ),
           isOrgAdminProvider.overrideWithValue(isAdmin),
         ],
-        child: const MaterialApp(home: InboundEmailScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: InboundEmailScreen()),
       );
 
   /// A button that opens the mailbox form, so it renders the way it is really
   /// reached: over a screen, with the keyboard inset in play.
   Widget mailboxFormApp() => ProviderScope(
     child: MaterialApp(
+      theme: AppTheme.light,
       home: Scaffold(
         body: Builder(
           builder: (context) => ElevatedButton(
@@ -466,11 +472,12 @@ void main() {
           ),
           isOrgAdminProvider.overrideWithValue(isAdmin),
         ],
-        child: const MaterialApp(home: ApprovalRulesScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: ApprovalRulesScreen()),
       );
 
   Widget approvalRuleFormApp() => ProviderScope(
     child: MaterialApp(
+      theme: AppTheme.light,
       home: Scaffold(
         body: Builder(
           builder: (context) => ElevatedButton(
@@ -493,7 +500,7 @@ void main() {
           isOrgAdminProvider.overrideWithValue(isAdmin),
           orgPlanNameProvider.overrideWith((ref) async => 'Plan A'),
         ],
-        child: const MaterialApp(home: OrganizationScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: OrganizationScreen()),
       );
 
   Widget organizationEditApp({required bool isAdmin}) => ProviderScope(
@@ -507,7 +514,7 @@ void main() {
       ),
       isOrgAdminProvider.overrideWithValue(isAdmin),
     ],
-    child: const MaterialApp(home: OrganizationEditScreen()),
+    child: MaterialApp(theme: AppTheme.light, home: OrganizationEditScreen()),
   );
 
   /// The reopen screen. The read is admin-only server-side, so `isAdmin` here
@@ -520,7 +527,7 @@ void main() {
           ),
           isOrgAdminProvider.overrideWithValue(isAdmin),
         ],
-        child: const MaterialApp(home: ReopenScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: ReopenScreen()),
       );
 
   /// A button that opens the picker, so the sheet is rendered the way it is
@@ -552,6 +559,7 @@ void main() {
       ),
     ],
     child: MaterialApp(
+      theme: AppTheme.light,
       home: Scaffold(
         body: Builder(
           builder: (context) => Center(
@@ -577,6 +585,7 @@ void main() {
       notificationsProvider.overrideWith(_FakeAutomationNotifications.new),
     ],
     child: MaterialApp.router(
+      theme: AppTheme.light,
       routerConfig: GoRouter(
         initialLocation: '/here',
         routes: [
@@ -878,7 +887,10 @@ void main() {
         ),
       ),
     ],
-    child: const MaterialApp(home: LeadDetailScreen(leadId: 'l1')),
+    child: MaterialApp(
+      theme: AppTheme.light,
+      home: LeadDetailScreen(leadId: 'l1'),
+    ),
   );
 
   group('timesheet at 390px', () {
@@ -1203,8 +1215,8 @@ void main() {
 
       expect(
         find.text(
-          'Notifications arrive for CRM ticket activity, automation rules, '
-          'and updates from BottleCRM Support.',
+          'Notifications arrive for leads, tasks and tickets assigned to you, '
+          'automation rules, and updates from BottleCRM Support.',
         ),
         findsOneWidget,
       );
@@ -2864,7 +2876,7 @@ void main() {
         ),
         mailboxesProvider.overrideWith(_FakeLeadMailboxes.new),
       ],
-      child: MaterialApp(home: screen),
+      child: MaterialApp(theme: AppTheme.light, home: screen),
     );
 
     for (final scale in [1.0, 1.5]) {
@@ -3190,7 +3202,7 @@ void main() {
           ],
         ),
       ],
-      child: const MaterialApp(home: OrgCreateScreen()),
+      child: MaterialApp(theme: AppTheme.light, home: OrgCreateScreen()),
     );
 
     for (final scale in [1.0, 1.5]) {
@@ -3280,6 +3292,7 @@ void main() {
       ],
       bool truncated = false,
     }) => MaterialApp(
+      theme: AppTheme.light,
       home: Scaffold(
         body: Builder(
           builder: (context) => ElevatedButton(
@@ -3405,7 +3418,7 @@ void main() {
         profileProvider.overrideWith(_FakeAlertProfile.new),
         myAccessTokensProvider.overrideWith(_FakeNoMyTokens.new),
       ],
-      child: const MaterialApp(home: ProfileScreen()),
+      child: MaterialApp(theme: AppTheme.light, home: ProfileScreen()),
     );
 
     Widget leadFeedApp() => ProviderScope(
@@ -3421,12 +3434,14 @@ void main() {
         notificationsProvider.overrideWith(_FakeLeadAlertNotifications.new),
       ],
       child: MaterialApp(
+        theme: AppTheme.light,
         builder: (context, child) => PushHost(child: child!),
         home: const Scaffold(body: Text('home')),
       ),
     );
 
     Widget promptApp() => MaterialApp(
+      theme: AppTheme.light,
       home: Builder(
         builder: (context) => Scaffold(
           body: Center(
@@ -3690,6 +3705,7 @@ void main() {
   /// The form pushed on top of a parent route, because a successful save pops
   /// back to the list and a single-route test router has nothing to pop.
   Widget routedForm(Widget screen) => MaterialApp.router(
+    theme: AppTheme.light,
     routerConfig: GoRouter(
       initialLocation: '/here/edit',
       routes: [

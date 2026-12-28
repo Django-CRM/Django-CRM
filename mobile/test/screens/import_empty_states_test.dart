@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/providers/contacts_provider.dart';
 import 'package:bottle_crm/providers/leads_provider.dart';
 import 'package:bottle_crm/routes/app_router.dart';
@@ -27,7 +28,7 @@ void main() {
           contactsProvider.overrideWith(_NoContacts.new),
           leadsProvider.overrideWith(_NoLeads.new),
         ],
-        child: MaterialApp(home: screen),
+        child: MaterialApp(theme: AppTheme.light, home: screen),
       ),
     );
     await tester.pumpAndSettle();

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/account.dart';
 import 'package:bottle_crm/data/models/contact.dart';
 import 'package:bottle_crm/data/models/models.dart';
@@ -157,7 +158,7 @@ void main() {
           isOrgAdminProvider.overrideWithValue(!canDelete),
           currentUserProvider.overrideWithValue(null),
         ],
-        child: MaterialApp(home: screen),
+        child: MaterialApp(theme: AppTheme.light, home: screen),
       ),
     );
     await tester.pumpAndSettle();

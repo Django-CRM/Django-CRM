@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/core/app_info.dart';
 import 'package:bottle_crm/data/models/custom_object.dart';
 import 'package:bottle_crm/data/models/org_module.dart';
@@ -97,7 +98,7 @@ Future<ProviderContainer> _shell(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
     ),
   );
   await tester.pumpAndSettle();
@@ -243,7 +244,7 @@ void main() {
           ...modulesOverrides(fake),
           customObjectsProvider.overrideWith(_NoObjects.new),
         ],
-        child: const MaterialApp(home: SettingsHubScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: SettingsHubScreen()),
       ),
     );
     await tester.pumpAndSettle();

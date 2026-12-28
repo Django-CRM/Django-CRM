@@ -202,7 +202,12 @@ class GhostButton extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 6)],
-          Text(label, style: AppTypography.label.copyWith(color: buttonColor)),
+          Flexible(
+            child: Text(
+              label,
+              style: AppTypography.label.copyWith(color: buttonColor),
+            ),
+          ),
         ],
       ),
     );

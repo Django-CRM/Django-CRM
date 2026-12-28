@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/custom_field_definition.dart';
 import 'package:bottle_crm/data/models/custom_object.dart';
 import 'package:bottle_crm/providers/auth_provider.dart';
@@ -183,6 +184,7 @@ Widget _app(
     isOrgAdminProvider.overrideWithValue(admin),
   ],
   child: MaterialApp.router(
+    theme: AppTheme.light,
     routerConfig: GoRouter(
       routes: [
         GoRoute(path: '/', builder: (_, _) => home),

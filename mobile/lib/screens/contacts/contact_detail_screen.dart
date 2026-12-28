@@ -322,6 +322,9 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen>
               ),
             ),
             TextButton(
+              style: TextButton.styleFrom(
+                minimumSize: AppLayout.buttonMinSizeInRow,
+              ),
               onPressed: () =>
                   ref.invalidate(recordInteractionsProvider(_target)),
               child: const Text('Retry'),

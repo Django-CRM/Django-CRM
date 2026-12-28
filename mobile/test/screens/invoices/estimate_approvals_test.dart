@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/lookup_models.dart';
 import 'package:bottle_crm/providers/auth_provider.dart';
 import 'package:bottle_crm/providers/lookup_provider.dart';
@@ -120,7 +121,7 @@ void main() {
             ),
           ]),
         ],
-        child: MaterialApp(home: screen),
+        child: MaterialApp(theme: AppTheme.light, home: screen),
       ),
     );
     await tester.pumpAndSettle();

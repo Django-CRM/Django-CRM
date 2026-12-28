@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/api/schema.g.dart' as api;
 import 'package:bottle_crm/providers/auth_provider.dart';
 import 'package:bottle_crm/providers/recycle_bin_provider.dart';
@@ -89,6 +90,7 @@ Future<_FakeApi> _pump(
         ),
       ],
       child: MaterialApp.router(
+        theme: AppTheme.light,
         routerConfig: router,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(

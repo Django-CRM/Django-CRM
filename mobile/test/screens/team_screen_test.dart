@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/profile.dart';
 import 'package:bottle_crm/data/models/team_member.dart';
 import 'package:bottle_crm/providers/profile_provider.dart';
@@ -75,7 +76,7 @@ void main() {
           teamProvider.overrideWith(() => team),
           profileProvider.overrideWith(_NoProfile.new),
         ],
-        child: const MaterialApp(home: TeamScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: TeamScreen()),
       ),
     );
     await tester.pumpAndSettle();

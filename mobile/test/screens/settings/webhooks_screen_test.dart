@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/webhook.dart';
 import 'package:bottle_crm/providers/auth_provider.dart';
 import 'package:bottle_crm/providers/webhooks_provider.dart';
@@ -122,7 +123,7 @@ void main() {
             (ref, key) async => deliveries,
           ),
         ],
-        child: MaterialApp(home: home),
+        child: MaterialApp(theme: AppTheme.light, home: home),
       ),
     );
     await tester.pumpAndSettle();

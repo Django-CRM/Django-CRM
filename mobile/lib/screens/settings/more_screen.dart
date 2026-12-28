@@ -69,7 +69,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             MenuRow(
               icon: LucideIcons.bell,
               label: 'Notifications',
-              description: 'Mentions and comments on your tickets',
+              description: 'What is assigned to you, mentions and other alerts',
               onTap: () => context.push(AppRoutes.notifications),
             ),
             if (ref.watch(shownModulesProvider)?.isOn('deals') ?? true)

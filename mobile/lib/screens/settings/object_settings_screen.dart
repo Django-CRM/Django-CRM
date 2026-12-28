@@ -434,6 +434,9 @@ class ObjectSettingsScreen extends ConsumerWidget {
                         SizedBox(
                           height: 44,
                           child: TextButton.icon(
+                            style: TextButton.styleFrom(
+                              minimumSize: AppLayout.buttonMinSizeInRow,
+                            ),
                             onPressed: () =>
                                 _editField(context, ref, null, targets),
                             icon: const Icon(LucideIcons.plus, size: 16),

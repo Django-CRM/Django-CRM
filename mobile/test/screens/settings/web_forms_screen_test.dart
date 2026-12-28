@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/custom_field_definition.dart';
 import 'package:bottle_crm/data/models/lookup_models.dart';
 import 'package:bottle_crm/data/models/web_form.dart';
@@ -67,6 +68,7 @@ void main() {
       isOrgAdminProvider.overrideWithValue(isAdmin),
     ],
     child: MaterialApp.router(
+      theme: AppTheme.light,
       routerConfig: GoRouter(
         initialLocation: '/here',
         routes: [
@@ -192,7 +194,10 @@ void main() {
       ]),
       customFieldsProvider.overrideWith(_FakeLeadCustomFields.new),
     ],
-    child: MaterialApp(home: WebFormDetailScreen(formId: 'f1')),
+    child: MaterialApp(
+      theme: AppTheme.light,
+      home: WebFormDetailScreen(formId: 'f1'),
+    ),
   );
 
   group('the list at 390px', () {
@@ -759,6 +764,7 @@ void main() {
         isOrgAdminProvider.overrideWithValue(true),
       ],
       child: MaterialApp.router(
+        theme: AppTheme.light,
         routerConfig: GoRouter(
           initialLocation: '/here',
           routes: [
@@ -883,6 +889,7 @@ void main() {
         customFieldsProvider.overrideWith(_FakeLeadCustomFields.new),
       ],
       child: MaterialApp.router(
+        theme: AppTheme.light,
         routerConfig: GoRouter(
           initialLocation: '/f',
           routes: [

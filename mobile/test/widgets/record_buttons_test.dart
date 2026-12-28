@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/services/api_service.dart';
 import 'package:bottle_crm/widgets/common/record_buttons.dart';
 import 'package:flutter/material.dart';
@@ -45,6 +46,7 @@ Map<String, dynamic> _button({bool confirm = false, String? ask}) => {
 Future<void> _pump(WidgetTester tester, {Object record = 'as loaded'}) async {
   await tester.pumpWidget(
     MaterialApp(
+      theme: AppTheme.light,
       home: Scaffold(
         body: RecordButtons(
           object: 'lead',

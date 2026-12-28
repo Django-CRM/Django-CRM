@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/org_settings.dart';
 import 'package:bottle_crm/providers/auth_provider.dart';
 import 'package:bottle_crm/providers/settings_provider.dart';
@@ -62,7 +63,7 @@ void main() {
           orgSettingsProvider.overrideWith(_Org.new),
           isOrgAdminProvider.overrideWithValue(admin),
         ],
-        child: const MaterialApp(home: OrganizationScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: OrganizationScreen()),
       ),
     );
     await tester.pumpAndSettle();

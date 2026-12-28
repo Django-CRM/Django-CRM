@@ -130,6 +130,9 @@ class BusinessHoursScreen extends ConsumerWidget {
                 'Holidays',
                 action: isAdmin
                     ? TextButton.icon(
+                        style: TextButton.styleFrom(
+                          minimumSize: AppLayout.buttonMinSizeInRow,
+                        ),
                         onPressed: () => _addHoliday(context, ref),
                         icon: const Icon(LucideIcons.plus, size: 16),
                         label: const Text('Add'),

@@ -111,7 +111,7 @@ Future<void> _pump(
           (ref) => _gate?.future ?? (catalogue ?? () async => _catalogue)(),
         ),
       ],
-      child: MaterialApp(home: home),
+      child: MaterialApp(theme: AppTheme.light, home: home),
     ),
   );
   if (settle) {

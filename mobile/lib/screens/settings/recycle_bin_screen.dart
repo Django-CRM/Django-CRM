@@ -136,12 +136,18 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
           children: [
             if (_offset > 0)
               TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: AppLayout.buttonMinSizeInRow,
+                ),
                 onPressed: () => setState(() => _offset -= recycleBinPageSize),
                 child: const Text('Newer'),
               ),
             const Spacer(),
             if (_offset + recycleBinPageSize < (page.count ?? 0))
               TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: AppLayout.buttonMinSizeInRow,
+                ),
                 onPressed: () => setState(() => _offset += recycleBinPageSize),
                 child: const Text('Older'),
               ),

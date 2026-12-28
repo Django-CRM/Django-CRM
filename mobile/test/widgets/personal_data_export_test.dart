@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/providers/auth_provider.dart';
 import 'package:bottle_crm/services/api_service.dart';
 import 'package:bottle_crm/services/attachment_upload.dart';
@@ -25,6 +26,7 @@ Future<List<String>> _pump(
     ProviderScope(
       overrides: [isOrgAdminProvider.overrideWithValue(admin)],
       child: MaterialApp(
+        theme: AppTheme.light,
         home: Scaffold(
           body: PersonalDataExport(
             object: object,

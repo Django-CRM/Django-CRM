@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/auth_response.dart';
 import 'package:bottle_crm/data/models/org_app.dart';
 import 'package:bottle_crm/data/models/org_settings.dart';
@@ -72,7 +73,10 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [authProvider.overrideWith(() => _FakeAuth(const []))],
-          child: MaterialApp.router(routerConfig: router),
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -109,7 +113,10 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [authProvider.overrideWith(_CreatingAuth.new)],
-          child: MaterialApp.router(routerConfig: router),
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -180,7 +187,10 @@ void main() {
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: MaterialApp.router(routerConfig: router),
+            child: MaterialApp.router(
+              theme: AppTheme.light,
+              routerConfig: router,
+            ),
           ),
         );
         router.go(AppRoutes.orgSelection);
@@ -295,7 +305,7 @@ Widget _host(Widget screen, {List<Organization> orgs = const []}) =>
         authProvider.overrideWith(() => _FakeAuth(orgs)),
         orgPacksProvider.overrideWith((ref) async => const <VerticalPack>[]),
       ],
-      child: MaterialApp(home: screen),
+      child: MaterialApp(theme: AppTheme.light, home: screen),
     );
 
 const _packs = [
@@ -339,7 +349,7 @@ Widget _creating({
       ),
       orgAppsProvider.overrideWith(() => apps),
     ],
-    child: MaterialApp.router(routerConfig: router),
+    child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
   );
 }
 

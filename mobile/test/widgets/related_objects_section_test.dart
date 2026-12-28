@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/routes/app_router.dart';
 import 'package:bottle_crm/services/api_service.dart';
 import 'package:bottle_crm/widgets/objects/related_objects_section.dart';
@@ -119,7 +120,9 @@ Future<void> _pump(WidgetTester tester) async {
     ],
   );
   await tester.pumpWidget(
-    ProviderScope(child: MaterialApp.router(routerConfig: router)),
+    ProviderScope(
+      child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+    ),
   );
   await tester.pumpAndSettle();
 }

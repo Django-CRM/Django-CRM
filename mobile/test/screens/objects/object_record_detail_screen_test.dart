@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/custom_field_definition.dart';
 import 'package:bottle_crm/data/models/custom_object.dart';
 import 'package:bottle_crm/providers/custom_objects_provider.dart';
@@ -192,7 +193,7 @@ Widget _app(
         return null;
       }),
     ],
-    child: MaterialApp.router(routerConfig: router),
+    child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
   );
 }
 
@@ -484,6 +485,7 @@ void main() {
           attachmentBytesProvider.overrideWith((ref, id) async => Uint8List(0)),
         ],
         child: MaterialApp(
+          theme: AppTheme.light,
           home: Scaffold(
             body: CustomScrollView(
               slivers: [

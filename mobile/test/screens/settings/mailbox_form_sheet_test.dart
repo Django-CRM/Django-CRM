@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/lead_source.dart';
 import 'package:bottle_crm/data/models/lookup_models.dart';
 import 'package:bottle_crm/data/models/mailbox.dart';
@@ -44,6 +45,7 @@ void main() {
       ]),
     ],
     child: MaterialApp(
+      theme: AppTheme.light,
       home: Scaffold(
         body: Builder(
           builder: (context) => ElevatedButton(
@@ -312,6 +314,7 @@ void main() {
             leadSourcesProvider.overrideWith(_FakeSources.new),
           ],
           child: MaterialApp(
+            theme: AppTheme.light,
             home: Scaffold(
               body: Builder(
                 builder: (context) => ElevatedButton(

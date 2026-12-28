@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/auth_response.dart';
 import 'package:bottle_crm/data/models/profile.dart';
 import 'package:bottle_crm/data/models/access_token.dart';
@@ -41,7 +42,7 @@ void main() {
           // real it would reach the network from a widget test.
           myAccessTokensProvider.overrideWith(_FakeMyTokens.new),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();

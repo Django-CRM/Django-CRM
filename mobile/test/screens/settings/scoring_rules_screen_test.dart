@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/automation.dart';
 import 'package:bottle_crm/data/models/scoring_rule.dart';
 import 'package:bottle_crm/providers/lead_board_provider.dart';
@@ -115,6 +116,7 @@ Future<_FakeApi> _pump(
         leadBoardProvider.overrideWith(_Board.new),
       ],
       child: MaterialApp.router(
+        theme: AppTheme.light,
         routerConfig: router,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(

@@ -44,6 +44,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         actions: [
           if (unreadCount > 0)
             TextButton(
+              style: TextButton.styleFrom(
+                minimumSize: AppLayout.buttonMinSizeInRow,
+              ),
               onPressed: _markAllRead,
               child: const Text('Mark all read'),
             ),
@@ -78,6 +81,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         ],
       ),
     );
+  }
+
+  /// The records that can be assigned, named only while their module is on.
+  String _assigned() {
+    final on = [
+      for (final key in const ['leads', 'tasks', 'tickets'])
+        if (ref.watch(moduleOnProvider(key))) key,
+    ];
+    if (on.isEmpty) return '';
+    final last = on.removeLast();
+    return '${on.isEmpty ? '' : '${on.join(', ')} and '}$last assigned to '
+        'you, ';
   }
 
   Widget _filterBar(NotificationFeed feed) {
@@ -133,11 +148,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            ref.watch(moduleOnProvider('tickets'))
-                ? 'Notifications arrive for CRM ticket activity, automation '
-                      'rules, and updates from BottleCRM Support.'
-                : 'Notifications arrive for automation rules and updates from '
-                      'BottleCRM Support.',
+            'Notifications arrive for ${_assigned()}automation rules, and '
+            'updates from BottleCRM Support.',
             textAlign: TextAlign.center,
             style: AppTypography.body.copyWith(color: AppColors.textSecondary),
           ),

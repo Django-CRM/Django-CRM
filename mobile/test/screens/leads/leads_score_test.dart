@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/config/api_config.dart';
 import 'package:bottle_crm/screens/leads/leads_list_screen.dart';
 import 'package:bottle_crm/services/api_service.dart';
@@ -46,7 +47,9 @@ void main() {
     );
     addTearDown(() => ApiService().setClientForTesting(http.Client()));
     await tester.pumpWidget(
-      const ProviderScope(child: MaterialApp(home: LeadsListScreen())),
+      ProviderScope(
+        child: MaterialApp(theme: AppTheme.light, home: LeadsListScreen()),
+      ),
     );
     await tester.pumpAndSettle();
   }

@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/api/schema.g.dart' as api;
 import 'package:bottle_crm/providers/auth_provider.dart';
 import 'package:bottle_crm/screens/auth/account_deactivated_screen.dart';
@@ -61,6 +62,7 @@ void main() {
           ),
         ],
         child: MaterialApp.router(
+          theme: AppTheme.light,
           routerConfig: GoRouter(
             initialLocation: '/here',
             routes: [

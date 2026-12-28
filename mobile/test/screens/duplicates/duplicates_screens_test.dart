@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/providers/duplicates_provider.dart';
 import 'package:bottle_crm/screens/duplicates/merge_compare_screen.dart';
 import 'package:bottle_crm/widgets/duplicates/duplicate_notice.dart';
@@ -118,7 +119,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [duplicatesApiProvider.overrideWithValue(api)],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();

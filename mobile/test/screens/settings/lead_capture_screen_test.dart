@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/lead_intake.dart';
 import 'package:bottle_crm/data/models/lead_source.dart';
 import 'package:bottle_crm/data/models/mailbox.dart';
@@ -106,6 +107,7 @@ void main() {
           leadSourcesProvider.overrideWith(_FakeSources.new),
         ],
         child: MaterialApp.router(
+          theme: AppTheme.light,
           routerConfig: GoRouter(
             initialLocation: start,
             routes: [

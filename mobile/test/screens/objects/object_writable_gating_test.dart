@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/custom_object.dart';
 import 'package:bottle_crm/data/models/lookup_models.dart';
 import 'package:bottle_crm/providers/custom_objects_provider.dart';
@@ -103,6 +104,7 @@ Widget _app(
       usersProvider.overrideWithValue(const <UserLookup>[]),
     ],
     child: MaterialApp.router(
+      theme: AppTheme.light,
       routerConfig: GoRouter(
         routes: [GoRoute(path: '/', builder: (_, _) => home)],
       ),

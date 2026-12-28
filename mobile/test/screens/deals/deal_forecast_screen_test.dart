@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/auth_response.dart';
 import 'package:bottle_crm/data/models/deal_forecast.dart';
 import 'package:bottle_crm/data/models/org_settings.dart';
@@ -85,7 +86,7 @@ Future<void> _open(
           return DealForecast.fromJson(answer(month));
         }),
       ],
-      child: const MaterialApp(home: DealForecastScreen()),
+      child: MaterialApp(theme: AppTheme.light, home: DealForecastScreen()),
     ),
   );
   await tester.pumpAndSettle();

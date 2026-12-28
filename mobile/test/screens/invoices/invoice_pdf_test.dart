@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/models.dart';
 import 'package:bottle_crm/providers/invoices_provider.dart';
 import 'package:bottle_crm/screens/invoices/invoice_detail_screen.dart';
@@ -28,6 +29,7 @@ void main() {
           invoicesProvider.overrideWith(_FakeInvoices.new),
         ],
         child: MaterialApp(
+          theme: AppTheme.light,
           home: InvoiceDetailScreen(
             invoiceId: 'inv-1',
             download: ({required url, required fileName}) {

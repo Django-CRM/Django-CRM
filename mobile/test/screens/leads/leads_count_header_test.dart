@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/providers/leads_provider.dart';
 import 'package:bottle_crm/screens/leads/leads_list_screen.dart';
 import 'package:flutter/material.dart';
@@ -20,7 +21,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [leadsProvider.overrideWith(notifier)],
-        child: const MaterialApp(home: LeadsListScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: LeadsListScreen()),
       ),
     );
     await tester.pump();

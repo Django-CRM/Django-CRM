@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/app_notification.dart';
 import 'package:bottle_crm/providers/notifications_provider.dart';
 import 'package:bottle_crm/screens/notifications/notifications_screen.dart';
@@ -86,6 +87,7 @@ void main() {
       ProviderScope(
         overrides: [notificationsProvider.overrideWith(_FakeFeed.new)],
         child: MaterialApp.router(
+          theme: AppTheme.light,
           routerConfig: GoRouter(
             initialLocation: '/here',
             routes: [
@@ -128,6 +130,8 @@ void main() {
   ) async {
     await pump(tester);
 
+    expect(find.text('Notifications'), findsOneWidget);
+    expect(find.text('Mark all read').hitTestable(), findsOneWidget);
     for (final text in [_started, _drafted, _declined, _accepted]) {
       expect(find.text(text), findsOneWidget, reason: text);
       expect(

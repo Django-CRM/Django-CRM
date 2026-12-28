@@ -1,3 +1,4 @@
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/lead_board.dart';
 import 'package:bottle_crm/providers/lead_board_provider.dart';
 import 'package:bottle_crm/screens/leads/lead_board_screen.dart';
@@ -31,7 +32,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [leadBoardProvider.overrideWith(() => fake)],
-        child: const MaterialApp(home: LeadBoardScreen()),
+        child: MaterialApp(theme: AppTheme.light, home: LeadBoardScreen()),
       ),
     );
     await tester.pumpAndSettle();

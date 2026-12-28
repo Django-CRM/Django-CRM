@@ -12,12 +12,12 @@ import '../../providers/deals_provider.dart';
 import '../../providers/interactions_provider.dart';
 import '../../providers/lead_sources_provider.dart';
 import '../../providers/invoices_provider.dart';
+import '../invoices/invoice_format.dart' show money;
 import '../../providers/org_modules_provider.dart';
 import '../../routes/app_router.dart';
 import '../../config/api_config.dart';
 import '../../services/attachment_upload.dart';
 import '../../services/campaign_text.dart';
-import '../../services/money_format.dart';
 import '../../widgets/common/record_buttons.dart';
 import '../../widgets/common/record_history.dart';
 import '../../widgets/cards/deal_aging_badge.dart';
@@ -182,6 +182,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
     // Header content: title + account chip + amount + badge row. Slightly
     // shorter than lead detail because we don't render avatars or a quick-
     // action row (deals don't expose contact-level email/phone here).
+    // The 48px tab bar is laid over the bottom of this height, so it is counted.
     // The title may take two lines, and a long one at a large text size
     // overflowed the fixed height, so its measured second line is added.
     final titleLines =
@@ -194,7 +195,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
             .computeLineMetrics();
     final secondTitleLine = titleLines.length > 1 ? titleLines[1].height : 0.0;
     final expandedHeight =
-        230 + (60 * (textScale - 1.0).clamp(0.0, 1.0)) + secondTitleLine;
+        280 + (130 * (textScale - 1.0).clamp(0.0, 1.0)) + secondTitleLine;
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -294,7 +295,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
       ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 56, 20, 12),
+          padding: const EdgeInsets.fromLTRB(20, 56, 20, 60),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.end,
@@ -408,7 +409,11 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
       );
     }
 
-    return Wrap(spacing: 6, runSpacing: 6, children: chips);
+    // One line that scrolls: a second row of chips has no height set aside.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(spacing: 6, children: chips),
+    );
   }
 
   // ===========================================================================
@@ -590,10 +595,14 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
               '$clamped%',
               style: AppTypography.h3.copyWith(color: _probabilityColor(deal)),
             ),
-            Text(
-              _probabilityHint(deal),
-              style: AppTypography.caption.copyWith(
-                color: AppColors.textTertiary,
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                _probabilityHint(deal),
+                textAlign: TextAlign.end,
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.textTertiary,
+                ),
               ),
             ),
           ],
@@ -701,10 +710,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
                   ),
                 ),
                 Text(
-                  formatCompactMoney(
-                    product.netTotal,
-                    symbol: deal.currency.symbol,
-                  ),
+                  money(product.netTotal, deal.currency.symbol),
                   style: AppTypography.label.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -723,7 +729,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
               ),
             ),
             Text(
-              formatCompactMoney(total, symbol: deal.currency.symbol),
+              money(total, deal.currency.symbol),
               style: AppTypography.label.copyWith(fontWeight: FontWeight.w600),
             ),
           ],
@@ -781,9 +787,13 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
         children: [
           Icon(LucideIcons.userX, size: 20, color: AppColors.gray400),
           const SizedBox(width: 12),
-          Text(
-            'Unassigned',
-            style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+          Flexible(
+            child: Text(
+              'Unassigned',
+              style: AppTypography.body.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
           ),
         ],
       );
@@ -1565,10 +1575,12 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title.toUpperCase(),
-                style: AppTypography.overline.copyWith(
-                  color: AppColors.textSecondary,
+              Flexible(
+                child: Text(
+                  title.toUpperCase(),
+                  style: AppTypography.overline.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
               ?action,
@@ -1613,7 +1625,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
   /// Format the deal's main amount using the deal's own currency (not the
   /// org default). Opportunities can be in any currency.
   String _formatDealAmount(Deal deal) =>
-      formatCompactMoney(deal.value, symbol: deal.currency.symbol);
+      money(deal.value, deal.currency.symbol);
 
   String _formatDate(DateTime date) {
     const months = [

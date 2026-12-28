@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/providers/csv_import_provider.dart';
 import 'package:bottle_crm/services/api_service.dart';
 import 'package:bottle_crm/widgets/forms/csv_import_sheet.dart';
@@ -190,6 +191,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          theme: AppTheme.light,
           home: Scaffold(
             body: Builder(
               builder: (context) => Center(
