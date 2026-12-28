@@ -5,10 +5,12 @@ import hmac
 import json
 import time
 from datetime import timedelta
+from io import StringIO
 from unittest import mock
 
 import pytest
 import urllib3
+from django.core.management import call_command
 from django.utils import timezone
 
 from common.models import Org
@@ -21,6 +23,7 @@ from webhooks.models import (
     SUCCEEDED,
     TEAMS,
     WebhookDelivery,
+    WebhookEndpoint,
 )
 
 
@@ -318,11 +321,71 @@ class TestSweepAndPrune:
         WebhookDelivery.objects.filter(pk=old.pk).update(
             created_at=timezone.now() - timedelta(days=tasks.RETENTION_DAYS + 1)
         )
-        with mock.patch.object(tasks.Org.objects, "values_list") as orgs:
-            orgs.return_value.iterator.return_value = iter([org_b.id])
-            assert tasks.prune_webhook_deliveries() == 0
+        WebhookEndpoint.objects.create(org=org_b, url="https://b.example.com")
+        Org.objects.filter(pk=endpoint.org_id).update(has_webhooks=False)
+        assert tasks.prune_webhook_deliveries() == 0
         assert WebhookDelivery.objects.filter(pk=old.pk).exists()
+        Org.objects.filter(pk=endpoint.org_id).update(has_webhooks=True)
         assert tasks.prune_webhook_deliveries() == 1
+
+    @pytest.mark.parametrize(
+        ("hours_late", "status", "queued"), [(23, PENDING, 1), (25, FAILED, 0)]
+    )
+    def test_one_a_day_late_is_failed_rather_than_sent(
+        self, endpoint, hours_late, status, queued
+    ):
+        payload = envelope(endpoint.org_id, "lead.created", {})
+        late = queue_delivery(endpoint, "lead.created", payload)
+        WebhookDelivery.objects.filter(pk=late.pk).update(
+            next_attempt_at=timezone.now() - timedelta(hours=hours_late)
+        )
+        with mock.patch("webhooks.tasks.deliver_webhook.delay") as delay:
+            assert tasks.dispatch_due_deliveries() == queued
+        assert delay.call_count == queued
+        late.refresh_from_db()
+        assert late.status == status
+        assert (late.error == tasks.STALE_ERROR) == (status == FAILED)
+        assert (late.next_attempt_at is None) == (status == FAILED)
+
+    def test_a_settled_delivery_is_never_failed_for_its_age(self, endpoint):
+        payload = envelope(endpoint.org_id, "lead.created", {})
+        done = queue_delivery(endpoint, "lead.created", payload)
+        WebhookDelivery.objects.filter(pk=done.pk).update(
+            status=SUCCEEDED, next_attempt_at=timezone.now() - timedelta(days=3)
+        )
+        tasks.dispatch_due_deliveries()
+        done.refresh_from_db()
+        assert done.status == SUCCEEDED
+
+    def test_only_orgs_with_an_endpoint_are_visited(self, endpoint, org_b):
+        def marked():
+            return set(
+                Org.objects.filter(has_webhooks=True).values_list("pk", flat=True)
+            )
+
+        assert marked() == {endpoint.org_id, org_b.pk}
+        tasks.dispatch_due_deliveries()
+        assert marked() == {endpoint.org_id}
+        with mock.patch("webhooks.tasks.set_rls_context") as visited:
+            tasks.dispatch_due_deliveries()
+        assert [c.args[0] for c in visited.call_args_list] == [endpoint.org_id]
+        WebhookEndpoint.objects.create(org=org_b, url="https://b.example.com")
+        assert marked() == {endpoint.org_id, org_b.pk}
+
+    def test_the_commands_run_both_jobs(self, endpoint):
+        payload = envelope(endpoint.org_id, "lead.created", {})
+        queue_delivery(endpoint, "lead.created", payload)
+        old = queue_delivery(endpoint, "lead.created", payload)
+        WebhookDelivery.objects.filter(pk=old.pk).update(
+            created_at=timezone.now() - timedelta(days=tasks.RETENTION_DAYS + 1)
+        )
+        out = StringIO()
+        with mock.patch("webhooks.tasks.deliver_webhook.delay"):
+            call_command("prune_webhook_deliveries", stdout=out)
+            call_command("send_due_webhooks", stdout=out)
+        assert out.getvalue() == (
+            "1 webhook deliveries deleted\n1 webhook deliveries queued\n"
+        )
 
 
 def test_a_broker_outage_leaves_the_delivery_for_the_sweeper(

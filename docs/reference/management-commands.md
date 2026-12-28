@@ -200,6 +200,25 @@ does this every 5 minutes; use the command on a server without beat, from cron:
 uv run python manage.py check_ticket_deadlines
 ```
 
+## send_due_webhooks
+
+Queues the [webhook deliveries](../integrations/webhooks.md#delivery-retries-and-the-log) that are
+due a retry. Celery beat does this every minute; use the command on a server without beat, from
+cron. A Celery worker sends them:
+
+```bash
+uv run python manage.py send_due_webhooks
+```
+
+## prune_webhook_deliveries
+
+Deletes webhook deliveries older than 30 days. Celery beat does this nightly; use the command on a
+server without beat, from cron once a day:
+
+```bash
+uv run python manage.py prune_webhook_deliveries
+```
+
 ## send_daily_emails
 
 Sends the [morning email](../features/morning-email.md) in every organization where it is between
