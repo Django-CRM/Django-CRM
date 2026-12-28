@@ -18,8 +18,9 @@ from tasks.models import Task
 
 pytestmark = pytest.mark.django_db
 
-# 08:30 in Kolkata and 03:00 in London, on the same day.
-MORNING = datetime(2026, 12, 28, 3, 0, tzinfo=UTC)
+# 08:30 in Kolkata and 03:00 in London, on the same day. Past, so nobody the
+# fixtures create joined on it.
+MORNING = datetime(2026, 12, 21, 3, 0, tzinfo=UTC)
 TODAY = MORNING.date()
 
 
@@ -170,7 +171,7 @@ class TestContents:
         send_due(MORNING)
         message = mail.outbox[0]
         assert message.subject == "1 thing to do today, 1 overdue"
-        assert "Late (was due 21 Dec)" in message.body
+        assert "Late (was due 14 Dec)" in message.body
         assert message.body.index("Late") < message.body.index("Today's")
 
     def test_lists_ten_and_counts_the_rest(self, org_a, user_profile):
