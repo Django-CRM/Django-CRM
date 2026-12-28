@@ -28,6 +28,8 @@ import type { components } from '#lib/api-schema.js';
  *  flagged on the page as "no producer" rather than shown as a raw identifier. */
 export const PRODUCED_VERBS = [
   'case.assigned',
+  'case.due_soon',
+  'case.overdue',
   'case.mentioned',
   'case.commented',
   'support.replied',

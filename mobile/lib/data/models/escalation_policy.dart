@@ -93,6 +93,7 @@ class EscalationPolicy {
     this.firstResponseHours,
     this.resolutionHours,
     this.nextResponseHours,
+    this.warnMinutes,
     this.breaches = const EscalationBreachCounts(),
   });
 
@@ -125,6 +126,10 @@ class EscalationPolicy {
   /// above. Unlike them it belongs to neither half: no escalation fires on it,
   /// and the service analytics are the only thing that score it.
   final int? nextResponseHours;
+
+  /// How long before a first response or resolution deadline the ticket's
+  /// assignees are told, in minutes. Null sends no warning.
+  final int? warnMinutes;
 
   final EscalationBreachCounts breaches;
 
@@ -223,6 +228,7 @@ class EscalationPolicy {
       firstResponseHours: w.firstResponseHours,
       resolutionHours: w.resolutionHours,
       nextResponseHours: w.nextResponseHours,
+      warnMinutes: w.warnMinutes,
       breaches: EscalationBreachCounts.fromJson(w.breachesLast30d?.json),
     );
   }
@@ -276,6 +282,26 @@ const int maxSlaHours = 8760;
     );
   }
   return (hours: parsed, error: null);
+}
+
+/// What a new policy starts with. An existing one keeps what it has.
+const int defaultWarnMinutes = 30;
+
+/// Mirrors `MIN_WARN_MINUTES` and `MAX_WARN_MINUTES` in `cases/workflow.py`.
+/// Blank is no warning, and reaches the server as null.
+({int? minutes, String? error}) parseWarnMinutes(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return (minutes: null, error: null);
+  final parsed = int.tryParse(trimmed);
+  if (parsed == null || parsed < 5 || parsed > 1440) {
+    return (
+      minutes: null,
+      error:
+          'Enter a whole number of minutes from 5 to 1440 for the warning, '
+          'or leave it blank for none.',
+    );
+  }
+  return (minutes: parsed, error: null);
 }
 
 /// Worst priority first, whatever order the server sent.
@@ -394,6 +420,7 @@ Map<String, dynamic> escalationCreatePayload({
   int? firstResponseHours,
   int? resolutionHours,
   int? nextResponseHours,
+  int? warnMinutes,
   bool isActive = true,
 }) => {
   'priority': priority,
@@ -407,6 +434,7 @@ Map<String, dynamic> escalationCreatePayload({
   'first_response_hours': firstResponseHours,
   'resolution_hours': resolutionHours,
   'next_response_hours': nextResponseHours,
+  'warn_minutes': warnMinutes,
   'is_active': isActive,
 };
 
@@ -430,6 +458,7 @@ Map<String, dynamic> escalationUpdatePayload({
   int? firstResponseHours,
   int? resolutionHours,
   int? nextResponseHours,
+  int? warnMinutes,
 }) => {
   'first_response_action': firstResponseAction,
   'resolution_action': resolutionAction,
@@ -441,6 +470,7 @@ Map<String, dynamic> escalationUpdatePayload({
   'first_response_hours': firstResponseHours,
   'resolution_hours': resolutionHours,
   'next_response_hours': nextResponseHours,
+  'warn_minutes': warnMinutes,
 };
 
 /// Turning a policy on or off, as its own one-key body.

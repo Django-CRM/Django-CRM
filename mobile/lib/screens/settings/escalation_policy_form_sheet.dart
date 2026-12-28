@@ -65,6 +65,7 @@ class _EscalationPolicyFormSheetState
   late final TextEditingController _firstResponseHours;
   late final TextEditingController _resolutionHours;
   late final TextEditingController _nextResponseHours;
+  late final TextEditingController _warnMinutes;
   String? _hoursError;
 
   bool get _isCreate => widget.existing == null;
@@ -108,6 +109,11 @@ class _EscalationPolicyFormSheetState
     _nextResponseHours = TextEditingController(
       text: policy?.nextResponseHours?.toString() ?? '',
     );
+    _warnMinutes = TextEditingController(
+      text: policy == null
+          ? '$defaultWarnMinutes'
+          : policy.warnMinutes?.toString() ?? '',
+    );
   }
 
   @override
@@ -115,6 +121,7 @@ class _EscalationPolicyFormSheetState
     _firstResponseHours.dispose();
     _resolutionHours.dispose();
     _nextResponseHours.dispose();
+    _warnMinutes.dispose();
     super.dispose();
   }
 
@@ -122,7 +129,9 @@ class _EscalationPolicyFormSheetState
     final first = parseSlaHours(_firstResponseHours.text);
     final resolution = parseSlaHours(_resolutionHours.text);
     final next = parseSlaHours(_nextResponseHours.text);
-    final error = first.error ?? next.error ?? resolution.error;
+    final warning = parseWarnMinutes(_warnMinutes.text);
+    final error =
+        first.error ?? next.error ?? resolution.error ?? warning.error;
     if (error != null) {
       setState(() => _hoursError = error);
       return;
@@ -139,6 +148,7 @@ class _EscalationPolicyFormSheetState
               firstResponseHours: first.hours,
               resolutionHours: resolution.hours,
               nextResponseHours: next.hours,
+              warnMinutes: warning.minutes,
             )
           : escalationUpdatePayload(
               firstResponseAction: _firstResponseAction,
@@ -149,6 +159,7 @@ class _EscalationPolicyFormSheetState
               firstResponseHours: first.hours,
               resolutionHours: resolution.hours,
               nextResponseHours: next.hours,
+              warnMinutes: warning.minutes,
             ),
     );
   }
@@ -261,6 +272,25 @@ class _EscalationPolicyFormSheetState
                 _priority,
                 EscalationHalf.resolution,
               ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _warnMinutes,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Warn before a deadline (minutes)',
+                border: OutlineInputBorder(),
+                isDense: true,
+                hintText: 'No warning',
+                helperText:
+                    "Tells the ticket's assignees, or the admins when it has "
+                    'none. Business hours, once per deadline. Blank sends no '
+                    'warning.',
+                helperMaxLines: 4,
+              ),
+              onChanged: (_) {
+                if (_hoursError != null) setState(() => _hoursError = null);
+              },
             ),
             if (_hoursError != null) ...[
               const SizedBox(height: 8),

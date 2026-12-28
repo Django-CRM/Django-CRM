@@ -10776,6 +10776,8 @@ export interface components {
             resolution_hours: number | null;
             /** @description Target hours for each reply after the first. Blank uses the built-in default. */
             next_response_hours: number | null;
+            /** @description Minutes before a first response or resolution deadline to tell the ticket's assignees. Blank sends no warning. */
+            warn_minutes: number | null;
             first_response_action: components["schemas"]["FirstResponseActionEnum"];
             resolution_action: components["schemas"]["ResolutionActionEnum"];
             readonly first_response_target: components["schemas"]["Profile"] | null;
@@ -10808,6 +10810,8 @@ export interface components {
             resolution_hours: number | null;
             /** @description Target hours for each reply after the first. Blank uses the built-in default. */
             next_response_hours: number | null;
+            /** @description Minutes before a first response or resolution deadline to tell the ticket's assignees. Blank sends no warning. */
+            warn_minutes: number | null;
             first_response_action: components["schemas"]["FirstResponseActionEnum"];
             resolution_action: components["schemas"]["ResolutionActionEnum"];
             readonly first_response_target: components["schemas"]["Profile"] | null;
@@ -10832,6 +10836,8 @@ export interface components {
             resolution_hours?: number | null;
             /** @description Target hours for each reply after the first. Blank uses the built-in default. */
             next_response_hours?: number | null;
+            /** @description Minutes before a first response or resolution deadline to tell the ticket's assignees. Blank sends no warning. */
+            warn_minutes?: number | null;
             first_response_action?: components["schemas"]["FirstResponseActionEnum"];
             resolution_action?: components["schemas"]["ResolutionActionEnum"];
             /** Format: uuid */
@@ -14483,6 +14489,8 @@ export interface components {
             resolution_hours?: number | null;
             /** @description Target hours for each reply after the first. Blank uses the built-in default. */
             next_response_hours?: number | null;
+            /** @description Minutes before a first response or resolution deadline to tell the ticket's assignees. Blank sends no warning. */
+            warn_minutes?: number | null;
             first_response_action?: components["schemas"]["FirstResponseActionEnum"];
             resolution_action?: components["schemas"]["ResolutionActionEnum"];
             /** Format: uuid */

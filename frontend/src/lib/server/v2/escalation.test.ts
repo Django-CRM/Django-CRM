@@ -325,3 +325,37 @@ describe('next response target on the policy', () => {
     }
   );
 });
+
+describe('warning before a deadline', () => {
+  beforeEach(() => {
+    apiRequest.mockReset();
+    apiRequest.mockResolvedValue({});
+  });
+
+  it('maps the minutes, and no warning to null', async () => {
+    apiRequest.mockResolvedValue({
+      policies: [
+        { id: 'e1', priority: 'Urgent', is_active: true, warn_minutes: 30 },
+        { id: 'e2', priority: 'High', is_active: true }
+      ]
+    });
+    const { policies } = await getEscalationPolicies(event);
+    expect(policies.map((p) => p.warn_minutes)).toEqual([30, null]);
+  });
+
+  it('sends a number, and null when emptied', async () => {
+    await createEscalationPolicy(event, { ...base, warn_minutes: '30' });
+    await updateEscalationPolicy(event, 'e1', { warn_minutes: '' });
+    expect(apiRequest.mock.calls[0][1].body.warn_minutes).toBe(30);
+    expect(apiRequest.mock.calls[1][1].body).toEqual({ warn_minutes: null });
+  });
+
+  it('refuses anything outside 5 to 1440 before the round trip', async () => {
+    for (const value of ['0', '4', '1441', '7.5', 'soon']) {
+      await expect(updateEscalationPolicy(event, 'e1', { warn_minutes: value })).rejects.toThrow(
+        'from 5 to 1440'
+      );
+    }
+    expect(apiRequest).not.toHaveBeenCalled();
+  });
+});

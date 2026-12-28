@@ -190,6 +190,16 @@ from cron:
 uv run python manage.py remind_waiting_leads
 ```
 
+## check_ticket_deadlines
+
+Sends the [warnings before a ticket's deadline](../features/tickets.md#warnings-before-a-deadline)
+and [escalates](../features/tickets.md#sla-escalations) the tickets that missed one. Celery beat
+does this every 5 minutes; use the command on a server without beat, from cron:
+
+```bash
+uv run python manage.py check_ticket_deadlines
+```
+
 ## send_daily_emails
 
 Sends the [morning email](../features/morning-email.md) in every organization where it is between

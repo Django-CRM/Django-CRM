@@ -23,12 +23,10 @@ from functools import partial
 
 from celery import shared_task
 from django.db import transaction
-from django.db.models import Q
 from django.db.models.signals import m2m_changed
 from django.dispatch import receiver
 
-from common.alerts import is_quiet, members, newly_assigned, one_line, tell
-from common.models import Profile
+from common.alerts import admins, is_quiet, members, newly_assigned, one_line, tell
 from common.tasks import clear_rls_context, set_rls_context
 from leads.models import Lead
 from leads.sources import source_labels
@@ -71,12 +69,6 @@ def source_label(lead):
 
 def push_body(verb, name, source):
     return PUSH_TEXT[verb].format(name=name, source=f" ({source})" if source else "")
-
-
-def _admins(org_id):
-    """`common.permissions.is_org_admin` as a query."""
-    admin = Q(role="ADMIN") | Q(user__is_superuser=True)
-    return list(members(Profile.objects.filter(admin, org_id=org_id)))
 
 
 def _assignees(lead):
@@ -140,7 +132,7 @@ def notify_created(lead_id, org_id):
         )
         if lead is None or _assignees(lead):
             return
-        _lead_alert(_admins(org_id), CREATED, lead)
+        _lead_alert(admins(org_id), CREATED, lead)
     finally:
         clear_rls_context()
 
@@ -159,5 +151,5 @@ def notify_enquired(lead, contact=None):
 def notify_waiting(lead, pushing=None):
     """The waiting reminder: the lead's members, else the org's admins.
     `pushing` is `push_configured()`, read once by a caller alerting many."""
-    recipients = _assignees(lead) or _admins(lead.org_id)
+    recipients = _assignees(lead) or admins(lead.org_id)
     _lead_alert(recipients, WAITING, lead, pushing=pushing)

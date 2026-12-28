@@ -21,6 +21,7 @@ from functools import partial
 
 from crum import get_current_request
 from django.db import transaction
+from django.db.models import Q
 
 from common import notifications
 from common.actor import current_actor
@@ -76,6 +77,12 @@ def members(profiles):
     return profiles.filter(is_active=True, user__is_active=True).select_related(
         "user", "org"
     )
+
+
+def admins(org_id):
+    """`common.permissions.is_org_admin` as a query."""
+    admin = Q(role="ADMIN") | Q(user__is_superuser=True)
+    return list(members(Profile.objects.filter(admin, org_id=org_id)))
 
 
 def tell(

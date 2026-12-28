@@ -35,6 +35,7 @@ class AppNotification {
     this.retainerMonth,
     this.invoiceNumber,
     this.leadSource,
+    this.deadline,
   });
 
   final String id;
@@ -84,6 +85,10 @@ class AppNotification {
 
   /// From `data`, for the `lead.*` verbs: the lead's source label.
   final String? leadSource;
+
+  /// From `data`, for `case.due_soon` and `case.overdue`: `first_response` or
+  /// `resolution`.
+  final String? deadline;
 
   bool get isUnread => readAt == null;
   String get displayActorName => verb.startsWith('support.')
@@ -297,6 +302,21 @@ class AppNotification {
     };
   }
 
+  /// The sentence a ticket's deadline alert reads as, the push's own words, or
+  /// null for any other verb.
+  String? get deadlineText {
+    final resolution = deadline == 'resolution';
+    final says = switch (verb) {
+      'case.due_soon' =>
+        resolution ? 'Due to be resolved soon' : 'Reply due soon',
+      'case.overdue' =>
+        resolution ? 'Overdue to be resolved' : 'Overdue for a reply',
+      _ => null,
+    };
+    if (says == null) return null;
+    return '$says: ${(entityName ?? '').isEmpty ? 'a ticket' : entityName}';
+  }
+
   /// The sentence a custom-record alert reads as (a match, an open seat), or
   /// null for any other verb. The link is `/objects/<key>/<id>`.
   String? get recordAlertText {
@@ -360,6 +380,7 @@ class AppNotification {
       retainerMonth: text('month'),
       invoiceNumber: text('invoice_number'),
       leadSource: text('source'),
+      deadline: text('deadline'),
     );
   }
 
@@ -387,6 +408,7 @@ class AppNotification {
     retainerMonth: retainerMonth,
     invoiceNumber: invoiceNumber,
     leadSource: leadSource,
+    deadline: deadline,
   );
 }
 
@@ -396,6 +418,8 @@ class AppNotification {
 /// feature that does not exist.
 const List<String> producedVerbs = [
   'case.assigned',
+  'case.due_soon',
+  'case.overdue',
   'case.mentioned',
   'case.commented',
   'support.replied',

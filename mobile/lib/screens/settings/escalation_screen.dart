@@ -312,7 +312,8 @@ class _PolicyCard extends StatelessWidget {
               // reads as a decision somebody made.
               Text(
                 '${policy.firstResponseTargetLabel} reply · '
-                '${policy.resolutionTargetLabel} resolve',
+                '${policy.resolutionTargetLabel} resolve'
+                '${policy.warnMinutes == null ? '' : ' · warns ${policy.warnMinutes} min before'}',
                 style: AppTypography.caption.copyWith(
                   color: AppColors.textSecondary,
                 ),
