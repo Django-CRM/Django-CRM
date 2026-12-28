@@ -205,7 +205,12 @@ delivery again as a new row carrying the same event id. **Send test** queues a `
 
 Retries are driven by the Celery beat task `webhooks.tasks.dispatch_due_deliveries`, which runs
 every minute, so Celery beat must be running for retries (and for anything queued while the worker
-was down) to go out. See [Email and Celery](../self-hosting/email-and-celery.md).
+was down) to go out. See [Email and Celery](../self-hosting/email-and-celery.md). Without beat, run
+[`send_due_webhooks`](../reference/management-commands.md#send_due_webhooks) and
+[`prune_webhook_deliveries`](../reference/management-commands.md#prune_webhook_deliveries) from cron.
+
+A delivery still waiting a day after its retry was due is marked Failed and is not sent, because old
+data could replace newer data at the other end. **Redeliver** sends it if you still need it.
 
 ## URL rules
 

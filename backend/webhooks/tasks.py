@@ -29,12 +29,21 @@ from datetime import timedelta
 
 import urllib3
 from celery import shared_task
+from django.db import transaction
 from django.utils import timezone
 
 from common.models import Org
 from common.tasks import clear_rls_context, set_rls_context
 from webhooks import events, ownership, ssrf
-from webhooks.models import FAILED, PENDING, SLACK, SUCCEEDED, TEAMS, WebhookDelivery
+from webhooks.models import (
+    FAILED,
+    PENDING,
+    SLACK,
+    SUCCEEDED,
+    TEAMS,
+    WebhookDelivery,
+    WebhookEndpoint,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +58,8 @@ BACKOFF = (
 # The first attempt plus one per backoff step.
 MAX_ATTEMPTS = len(BACKOFF) + 1
 CLAIM = timedelta(minutes=2)
+STALE = timedelta(days=1)
+STALE_ERROR = "Not retried in time. Redeliver it if it is still needed."
 RETENTION_DAYS = 30
 USER_AGENT = "BottleCRM-Webhooks"
 
@@ -171,30 +182,58 @@ def deliver_webhook(delivery_id, org_id):
         clear_rls_context()
 
 
+def _each_org():
+    """Yield the id of every org with an endpoint, its RLS context set.
+
+    The orgs come from the unscoped `organization` table by their mark, so the
+    rest cost nothing. The mark goes when the last endpoint, and with it every
+    delivery, does; saving an endpoint brings it back. Callers filter on the org
+    too: RLS is the safety net, and where it is not enforced (SQLite, a
+    superuser role) the context alone would act on every org's rows once per
+    org, each under the wrong org id.
+    """
+    try:
+        for org_id in (
+            Org.objects.filter(has_webhooks=True)
+            .values_list("id", flat=True)
+            .iterator()
+        ):
+            set_rls_context(org_id)
+            if WebhookEndpoint.objects.filter(org_id=org_id).exists():
+                yield org_id
+            else:
+                _unmark(org_id)
+    finally:
+        clear_rls_context()
+
+
+def _unmark(org_id):
+    with transaction.atomic():
+        # An endpoint saved meanwhile marks the org under this lock, so either
+        # it is seen here or its mark lands after this one is cleared.
+        Org.objects.select_for_update().get(pk=org_id)
+        if not WebhookEndpoint.objects.filter(org_id=org_id).exists():
+            Org.objects.filter(pk=org_id).update(has_webhooks=False)
+
+
 @shared_task
 def dispatch_due_deliveries():
     """Queue every pending delivery whose next attempt is due, org by org.
 
-    `webhook_delivery` is org-scoped, so it is walked through the unscoped
-    `organization` table with the context set for each, the shape
-    `cases.tasks.scan_for_breached_cases` documents. The query filters on the
-    org as well: RLS is the safety net, and where it is not enforced (SQLite, a
-    superuser role) the context alone would queue every org's due deliveries
-    once per org, each under the wrong org id.
+    One due longer ago than `STALE` is marked failed instead: this job was not
+    running, and sending it now could put old data over newer.
     """
     now = timezone.now()
     queued = 0
-    try:
-        for org_id in Org.objects.values_list("id", flat=True).iterator():
-            set_rls_context(org_id)
-            due = WebhookDelivery.objects.filter(
-                org_id=org_id, status=PENDING, next_attempt_at__lte=now
-            ).values_list("id", flat=True)[:500]
-            for delivery_id in due:
-                deliver_webhook.delay(str(delivery_id), str(org_id))
-                queued += 1
-    finally:
-        clear_rls_context()
+    for org_id in _each_org():
+        pending = WebhookDelivery.objects.filter(org_id=org_id, status=PENDING)
+        pending.filter(next_attempt_at__lt=now - STALE).update(
+            status=FAILED, next_attempt_at=None, error=STALE_ERROR
+        )
+        due = pending.filter(next_attempt_at__lte=now).values_list("id", flat=True)
+        for delivery_id in due[:500]:
+            deliver_webhook.delay(str(delivery_id), str(org_id))
+            queued += 1
     return queued
 
 
@@ -203,15 +242,11 @@ def prune_webhook_deliveries(days=RETENTION_DAYS):
     """Delete deliveries older than `days` days, org by org."""
     cutoff = timezone.now() - timedelta(days=days)
     deleted = 0
-    try:
-        for org_id in Org.objects.values_list("id", flat=True).iterator():
-            set_rls_context(org_id)
-            removed, _ = WebhookDelivery.objects.filter(
-                org_id=org_id, created_at__lt=cutoff
-            ).delete()
-            deleted += removed
-    finally:
-        clear_rls_context()
+    for org_id in _each_org():
+        removed, _ = WebhookDelivery.objects.filter(
+            org_id=org_id, created_at__lt=cutoff
+        ).delete()
+        deleted += removed
     if deleted:
         logger.info("Pruned %s webhook deliveries older than %s days", deleted, days)
     return deleted

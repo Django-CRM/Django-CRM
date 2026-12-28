@@ -5,6 +5,7 @@ import secrets
 from django.db import models
 
 from common.base import BaseOrgModel
+from common.models import Org
 
 JSON = "json"
 SLACK = "slack"
@@ -59,6 +60,11 @@ class WebhookEndpoint(BaseOrgModel):
         ordering = ("-created_at",)
         # Restated: a subclass Meta replaces BaseOrgModel's, index included.
         indexes = [models.Index(fields=["org", "-created_at"])]
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # After the row, so the jobs in `webhooks.tasks` cannot miss it.
+        Org.objects.filter(pk=self.org_id, has_webhooks=False).update(has_webhooks=True)
 
     def __str__(self):
         return self.url

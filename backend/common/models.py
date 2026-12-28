@@ -235,6 +235,8 @@ class Org(BaseModel):
     has_timed_rules = models.BooleanField(default=True, db_default=True)
     # The same for `cases.tasks.scan_for_breached_cases` and escalation policies.
     has_escalations = models.BooleanField(default=True, db_default=True)
+    # And for the two scheduled jobs in `webhooks.tasks` and webhook endpoints.
+    has_webhooks = models.BooleanField(default=True, db_default=True)
 
     # Public help center at `/help-center/<slug>` on the app frontend. Off by default:
     # it publishes the org's approved, published articles to anyone, search
