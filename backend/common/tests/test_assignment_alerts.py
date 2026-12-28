@@ -258,7 +258,9 @@ class TestTicketPaths:
     ):
         record = _create(admin_client, "case", [asha])
         Notification.objects.all().delete()
-        _dispatch_breach(record, "reassign", ravi, None, org_a.pk)
+        _dispatch_breach(
+            record, "reassign", ravi, None, org_a.pk, "first_response", False
+        )
         assert list(record.assigned_to.all()) == [ravi]
         assert _told("case.assigned") == ["Ravi"]
 

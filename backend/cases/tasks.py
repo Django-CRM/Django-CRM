@@ -10,21 +10,31 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.mail import EmailMessage
 from django.core.mail.utils import DNS_NAME
 from django.core.signing import TimestampSigner
+from django.db import transaction
 from django.db.models import Q
 from django.template.loader import render_to_string
 from django.utils import timezone
 
+from business_hours.calendar import get_default_calendar
 from cases.inbound.generated import catch_all_topic, generated_domain
 from cases.inbound.limits import acknowledgment_limit_reached
 from cases.inbound.threading import _SUBJECT_FALLBACK_RE as _SUBJECT_TAG_RE
 from cases.inbound.threading import short_case_id
 from cases.models import Case, CsatSurvey, EscalationPolicy, InboundMailbox, TimeEntry
 from cases.models import EmailMessage as EmailMessageRecord
-from cases.notifications import case_link
+from cases.notifications import (
+    FIRST_RESPONSE,
+    RESOLUTION,
+    case_link,
+    notify_due_soon,
+    notify_overdue,
+)
 from cases.workflow import TERMINAL_STATUSES
+from common.alerts import members, one_line
 from common.links import frontend_url
 from common.models import Activity, Comment, Org, Profile
 from common.modules import module_is_available, module_on_since
+from common.push import push_configured
 from common.tasks import clear_rls_context, set_rls_context
 from projects.burn import check_budget_alerts
 
@@ -54,6 +64,9 @@ CSAT_SCALE_HIGH_LABEL = "Great"
 ESCALATION_COUNT_CAP = 3
 # Minimum gap between escalation attempts on the same case (prevents storming).
 ESCALATION_COOLDOWN_MINUTES = 60
+# A deadline missed longer ago than this escalates only on a ticket somebody
+# changed since, so a first scan, or one after an outage, is not a flood.
+ESCALATION_WINDOW = timedelta(days=1)
 
 
 @shared_task
@@ -84,7 +97,30 @@ def send_email_to_assigned_user(recipients, case_id, org_id):
             msg.send()
 
 
-def _dispatch_breach(case, action, target_profile, team, org_id):
+@shared_task
+def send_overdue_email(recipients, case_id, org_id, breach_type):
+    """Email each of `recipients` (profile ids) that a ticket missed a deadline."""
+    set_rls_context(org_id)
+    case = Case.objects.filter(id=case_id, org_id=org_id).first()
+    if case is None:
+        return
+    people = members(Profile.objects.filter(id__in=recipients, org_id=org_id))
+    subject = f"Ticket overdue: {one_line(case.name)}"
+    html = render_to_string(
+        "cases/overdue_email.html",
+        {
+            "case": case,
+            "no_reply": breach_type == FIRST_RESPONSE,
+            "url": frontend_url(case_link(case.id)),
+        },
+    )
+    for profile in people:
+        msg = EmailMessage(subject, html, to=[profile.user.email])
+        msg.content_subtype = "html"
+        msg.send()
+
+
+def _dispatch_breach(case, action, target_profile, team, org_id, breach_type, pushing):
     """Apply one breach action (notify / reassign / notify_and_reassign).
 
     Returns the list of profile_ids that received an email so callers can record
@@ -108,8 +144,13 @@ def _dispatch_breach(case, action, target_profile, team, org_id):
         seen = set()
         recipients = [r for r in recipients if not (r in seen or seen.add(r))]
         if recipients:
+            notify_overdue(
+                case, Profile.objects.filter(id__in=recipients), breach_type, pushing
+            )
             try:
-                send_email_to_assigned_user.delay(recipients, str(case.id), str(org_id))
+                send_overdue_email.delay(
+                    recipients, str(case.id), str(org_id), breach_type
+                )
             except (
                 Exception
             ):  # pragma: no cover. Broker glitches shouldn't lose the escalation
@@ -120,19 +161,70 @@ def _dispatch_breach(case, action, target_profile, team, org_id):
     return notified_ids
 
 
-def _scan_org(org):
-    """Run the breach scan for one org. Returns count of cases escalated."""
-    if not module_is_available(org, "tickets"):
+def _warn_org(org, policies, calendar, now, pushing):
+    """Tell the assignees of each ticket whose deadline is `warn_minutes` away.
+
+    Once per deadline, claimed by a conditional update, so a doubled run warns
+    nobody twice. A ticket waiting on its customer is left alone: its deadlines
+    move for as long as it waits. Returns how many warnings went out.
+    """
+    minutes = {p.priority: p.warn_minutes for p in policies.values() if p.warn_minutes}
+    if not minutes:
         return 0
+    waiting = Q(first_response_at__isnull=True, first_response_warned_at__isnull=True)
+    unsolved = Q(resolved_at__isnull=True, resolution_warned_at__isnull=True)
+    cases = _open_cases(org).filter(
+        waiting | unsolved, priority__in=minutes, sla_paused_at__isnull=True
+    )
+    warned = 0
+    for case in cases.iterator():
+        case.use_sla_calendar(calendar)
+        for half, met_at in (
+            (FIRST_RESPONSE, case.first_response_at),
+            (RESOLUTION, case.resolved_at),
+        ):
+            stamp = f"{half}_warned_at"
+            if met_at or getattr(case, stamp):
+                continue
+            hours = getattr(case, f"sla_{half}_hours")
+            deadline = getattr(case, f"{half}_sla_deadline")
+            warn_at = case.sla_warning_at(hours, minutes[case.priority])
+            if deadline is None or not warn_at <= now < deadline:
+                continue
+            claimed = Case.objects.filter(
+                pk=case.pk, org=org, **{f"{stamp}__isnull": True}
+            ).update(**{stamp: now})
+            if claimed:
+                notify_due_soon(case, half, deadline, pushing)
+                warned += 1
+    return warned
+
+
+def _open_cases(org):
+    return Case.objects.filter(org=org, is_active=True, is_sample=False).exclude(
+        status__in=TERMINAL_STATUSES
+    )
+
+
+def _scan_org(org, pushing):
+    """Warn and escalate for one org. Returns `(escalated, warned)`."""
+    if not module_is_available(org, "tickets"):
+        return 0, 0
+    policies = {
+        p.priority: p for p in EscalationPolicy.objects.filter(org=org, is_active=True)
+    }
+    if not policies:
+        return 0, 0
     # A deadline that passed while Tickets was off never escalates.
     since = module_on_since(org, "tickets")
     now = timezone.now()
-    cooldown_cutoff = now - timezone.timedelta(minutes=ESCALATION_COOLDOWN_MINUTES)
+    calendar = get_default_calendar(org.id)
+    warned = _warn_org(org, policies, calendar, now, pushing)
 
+    cooldown_cutoff = now - timedelta(minutes=ESCALATION_COOLDOWN_MINUTES)
     candidate_qs = (
-        Case.objects.filter(org=org, is_active=True)
-        .exclude(status__in=TERMINAL_STATUSES)
-        .filter(escalation_count__lt=ESCALATION_COUNT_CAP)
+        _open_cases(org)
+        .filter(priority__in=policies, escalation_count__lt=ESCALATION_COUNT_CAP)
         .filter(
             Q(last_escalation_fired_at__isnull=True)
             | Q(last_escalation_fired_at__lt=cooldown_cutoff)
@@ -140,25 +232,25 @@ def _scan_org(org):
     )
 
     fired = 0
-    policies = {
-        p.priority: p for p in EscalationPolicy.objects.filter(org=org, is_active=True)
-    }
-    if not policies:
-        return 0
+    window = now - ESCALATION_WINDOW
+
+    def counts(case, deadline):
+        return (since is None or deadline >= since) and (
+            deadline >= window or case.updated_at >= window
+        )
 
     for case in candidate_qs.iterator():
-        first_breach = case.is_sla_first_response_breached and (
-            since is None or case.first_response_sla_deadline >= since
+        case.use_sla_calendar(calendar)
+        first_breach = case.is_sla_first_response_breached and counts(
+            case, case.first_response_sla_deadline
         )
-        resolution_breach = case.is_sla_resolution_breached and (
-            since is None or case.resolution_sla_deadline >= since
+        resolution_breach = case.is_sla_resolution_breached and counts(
+            case, case.resolution_sla_deadline
         )
         if not (first_breach or resolution_breach):
             continue
 
-        policy = policies.get(case.priority)
-        if policy is None:
-            continue
+        policy = policies[case.priority]
 
         breaches_metadata = []
         if first_breach and policy.first_response_target_id is not None:
@@ -168,6 +260,8 @@ def _scan_org(org):
                 policy.first_response_target,
                 policy.notify_team,
                 org.id,
+                FIRST_RESPONSE,
+                pushing,
             )
             breaches_metadata.append(
                 {
@@ -184,6 +278,8 @@ def _scan_org(org):
                 policy.resolution_target,
                 policy.notify_team,
                 org.id,
+                RESOLUTION,
+                pushing,
             )
             breaches_metadata.append(
                 {
@@ -217,22 +313,38 @@ def _scan_org(org):
         )
         fired += 1
 
-    return fired
+    return fired, warned
+
+
+def _has_policy(org):
+    return EscalationPolicy.objects.filter(org=org, is_active=True).exists()
+
+
+def _unmark_without_policy(org):
+    if _has_policy(org):
+        return
+    with transaction.atomic():
+        # A policy saved meanwhile marks the org under this lock, so either it
+        # is seen here or its mark lands after this one is cleared.
+        Org.objects.select_for_update().get(pk=org.pk)
+        if not _has_policy(org):
+            Org.objects.filter(pk=org.pk).update(has_escalations=False)
 
 
 @shared_task
 def scan_for_breached_cases():
-    """Periodic scanner that fires escalation actions on SLA-breached cases.
+    """Warn about deadlines that are close and escalate the ones missed.
 
     Runs once every 5 minutes via Celery beat. For each org with at least one
     active EscalationPolicy, checks non-terminal cases past either SLA deadline
     that haven't escalated within the last hour and whose escalation_count is
     below the cap, then dispatches the configured action(s) and records a single
-    Activity(action='ESCALATED').
+    Activity(action='ESCALATED'). `_warn_org` sends the warnings first. Returns
+    how many tickets were escalated plus how many warnings went out.
 
-    Walks every org through the unscoped `organization` table and sets the RLS
-    context before any org-scoped query; `_scan_org` returns early for an org
-    with Tickets off or no active policy. The previous version found its orgs
+    Walks the orgs marked as having a policy through the unscoped
+    `organization` table, so the rest cost nothing, and sets the RLS context
+    before any org-scoped query. The previous version found its orgs
     by querying `escalation_policy` first, with no context set. That table is
     org-scoped and a worker runs no middleware, so under an RLS-bound role the
     lookup matched nothing and no case was ever escalated. The context is
@@ -240,11 +352,13 @@ def scan_for_breached_cases():
     connection.
     """
     total = 0
+    pushing = push_configured()
     try:
-        for org in Org.objects.all():
+        for org in Org.objects.filter(is_active=True, has_escalations=True).iterator():
             set_rls_context(org.id)
             try:
-                total += _scan_org(org)
+                total += sum(_scan_org(org, pushing))
+                _unmark_without_policy(org)
             except Exception:  # pragma: no cover
                 logger.exception("Escalation scan failed for org=%s", org.id)
     finally:

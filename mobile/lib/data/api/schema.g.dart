@@ -417,6 +417,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'resolution_action',
       'resolution_hours',
       'resolution_target_id',
+      'warn_minutes',
     },
   },
   '/api/cases/escalation-policies/{id}/': {
@@ -432,6 +433,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'resolution_action',
       'resolution_hours',
       'resolution_target_id',
+      'warn_minutes',
     },
     'DELETE': <String>{},
   },
@@ -9363,6 +9365,7 @@ class EscalationPolicy {
     this.firstResponseHours,
     this.resolutionHours,
     this.nextResponseHours,
+    this.warnMinutes,
     this.firstResponseAction,
     this.resolutionAction,
     this.firstResponseTarget,
@@ -9381,6 +9384,7 @@ class EscalationPolicy {
         firstResponseHours: _int(json['first_response_hours']),
         resolutionHours: _int(json['resolution_hours']),
         nextResponseHours: _int(json['next_response_hours']),
+        warnMinutes: _int(json['warn_minutes']),
         firstResponseAction: _string(json['first_response_action']),
         resolutionAction: _string(json['resolution_action']),
         firstResponseTarget: _object(
@@ -9401,6 +9405,7 @@ class EscalationPolicy {
   final int? firstResponseHours;
   final int? resolutionHours;
   final int? nextResponseHours;
+  final int? warnMinutes;
   final String? firstResponseAction;
   final String? resolutionAction;
   final Profile? firstResponseTarget;
@@ -9452,6 +9457,7 @@ class EscalationPolicyListRow {
     this.firstResponseHours,
     this.resolutionHours,
     this.nextResponseHours,
+    this.warnMinutes,
     this.firstResponseAction,
     this.resolutionAction,
     this.firstResponseTarget,
@@ -9471,6 +9477,7 @@ class EscalationPolicyListRow {
         firstResponseHours: _int(json['first_response_hours']),
         resolutionHours: _int(json['resolution_hours']),
         nextResponseHours: _int(json['next_response_hours']),
+        warnMinutes: _int(json['warn_minutes']),
         firstResponseAction: _string(json['first_response_action']),
         resolutionAction: _string(json['resolution_action']),
         firstResponseTarget: _object(
@@ -9495,6 +9502,7 @@ class EscalationPolicyListRow {
   final int? firstResponseHours;
   final int? resolutionHours;
   final int? nextResponseHours;
+  final int? warnMinutes;
   final String? firstResponseAction;
   final String? resolutionAction;
   final Profile? firstResponseTarget;

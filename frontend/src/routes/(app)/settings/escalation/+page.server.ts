@@ -52,9 +52,14 @@ function readValues(form: FormData) {
     // built-in target for that priority. `normalizeHours` turns it into null.
     first_response_hours: form.get('first_response_hours')?.toString() ?? '',
     resolution_hours: form.get('resolution_hours')?.toString() ?? '',
-    next_response_hours: form.get('next_response_hours')?.toString() ?? ''
+    next_response_hours: form.get('next_response_hours')?.toString() ?? '',
+    warn_minutes: form.get('warn_minutes')?.toString() ?? ''
   };
 }
+
+/** The refusal names the warning itself, so its field key would only be noise. */
+const saveError = (err: unknown, fallback: string) =>
+  readableError(err, fallback).replace(/^warn_minutes: /, '');
 
 export const actions: Actions = {
   // Admin-only server-side (`EscalationPolicyListCreateView.post` and
@@ -69,7 +74,7 @@ export const actions: Actions = {
       if (apiStatus(err) === 403) {
         return fail(403, { create: { error: 'Only an admin can change escalation policies.' } });
       }
-      return fail(400, { create: { error: readableError(err, 'Could not add the policy.') } });
+      return fail(400, { create: { error: saveError(err, 'Could not add the policy.') } });
     }
     return { created: true };
   },
@@ -84,7 +89,7 @@ export const actions: Actions = {
       if (apiStatus(err) === 403) {
         return fail(403, { update: { error: 'Only an admin can change escalation policies.' } });
       }
-      return fail(400, { update: { error: readableError(err, 'Could not save the policy.') } });
+      return fail(400, { update: { error: saveError(err, 'Could not save the policy.') } });
     }
     return { updated: true };
   },

@@ -166,6 +166,8 @@ describe('assignment notifications', () => {
   it('knows both verbs and links to the record', () => {
     expect(PRODUCED_VERBS).toContain('task.assigned');
     expect(PRODUCED_VERBS).toContain('case.assigned');
+    expect(PRODUCED_VERBS).toContain('case.due_soon');
+    expect(PRODUCED_VERBS).toContain('case.overdue');
     expect(resolvedLink(`/tasks/${id}`)).toBe(`/tasks/${id}`);
     expect(resolvedLink(`/tickets/${id}`)).toBe(`/tickets/${id}`);
   });

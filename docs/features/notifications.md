@@ -10,6 +10,8 @@ some also send an email.
 | --- | --- | --- |
 | **New task assigned** | each person newly put on a task | Yes |
 | **New ticket assigned** | each person newly put on a ticket | Yes |
+| **A ticket is due soon** | the people on it, else the admins, when its [policy](tickets.md#warnings-before-a-deadline) warns | Yes |
+| **A ticket is overdue** | whoever its [escalation policy](tickets.md#sla-escalations) notifies, also by email | Yes |
 | **You are mentioned** | the person named with `@` in a ticket comment | Yes |
 | **New comment** | everyone else watching the ticket | No |
 | **Estimate approval asked for** | everyone who can [approve it](estimate-approvals.md) | Yes |
@@ -21,6 +23,7 @@ Automation rules, project budgets, retainer invoices and BottleCRM Support also 
 notifications. Those stay in the app.
 
 Task and ticket assignments, and pushes for anything but leads, are new in django-crm 1.66.0.
+The two ticket deadline notifications are new in 1.67.0.
 
 ## When you are not told
 
@@ -56,3 +59,6 @@ The API is `GET /api/notifications/`. The assignment rows have `verb` `task.assi
 `case.assigned`, and a `link` of `/tasks/<id>` or `/tickets/<id>`. The switches are
 `task_alerts_push`, `ticket_alerts_push` and `estimate_alerts_push` on `GET` and `PATCH
 /api/profile/`.
+
+The deadline rows have `verb` `case.due_soon` or `case.overdue`. Their `data.deadline` is
+`first_response` or `resolution`, and `case.due_soon` also has `data.due_at`.

@@ -13,7 +13,12 @@ from common.models import Org, Profile, Tags, Teams
 from common.utils import CASE_TYPE, CURRENCY_CODES, PRIORITY_CHOICE, STATUS_CHOICE
 from contacts.models import Contact
 
-from .workflow import MAX_SLA_HOURS, SLA_AT_RISK_FRACTION
+from .workflow import (
+    MAX_SLA_HOURS,
+    MAX_WARN_MINUTES,
+    MIN_WARN_MINUTES,
+    SLA_AT_RISK_FRACTION,
+)
 
 # Cleanup notes:
 # - Removed 'created_on_arrow' property from Case and Solution (frontend computes its own timestamps)
@@ -114,6 +119,10 @@ class Case(AssignableMixin, BaseModel):
         db_index=True,
     )
     escalation_count = models.PositiveSmallIntegerField(default=0)
+    # When the scan warned that each deadline was close. Once per deadline: a
+    # new target (`cases.signals.case_pre_save_sla_targets`) clears both.
+    first_response_warned_at = models.DateTimeField(blank=True, null=True)
+    resolution_warned_at = models.DateTimeField(blank=True, null=True)
 
     # Inbound-email threading: first Message-ID seen for this case, used as a
     # cheap external lookup before scanning EmailMessage rows. Set on case
@@ -308,6 +317,13 @@ class Case(AssignableMixin, BaseModel):
         if paused:
             deadline = deadline + timedelta(seconds=paused)
         return deadline
+
+    def sla_warning_at(self, hours, minutes):
+        """When `minutes` of an `hours` target are left, on the clock the
+        deadline itself runs on, so a deadline early on Monday warns on Friday."""
+        if hours is None:
+            return None
+        return self._sla_deadline(max(hours - minutes / 60, 0))
 
     @property
     def is_sla_first_response_breached(self) -> bool:
@@ -714,6 +730,16 @@ class EscalationPolicy(BaseModel):
         validators=[MinValueValidator(1), MaxValueValidator(MAX_SLA_HOURS)],
         help_text="Target hours for each reply after the first. Blank uses the built-in default.",
     )
+    warn_minutes = models.PositiveSmallIntegerField(
+        blank=True,
+        null=True,
+        validators=[
+            MinValueValidator(MIN_WARN_MINUTES),
+            MaxValueValidator(MAX_WARN_MINUTES),
+        ],
+        help_text="Minutes before a first response or resolution deadline to tell "
+        "the ticket's assignees. Blank sends no warning.",
+    )
     first_response_action = models.CharField(
         max_length=32, choices=ACTION_CHOICES, default="notify"
     )
@@ -760,6 +786,14 @@ class EscalationPolicy(BaseModel):
         indexes = [
             models.Index(fields=["org", "is_active"]),
         ]
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # After the row, so `tasks.scan_for_breached_cases` cannot miss it.
+        if self.is_active:
+            Org.objects.filter(pk=self.org_id, has_escalations=False).update(
+                has_escalations=True
+            )
 
     def __str__(self):
         return f"EscalationPolicy(org={self.org_id}, priority={self.priority})"

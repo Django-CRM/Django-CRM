@@ -39,6 +39,11 @@ DEFAULT_NEXT_RESPONSE_SLA = {
 # while being far longer than any support promise worth writing down.
 MAX_SLA_HOURS = 8760
 
+# How long before a deadline a policy may warn, in minutes. The scan runs every
+# 5, and a day is the longest warning anybody would act on.
+MIN_WARN_MINUTES = 5
+MAX_WARN_MINUTES = 1440
+
 # How much of a target has to be left for a case to still count as on track.
 # Below this fraction it is "at risk": the amber band between on-track and
 # breached, which is what makes the indicator actionable instead of a postmortem.

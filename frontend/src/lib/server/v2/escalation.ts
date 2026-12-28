@@ -82,6 +82,7 @@ export async function getEscalationPolicies({ cookies }: { cookies: Cookies }) {
       first_response_hours: p.first_response_hours ?? null,
       resolution_hours: p.resolution_hours ?? null,
       next_response_hours: p.next_response_hours ?? null,
+      warn_minutes: p.warn_minutes ?? null,
       breaches_last_30d: p.breaches_last_30d ?? { first_response: 0, resolution: 0 }
     })),
     // A display hint: POST/PUT/DELETE on `/cases/escalation-policies/` each
@@ -97,6 +98,7 @@ export const CREATE_FIELDS: (keyof Schemas['EscalationPolicyRequest'])[] = [
   'first_response_hours',
   'resolution_hours',
   'next_response_hours',
+  'warn_minutes',
   'first_response_action',
   'resolution_action',
   'first_response_target_id',
@@ -132,6 +134,19 @@ function normalizeHours(value: unknown, field: string) {
   return hours;
 }
 
+/** Minutes, blank for no warning. Mirrors MIN and MAX_WARN_MINUTES in
+ *  backend/cases/workflow.py. */
+function normalizeWarning(value: unknown) {
+  if (value === '' || value === null) return null;
+  const minutes = Number(value);
+  if (!Number.isInteger(minutes) || minutes < 5 || minutes > 1440) {
+    throw new Error(
+      'The warning must be a whole number of minutes from 5 to 1440, or blank for none.'
+    );
+  }
+  return minutes;
+}
+
 /** `priority` is the natural key and is frozen after create. It is not merely
  *  unwise to change: `EscalationPolicyDetailView.put` deletes the key from the
  *  body before the serializer sees it, so a PUT carrying a new priority
@@ -155,6 +170,7 @@ function buildBody(allowed: typeof CREATE_FIELDS, values: { [key: string]: unkno
   for (const field of HOUR_FIELDS) {
     if (body[field] !== undefined) body[field] = normalizeHours(body[field], field);
   }
+  if (body.warn_minutes !== undefined) body.warn_minutes = normalizeWarning(body.warn_minutes);
   if (body.is_active !== undefined) body.is_active = Boolean(body.is_active);
   return body;
 }

@@ -210,6 +210,8 @@ def case_pre_save_sla_targets(sender, instance, **kwargs):
         instance.sla_first_response_hours,
         instance.sla_resolution_hours,
     ) = resolve_sla_targets(instance.org_id, instance.priority)
+    instance.first_response_warned_at = None
+    instance.resolution_warned_at = None
 
 
 PENDING_STATUS = "Pending"

@@ -102,6 +102,46 @@ void main() {
     });
   });
 
+  group('deadline notifications', () {
+    AppNotification deadline(
+      String verb,
+      String? half, [
+      String name = 'Acme',
+    ]) => AppNotification.fromJson({
+      'id': 'n4',
+      'verb': verb,
+      'actor': null,
+      'entity_name': name,
+      'data': {'deadline': ?half},
+      'link': '/tickets/$_id',
+      'read_at': null,
+      'created_at': '2026-12-28T09:00:00Z',
+    });
+
+    test('read as the push does and open the ticket', () {
+      for (final (verb, half, says) in [
+        ('case.due_soon', 'first_response', 'Reply due soon: Acme'),
+        ('case.due_soon', 'resolution', 'Due to be resolved soon: Acme'),
+        ('case.overdue', 'first_response', 'Overdue for a reply: Acme'),
+        ('case.overdue', 'resolution', 'Overdue to be resolved: Acme'),
+      ]) {
+        final n = deadline(verb, half);
+        expect(n.deadlineText, says);
+        expect(n.copyWith(readAt: DateTime(2026)).deadlineText, says);
+        expect(n.isKnownVerb, isTrue);
+        expect(n.destinationPath, '/tickets/$_id');
+      }
+    });
+
+    test('say a ticket when the name is gone, and nothing for others', () {
+      expect(
+        deadline('case.overdue', null, '').deadlineText,
+        'Overdue for a reply: a ticket',
+      );
+      expect(deadline('case.assigned', null).deadlineText, isNull);
+    });
+  });
+
   group('lead alert notifications', () {
     test('read as the push text does', () {
       expect(

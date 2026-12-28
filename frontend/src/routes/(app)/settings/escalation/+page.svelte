@@ -78,6 +78,9 @@
   let deadCount = $derived(deadPolicyCount(policies));
   let unheard = $derived(breachesGoingNowhere(policies));
 
+  // What a new policy starts with. An existing one keeps what it has.
+  const DEFAULT_WARN_MINUTES = 30;
+
   // `null` when the panel is closed, `'new'` when adding, or the policy
   // object when editing that row. One panel, two modes, so two rows can
   // never be open for edit at once.
@@ -96,6 +99,7 @@
   let firstResponseHours: number | string = $state('');
   let resolutionHours: number | string = $state('');
   let nextResponseHours: number | string = $state('');
+  let warnMinutes: number | string = $state('');
   // Tracked so the hour placeholders follow the priority select on a create,
   // where the built-in default changes as you pick.
   let formPriority = $state('Urgent');
@@ -125,6 +129,7 @@
     firstResponseHours = '';
     resolutionHours = '';
     nextResponseHours = '';
+    warnMinutes = DEFAULT_WARN_MINUTES;
   }
 
   function openEdit(p: EscalationPolicyRow) {
@@ -142,6 +147,7 @@
     // field `readValues` reads, and an input missing from the form reads as ''
     // and clears the override.
     nextResponseHours = p.next_response_hours ?? '';
+    warnMinutes = p.warn_minutes ?? '';
   }
 
   /**
@@ -290,6 +296,26 @@
             <p class="v2-hint">
               Applies to tickets opened from now on, and to any ticket moved to this priority.
               Tickets already open keep the target they were given.
+            </p>
+          </div>
+
+          <div class="v2-field">
+            <label for="e-warn">Warn before a deadline (minutes)</label>
+            <input
+              id="e-warn"
+              class="v2-input"
+              name="warn_minutes"
+              type="number"
+              inputmode="numeric"
+              min="5"
+              max="1440"
+              placeholder="No warning"
+              bind:value={warnMinutes}
+            />
+            <p class="v2-hint">
+              Tells whoever the ticket is assigned to, or the admins when it is nobody's, in the app
+              and on their phone. Counted in business hours, once per deadline. Leave blank for no
+              warning.
             </p>
           </div>
 
@@ -501,7 +527,9 @@
                      built-in default nobody has changed. -->
                 <span class="v2-sub" style="font-size:var(--v2-text-xs)">
                   {targetLabel(p, 'first_response')} reply · {targetLabel(p, 'next_response')} next reply
-                  · {targetLabel(p, 'resolution')} resolve
+                  · {targetLabel(p, 'resolution')} resolve{p.warn_minutes
+                    ? ` · warns ${p.warn_minutes} min before`
+                    : ''}
                 </span>
               </div>
 

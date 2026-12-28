@@ -280,25 +280,45 @@ in `backend/cases/views.py`, Postgres-only raw SQL) and service analytics
 (`backend/cases/analytics.py`). The Analytics page displays a notice when a business-hours
 calendar is active so the difference is explicit.
 
+### Warnings before a deadline
+
+A policy can warn people before a first response or resolution deadline: **Warn before a deadline
+(minutes)** in **Settings > Escalation**, on the web and the phone (`warn_minutes`, 5 to 1,440). A
+new policy starts at 30. Policies made before django-crm 1.67.0 send no warning until you set one.
+
+- The people on the ticket are told, or the admins when nobody active is on it, in the app and as
+  a push on their phone. No email is sent.
+- The minutes are business hours, like the deadline. A ticket due at 9:10 on Monday, with a
+  30-minute warning, warns on Friday 20 minutes before closing.
+- Each deadline warns once. Changing the ticket's priority gives it new deadlines, so it can warn
+  again.
+- An answered, resolved or finished ticket, one in `Pending`, and sample data never warn.
+- A warning has to be shorter than the policy's shortest target, or it would go out as the ticket
+  opens. The API refuses one that is not.
+
 ### SLA escalations
 
-The Celery beat task `cases.tasks.scan_for_breached_cases` (`backend/cases/tasks.py`) runs every
-5 minutes (`crontab(minute="*/5")` in `backend/crm/celery.py`) and requires both a Celery worker
-and a beat scheduler ([Background jobs](../architecture/background-jobs.md)).
+The Celery beat task `cases.tasks.scan_for_breached_cases` (`backend/cases/tasks.py`) sends the
+warnings above and the escalations below. It runs every 5 minutes (`crontab(minute="*/5")` in
+`backend/crm/celery.py`) and needs a Celery worker and a beat scheduler
+([Background jobs](../architecture/background-jobs.md)). Without beat, run
+[`check_ticket_deadlines`](../reference/management-commands.md#check_ticket_deadlines) from cron.
 
 For each org with Tickets available and at least one active `EscalationPolicy`, `_scan_org` checks
-active, non-terminal tickets (`New`, `Assigned`, `Pending`) that:
+active, non-terminal tickets (`New`, `Assigned`, `Pending`), sample data aside, that:
 
 - are past `first_response_sla_deadline` (with `first_response_at` still `null`) or past
   `resolution_sla_deadline` (with `resolved_at` still `null`),
+- missed that deadline in the last 24 hours, or were changed in the last 24 hours, so starting the
+  job for the first time does not raise every old ticket at once (`ESCALATION_WINDOW`),
 - have `escalation_count < 3` (`ESCALATION_COUNT_CAP = 3`), and
 - have not escalated within the last 60 minutes (`ESCALATION_COOLDOWN_MINUTES = 60`).
 
 Each breach half fires only when the matching policy has a target profile set
 (`first_response_target` or `resolution_target`). Actions (`_dispatch_breach`):
 
-- `notify`: emails the target profile and all active members of `notify_team` (deduplicated) via
-  `send_email_to_assigned_user`.
+- `notify`: tells the target profile and all active members of `notify_team` (deduplicated) in the
+  app, on their phone and by email (`send_overdue_email`), saying which deadline was missed.
 - `reassign`: replaces `case.assigned_to` with `[target_profile]`.
 - `notify_and_reassign`: does both.
 

@@ -228,6 +228,8 @@ void main() {
     test('only verbs with active producers are declared', () {
       expect(producedVerbs, [
         'case.assigned',
+        'case.due_soon',
+        'case.overdue',
         'case.mentioned',
         'case.commented',
         'support.replied',

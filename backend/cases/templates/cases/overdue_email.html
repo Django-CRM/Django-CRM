@@ -1,0 +1,23 @@
+{% comment %}
+Sent to the people an escalation policy names when a ticket misses a deadline.
+A ticket's name can come from a customer: autoescaping keeps it text. Never add
+`|safe` here.
+{% endcomment %}<!doctype html>
+<html>
+  <body style="font-family: system-ui, sans-serif; color: #111827; margin: 0; padding: 24px;">
+    <p style="margin: 0 0 16px;"><strong>{{ case.name }}</strong> is overdue.</p>
+    <p style="margin: 0 0 20px;">
+      {% if no_reply %}
+        The customer has not had a first reply, and the {{ case.priority }} priority target has passed.
+      {% else %}
+        It is not resolved, and the {{ case.priority }} priority target has passed.
+      {% endif %}
+    </p>
+    <p style="margin: 0;">
+      <a href="{{ url }}"
+         style="display: inline-block; padding: 10px 16px; background: #2563eb; color: #ffffff; border-radius: 6px; text-decoration: none;">
+        Open the ticket
+      </a>
+    </p>
+  </body>
+</html>

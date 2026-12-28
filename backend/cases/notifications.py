@@ -24,7 +24,7 @@ from django.utils import timezone
 
 from cases.models import CaseWatcher
 from common import notifications as notif_mod
-from common.alerts import one_line, person_name, tell
+from common.alerts import admins, members, one_line, person_name, tell
 from common.models import Notification, Profile
 
 logger = logging.getLogger(__name__)
@@ -185,3 +185,47 @@ def dispatch_for_comment(comment, case, actor: Profile | None = None) -> dict:
         watchers_notified.append(p)
 
     return {"mentioned": mentioned, "watchers_notified": watchers_notified}
+
+
+# The two deadlines a ticket has, as `Case` and `EscalationPolicy` prefix them.
+FIRST_RESPONSE = "first_response"
+RESOLUTION = "resolution"
+
+DUE_SOON_TEXT = {
+    FIRST_RESPONSE: "Reply due soon: {name}",
+    RESOLUTION: "Due to be resolved soon: {name}",
+}
+OVERDUE_TEXT = {
+    FIRST_RESPONSE: "Overdue for a reply: {name}",
+    RESOLUTION: "Overdue to be resolved: {name}",
+}
+
+
+def notify_due_soon(case, half, deadline, pushing=None):
+    """Warn a ticket's assignees, else the org's admins, that `half` is close.
+    `pushing` is `push_configured()`, read once by a caller alerting many."""
+    people = list(members(case.assigned_to.filter(org_id=case.org_id)))
+    tell(
+        people or admins(case.org_id),
+        "case.due_soon",
+        case,
+        case_link(case.pk),
+        name=case.name,
+        data={"deadline": half, "due_at": deadline.isoformat()},
+        push=DUE_SOON_TEXT[half].format(name=one_line(case.name)),
+        pushing=pushing,
+    )
+
+
+def notify_overdue(case, profiles, half, pushing=None):
+    """Tell the people an escalation policy names that `half` was missed."""
+    tell(
+        list(members(profiles.filter(org_id=case.org_id))),
+        "case.overdue",
+        case,
+        case_link(case.pk),
+        name=case.name,
+        data={"deadline": half},
+        push=OVERDUE_TEXT[half].format(name=one_line(case.name)),
+        pushing=pushing,
+    )

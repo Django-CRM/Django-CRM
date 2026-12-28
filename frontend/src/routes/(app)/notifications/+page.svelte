@@ -76,6 +76,8 @@
 
   const ICON: Record<string, typeof Bell> = {
     'case.assigned': UserPlus,
+    'case.due_soon': Clock,
+    'case.overdue': TriangleAlert,
     'case.mentioned': AtSign,
     'case.commented': MessageSquare,
     'support.replied': LifeBuoy,
@@ -125,7 +127,14 @@
     'education.seat_open': ['A seat opened in ', '']
   };
 
-  function namedCopy(n: Row) {
+  const DEADLINE_COPY: Record<string, [string, string]> = {
+    'case.due_soon': ['Reply due soon: ', 'Due to be resolved soon: '],
+    'case.overdue': ['Overdue for a reply: ', 'Overdue to be resolved: ']
+  };
+
+  function namedCopy(n: Row): [string, string] | null {
+    const deadline = DEADLINE_COPY[n.verb];
+    if (deadline) return [deadline[n.data?.deadline === 'resolution' ? 1 : 0], ''];
     return NAMED_COPY[n.verb] ?? null;
   }
 

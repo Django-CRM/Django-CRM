@@ -203,14 +203,14 @@ class TestEscalationPolicyAPI:
 
 @pytest.mark.django_db
 class TestScanForBreachedCases:
-    @patch("cases.tasks.send_email_to_assigned_user")
+    @patch("cases.tasks.send_overdue_email")
     def test_no_policy_does_not_fire(self, mock_email, admin_user, org_a):
         _create_breached_case(admin_user, org_a)
         assert scan_for_breached_cases() == 0
         assert Activity.objects.filter(action="ESCALATED").count() == 0
         mock_email.delay.assert_not_called()
 
-    @patch("cases.tasks.send_email_to_assigned_user")
+    @patch("cases.tasks.send_overdue_email")
     def test_notify_action_fires_once(self, mock_email, admin_user, org_a):
         target = _make_target_profile(org_a)
         _make_policy(
@@ -233,7 +233,7 @@ class TestScanForBreachedCases:
         assert breach_types == {"first_response", "resolution"}
         assert mock_email.delay.called
 
-    @patch("cases.tasks.send_email_to_assigned_user")
+    @patch("cases.tasks.send_overdue_email")
     def test_reassign_action_replaces_assignee(self, mock_email, admin_user, org_a):
         target = _make_target_profile(org_a)
         other = _make_target_profile(org_a, "other@test.com")
@@ -251,7 +251,7 @@ class TestScanForBreachedCases:
         case.refresh_from_db()
         assert list(case.assigned_to.all()) == [target]
 
-    @patch("cases.tasks.send_email_to_assigned_user")
+    @patch("cases.tasks.send_overdue_email")
     def test_cooldown_prevents_double_fire(self, mock_email, admin_user, org_a):
         target = _make_target_profile(org_a)
         _make_policy(org_a, target, priority="Urgent")
@@ -262,7 +262,7 @@ class TestScanForBreachedCases:
         assert scan_for_breached_cases() == 0
         assert Activity.objects.filter(action="ESCALATED").count() == 1
 
-    @patch("cases.tasks.send_email_to_assigned_user")
+    @patch("cases.tasks.send_overdue_email")
     def test_cap_prevents_runaway_escalation(self, mock_email, admin_user, org_a):
         target = _make_target_profile(org_a)
         _make_policy(org_a, target, priority="Urgent")
@@ -272,7 +272,7 @@ class TestScanForBreachedCases:
         assert scan_for_breached_cases() == 0
         assert Activity.objects.filter(action="ESCALATED").count() == 0
 
-    @patch("cases.tasks.send_email_to_assigned_user")
+    @patch("cases.tasks.send_overdue_email")
     def test_terminal_cases_skipped(self, mock_email, admin_user, org_a):
         target = _make_target_profile(org_a)
         _make_policy(org_a, target, priority="Urgent")
@@ -280,14 +280,14 @@ class TestScanForBreachedCases:
         Case.objects.filter(pk=case.pk).update(status="Closed")
         assert scan_for_breached_cases() == 0
 
-    @patch("cases.tasks.send_email_to_assigned_user")
+    @patch("cases.tasks.send_overdue_email")
     def test_inactive_policy_skipped(self, mock_email, admin_user, org_a):
         target = _make_target_profile(org_a)
         _make_policy(org_a, target, priority="Urgent", is_active=False)
         _create_breached_case(admin_user, org_a)
         assert scan_for_breached_cases() == 0
 
-    @patch("cases.tasks.send_email_to_assigned_user")
+    @patch("cases.tasks.send_overdue_email")
     def test_team_members_added_to_notify_recipients(
         self, mock_email, admin_user, org_a
     ):
@@ -312,7 +312,7 @@ class TestScanForBreachedCases:
         assert str(target.id) in called_recipients
         assert str(member.id) in called_recipients
 
-    @patch("cases.tasks.send_email_to_assigned_user")
+    @patch("cases.tasks.send_overdue_email")
     def test_only_first_response_breached(self, mock_email, admin_user, org_a):
         target = _make_target_profile(org_a)
         _make_policy(org_a, target, priority="Urgent")
@@ -323,7 +323,7 @@ class TestScanForBreachedCases:
         breach_types = {b["breach_type"] for b in activity.metadata["breaches"]}
         assert breach_types == {"first_response"}
 
-    @patch("cases.tasks.send_email_to_assigned_user")
+    @patch("cases.tasks.send_overdue_email")
     def test_first_response_recorded_skips_after_response(
         self, mock_email, admin_user, org_a
     ):

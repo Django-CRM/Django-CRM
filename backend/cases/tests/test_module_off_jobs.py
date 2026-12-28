@@ -48,7 +48,7 @@ def clock():
 
 @pytest.fixture(autouse=True)
 def no_email():
-    with patch("cases.tasks.send_email_to_assigned_user") as send:
+    with patch("cases.tasks.send_overdue_email") as send:
         yield send
 
 
