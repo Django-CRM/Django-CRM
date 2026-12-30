@@ -225,7 +225,7 @@ def is_built_in_list(module):
     return module in _built_in_list_modules()
 
 
-def _unavailable_list_message(org, module):
+def unavailable_list_message(org, module):
     """Why ``org`` cannot save a view on ``module``: its module is off, or the
     list is not one of its lists at all (DRF's own choice message, kept from
     when ``module`` was a choice field)."""
@@ -277,17 +277,17 @@ def _clean_filters(spec, value):
     return cleaned
 
 
-def _check_values(profile, spec, filters):
-    """Run the list's own parameter parsing over ``filters``.
+def filtered_rows(profile, spec, filters):
+    """The rows ``spec``'s list shows ``profile`` for stored ``filters``.
 
-    The queryset is built, never evaluated. A malformed id, date or number
-    raises the list's own ``ValidationError`` while it is being built.
+    The list's own parameter parsing runs while the queryset is built, so a
+    malformed id, date or number raises here, before any query.
     """
     params = QueryDict(mutable=True)
     for key, values in filters.items():
         params.setlist(key, values)
     try:
-        spec.query(profile, params)
+        return spec.query(profile, params)
     except serializers.ValidationError as exc:
         # The list names the parameter it refused; kept as one flat sentence
         # per parameter, which is what both clients show.
@@ -300,13 +300,23 @@ def _check_values(profile, spec, filters):
         raise serializers.ValidationError({"filters": detail}) from None
 
 
+def checked_filters(profile, spec, value):
+    """``value`` cleaned for storage, or a 400 under ``filters``."""
+    try:
+        filters = _clean_filters(spec, value)
+    except serializers.ValidationError as exc:
+        raise serializers.ValidationError({"filters": exc.detail}) from None
+    filtered_rows(profile, spec, filters)
+    return filters
+
+
 @extend_schema_field(
     {
         "type": "object",
         "additionalProperties": {"type": "array", "items": {"type": "string"}},
     }
 )
-class _FiltersField(serializers.JSONField):
+class FiltersField(serializers.JSONField):
     """Stored as ``_clean_filters`` leaves it: ``{param: [text, ...]}``."""
 
 
@@ -319,7 +329,7 @@ class SavedViewSerializer(serializers.ModelSerializer):
     from.
     """
 
-    filters = _FiltersField(required=False)
+    filters = FiltersField(required=False)
 
     class Meta:
         model = SavedView
@@ -348,14 +358,10 @@ class SavedViewSerializer(serializers.ModelSerializer):
         spec = saved_lists(profile.org).get(module)
         if spec is None:
             raise serializers.ValidationError(
-                {"module": [_unavailable_list_message(profile.org, module)]}
+                {"module": [unavailable_list_message(profile.org, module)]}
             )
         if "filters" in attrs:
-            try:
-                attrs["filters"] = _clean_filters(spec, attrs["filters"])
-            except serializers.ValidationError as exc:
-                raise serializers.ValidationError({"filters": exc.detail}) from None
-            _check_values(profile, spec, attrs["filters"])
+            attrs["filters"] = checked_filters(profile, spec, attrs["filters"])
 
         mine = SavedView.objects.filter(org=profile.org, profile=profile, module=module)
         if instance is not None:

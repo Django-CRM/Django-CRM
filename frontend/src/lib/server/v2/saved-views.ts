@@ -27,6 +27,7 @@ import { FILTER_FIELDS as DEAL_FIELDS, BOARD_FIELDS } from './deals.js';
 import { FILTER_FIELDS as TICKET_FIELDS, OPEN_STATUSES } from './tickets.js';
 import { FILTER_FIELDS as INVOICE_FIELDS } from './invoices.js';
 import { FILTERS } from '#lib/v2/filters.js';
+import { LIST_PAGE } from '#lib/v2/custom-reports.js';
 import type { components } from '#lib/api-schema.js';
 
 type Schemas = components['schemas'];
@@ -47,16 +48,6 @@ export const SAVED_VIEW_KEYS = {
   invoices: [...INVOICE_FIELDS]
 };
 
-/** The filter-bar page each API list is drawn on. */
-const PAGE = {
-  leads: 'leads',
-  contacts: 'contacts',
-  accounts: 'accounts',
-  opportunities: 'pipeline',
-  cases: 'tickets',
-  invoices: 'invoices'
-};
-
 /**
  * How one page's URL maps onto a view (the `Spec` in `#lib/v2/saved-views.js`),
  * for the URL it is showing.
@@ -70,7 +61,7 @@ const PAGE = {
  * @param params the page's query string
  */
 export function savedViewSpec(module: keyof typeof SAVED_VIEW_KEYS, params: URLSearchParams): Spec {
-  const multi = FILTERS[PAGE[module]].fields.filter((f) => f.multi).map((f) => f.key);
+  const multi = FILTERS[LIST_PAGE[module]].fields.filter((f) => f.multi).map((f) => f.key);
   if (module === 'opportunities') {
     const board = params.get('view') === 'board';
     return {

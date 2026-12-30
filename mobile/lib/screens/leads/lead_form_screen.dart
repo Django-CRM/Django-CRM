@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../widgets/common/marketing_consent_field.dart';
 import '../../core/theme/theme.dart';
+import '../../data/models/industries.dart';
 import '../../data/models/models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/duplicates_provider.dart';
@@ -40,41 +41,6 @@ const List<({String code, String label})> _kCurrencies = [
   (code: 'BRL', label: 'BRL - Real'),
   (code: 'MXN', label: 'MXN - Peso'),
   (code: 'ZAR', label: 'ZAR - Rand'),
-];
-
-// Industries mirror the backend's INDCHOICES (common/utils.py). Keeping these
-// in sync prevents free-text drift (Tech / Technology / tech) across orgs.
-const List<String> _kIndustries = [
-  'ADVERTISING',
-  'AGRICULTURE',
-  'APPAREL & ACCESSORIES',
-  'AUTOMOTIVE',
-  'BANKING',
-  'BIOTECHNOLOGY',
-  'BUILDING MATERIALS & EQUIPMENT',
-  'CHEMICAL',
-  'COMPUTER',
-  'EDUCATION',
-  'ELECTRONICS',
-  'ENERGY',
-  'ENTERTAINMENT & LEISURE',
-  'FINANCE',
-  'FOOD & BEVERAGE',
-  'GROCERY',
-  'HEALTHCARE',
-  'INSURANCE',
-  'LEGAL',
-  'MANUFACTURING',
-  'PUBLISHING',
-  'REAL ESTATE',
-  'SERVICE',
-  'SOFTWARE',
-  'SPORTS',
-  'TECHNOLOGY',
-  'TELECOMMUNICATIONS',
-  'TELEVISION',
-  'TRANSPORTATION',
-  'VENTURE CAPITAL',
 ];
 
 String? _countryLabel(String? code) {
@@ -1938,7 +1904,7 @@ class _LeadFormScreenState extends ConsumerState<LeadFormScreen> {
         title: 'Industry',
         options: [
           (value: '', label: 'None'),
-          for (final ind in _kIndustries) (value: ind, label: ind),
+          for (final ind in kIndustries) (value: ind, label: ind),
         ],
         selectedValue: _industryController.text,
         onSelected: (value) {

@@ -168,6 +168,15 @@ class _MoreSheet extends ConsumerWidget {
               },
             ),
           _SheetItem(
+            icon: LucideIcons.chartColumn,
+            label: 'Reports',
+            onTap: () {
+              final router = GoRouter.of(context);
+              Navigator.pop(context);
+              router.push(AppRoutes.reports);
+            },
+          ),
+          _SheetItem(
             icon: LucideIcons.settings,
             label: 'Settings',
             onTap: () {

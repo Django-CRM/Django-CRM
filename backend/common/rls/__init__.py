@@ -179,6 +179,8 @@ ORG_SCOPED_TABLES = [
     # Saved list views (G29). Private to one profile as well; the views filter
     # on it, this keeps another org's rows out even if one forgets.
     "saved_view",
+    # Saved reports. Private or shared within the org; the views decide which.
+    "saved_report",
     # Programmatic API access
     # NOTE: personal_access_token is intentionally NOT RLS-protected. It is an
     # auth-bootstrap table (looked up by token_hash before any tenant context

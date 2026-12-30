@@ -125,23 +125,22 @@ def _conversion_refused(request, serializer):
     )
 
 
-def lead_list_queryset(profile, params):
+def lead_list_queryset(profile, params, converted=False):
     """The rows ``GET /api/leads/`` lists for this caller, before it splits them.
 
     The read rule, every query parameter the list takes, and its order, in one
     place: the list and the CSV export both start here, so the file a person
     downloads holds exactly the leads the page would show them with the same
-    filters. Converted leads are never listed. ``?open=true`` leaves out the
+    filters. Converted leads are never listed; only a report asks for them,
+    with ``converted``. ``?open=true`` leaves out the
     closed ones too, which is what the web list shows; without it both halves
     come back, as the mobile list reads them. ``?unanswered=true`` keeps only
     the leads waiting for an answer (`leads.response`), longest wait first.
     ``?sort=score`` puts the highest score first instead (`automation.scoring`).
     """
-    queryset = (
-        access.visible_leads_qs(profile)
-        .exclude(status="converted")
-        .order_by("-created_at", "-id")
-    )
+    queryset = access.visible_leads_qs(profile).order_by("-created_at", "-id")
+    if not converted:
+        queryset = queryset.exclude(status="converted")
     if params.get("name"):
         name = params.get("name")
         queryset = queryset.filter(

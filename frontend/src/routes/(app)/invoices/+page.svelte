@@ -1,8 +1,11 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { asInternalPath } from '#lib/utils/paths.js';
   import { page } from '$app/state';
+  import { makeReportHref } from '#lib/v2/custom-reports.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SectionTabs from '#lib/v2/components/SectionTabs.svelte';
+  import ActionMenu from '#lib/v2/components/ActionMenu.svelte';
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
   import ViewSwitch from '#lib/v2/components/ViewSwitch.svelte';
   import StatCard from '#lib/v2/components/StatCard.svelte';
@@ -22,7 +25,16 @@
   import { dueText, invoiceLanes } from '#lib/v2/lanes.js';
   import { INVOICE_STATUS_TONE, invoiceStatusLabel } from '#lib/v2/enums.js';
   import { enhance } from '#lib/enhance.js';
-  import { Columns3, Download, Plus, Receipt, Send, Table2 } from '@lucide/svelte';
+  import {
+    ChartColumn,
+    Columns3,
+    Download,
+    Ellipsis,
+    Plus,
+    Receipt,
+    Send,
+    Table2
+  } from '@lucide/svelte';
   import { isOn } from '#lib/v2/modules.js';
   import { rememberQueue } from '#lib/v2/record-queue.js';
   import type { PageData, PageProps } from './$types';
@@ -155,13 +167,18 @@
   {#snippet actions()}
     <!-- The page's own query string: the export rebuilds the same API query
          from it, so the file holds every row this list would page through. -->
-    <a
-      class="v2-btn"
-      href="{resolve('api/invoices/export')}?{page.url.searchParams}"
-      data-sveltekit-reload
-    >
-      <Download />Export
-    </a>
+    <ActionMenu label="More" icon={Ellipsis}>
+      <li>
+        <a href="{resolve('api/invoices/export')}?{page.url.searchParams}" data-sveltekit-reload>
+          <Download />Export
+        </a>
+      </li>
+      <li>
+        <a href={resolve(asInternalPath(makeReportHref('invoices', page.url.searchParams)))}>
+          <ChartColumn />Make a report
+        </a>
+      </li>
+    </ActionMenu>
     <a class="v2-btn v2-btn-primary" href={resolve('invoices/new')}><Plus />New invoice</a>
   {/snippet}
 </PageHeader>

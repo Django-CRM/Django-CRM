@@ -120,6 +120,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Tasks'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Reports'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 

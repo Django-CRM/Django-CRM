@@ -19,6 +19,7 @@ const CORE = [
   'notifications',
   'objects',
   'profile',
+  'reports',
   'settings',
   'team',
   'welcome'

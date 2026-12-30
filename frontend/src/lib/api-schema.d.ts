@@ -5796,6 +5796,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_list"];
+        put?: never;
+        post: operations["reports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["reports_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["reports_partial_update"];
+        trace?: never;
+    };
+    "/api/reports/{id}/data/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_data_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{id}/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every group, not only the first `MAX_ROWS` the page shows. */
+        get: operations["reports_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_options_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reports_preview_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/saved-views/": {
         parameters: {
             query?: never;
@@ -10587,6 +10684,13 @@ export interface components {
          * @enum {string}
          */
         DiscountTypeEnum: "PERCENTAGE" | "FIXED";
+        /**
+         * @description * `table` - Table
+         *     * `bar` - Bar chart
+         *     * `number` - Number
+         * @enum {string}
+         */
+        DisplayEnum: "table" | "bar" | "number";
         Document: {
             /** Format: uuid */
             readonly id: string;
@@ -13360,6 +13464,13 @@ export interface components {
          * @enum {string}
          */
         MatchEnum: "all" | "any";
+        /**
+         * @description * `count` - Count
+         *     * `sum` - Total
+         *     * `average` - Average
+         * @enum {string}
+         */
+        MeasureEnum: "count" | "sum" | "average";
         MergeRequestRequest: {
             /** Format: uuid */
             merge_id: string;
@@ -15272,6 +15383,22 @@ export interface components {
             is_active?: boolean;
         };
         /**
+         * @description A saved report. ``is_mine`` is who may change it, ``can_delete`` who may
+         *     delete it: its owner, or an admin once it is shared. ``owner_name`` is blank when they have left.
+         */
+        PatchedSavedReportRequest: {
+            name?: string;
+            module?: string;
+            filters?: {
+                [key: string]: string[];
+            };
+            group_by?: string[];
+            measure?: components["schemas"]["MeasureEnum"];
+            amount_field?: string;
+            display?: components["schemas"]["DisplayEnum"];
+            is_shared?: boolean;
+        };
+        /**
          * @description One saved view, as its owner reads and writes it.
          *
          *     ``org`` and ``profile`` are set by the view from the request, and a body
@@ -16717,6 +16844,61 @@ export interface components {
             /** Format: double */
             readonly median_days_to_reply: number;
         };
+        ReportAmountOption: {
+            key: string;
+            label: string;
+        };
+        /** @description Schema only: what `common.reports.run_report` returns. */
+        ReportData: {
+            groups: components["schemas"]["ReportGroup"][];
+            measure: components["schemas"]["MeasureEnum"];
+            measure_label: string;
+            rows: components["schemas"]["_ReportRow"][];
+            totals: components["schemas"]["_Figure"][];
+            /** @description A record can count in more than one row, so rows may add up to more than the totals. */
+            overlapping: boolean;
+            /** @description Matching records left out of a sum or average because they have no amount. */
+            without_amount: number;
+            /** @description There are more groups than were returned. */
+            truncated: boolean;
+        };
+        /** @description What a report works out, checked against its list. */
+        ReportDefinitionRequest: {
+            module: string;
+            filters?: {
+                [key: string]: string[];
+            };
+            group_by?: string[];
+            measure?: components["schemas"]["MeasureEnum"];
+            amount_field?: string;
+            display?: components["schemas"]["DisplayEnum"];
+        };
+        ReportGroup: {
+            key: string;
+            label: string;
+        };
+        ReportGroupOption: {
+            key: string;
+            label: string;
+            overlapping: boolean;
+        };
+        ReportGroupValue: {
+            value: string | null;
+            label: string;
+        };
+        ReportList: {
+            module: string;
+            label: string;
+            group_by: components["schemas"]["ReportGroupOption"][];
+            amounts: components["schemas"]["ReportAmountOption"][];
+        };
+        ReportListResponse: {
+            reports: components["schemas"]["SavedReport"][];
+            limit: number;
+        };
+        ReportOptions: {
+            lists: components["schemas"]["ReportList"][];
+        };
         /**
          * @description * `notify` - Notify
          *     * `reassign` - Reassign
@@ -17147,6 +17329,50 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        /**
+         * @description A saved report. ``is_mine`` is who may change it, ``can_delete`` who may
+         *     delete it: its owner, or an admin once it is shared. ``owner_name`` is blank when they have left.
+         */
+        SavedReport: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            module: string;
+            filters: {
+                [key: string]: string[];
+            };
+            group_by: string[];
+            measure: components["schemas"]["MeasureEnum"];
+            amount_field: string;
+            display: components["schemas"]["DisplayEnum"];
+            is_shared: boolean;
+            readonly owner_name: string;
+            readonly is_mine: boolean;
+            readonly can_delete: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+            /**
+             * Last Modified At
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        /**
+         * @description A saved report. ``is_mine`` is who may change it, ``can_delete`` who may
+         *     delete it: its owner, or an admin once it is shared. ``owner_name`` is blank when they have left.
+         */
+        SavedReportRequest: {
+            name: string;
+            module: string;
+            filters?: {
+                [key: string]: string[];
+            };
+            group_by?: string[];
+            measure?: components["schemas"]["MeasureEnum"];
+            amount_field?: string;
+            display?: components["schemas"]["DisplayEnum"];
+            is_shared?: boolean;
         };
         /**
          * @description One saved view, as its owner reads and writes it.
@@ -18743,6 +18969,15 @@ export interface components {
             secret_hint: string;
         };
         /**
+         * @description Schema only. ``value`` is text: a whole number for a count, else an
+         *     amount in ``currency``, null for an average of nothing.
+         */
+        _Figure: {
+            currency: string | null;
+            count: number;
+            value: string | null;
+        };
+        /**
          * @description A deal's line on a board card: the mobile card counts them. Plain
          *     columns only, so a board of cards adds one prefetch and no query per line
          *     (the full `OpportunityLineItemSerializer` reads each line's product and
@@ -18766,6 +19001,16 @@ export interface components {
             profile: string;
             /** Format: decimal */
             hourly_rate: string;
+        };
+        /**
+         * @description Schema only: one group's figure. A group's ``value`` is null for the
+         *     records that have none, and ``YYYY-MM`` for a month.
+         */
+        _ReportRow: {
+            currency: string | null;
+            count: number;
+            value: string | null;
+            groups: components["schemas"]["ReportGroupValue"][];
         };
     };
     responses: never;
@@ -29735,6 +29980,206 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecycleBinRefusal"];
+                };
+            };
+        };
+    };
+    reports_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportListResponse"];
+                };
+            };
+        };
+    };
+    reports_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedReportRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SavedReportRequest"];
+                "multipart/form-data": components["schemas"]["SavedReportRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedReport"];
+                };
+            };
+        };
+    };
+    reports_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedReport"];
+                };
+            };
+        };
+    };
+    reports_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reports_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSavedReportRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSavedReportRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSavedReportRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedReport"];
+                };
+            };
+        };
+    };
+    reports_data_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportData"];
+                };
+            };
+        };
+    };
+    reports_export_retrieve: {
+        parameters: {
+            query?: {
+                format?: "csv" | "json";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    reports_options_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOptions"];
+                };
+            };
+        };
+    };
+    reports_preview_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportDefinitionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReportDefinitionRequest"];
+                "multipart/form-data": components["schemas"]["ReportDefinitionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportData"];
                 };
             };
         };
