@@ -55,6 +55,10 @@ empty, zero or `null`. **An empty list on a narrow token therefore does not mean
 Add the module's `read` scope to see them. Records of an installed app appear in search only for a
 token holding `*:read`, or one with no scopes.
 
+`POST /api/mcp/` needs no scope of its own, although it is a `POST`. Each tool behind it names the
+scope it needs and refuses a token without it. See
+[AI agents](../integrations/ai-agents.md#connect-an-mcp-client).
+
 A linked record is still named: a ticket shows its account's name and its contacts' names and email
 addresses, and an invoice shows its deal's name but not its amount.
 

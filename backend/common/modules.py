@@ -395,6 +395,8 @@ ROUTE_MODULES: dict[str, Requires] = {
     "api/custom-fields/": CORE,
     "api/dashboard/": CORE,
     "api/devices/": CORE,
+    # Each MCP tool answers for its own modules, as its endpoint does.
+    "api/mcp/": CORE,
     "api/notifications/": CORE,
     "api/org/": CORE,
     "api/packs/": CORE,

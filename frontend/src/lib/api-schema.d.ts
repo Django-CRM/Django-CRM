@@ -4224,6 +4224,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mcp/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The MCP endpoint for AI assistants. Takes one JSON-RPC message. */
+        post: operations["mcp_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications/": {
         parameters: {
             query?: never;
@@ -13464,6 +13481,16 @@ export interface components {
          * @enum {string}
          */
         MatchEnum: "all" | "any";
+        McpReply: {
+            jsonrpc: string;
+            id: unknown;
+            result?: {
+                [key: string]: unknown;
+            };
+            error?: {
+                [key: string]: unknown;
+            };
+        };
         /**
          * @description * `count` - Count
          *     * `sum` - Total
@@ -27361,6 +27388,38 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MacroRenderResponse"];
                 };
+            };
+        };
+    };
+    mcp_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpReply"];
+                };
+            };
+            /** @description No response body */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -1,15 +1,14 @@
 # AI agents
 
-An AI agent talks to BottleCRM the same way any other program does: over the REST API under
-`/api/`, authenticated with a personal access token. There is no separate agent protocol, no
-agent-specific endpoint, and no service account. The agent is a normal API client, so RLS, RBAC
-and field validation apply to it exactly as they apply to the web app and the mobile app.
+An AI agent reaches BottleCRM in one of two ways, both authenticated with a personal access token:
 
-This is a deliberate choice. BottleCRM previously shipped a Model Context Protocol (MCP) server at
-`/mcp`, a thin proxy that re-issued each tool call as an HTTP request to this same API. It covered
-eight entities out of the full product and added no capability the API did not already have, so it
-was removed. Point your agent at the API directly. It can access the resources and
-operations permitted by its token scopes and the owning profile's permissions.
+- **The REST API** under `/api/`, like any other program. It reaches everything the token may.
+- **The Model Context Protocol (MCP)** at `/api/mcp/`, for assistants that connect to MCP servers.
+  It offers a few read-only [tools](#connect-an-mcp-client), each running the same code as a REST
+  endpoint.
+
+There is no service account and no second permission model. Either way the agent is a normal API
+client, so RLS, RBAC and scopes apply to it exactly as they do to any other request with that token.
 
 ## Give the agent a token
 
@@ -26,6 +25,50 @@ curl -H "Authorization: Bearer bcrm_pat_..." \
 
 See [Tokens and API keys](../api/tokens-and-api-keys.md#personal-access-tokens) for the full
 lifecycle: creation, expiry, validation and revocation.
+
+## Connect an MCP client
+
+Point the client at your API's `/api/mcp/`, trailing slash included, with the token as a bearer
+header. In a client that reads a JSON configuration, that is usually:
+
+```json
+{
+  "mcpServers": {
+    "bottlecrm": {
+      "type": "http",
+      "url": "https://api.bottlecrm.io/api/mcp/",
+      "headers": {"Authorization": "Bearer bcrm_pat_..."}
+    }
+  }
+}
+```
+
+A client that only signs in through OAuth cannot connect. The organization API key and a signed-in
+session are refused.
+
+| Tool | Returns | Same as | Scope |
+| --- | --- | --- | --- |
+| `search` | Up to six records of each type matching `query` | `GET /api/search/` | `search:read` |
+| `my_day` | The token owner's queue for today and the coming week | `GET /api/dashboard/today/` | `dashboard:read` |
+
+The client sees only the tools its token has the scope for, and calling another one by name is
+refused. Both tools leave out the modules the token has no `read` scope for, as their endpoints do,
+so a token for these two tools also needs the scopes of the records it should see:
+
+```json
+{"name": "assistant", "scopes": ["search:read", "dashboard:read", "leads:read", "cases:read"]}
+```
+
+`*:read` covers every record and both tools.
+
+The endpoint speaks protocol revision 2026-07-28 and, for clients that have not moved to it yet,
+2025-11-25 and 2025-06-18. It keeps no session and never streams: each `POST` gets one JSON reply.
+A request that carries an `Origin` header, which only a browser sends, must come from one of
+`CORS_ALLOWED_ORIGINS`.
+
+**Records hold text written by outsiders.** A lead from a web form or a ticket from an email can
+contain instructions aimed at the assistant reading it. The tools here only read, but the same
+assistant may have others that send or change things, so keep its confirmation prompts on.
 
 ## Let the agent discover the API
 

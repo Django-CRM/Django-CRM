@@ -213,6 +213,27 @@ def _entry_resource(entry):
     return _CORE_RESOURCES.get(entry.key, "*")
 
 
+def search_records(profile, q):
+    """What `q` matches among the records `profile` and its token may read."""
+    q = q.strip()
+    if len(q) < MIN_QUERY:
+        return {"query": q, "results": []}
+
+    org = profile.org
+    results = []
+    for entry in all_objects(org):
+        if not token_may_read(_entry_resource(entry)):
+            continue
+        for hit in entry.search_hits(profile, q, PER_TYPE) or ():
+            results.append({**hit, "group": entry.label_plural})
+    for group, module, search in NON_OBJECT_SEARCH_SOURCES:
+        if may_show_module(org, module):
+            for hit in search(profile, q, PER_TYPE):
+                results.append({**hit, "group": group})
+
+    return {"query": q, "results": results}
+
+
 class GlobalSearchView(APIView):
     """``GET /api/search/?q=<query>``. A handful of matches per record type."""
 
@@ -243,21 +264,5 @@ class GlobalSearchView(APIView):
         }
     )
     def get(self, request):
-        q = (request.query_params.get("q") or "").strip()
-        if len(q) < MIN_QUERY:
-            return Response({"query": q, "results": []})
-
-        profile = request.profile
-        org = profile.org
-        results = []
-        for entry in all_objects(org):
-            if not token_may_read(_entry_resource(entry)):
-                continue
-            for hit in entry.search_hits(profile, q, PER_TYPE) or ():
-                results.append({**hit, "group": entry.label_plural})
-        for group, module, search in NON_OBJECT_SEARCH_SOURCES:
-            if may_show_module(org, module):
-                for hit in search(profile, q, PER_TYPE):
-                    results.append({**hit, "group": group})
-
-        return Response({"query": q, "results": results})
+        q = request.query_params.get("q") or ""
+        return Response(search_records(request.profile, q))

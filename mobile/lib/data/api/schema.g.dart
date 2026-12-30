@@ -1554,6 +1554,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/macros/{id}/render/': {
     'POST': <String>{'case_id'},
   },
+  '/api/mcp/': {'POST': null},
   '/api/notifications/': {'GET': <String>{}},
   '/api/notifications/read-all/': {
     'POST': <String>{'before'},
@@ -14504,6 +14505,25 @@ class MainTask {
   final Map<String, dynamic> json;
   final String? id;
   final String? title;
+}
+
+class McpReply {
+  const McpReply(this.json, {this.jsonrpc, this.id, this.result, this.error});
+
+  factory McpReply.fromJson(Map<String, dynamic> json) => McpReply(
+    json,
+    jsonrpc: _string(json['jsonrpc']),
+    id: _any(json['id']),
+    result: _json(json['result']),
+    error: _json(json['error']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? jsonrpc;
+  final Object? id;
+  final Map<String, dynamic>? result;
+  final Map<String, dynamic>? error;
 }
 
 class MergeResponse {

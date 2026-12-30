@@ -22,7 +22,8 @@ THE GRAMMAR
     anything in the body. A path in ``CROSS_RESOURCE_PATHS`` acts on a second
     resource's records and needs that resource's scope as well. An endpoint that
     only lists another module's records beside its own leaves them out instead,
-    see ``common.token_access``.
+    see ``common.token_access``. ``MCP_PATH`` needs no scope to call: every
+    request to it is a POST, and each tool behind it checks its own.
 
 ``write`` does NOT imply ``read``. A token that may create leads but not list
 them is a coherent thing to want, and a scope whose name understates what it
@@ -83,6 +84,8 @@ API_RESOURCES = frozenset(
         "invoices",
         "leads",
         "macros",
+        # The MCP endpoint. Listed to match the URLconf: see MCP_PATH.
+        "mcp",
         "notifications",
         "opportunities",
         "org",
@@ -191,6 +194,10 @@ CROSS_RESOURCE_PATHS = (
         "time-entries:{action}",
     ),
 )
+
+# Reached with any usable token. What a call may do is decided per tool
+# (`common.mcp_tools`), since the path and method are the same for all of them.
+MCP_PATH = "/api/mcp/"
 
 # Read or write access to a credential, from a credential. See the module
 # docstring: no scope opens these, and neither does an empty scope list.
@@ -314,6 +321,8 @@ def action_for(method, path):
 
 def required_scopes(method, path):
     """Every scope this request needs, or ``None`` when no scope can match it."""
+    if path == MCP_PATH:
+        return []
     resource = resource_for_path(path)
     if resource is None:
         return None
@@ -402,7 +411,7 @@ def check_request(scopes, method, path):
         return denial
     if not scopes_allow(scopes, method, path):
         needed = required_scopes(method, path)
-        if needed is None:
+        if not needed:
             action = action_for(method, path)
             return f"This token is not scoped for {action} access to this endpoint."
         # `scopes_allow` refused, so some needed scope is missing, or every
