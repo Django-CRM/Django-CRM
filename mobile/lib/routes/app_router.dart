@@ -104,6 +104,10 @@ import '../screens/tickets/ticket_board_screen.dart';
 import '../screens/timesheet/time_report_screen.dart';
 import '../screens/timesheet/timesheet_screen.dart';
 import '../screens/notifications/notifications_screen.dart';
+import '../data/models/report.dart';
+import '../screens/reports/report_form_screen.dart';
+import '../screens/reports/report_screen.dart';
+import '../screens/reports/reports_list_screen.dart';
 import '../screens/projects/project_detail_screen.dart';
 import '../screens/projects/project_form_screen.dart';
 import '../screens/projects/projects_list_screen.dart';
@@ -509,6 +513,37 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           path: AppRoutes.goalEdit,
           child: GoalFormScreen(goalId: state.pathParameters['id'] ?? ''),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.reports,
+        name: 'reports',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ReportsListScreen(),
+      ),
+      // Literal `new` must be declared before `:id`.
+      GoRoute(
+        path: AppRoutes.reportNew,
+        name: 'reportNew',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => ReportFormScreen(
+          start: state.extra is StartingPoint
+              ? state.extra as StartingPoint
+              : null,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.reportDetail,
+        name: 'reportDetail',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            ReportScreen(reportId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: AppRoutes.reportEdit,
+        name: 'reportEdit',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            ReportFormScreen(reportId: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: AppRoutes.help,

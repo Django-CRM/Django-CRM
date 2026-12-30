@@ -53,6 +53,7 @@
     // The page's saved views (`loadSavedViews`), on the six lists that take
     // them. Absent everywhere else, and then no menu is drawn.
     saved = null,
+    clearHref = undefined,
     trailing = undefined
   }: {
     page: string;
@@ -69,6 +70,8 @@
     onlyFields?: string[];
     onlyPresets?: string[];
     saved?: ComponentProps<typeof SavedViews>['saved'] | null;
+    /** Where "Clear all" goes, on a page whose URL holds more than filters. */
+    clearHref?: string;
     /** Sits at the far end of the bar: the layout switch. */
     trailing?: Snippet;
   } = $props();
@@ -199,7 +202,7 @@
              offering (a Stage value left over on the board, say) is exactly
              the kind of param this view cannot honour, so submitting Apply
              here drops it rather than carrying it along as a hidden input. -->
-        {#each [...url.searchParams] as [key, value] (key)}
+        {#each [...url.searchParams] as [key, value], i (i)}
           {#if !descriptor.fields.some((f) => f.key === key || f.gteKey === key || f.lteKey === key)}
             <input type="hidden" name={key} {value} />
           {/if}
@@ -292,7 +295,9 @@
 
         <div class="v2-filter-actions">
           <button class="v2-btn v2-btn-primary v2-btn-sm" type="submit">Apply</button>
-          <a class="v2-btn v2-btn-sm" href={resolve(asInternalPath(url.pathname))}>Clear all</a>
+          <a class="v2-btn v2-btn-sm" href={resolve(asInternalPath(clearHref ?? url.pathname))}>
+            Clear all
+          </a>
         </div>
       </form>
     </details>

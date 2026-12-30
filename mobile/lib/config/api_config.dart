@@ -351,6 +351,14 @@ class ApiConfig {
   static String get savedViews => '$apiBaseUrl/saved-views/';
   static String savedView(String id) => '$apiBaseUrl/saved-views/$id/';
 
+  /// Custom reports: the caller's own and the org's shared ones.
+  static String get reports => '$apiBaseUrl/reports/';
+  static String get reportOptions => '$apiBaseUrl/reports/options/';
+  static String get reportPreview => '$apiBaseUrl/reports/preview/';
+  static String report(String id) => '$apiBaseUrl/reports/$id/';
+  static String reportData(String id) => '$apiBaseUrl/reports/$id/data/';
+  static String reportExport(String id) => '$apiBaseUrl/reports/$id/export/';
+
   /// Opportunity comment (for update/delete)
   static String opportunityComment(String commentId) =>
       '$apiBaseUrl/opportunities/comment/$commentId/';

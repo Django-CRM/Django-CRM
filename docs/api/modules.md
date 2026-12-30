@@ -211,7 +211,7 @@ target is refused the same way.
 Other surfaces follow the modules too:
 
 - **Saved views** of an off module are left out of the list and answer `404`; creating one is
-  refused.
+  refused. **Reports** on its list do the same.
 - **Webhooks.** Nothing is emitted for an off module, and the event catalogue leaves it out. An
   endpoint keeps the events it already stored for an off module, and subscribing to a new one is
   `400` under `events` with the module message. Deliveries already queued are still sent.

@@ -400,6 +400,8 @@ ROUTE_MODULES: dict[str, Requires] = {
     "api/packs/": CORE,
     "api/profile/": CORE,
     "api/recycle-bin/": CORE,
+    # Each report is checked against its list's module in the view.
+    "api/reports/": CORE,
     "api/saved-views/": CORE,
     "api/search/": CORE,
     "api/tags/": CORE,

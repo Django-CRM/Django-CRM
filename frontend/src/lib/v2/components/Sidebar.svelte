@@ -4,6 +4,7 @@
   import { page } from '$app/state';
   import {
     Sun,
+    ChartColumn,
     Columns3,
     Target,
     Building2,
@@ -83,6 +84,7 @@
 
   const ICONS: Record<string, typeof Sun> = {
     Sun,
+    ChartColumn,
     Columns3,
     Target,
     Building2,

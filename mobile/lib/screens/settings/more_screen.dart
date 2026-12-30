@@ -79,6 +79,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 description: 'Sales expected each month, and what was won',
                 onTap: () => context.push(AppRoutes.dealForecast),
               ),
+            MenuRow(
+              icon: LucideIcons.chartColumn,
+              label: 'Reports',
+              description: 'Your records counted or added up, by group',
+              onTap: () => context.push(AppRoutes.reports),
+            ),
             for (final key in _workspaceModuleKeys(
               ref.watch(shownModulesProvider),
             ))

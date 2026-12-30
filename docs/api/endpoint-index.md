@@ -146,8 +146,8 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/contacts/{id}/merge/` | POST |
 | `/api/contacts/{id}/personal-data/` | GET, POST |
 | `/api/custom-fields/` | GET, POST |
-| `/api/custom-fields/{id}/` | DELETE, GET, PUT |
 | `/api/custom-fields/formula-fields/` | GET |
+| `/api/custom-fields/{id}/` | DELETE, GET, PUT |
 | `/api/dashboard/` | GET |
 | `/api/dashboard/today/` | GET |
 | `/api/devices/` | DELETE, POST |
@@ -314,6 +314,12 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/recycle-bin/` | GET |
 | `/api/recycle-bin/{id}/` | DELETE |
 | `/api/recycle-bin/{id}/restore/` | POST |
+| `/api/reports/` | GET, POST |
+| `/api/reports/options/` | GET |
+| `/api/reports/preview/` | POST |
+| `/api/reports/{id}/` | DELETE, GET, PATCH |
+| `/api/reports/{id}/data/` | GET |
+| `/api/reports/{id}/export/` | GET |
 | `/api/saved-views/` | GET, POST |
 | `/api/saved-views/{id}/` | DELETE, GET, PATCH |
 | `/api/search/` | GET |

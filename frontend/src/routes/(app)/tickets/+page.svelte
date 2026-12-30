@@ -1,6 +1,8 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { asInternalPath } from '#lib/utils/paths.js';
   import { page } from '$app/state';
+  import { makeReportHref } from '#lib/v2/custom-reports.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SectionTabs from '#lib/v2/components/SectionTabs.svelte';
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
@@ -18,6 +20,7 @@
   import TicketImportDrawer from '#lib/components/tickets/TicketImportDrawer.svelte';
   import { isNarrowed } from '#lib/v2/filters.js';
   import {
+    ChartColumn,
     Columns3,
     Download,
     Ellipsis,
@@ -213,6 +216,11 @@
       <li>
         <a href="{resolve('api/tickets/export')}?{page.url.searchParams}" data-sveltekit-reload>
           <Download />Export
+        </a>
+      </li>
+      <li>
+        <a href={resolve(asInternalPath(makeReportHref('cases', page.url.searchParams)))}>
+          <ChartColumn />Make a report
         </a>
       </li>
     </ActionMenu>

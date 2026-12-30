@@ -64,6 +64,11 @@ const corePaths = {
   '/more/objects/:key/:id/edit',
   '/dashboard',
   '/more',
+  // The server leaves out reports on a list that is off.
+  '/reports',
+  '/reports/new',
+  '/reports/:id',
+  '/reports/:id/edit',
 };
 
 void _walk(List<RouteBase> routes, String parent, List<String> out) {

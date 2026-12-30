@@ -21,7 +21,8 @@ or `write`. `read` covers `GET`/`HEAD`/`OPTIONS`; `write` covers `POST`/`PUT`/`P
 with one exception. From django-crm 1.13.0 a `POST` to one of the exact paths in
 `READ_ONLY_POST_PATHS` counts as `read`: `/api/leads/duplicates/`, `/api/contacts/duplicates/` and
 `/api/accounts/duplicates/`, the duplicate search a create form runs, which writes nothing and takes
-its email, phone and name in a body only to keep them out of URLs and access logs. The match is
+its email, phone and name in a body only to keep them out of URLs and access logs, and
+`/api/reports/preview/`, which works out a [report](reports.md) without saving it. The match is
 exact: a path with a segment more or less, or without its trailing slash, is still `write`. The
 action is decided by method and path, never by anything in the body.
 

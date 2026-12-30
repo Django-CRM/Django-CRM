@@ -66,6 +66,7 @@ nav:
       - Contacts and Accounts: features/contacts-and-accounts.md
       - Goals: features/goals.md
       - Saved views: features/saved-views.md
+      - Reports: features/reports.md
       - Tasks: features/tasks.md
       - Notifications: features/notifications.md
       - Morning email: features/morning-email.md
@@ -120,6 +121,7 @@ nav:
       - Invoices and estimates: api/invoices.md
       - CSV exports: api/exports.md
       - Saved views: api/saved-views.md
+      - Reports: api/reports.md
       - Security audit log: api/audit-log.md
       - Customer portal: api/customer-portal.md
       - Endpoint index: api/endpoint-index.md

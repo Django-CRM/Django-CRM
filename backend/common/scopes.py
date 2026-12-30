@@ -101,6 +101,9 @@ API_RESOURCES = frozenset(
         "public",
         # Deleted records. Listed to match the URLconf: see CREDENTIAL_PATHS.
         "recycle-bin",
+        # Saved reports. Running one also needs `read` on the list it counts,
+        # which only the report itself names, so the view asks for that.
+        "reports",
         # A profile's own saved list filters (G29).
         "saved-views",
         "schema",
@@ -147,6 +150,8 @@ READ_ONLY_POST_PATHS = frozenset(
         "/api/leads/duplicates/",
         "/api/contacts/duplicates/",
         "/api/accounts/duplicates/",
+        # Works out a report that is not saved yet, and saves nothing.
+        "/api/reports/preview/",
     }
 )
 

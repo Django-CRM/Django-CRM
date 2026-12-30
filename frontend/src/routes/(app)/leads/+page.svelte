@@ -1,6 +1,8 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { asInternalPath } from '#lib/utils/paths.js';
   import { page } from '$app/state';
+  import { makeReportHref } from '#lib/v2/custom-reports.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
   import ViewSwitch from '#lib/v2/components/ViewSwitch.svelte';
@@ -18,6 +20,7 @@
   import { sourceFilterOptions, sourceLabel } from '#lib/v2/lead-sources.js';
   import { secondsSince, spanText } from '#lib/v2/interactions.js';
   import {
+    ChartColumn,
     Columns3,
     Download,
     Ellipsis,
@@ -212,6 +215,11 @@
       <li>
         <a href="{resolve('api/leads/export')}?{page.url.searchParams}" data-sveltekit-reload>
           <Download />Export
+        </a>
+      </li>
+      <li>
+        <a href={resolve(asInternalPath(makeReportHref('leads', page.url.searchParams)))}>
+          <ChartColumn />Make a report
         </a>
       </li>
     </ActionMenu>

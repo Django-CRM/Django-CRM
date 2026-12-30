@@ -6,6 +6,7 @@
     Search,
     Columns3,
     Building2,
+    ChartColumn,
     Users,
     Target,
     LifeBuoy,
@@ -42,7 +43,13 @@
     paletteActions(modules).map((a) => ({ ...a, icon: ACTION_ICONS[a.icon] }))
   );
 
-  const ACTION_ICONS: Record<string, typeof Plus> = { Plus, Sun, CircleCheck, Receipt };
+  const ACTION_ICONS: Record<string, typeof Plus> = {
+    Plus,
+    Sun,
+    CircleCheck,
+    Receipt,
+    ChartColumn
+  };
 
   const ICON: Record<string, typeof Plus> = {
     Deals: Columns3,
