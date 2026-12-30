@@ -99,8 +99,6 @@ A `Contact` who has signed in to the customer portal. Not a user of your CRM: no
 `Profile`, no role, and no org membership. Comments they write carry `commented_by_contact` and
 leave `commented_by` null, which is how every reader tells a customer's reply from a colleague's.
 
-
-
 ### Personal access token
 
 `bcrm_pat_…` (`PersonalAccessToken`, `backend/common/models.py`): a token a signed-in user creates for themselves (`POST /api/profile/tokens/`) to authenticate scripts, AI agents, or other programmatic access without a browser session. It authenticates as the profile that created it and inherits that profile's role and organization context. Its `scopes` field provides an additional permission boundary, enforced on every PAT-authenticated API request by the `GetProfileAndOrg` middleware through `common/scopes.py`. An empty scopes list means unrestricted scope access, preserving backward compatibility with tokens issued before scope enforcement. Deactivating the owning profile invalidates the token immediately; `resolve_valid_pat` checks `profile.is_active` on every use, with no separate revocation step required. See [Tokens and API keys: Personal access tokens](../api/tokens-and-api-keys.md#personal-access-tokens).
