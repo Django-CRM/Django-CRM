@@ -247,6 +247,7 @@ Future<LineItemDraft?> showLineItemSheet(
   return showModalBottomSheet<LineItemDraft>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _LineItemSheet(existing: existing, symbol: symbol),
   );
 }

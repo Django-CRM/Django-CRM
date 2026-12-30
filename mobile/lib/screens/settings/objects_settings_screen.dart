@@ -211,6 +211,7 @@ Future<void> showObjectFormSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) =>
         _ObjectFormSheet(existing: existing, onSubmit: onSubmit),
   );

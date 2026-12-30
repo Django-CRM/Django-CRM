@@ -36,6 +36,7 @@ Future<void> showObjectFieldSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => ObjectFieldSheet(
       existing: existing,
       linkTargets: linkTargets,

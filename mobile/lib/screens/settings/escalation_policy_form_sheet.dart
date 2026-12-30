@@ -27,6 +27,7 @@ Future<EscalationFormResult?> showEscalationPolicyFormSheet(
   return showModalBottomSheet<EscalationFormResult>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _EscalationPolicyFormSheet(
       existing: existing,
       availablePriorities: availablePriorities,

@@ -26,6 +26,7 @@ Future<BusinessHoursDraft?> showBusinessHoursFormSheet(
   return showModalBottomSheet<BusinessHoursDraft>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _BusinessHoursFormSheet(calendar: calendar),
   );
 }
@@ -345,6 +346,7 @@ Future<HolidayDraft?> showHolidayFormSheet(
   return showModalBottomSheet<HolidayDraft>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _HolidayFormSheet(calendar: calendar),
   );
 }

@@ -20,6 +20,7 @@ Future<Map<String, dynamic>?> showRoutingRuleFormSheet(
   return showModalBottomSheet<Map<String, dynamic>>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _RoutingRuleFormSheet(existing: existing),
   );
 }

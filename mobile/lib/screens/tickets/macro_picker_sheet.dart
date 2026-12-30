@@ -36,6 +36,7 @@ Future<MacroPick?> showMacroPickerSheet(BuildContext context, String ticketId) {
   return showModalBottomSheet<MacroPick>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _MacroPickerSheet(ticketId: ticketId),
   );
 }

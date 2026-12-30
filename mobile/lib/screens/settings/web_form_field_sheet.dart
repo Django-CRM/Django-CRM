@@ -30,6 +30,7 @@ Future<WebFormField?> showWebFormFieldSheet(
   return showModalBottomSheet<WebFormField>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _WebFormFieldSheet(
       existing: existing,
       target: target,
