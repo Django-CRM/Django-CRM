@@ -237,6 +237,7 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/macros/{id}/` | DELETE, GET, PATCH, PUT |
 | `/api/macros/{id}/apply/` | POST |
 | `/api/macros/{id}/render/` | POST |
+| `/api/mcp/` | POST |
 | `/api/notifications/` | GET |
 | `/api/notifications/read-all/` | POST |
 | `/api/notifications/{id}/` | DELETE |

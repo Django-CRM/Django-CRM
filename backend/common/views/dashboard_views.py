@@ -593,8 +593,12 @@ class ApiTodayView(APIView):
         },
     )
     def get(self, request, format=None):
-        org = request.profile.org
-        profile = request.profile
+        return Response(self.today_for(request.profile), status=status.HTTP_200_OK)
+
+    @staticmethod
+    def today_for(profile):
+        """The reply's body, shared with the MCP `my_day` tool."""
+        org = profile.org
         now = timezone.now()
         # The org's calendar day, not UTC's. `now.date()` put the whole "Today"
         # queue a day behind for every hour that TIME_ZONE is ahead of UTC.
@@ -894,15 +898,12 @@ class ApiTodayView(APIView):
             only_available(org, "leads", Lead.objects.filter(org=org)),
             visible_leads_qs(profile),
         )
-        return Response(
-            {
-                "queue": queue,
-                "summary": summary,
-                "later": later,
-                "unanswered_leads": unanswered_summary(leads, org),
-            },
-            status=status.HTTP_200_OK,
-        )
+        return {
+            "queue": queue,
+            "summary": summary,
+            "later": later,
+            "unanswered_leads": unanswered_summary(leads, org),
+        }
 
 
 class ActivityListView(APIView):
