@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -814,21 +812,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
   Future<void> _pickAbout() async {
     if (_isLoadingContacts) return;
     setState(() => _isLoadingContacts = true);
-    final askAgain = ref.read(contactsLookupProvider).hasError;
-    if (askAgain) ref.invalidate(contactsLookupProvider);
-    // Not `.future`: it stays pending through every automatic retry.
-    final settled = Completer<List<ContactLookup>?>();
-    final waiting = ref.listenManual(contactsLookupProvider, (_, next) {
-      if (settled.isCompleted) return;
-      if (next.hasValue) {
-        settled.complete(next.value);
-      } else if (next.hasError && (!next.isLoading || next.retrying)) {
-        settled.complete(null);
-      }
-      // Asked again, it still holds the old failure until the new answer.
-    }, fireImmediately: !askAgain);
-    final contacts = await settled.future;
-    waiting.close();
+    final contacts = await loadLookup(ref, contactsLookupProvider);
     if (!mounted) return;
     setState(() => _isLoadingContacts = false);
     if (contacts == null) {
