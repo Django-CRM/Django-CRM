@@ -1556,6 +1556,7 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
     final saved = await showModalBottomSheet<Set<String>>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -1606,6 +1607,7 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
     final saved = await showModalBottomSheet<Set<String>>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),

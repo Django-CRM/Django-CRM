@@ -16,6 +16,7 @@ Future<TokenDraft?> showApiTokenFormSheet(BuildContext context) {
   return showModalBottomSheet<TokenDraft>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => const _ApiTokenFormSheet(),
   );
 }

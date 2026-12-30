@@ -263,6 +263,7 @@ mixin BulkSelect<W extends ConsumerStatefulWidget> on ConsumerState<W> {
       context: context,
       backgroundColor: AppColors.surface,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),

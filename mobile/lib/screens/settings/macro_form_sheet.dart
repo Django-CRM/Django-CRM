@@ -29,6 +29,7 @@ Future<Map<String, dynamic>?> showMacroFormSheet(
   return showModalBottomSheet<Map<String, dynamic>>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _MacroFormSheet(
       existing: existing,
       canCreateOrg: canCreateOrg,

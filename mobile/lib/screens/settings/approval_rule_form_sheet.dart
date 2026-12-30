@@ -17,6 +17,7 @@ Future<Map<String, dynamic>?> showApprovalRuleFormSheet(
   return showModalBottomSheet<Map<String, dynamic>>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _ApprovalRuleFormSheet(existing: existing),
   );
 }

@@ -52,6 +52,7 @@ class BillTimeSheet extends StatefulWidget {
     context: context,
     backgroundColor: AppColors.surface,
     isScrollControlled: true,
+    useSafeArea: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),

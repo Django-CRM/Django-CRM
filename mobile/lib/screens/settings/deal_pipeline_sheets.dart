@@ -14,6 +14,7 @@ Future<String?> showDealPipelineNameSheet(
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _DealPipelineNameSheet(existing: existing),
   );
 }
@@ -28,6 +29,7 @@ Future<Map<String, dynamic>?> showDealStageSheet(
   return showModalBottomSheet<Map<String, dynamic>>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _DealStageSheet(existing: existing),
   );
 }

@@ -16,6 +16,7 @@ Future<Map<String, dynamic>?> showReopenFormSheet(
   return showModalBottomSheet<Map<String, dynamic>>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _ReopenFormSheet(policy: policy),
   );
 }
