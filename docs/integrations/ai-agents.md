@@ -8,7 +8,8 @@ and field validation apply to it exactly as they apply to the web app and the mo
 This is a deliberate choice. BottleCRM previously shipped a Model Context Protocol (MCP) server at
 `/mcp`, a thin proxy that re-issued each tool call as an HTTP request to this same API. It covered
 eight entities out of the full product and added no capability the API did not already have, so it
-was removed. Point your agent at the API directly and it can reach everything.
+was removed. Point your agent at the API directly. It can access the resources and
+operations permitted by its token scopes and the owning profile's permissions.
 
 ## Give the agent a token
 
@@ -49,10 +50,19 @@ Request and response shapes, pagination, filtering and error envelopes are descr
 sets `request.profile` and `request.org` from it, the same code path every other PAT-authenticated
 request goes through. The agent inherits that user's role, org and RLS scope.
 
-A token does carry a `scopes` field, but **nothing enforces it yet**. There is currently no way to
-issue an agent a token narrower than its owner's own access. Treat every token you configure into
-an agent as equivalent to handing that agent your login for as long as the token is valid, and
-give it to a profile whose role matches the job you want done.
+A token carries a `scopes` field that restricts which API resources and actions
+it can access. These scopes are enforced on
+every PAT-authenticated API request by
+`GetProfileAndOrg` middleware through `common.scopes.check_request()`.
+
+A PAT still authenticates as the profile that created it, so the profile's
+role and organization permissions continue to apply. Token scopes add another
+restriction; they do not grant permissions the owning profile does not have.
+
+An empty scopes list means unrestricted scope access for backward
+compatibility with tokens issued before scope enforcement was introduced.
+When creating an agent token, configure explicit scopes to limit the
+resources and actions available to that agent.
 
 A token stops working the moment its owning profile or org is deactivated: `resolve_valid_pat`
 rejects it with "Token owner or org is inactive". That makes a deactivated user's token dormant
