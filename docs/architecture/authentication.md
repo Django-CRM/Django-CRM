@@ -181,7 +181,7 @@ additional restrictions defined by its scopes. Use explicit scopes when
 issuing tokens to agents or integrations that should have limited access.
 
 
- Self-service management lives at`profile/tokens/` (a user manages only their own); admin oversight of every token in the org,
+Self-service management lives at `profile/tokens/` (a user manages only their own); admin oversight of every token in the org,
 including a deactivated colleague's, is a deliberately separate, admin-only endpoint at
 `org/tokens/`, so the self-service guard is never the thing that has to be loosened to support
 oversight. See [Security hardening](../self-hosting/security-hardening.md#token-surfaces) for that
