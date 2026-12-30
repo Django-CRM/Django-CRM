@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderBase;
 import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
 import '../data/models/lookup_models.dart';
@@ -181,6 +184,29 @@ final tagsLookupProvider =
     AsyncNotifierProvider<TagsLookupNotifier, List<TagLookup>>(
       TagsLookupNotifier.new,
     );
+
+/// The options of a picker that loads its list when tapped, or null as soon as
+/// a load fails. A list that failed last time is asked for again.
+///
+/// Not `ref.read(lookup.future)`: it stays pending through every automatic
+/// retry, and with nothing listening the retries never run.
+Future<List<T>?> loadLookup<T>(
+  WidgetRef ref,
+  ProviderBase<AsyncValue<List<T>>> lookup,
+) async {
+  final askAgain = ref.read(lookup).hasError;
+  if (askAgain) ref.invalidate(lookup);
+  final settled = Completer<List<T>?>();
+  final waiting = ref.listenManual(lookup, (_, next) {
+    // Asked again, it holds the old answer until the new one, and after an org
+    // switch that is another tenant's.
+    if (settled.isCompleted || (next.isLoading && !next.retrying)) return;
+    settled.complete(next.hasError ? null : next.value);
+  }, fireImmediately: !askAgain);
+  final options = await settled.future;
+  waiting.close();
+  return options;
+}
 
 /// The three records a task can be attached to that are not accounts.
 ///
