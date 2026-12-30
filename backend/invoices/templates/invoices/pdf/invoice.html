@@ -51,7 +51,7 @@
         <!-- Client & Invoice Details Section -->
         <section class="info-section">
             <div class="client-address">
-                <h3>{{ invoice.client_name }}</h3>
+                <h3>{{ invoice.recipient_name }}</h3>
                 {% if invoice.client_address_line %}
                 <p>{{ invoice.client_address_line }}</p>
                 {% endif %}
@@ -198,8 +198,8 @@
             <p>Yours Sincerely,</p>
             <br>
             <p class="sign-company">{{ org.company_name|default:org.name }}</p>
-            {% if invoice.client_name %}
-            <p class="sign-client">{{ invoice.client_name }}</p>
+            {% if invoice.recipient_name %}
+            <p class="sign-client">{{ invoice.recipient_name }}</p>
             {% endif %}
         </div>
 

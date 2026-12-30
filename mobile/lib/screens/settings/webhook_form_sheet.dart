@@ -18,6 +18,7 @@ Future<WebhookDraft?> showWebhookFormSheet(
   return showModalBottomSheet<WebhookDraft>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) =>
         WebhookFormSheet(catalogue: catalogue, initial: initial),
   );

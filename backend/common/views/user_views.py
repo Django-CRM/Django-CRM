@@ -608,7 +608,10 @@ class UserDetailView(APIView):
         deleted_by = self.request.profile.user.email
         recipient = self.object.user.email
         try:
-            self.object.delete()
+            with transaction.atomic():
+                # Nobody else could ever open these. Shared ones stay.
+                self.object.saved_reports.filter(is_shared=False).delete()
+                self.object.delete()
         except ProtectedError:
             # TimeEntry.profile, Approval.requested_by and Approval.approver all
             # point here with on_delete=PROTECT, so a member who has logged time

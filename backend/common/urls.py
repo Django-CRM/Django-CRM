@@ -72,6 +72,14 @@ from common.views.recycle_bin_views import (
     RecycleBinListView,
     RecycleBinRestoreView,
 )
+from common.views.report_views import (
+    ReportDataView,
+    ReportDetailView,
+    ReportExportView,
+    ReportListView,
+    ReportOptionsView,
+    ReportPreviewView,
+)
 from common.views.saved_view_views import SavedViewDetailView, SavedViewListView
 from common.views.settings_views import DomainDetailView, DomainList
 from common.views.tags_views import (
@@ -257,6 +265,12 @@ urlpatterns = [
         name="notifications_detail",
     ),
     # A profile's own saved list filters (G29).
+    path("reports/", ReportListView.as_view(), name="report_list"),
+    path("reports/options/", ReportOptionsView.as_view(), name="report_options"),
+    path("reports/preview/", ReportPreviewView.as_view(), name="report_preview"),
+    path("reports/<uid:pk>/", ReportDetailView.as_view(), name="report_detail"),
+    path("reports/<uid:pk>/data/", ReportDataView.as_view(), name="report_data"),
+    path("reports/<uid:pk>/export/", ReportExportView.as_view(), name="report_export"),
     path("saved-views/", SavedViewListView.as_view(), name="saved_view_list"),
     path(
         "saved-views/<uid:pk>/",

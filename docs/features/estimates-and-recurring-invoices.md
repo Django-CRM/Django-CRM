@@ -115,7 +115,7 @@ Generated invoice status depends on the auto-send setting:
 - **Auto-send disabled:** The generated invoice starts as `Draft`.
 - **Auto-send enabled:** The generated invoice starts as `Sent`, provided the schedule contains line items.
 
-If auto-send is enabled but the schedule has no line items, the system creates a draft invoice instead.
+Each one is emailed to the schedule's client email, or to its contact's email when none is set. If auto-send is enabled but the schedule has no line items, or there is no email address to send to, the system creates a draft invoice instead.
 
 After generation, the schedule's next generation date advances and its invoice generation count increases.
 

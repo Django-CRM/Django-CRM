@@ -92,6 +92,7 @@ export function sidebarGroups(
     {
       label: 'Run',
       items: [
+        { href: '/reports', label: 'Reports', icon: 'ChartColumn' },
         { href: '/team', label: 'Team and access', icon: 'UserCog', admin: true },
         { href: '/settings', label: 'Settings', icon: 'SlidersHorizontal' }
       ]
@@ -189,6 +190,14 @@ export function paletteActions(modules: ModuleRow[] | null | undefined) {
       meta: '',
       href: '/invoices',
       icon: 'Receipt'
+    },
+    {
+      module: null,
+      id: 'act-reports',
+      title: 'Go to Reports',
+      meta: '',
+      href: '/reports',
+      icon: 'ChartColumn'
     }
   ];
   return all

@@ -19,6 +19,7 @@ Future<Product?> showProductFormSheet(BuildContext context, Product? existing) {
   return showModalBottomSheet<Product>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _ProductFormSheet(existing: existing),
   );
 }

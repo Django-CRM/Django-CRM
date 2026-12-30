@@ -17,6 +17,7 @@ Future<Map<String, dynamic>?> showLeadStageFormSheet(
   return showModalBottomSheet<Map<String, dynamic>>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _LeadStageFormSheet(existing: existing),
   );
 }

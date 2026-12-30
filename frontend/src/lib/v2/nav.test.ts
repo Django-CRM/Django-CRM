@@ -73,7 +73,18 @@ describe('sidebarGroups', () => {
     expect(sell?.items.map((i) => i.label)).toContain('Cases');
     expect(sell?.items.map((i) => i.label)).toContain('Clients');
     expect(hrefs(g, 'Run')).toContain('/team');
-    expect(hrefs(sidebarGroups(null, { isAdmin: false }), 'Run')).toEqual(['/settings']);
+    expect(hrefs(sidebarGroups(null, { isAdmin: false }), 'Run')).toEqual([
+      '/reports',
+      '/settings'
+    ]);
+  });
+});
+
+describe('Reports', () => {
+  it('is there for everyone, with every module off', () => {
+    for (const isAdmin of [true, false]) {
+      expect(hrefs(sidebarGroups(rows(ALL, ALL), { isAdmin }), 'Run')).toContain('/reports');
+    }
   });
 });
 
@@ -111,10 +122,12 @@ describe('palette copy', () => {
       'New deal',
       'Go to Today',
       'Go to Tasks',
-      'Go to Invoices'
+      'Go to Invoices',
+      'Go to Reports'
     ]);
     expect(paletteActions(rows(ALL, ['deals', 'tasks', 'invoices'])).map((a) => a.title)).toEqual([
-      'Go to Today'
+      'Go to Today',
+      'Go to Reports'
     ]);
   });
 

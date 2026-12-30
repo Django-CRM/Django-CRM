@@ -1,6 +1,8 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { asInternalPath } from '#lib/utils/paths.js';
   import { page } from '$app/state';
+  import { makeReportHref } from '#lib/v2/custom-reports.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
   import ViewSwitch from '#lib/v2/components/ViewSwitch.svelte';
@@ -14,6 +16,7 @@
   import { BulkSelection } from '#lib/v2/bulk-selection.svelte.js';
   import ContactImportDrawer from '#lib/components/contacts/ContactImportDrawer.svelte';
   import {
+    ChartColumn,
     Download,
     Ellipsis,
     LayoutGrid,
@@ -111,6 +114,11 @@
       <li>
         <a href="{resolve('api/contacts/export')}?{page.url.searchParams}" data-sveltekit-reload>
           <Download />Export
+        </a>
+      </li>
+      <li>
+        <a href={resolve(asInternalPath(makeReportHref('contacts', page.url.searchParams)))}>
+          <ChartColumn />Make a report
         </a>
       </li>
     </ActionMenu>

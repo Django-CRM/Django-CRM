@@ -263,6 +263,7 @@ mixin BulkSelect<W extends ConsumerStatefulWidget> on ConsumerState<W> {
       context: context,
       backgroundColor: AppColors.surface,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -305,17 +306,21 @@ mixin BulkSelect<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   }
 
   /// A picker's options, or null after saying why there are none.
-  Future<List<T>?> _options<T>(Future<List<T>> future, String what) async {
-    final items = await future.catchError((_) => <T>[]);
+  Future<List<T>?> _options<T>(Future<List<T>?> load, String what) async {
+    final items = await load;
     if (!mounted) return null;
-    if (items.isNotEmpty) return items;
-    _say('There are no $what to choose from.');
+    if (items != null && items.isNotEmpty) return items;
+    _say(
+      items == null
+          ? 'Could not load the $what. Try again.'
+          : 'There are no $what to choose from.',
+    );
     return null;
   }
 
   Future<void> _pickPeople() async {
     final people = await _options<UserLookup>(
-      ref.read(usersLookupProvider.future),
+      loadLookup(ref, usersLookupProvider),
       'people',
     );
     if (people == null) return;
@@ -330,7 +335,7 @@ mixin BulkSelect<W extends ConsumerStatefulWidget> on ConsumerState<W> {
 
   Future<void> _pickTeam() async {
     final teams = await _options<TeamLookup>(
-      ref.read(teamsLookupProvider.future),
+      loadLookup(ref, teamsLookupProvider),
       'teams',
     );
     if (teams == null) return;
@@ -345,7 +350,7 @@ mixin BulkSelect<W extends ConsumerStatefulWidget> on ConsumerState<W> {
 
   Future<void> _pickTags(String field) async {
     final tags = await _options<TagLookup>(
-      ref.read(tagsLookupProvider.future),
+      loadLookup(ref, tagsLookupProvider),
       'tags',
     );
     if (tags == null || !mounted) return;

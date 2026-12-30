@@ -120,37 +120,69 @@ class _Api extends http.BaseClient {
 }
 
 class _Users extends UsersLookupNotifier {
+  _Users(this.ask);
+
+  final void Function() ask;
+
   @override
-  Future<List<UserLookup>> build() async => const [
-    UserLookup(
-      id: 'u1',
-      email: 'uma@example.com',
-      name: 'Uma',
-      role: 'USER',
-      isActive: true,
-    ),
-  ];
+  Future<List<UserLookup>> build() async {
+    ask();
+    return const [
+      UserLookup(
+        id: 'u1',
+        email: 'uma@example.com',
+        name: 'Uma',
+        role: 'USER',
+        isActive: true,
+      ),
+    ];
+  }
 }
 
 class _Tags extends TagsLookupNotifier {
+  _Tags(this.ask);
+
+  final void Function() ask;
+
   @override
-  Future<List<TagLookup>> build() async => const [
-    TagLookup(id: 't1', name: 'Hot', slug: 'hot', color: 'red'),
-  ];
+  Future<List<TagLookup>> build() async {
+    ask();
+    return const [TagLookup(id: 't1', name: 'Hot', slug: 'hot', color: 'red')];
+  }
 }
 
 class _Teams extends TeamsLookupNotifier {
+  _Teams(this.ask, this.teams);
+
+  final void Function() ask;
+  final List<TeamLookup> teams;
+
   @override
-  Future<List<TeamLookup>> build() async => const [];
+  Future<List<TeamLookup>> build() async {
+    ask();
+    return teams;
+  }
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late _Api client;
+  late List<TeamLookup> teams;
+
+  /// How many lookups to refuse, and how many were asked for.
+  late int refusals;
+  late int asks;
+  void ask() {
+    asks++;
+    if (refusals-- > 0) throw Exception('Server error');
+  }
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     client = _Api();
+    teams = const [];
+    refusals = 0;
+    asks = 0;
     ApiService().setClientForTesting(client);
   });
   tearDown(() => ApiService().setClientForTesting(http.Client()));
@@ -169,9 +201,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          usersLookupProvider.overrideWith(_Users.new),
-          tagsLookupProvider.overrideWith(_Tags.new),
-          teamsLookupProvider.overrideWith(_Teams.new),
+          usersLookupProvider.overrideWith(() => _Users(ask)),
+          tagsLookupProvider.overrideWith(() => _Tags(ask)),
+          teamsLookupProvider.overrideWith(() => _Teams(ask, teams)),
         ],
         child: MaterialApp(theme: AppTheme.light, home: screen),
       ),
@@ -263,6 +295,46 @@ void main() {
       await choose(tester, 'Delete');
       expect(client.posts.single.$1, '${url}bulk/delete/');
       expect(find.text('0 deleted · 1 skipped (no access)'), findsOneWidget);
+    });
+  }
+
+  for (final (action, what, row, field) in [
+    ('Reassign', 'people', 'Uma', 'assigned_to'),
+    ('Add to a team', 'teams', 'Sales', 'add_teams'),
+    ('Add tags', 'tags', 'Hot', 'add_tags'),
+    ('Remove tags', 'tags', 'Hot', 'remove_tags'),
+  ]) {
+    testWidgets('$action: a failed load offers "Try again", and the next tap '
+        'asks again', (tester) async {
+      teams = const [TeamLookup(id: 'm1', name: 'Sales')];
+      await open(tester, const ContactsListScreen());
+      await tester.tap(find.byTooltip('Select contacts'));
+      await settle(tester);
+      await tester.tap(find.byType(Checkbox).first);
+      await settle(tester);
+
+      asks = 0;
+      refusals = 1;
+      await choose(tester, 'Actions');
+      await choose(tester, action);
+      expect(find.text('Could not load the $what. Try again.'), findsOneWidget);
+      expect(asks, 1);
+
+      client.reply = {
+        'error': false,
+        'results': [
+          {'id': '1', 'status': 'updated'},
+        ],
+      };
+      await choose(tester, 'Actions');
+      await choose(tester, action);
+      expect(asks, greaterThan(1));
+      await choose(tester, row);
+      if (what == 'tags') {
+        await tester.tap(find.textContaining('Done').last);
+        await settle(tester);
+      }
+      expect((client.posts.single.$2['fields'] as Map).keys, [field]);
     });
   }
 

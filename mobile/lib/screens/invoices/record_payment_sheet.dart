@@ -34,6 +34,7 @@ Future<PaymentEntry?> showRecordPaymentSheet(
   return showModalBottomSheet<PaymentEntry>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _RecordPaymentSheet(invoice: invoice),
   );
 }

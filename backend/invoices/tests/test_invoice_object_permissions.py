@@ -41,6 +41,7 @@ def _make_invoice(title, account, org, creator):
     invoice = Invoice.objects.create(
         invoice_title=title,
         account=account,
+        client_email="client@example.com",
         currency="USD",
         org=org,
     )

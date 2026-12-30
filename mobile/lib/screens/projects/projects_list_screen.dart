@@ -63,7 +63,7 @@ class _ProjectsListScreenState extends ConsumerState<ProjectsListScreen> {
   Future<void> _pickAccount() async {
     final picked = await _pick(
       title: 'Filter by account',
-      load: () => ref.read(accountsLookupProvider.future),
+      load: () => loadLookup(ref, accountsLookupProvider),
       label: (a) => a.name,
       failure: 'Could not load the accounts. Try again.',
     );
@@ -76,7 +76,7 @@ class _ProjectsListScreenState extends ConsumerState<ProjectsListScreen> {
   Future<void> _pickAssignee() async {
     final picked = await _pick(
       title: 'Filter by person',
-      load: () => ref.read(usersLookupProvider.future),
+      load: () => loadLookup(ref, usersLookupProvider),
       label: (u) => u.displayName,
       failure: 'Could not load the people. Try again.',
     );
@@ -93,25 +93,23 @@ class _ProjectsListScreenState extends ConsumerState<ProjectsListScreen> {
   /// or could not load.
   Future<T?> _pick<T extends Object>({
     required String title,
-    required Future<List<T>> Function() load,
+    required Future<List<T>?> Function() load,
     required String Function(T) label,
     required String failure,
   }) async {
-    final List<T> options;
-    try {
-      options = await load();
-    } catch (_) {
-      if (!mounted) return null;
+    final options = await load();
+    if (!mounted) return null;
+    if (options == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(failure), behavior: SnackBarBehavior.floating),
       );
       return null;
     }
-    if (!mounted) return null;
     return showModalBottomSheet<T>(
       context: context,
       backgroundColor: AppColors.surface,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),

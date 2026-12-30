@@ -113,6 +113,7 @@ class TestInvoicesAreActionableByWhoeverSeesThem:
     ):
         inv = Invoice.objects.create(
             invoice_title="Overdue",
+            client_email="client@example.com",
             org=org_a,
             currency="USD",
             total_amount=100,

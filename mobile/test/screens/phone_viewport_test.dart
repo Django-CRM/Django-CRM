@@ -99,6 +99,9 @@ import 'package:bottle_crm/screens/goals/goal_form_screen.dart';
 import 'package:bottle_crm/screens/goals/goal_history_screen.dart';
 import 'package:bottle_crm/screens/goals/goals_screen.dart';
 import 'package:bottle_crm/screens/timesheet/timesheet_screen.dart';
+import 'package:bottle_crm/screens/reports/report_form_screen.dart';
+import 'package:bottle_crm/screens/reports/report_screen.dart';
+import 'package:bottle_crm/screens/reports/reports_list_screen.dart';
 import 'package:bottle_crm/screens/projects/project_detail_screen.dart';
 import 'package:bottle_crm/screens/projects/project_form_screen.dart';
 import 'package:bottle_crm/screens/projects/projects_list_screen.dart';
@@ -150,6 +153,7 @@ import 'package:go_router/go_router.dart';
 
 import '../support/automation_fixtures.dart';
 import '../support/fake_push.dart';
+import '../support/reports_fixtures.dart';
 
 /// The newest screens, rendered at a real phone.
 ///
@@ -4620,6 +4624,7 @@ void main() {
           expect(tester.takeException(), isNull);
           final tasksRow = find.widgetWithText(MenuRow, 'Tasks');
           final goalsRow = find.widgetWithText(MenuRow, 'Goals');
+          expect(find.widgetWithText(MenuRow, 'Reports'), findsOneWidget);
           final taskAndGoals = off.contains('deals') && off.contains('tasks');
           for (final row in [tasksRow, goalsRow]) {
             expect(row, taskAndGoals ? findsNothing : findsOneWidget);
@@ -5499,6 +5504,61 @@ void main() {
       });
     }
   });
+
+  for (final scale in [1.0, 1.6]) {
+    for (final (name, screen, display) in <(String, Widget, String)>[
+      ('list', const ReportsListScreen(), 'bar'),
+      ('table', const ReportScreen(reportId: FakeReportsServer.id), 'table'),
+      ('bars', const ReportScreen(reportId: FakeReportsServer.id), 'bar'),
+      ('number', const ReportScreen(reportId: FakeReportsServer.id), 'number'),
+      ('form', const ReportFormScreen(reportId: FakeReportsServer.id), 'table'),
+    ]) {
+      testWidgets('reports, $name: fits at 390px, text x$scale', (
+        tester,
+      ) async {
+        usePhone(tester, textScale: scale);
+        final server = FakeReportsServer()
+          ..data = FakeReportsServer.money
+          ..reports = [
+            FakeReportsServer.report(
+              name: 'Everything won this year by person and by pipeline stage',
+              module: 'opportunities',
+              groupBy: ['person', 'stage'],
+              measure: 'sum',
+              amount: 'amount',
+              display: display,
+              shared: true,
+              filters: {
+                'open': ['true'],
+                'closed_on__gte': ['2026-01-01'],
+                'cf_a_rather_long_custom_field': ['one', 'two', 'three'],
+              },
+            ),
+          ];
+        ApiService().setClientForTesting(server.client);
+        await tester.pumpWidget(
+          ProviderScope(
+            retry: (_, _) => null,
+            child: MaterialApp(theme: AppTheme.light, home: screen),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        for (final b in find.byType(IconButton).evaluate()) {
+          final size = tester.getSize(find.byWidget(b.widget));
+          expect(size.shortestSide, greaterThanOrEqualTo(44));
+        }
+        for (var i = 0; i < 4; i++) {
+          await tester.drag(
+            find.byType(Scrollable).first,
+            const Offset(0, -500),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+  }
 }
 
 /// The home screen's urgent badges and "See All" links were 15 to 23px tall

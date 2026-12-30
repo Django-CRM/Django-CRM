@@ -30,6 +30,7 @@ Future<bool?> showCustomFieldFormSheet(
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) =>
         _CustomFieldFormSheet(existing: existing, onSave: onSave),
   );
@@ -153,6 +154,7 @@ class _CustomFieldFormSheetState extends ConsumerState<_CustomFieldFormSheet> {
     final key = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => _FormulaFieldPicker(target: _target(watch: false)),
     );
     if (key == null || !mounted) return;

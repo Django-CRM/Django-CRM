@@ -46,8 +46,7 @@ directly in the token payload (see [Claims](#claims)) so the frontend doesn't ne
 
 Two other credential types exist alongside the JWT, covered later on this page:
 [personal access tokens](#personal-access-tokens) (`bcrm_pat_…`, self-service, scoped to one
-profile) and [organization API keys](#organization-api-keys) (one per org, admin-managed,
-equivalent to an admin session). See
+profile) and [organization API keys](#organization-api-keys) (one per org, admin-managed, authenticated through an active admin profile but restricted to read-only access). See
 [Security hardening](../self-hosting/security-hardening.md#token-surfaces) for how their blast
 radii compare.
 
@@ -166,19 +165,23 @@ function, `resolve_valid_pat`, which checks the token isn't revoked or expired
 so deactivating a profile cuts off its personal access tokens immediately, with no separate
 revocation step.
 
-A token authenticates **as** its owning profile and inherits that profile's role and org in full.
-`PersonalAccessToken` has a `scopes` field, but read the model's own comment before assuming it
-restricts anything:
+A token authenticates **as** its owning profile and inherits that profile's
+role and organization context. Its `scopes` field provides an additional
+permission boundary. On every PAT-authenticated API request,
+`GetProfileAndOrg` calls `common.scopes.check_request()` to verify that the
+requested method and path are allowed by the token's scopes.
 
-```python
-# NOTE: scopes are stored for forward-compatibility but are NOT enforced in
-# Phase 1: a token always inherits the owning profile's full role/permissions.
-# Do not treat `scopes` as a trust boundary until enforcement lands.
-```
+The token's scopes do not replace the owning profile's role or permissions.
+Effective access is constrained by both. An empty scopes list means
+unrestricted scope access for backward compatibility with tokens issued
+before scope enforcement was introduced.
 
-Treat a personal access token as exactly as powerful as the user who created it. An admin's PAT
-can do everything that admin can do through the UI. Self-service management lives at
-`profile/tokens/` (a user manages only their own); admin oversight of every token in the org,
+Treat a personal access token as a credential for its owning profile, with
+additional restrictions defined by its scopes. Use explicit scopes when
+issuing tokens to agents or integrations that should have limited access.
+
+
+Self-service management lives at `profile/tokens/` (a user manages only their own); admin oversight of every token in the org,
 including a deactivated colleague's, is a deliberately separate, admin-only endpoint at
 `org/tokens/`, so the self-service guard is never the thing that has to be loosened to support
 oversight. See [Security hardening](../self-hosting/security-hardening.md#token-surfaces) for that
@@ -198,9 +201,12 @@ profile = Profile.objects.filter(
 ).first()
 ```
 
-Borrowing a real person's profile is what made this key so dangerous: it never expires, there is one
-per tenant so it cannot be revoked per integration, and until scope enforcement landed it could do
-anything that admin could, including delete records and mint a personal access token owned by them.
+Borrowing a real person's profile is what made this key dangerous: it never
+expires, there is one per tenant so it cannot be revoked per integration,
+and it still reads every record in the organization. The middleware restricts
+it to read-only scope access and blocks credential-management paths. These
+same restrictions are also applied by the DRF `APIKeyAuthentication` class
+in `common.external_auth`.
 
 Two limits now apply, both in middleware, before any view runs:
 

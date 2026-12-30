@@ -223,6 +223,16 @@ class AppRoutes {
 
   static String goalEditFor(String id) => '/goals/$id/edit';
 
+  /// Custom reports. No module of their own: the server leaves out a report on
+  /// a list that is off.
+  static const String reports = '/reports';
+  static const String reportNew = '/reports/new';
+  static const String reportDetail = '/reports/:id';
+  static const String reportEdit = '/reports/:id/edit';
+
+  static String reportFor(String id) => '/reports/$id';
+  static String reportEditFor(String id) => '/reports/$id/edit';
+
   /// Help: product support from the BottleCRM team. The URL says help, the
   /// API behind it is `/api/support/`, and the screens keep the support name.
   /// Separate from CRM customer tickets, which live at `/tickets`.

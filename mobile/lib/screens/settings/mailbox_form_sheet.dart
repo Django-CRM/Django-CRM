@@ -35,6 +35,7 @@ Future<Map<String, dynamic>?> showMailboxFormSheet(
   return showModalBottomSheet<Map<String, dynamic>>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _MailboxFormSheet(
       existing: existing,
       leadsOffered: leadsOffered,

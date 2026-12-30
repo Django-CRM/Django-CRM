@@ -6,6 +6,7 @@ import 'package:bottle_crm/data/models/models.dart';
 import 'package:bottle_crm/data/models/time_report.dart';
 import 'package:bottle_crm/providers/deal_pipelines_provider.dart';
 import 'package:bottle_crm/providers/deals_provider.dart';
+import 'package:bottle_crm/providers/lookup_provider.dart';
 import 'package:bottle_crm/providers/org_modules_provider.dart';
 import 'package:bottle_crm/providers/tickets_provider.dart';
 import 'package:bottle_crm/providers/time_report_provider.dart';
@@ -343,6 +344,105 @@ void main() {
         await tester.tap(find.byTooltip('Any person'));
         await tester.pumpAndSettle();
         expect(lastQuery(), {...others, ...page});
+      });
+
+      for (final (chip, what, row, url) in [
+        ('Any account', 'accounts', 'Northwind', ApiConfig.accounts),
+        ('Any person', 'people', 'Ada Lovelace', ApiConfig.teamsAndUsers),
+      ]) {
+        testWidgets('$what that do not load offer "Try again", and the next '
+            'tap asks again', (tester) async {
+          final route = 'GET ${_path(url)}';
+          final answer = server.routes[route]!;
+          server.routes[route] = (_) => _json({}, 500);
+          await pump(tester, const ProjectsListScreen());
+
+          var asked = 0;
+          for (var tap = 0; tap < 2; tap++) {
+            await tester.tap(find.widgetWithText(TextButton, chip));
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 50));
+            expect(
+              find.text('Could not load the $what. Try again.'),
+              findsOneWidget,
+            );
+            expect(server.sent('GET', url).length, greaterThan(asked));
+            asked = server.sent('GET', url).length;
+            // Gone before the next tap, so that one has to say it again.
+            await tester.pumpAndSettle();
+            await tester.pump(const Duration(seconds: 5));
+            await tester.pumpAndSettle();
+            expect(find.textContaining('Try again.'), findsNothing);
+          }
+
+          server.routes[route] = answer;
+          await choose(tester, chip, row);
+          expect(server.sent('GET', url).length, greaterThan(asked));
+          expect(find.widgetWithText(TextButton, row), findsOneWidget);
+        });
+      }
+
+      testWidgets('a loaded list opens again, and one dropped by an org switch '
+          'is never offered', (tester) async {
+        final route = 'GET ${_path(ApiConfig.accounts)}';
+        await pump(tester, const ProjectsListScreen());
+
+        Future<void> openAccounts() async {
+          await tester.tap(find.widgetWithText(TextButton, 'Any account'));
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> close() async {
+          await tester.tapAt(const Offset(20, 20));
+          await tester.pumpAndSettle();
+        }
+
+        void switchOrg() => ProviderScope.containerOf(
+          tester.element(find.byType(ProjectsListScreen)),
+        ).invalidate(accountsLookupProvider);
+
+        final northwind = find.widgetWithText(ListTile, 'Northwind');
+        for (var visit = 0; visit < 2; visit++) {
+          await openAccounts();
+          expect(northwind, findsOneWidget);
+          await close();
+        }
+        expect(server.sent('GET', ApiConfig.accounts), hasLength(1));
+
+        switchOrg();
+        server.routes[route] = (_) => _json({}, 500);
+        await tester.tap(find.widgetWithText(TextButton, 'Any account'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(northwind, findsNothing);
+        expect(
+          find.text('Could not load the accounts. Try again.'),
+          findsOneWidget,
+        );
+
+        server.routes[route] = (_) => _json({
+          'active_accounts': {
+            'open_accounts': [
+              {'id': 'b1', 'name': 'Contoso'},
+            ],
+          },
+        });
+        await openAccounts();
+        expect(find.widgetWithText(ListTile, 'Contoso'), findsOneWidget);
+        expect(northwind, findsNothing);
+        await close();
+
+        switchOrg();
+        server.routes[route] = (_) => _json({
+          'active_accounts': {
+            'open_accounts': [
+              {'id': 'c1', 'name': 'Fabrikam'},
+            ],
+          },
+        });
+        await openAccounts();
+        expect(find.widgetWithText(ListTile, 'Fabrikam'), findsOneWidget);
+        expect(find.widgetWithText(ListTile, 'Contoso'), findsNothing);
       });
 
       testWidgets('closing the sheet changes nothing', (tester) async {

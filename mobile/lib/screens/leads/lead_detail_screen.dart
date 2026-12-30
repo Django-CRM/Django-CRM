@@ -1556,6 +1556,7 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
     final saved = await showModalBottomSheet<Set<String>>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -1583,29 +1584,26 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
   }
 
   Future<void> _showTagsSheet() async {
-    var tags = ref.read(tagsProvider);
-    if (tags.isEmpty) {
-      // First open of a session. Async notifier hasn't materialised yet.
-      // Wait for the next emission instead of opening an empty sheet.
-      await ref.read(tagsLookupProvider.future);
-      if (!mounted) return;
-      tags = ref.read(tagsProvider);
-    }
-    if (tags.isEmpty) {
-      if (!mounted) return;
+    final tags = await loadLookup(ref, tagsLookupProvider);
+    if (!mounted) return;
+    if (tags == null || tags.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No tags defined for this org'),
+        SnackBar(
+          content: Text(
+            tags == null
+                ? 'Could not load the tags. Try again.'
+                : 'No tags defined for this org',
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
       return;
     }
     final selected = Set<String>.from(_lead!.tagIds);
-    if (!mounted) return;
     final saved = await showModalBottomSheet<Set<String>>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
