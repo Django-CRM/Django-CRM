@@ -722,7 +722,7 @@ def render_invoice_template(template_html, context):
         "{{invoice.invoice_number}}": invoice.invoice_number,
         "{{invoice.invoice_title}}": invoice.invoice_title,
         "{{invoice.status}}": invoice.status,
-        "{{invoice.client_name}}": invoice.client_name,
+        "{{invoice.client_name}}": invoice.recipient_name,
         "{{invoice.client_email}}": invoice.client_email,
         "{{invoice.client_phone}}": invoice.client_phone or "",
         "{{invoice.issue_date}}": str(invoice.issue_date) if invoice.issue_date else "",

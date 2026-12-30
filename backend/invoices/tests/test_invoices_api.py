@@ -61,6 +61,7 @@ def invoice(account_for_invoice, org_a):
     return Invoice.objects.create(
         invoice_title="Test Invoice",
         account=account_for_invoice,
+        client_email="client@example.com",
         currency="USD",
         org=org_a,
     )

@@ -138,7 +138,8 @@ def send_invoice_to_client(
         )
         return
 
-    if not invoice.client_email:
+    recipient = invoice.recipient_email
+    if not recipient:
         logger.warning("Invoice %s has no client email", invoice_id)
         return
 
@@ -161,7 +162,7 @@ def send_invoice_to_client(
     msg = EmailMessage(
         subject=subject,
         body=html_content,
-        to=[invoice.client_email],
+        to=[recipient],
     )
     msg.content_subtype = "html"
 
@@ -190,7 +191,7 @@ def send_invoice_to_client(
             invoice.save(
                 update_fields=["is_email_sent", "sent_at", "status", "updated_at"]
             )
-        logger.info("Sent invoice %s to %s", invoice_id, invoice.client_email)
+        logger.info("Sent invoice %s to %s", invoice_id, recipient)
     except Exception as e:
         logger.error("Failed to send invoice email: %s", e)
 
@@ -262,10 +263,12 @@ def create_invoice_history(invoice_id, updated_by_user_id, changed_fields, org_i
 @shared_task
 def generate_recurring_invoices():
     """
-    Generate invoices from active recurring invoice templates.
-    Should be scheduled to run daily.
+    Generate invoices from active recurring invoice templates, and return how
+    many. Should be scheduled to run daily.
     """
     from invoices.models import RecurringInvoice
+
+    created = 0
 
     logger.info("Starting recurring invoice generation")
 
@@ -292,7 +295,7 @@ def generate_recurring_invoices():
 
             for pk in due.values_list("pk", flat=True):
                 try:
-                    _generate_one(due, pk, today)
+                    created += _generate_one(due, pk, today)
                 except Exception as e:
                     logger.error(
                         "Failed to generate invoice from recurring %s: %s", pk, e
@@ -304,10 +307,12 @@ def generate_recurring_invoices():
         clear_rls_context()
 
     logger.info("Finished recurring invoice generation")
+    return created
 
 
 def _generate_one(due, pk, today):
-    """Raise one invoice from schedule `pk`, if it is still due when claimed.
+    """Raise one invoice from schedule `pk`, if it is still due when claimed,
+    and say whether it did.
 
     The schedule is claimed under a row lock and advanced in the transaction
     that creates its invoice. Two runs that overlap (a beat fired twice, a
@@ -320,7 +325,7 @@ def _generate_one(due, pk, today):
     with transaction.atomic():
         recurring = due.select_for_update(skip_locked=True).filter(pk=pk).first()
         if recurring is None:
-            return
+            return False
 
         if recurring.end_date and recurring.end_date < today:
             recurring.is_active = False
@@ -328,17 +333,17 @@ def _generate_one(due, pk, today):
             logger.info(
                 "Deactivated recurring invoice %s: end date reached", recurring.id
             )
-            return
+            return False
 
         lines = list(recurring.line_items.all())
         # The serializers refuse auto-send on a schedule with no lines, but a
         # row saved before that rule could still have both. Mailing the client
         # a blank 0.00 invoice is worse than a draft nobody sent, so it is
-        # raised as a draft.
-        auto_send = recurring.auto_send and bool(lines)
-        if recurring.auto_send and not lines:
+        # raised as a draft. So is one with nobody to send it to.
+        auto_send = recurring.auto_send and bool(lines and recurring.recipient_email)
+        if recurring.auto_send and not auto_send:
             logger.warning(
-                "Recurring invoice %s has auto-send on and no lines; "
+                "Recurring invoice %s has auto-send on but no lines or no client email; "
                 "raising a draft instead of sending it",
                 recurring.id,
             )
@@ -398,6 +403,7 @@ def _generate_one(due, pk, today):
                     else "http",
                 )
             )
+        return True
 
 
 @shared_task
@@ -714,7 +720,8 @@ def send_estimate_to_client(
         )
         return
 
-    if not estimate.client_email:
+    recipient = estimate.recipient_email
+    if not recipient:
         logger.warning("Estimate %s has no client email", estimate_id)
         return
 
@@ -736,7 +743,7 @@ def send_estimate_to_client(
     msg = EmailMessage(
         subject=subject,
         body=html_content,
-        to=[estimate.client_email],
+        to=[recipient],
     )
     msg.content_subtype = "html"
 
@@ -759,7 +766,7 @@ def send_estimate_to_client(
             if estimate.status == "Draft":
                 estimate.status = "Sent"
             estimate.save(update_fields=["sent_at", "status", "updated_at"])
-        logger.info("Sent estimate %s to %s", estimate_id, estimate.client_email)
+        logger.info("Sent estimate %s to %s", estimate_id, recipient)
     except Exception as e:
         logger.error("Failed to send estimate email: %s", e)
 
