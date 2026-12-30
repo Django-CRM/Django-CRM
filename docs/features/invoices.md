@@ -41,6 +41,9 @@ Common actions on an invoice include **Send** (`POST /api/invoices/<id>/send/`),
 **Cancel** (`POST /api/invoices/<id>/cancel/`), **PDF** (`GET /api/invoices/<id>/pdf/`), and
 **CSV Export** (`GET /api/invoices/export/`).
 
+**Send** emails the invoice to its contact. If the contact has no email address, add one first:
+the invoice stays as it is until there is somebody to send it to.
+
 ## Related areas
 
 - **Estimates** (`/invoices/estimates/`): Draft and send quotes, export PDFs, and convert an

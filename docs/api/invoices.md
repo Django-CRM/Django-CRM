@@ -110,7 +110,8 @@ Three lifecycle actions, each `get_invoice_or_error`-gated and each a `POST` wit
 
 - `POST /api/invoices/{id}/send/` (`InvoiceSendView.post`, `:403-440`) refuses to re-send a `Paid` or
   `Cancelled` invoice (`400`); moves `Draft` → `Sent`, stamps `sent_at`/`is_email_sent`, and queues
-  `send_invoice_to_client`.
+  `send_invoice_to_client`. It goes to `client_email`, else the contact's email; with neither, the
+  answer is `400` and nothing changes.
 - `POST /api/invoices/{id}/mark-paid/` (`InvoiceMarkPaidView.post`, `:443-481`) records a `Payment`.
   It defaults `amount` to the current `amount_due`, `payment_method` to `OTHER`, and `payment_date` to
   today when the caller omits them, but routes the whole thing through
@@ -207,7 +208,7 @@ rate on it: exactly what the deposit invoice will total. A deposit that would to
 deposit: `deposit` is `null` and acceptance drafts no invoice.
 
 `POST /api/invoices/estimates/{id}/send/` (`EstimateSendView.post`, `:1269-1291`) moves `Draft` → `Sent`
-and queues `send_estimate_to_client`. `GET /api/invoices/estimates/{id}/pdf/`
+and queues `send_estimate_to_client`, to the same address an invoice would use. `GET /api/invoices/estimates/{id}/pdf/`
 (`EstimatePDFView.get`, `:1294-1334`) streams the PDF the same way the invoice one does.
 
 ### Estimate approvals

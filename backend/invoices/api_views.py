@@ -707,6 +707,9 @@ class InvoiceDetailView(APIView):
         ), invoice
 
 
+NO_RECIPIENT = "There is no email address to send this to. Add one to its contact."
+
+
 class InvoiceSendView(APIView):
     """Send invoice to client via email"""
 
@@ -736,6 +739,12 @@ class InvoiceSendView(APIView):
                         "error": True,
                         "message": f"Cannot send a {invoice.status.lower()} invoice",
                     },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if not invoice.recipient_email:
+                return Response(
+                    {"error": True, "message": NO_RECIPIENT},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
@@ -1869,6 +1878,12 @@ class EstimateSendView(APIView):
         if unapproved:
             return Response(
                 {"error": True, "message": unapproved},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not estimate.recipient_email:
+            return Response(
+                {"error": True, "message": NO_RECIPIENT},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

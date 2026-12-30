@@ -200,6 +200,18 @@ does this every 5 minutes; use the command on a server without beat, from cron:
 uv run python manage.py check_ticket_deadlines
 ```
 
+## generate_recurring_invoices
+
+Creates the [recurring invoices](../features/estimates-and-recurring-invoices.md#automatic-invoice-generation)
+that are due and emails those set to auto-send. Celery beat does this daily; use the command on a
+server without beat, from cron once a day. Run
+[`advance_missed_recurring_invoices`](#advance_missed_recurring_invoices) first if schedules are
+already behind and you do not want the missed ones created:
+
+```bash
+uv run python manage.py generate_recurring_invoices
+```
+
 ## send_due_webhooks
 
 Queues the [webhook deliveries](../integrations/webhooks.md#delivery-retries-and-the-log) that are

@@ -147,6 +147,22 @@ def document_totals(
     return discount, tax, taxable + tax + shipping
 
 
+class HasRecipient:
+    """A document that is emailed to its client."""
+
+    @property
+    def recipient_email(self) -> str:
+        """Where it is sent: its own client email, else its contact's. Neither
+        app fills the first in, so for most documents it is the contact's."""
+        return self.client_email or (self.contact and self.contact.email) or ""
+
+    @property
+    def recipient_name(self) -> str:
+        if self.client_name or not self.contact:
+            return self.client_name
+        return f"{self.contact.first_name} {self.contact.last_name}".strip()
+
+
 class LineAmounts:
     """What a line adds to its document, shared by the three line models.
 
@@ -354,7 +370,7 @@ def _next_number(model, field, series, org_id, *, padding, start=1):
 # =============================================================================
 
 
-class Invoice(AssignableMixin, BaseModel):
+class Invoice(HasRecipient, AssignableMixin, BaseModel):
     """
     Invoice model with full CRM integration.
 
@@ -912,7 +928,7 @@ class Payment(BaseModel):
 # =============================================================================
 
 
-class Estimate(AssignableMixin, BaseModel):
+class Estimate(HasRecipient, AssignableMixin, BaseModel):
     """Estimates/Quotes - can be converted to Invoice"""
 
     # Core Info
@@ -1255,7 +1271,7 @@ class EstimateLineItem(LineAmounts, BaseModel):
 # =============================================================================
 
 
-class RecurringInvoice(AssignableMixin, BaseModel):
+class RecurringInvoice(HasRecipient, AssignableMixin, BaseModel):
     """Template for auto-generating invoices on a schedule"""
 
     # Core Info

@@ -21,7 +21,7 @@
             <h1>Payment Reminder</h1>
         </div>
         <div class="content">
-            <p>Dear {{ invoice.client_name }},</p>
+            <p>Dear {{ invoice.recipient_name }},</p>
 
             {% if days_overdue > 0 %}
             <p>This is a friendly reminder that invoice <strong>#{{ invoice.invoice_number }}</strong> is now <span class="overdue">{{ days_overdue }} days overdue</span>.</p>
