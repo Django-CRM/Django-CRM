@@ -11,6 +11,16 @@ The shared logic lives in `backend/common/duplicate_detection.py` and the shared
 `backend/leads/views/duplicate_views.py`, `backend/contacts/duplicate_views.py` and
 `backend/accounts/duplicate_views.py`.
 
+## Merging two records
+
+1. Open the lead, contact or account. If it looks like another one, a duplicates panel lists the
+   matches.
+2. Compare the two side by side and pick the one to keep.
+3. Confirm. Tasks, comments, files and everything else linked to the other record move to the one you
+   kept, its blanks are filled in, and the other record is deleted. This cannot be undone.
+
+You can only keep a record if you may delete the other one. The rest of this page is the detail.
+
 ## How possible duplicates are found
 
 The app checks for duplicates in two places:
