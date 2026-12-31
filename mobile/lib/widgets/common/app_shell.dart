@@ -8,6 +8,7 @@ import '../../providers/custom_objects_provider.dart';
 import '../../providers/org_modules_provider.dart';
 import '../../routes/app_router.dart';
 import 'avatar.dart';
+import 'confirm_sign_out.dart';
 import 'nav_entries.dart';
 import 'push_prompt.dart';
 
@@ -93,13 +94,17 @@ void _showMoreSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
-    builder: (sheetContext) => _MoreSheet(goBranch: goBranch),
+    builder: (sheetContext) => _MoreSheet(
+      goBranch: goBranch,
+      onSignOut: () => confirmSignOut(context, ref),
+    ),
   );
 }
 
 class _MoreSheet extends ConsumerWidget {
   final void Function(int branch) goBranch;
-  const _MoreSheet({required this.goBranch});
+  final VoidCallback onSignOut;
+  const _MoreSheet({required this.goBranch, required this.onSignOut});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -188,37 +193,12 @@ class _MoreSheet extends ConsumerWidget {
             icon: LucideIcons.logOut,
             label: 'Sign out',
             destructive: true,
-            onTap: () => _confirmSignOut(context, ref),
+            onTap: () {
+              Navigator.pop(context);
+              onSignOut();
+            },
           ),
           const SizedBox(height: 8),
-        ],
-      ),
-    );
-  }
-
-  void _confirmSignOut(BuildContext context, WidgetRef ref) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Sign out'),
-        content: const Text('Are you sure you want to sign out?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(dialogContext); // close confirm
-              Navigator.pop(context); // close sheet
-              await ref.read(authProvider.notifier).signOut();
-              if (context.mounted) context.go(AppRoutes.login);
-            },
-            child: Text(
-              'Sign out',
-              style: TextStyle(color: AppColors.danger600),
-            ),
-          ),
         ],
       ),
     );
