@@ -29,6 +29,18 @@ void main() {
       expect(formatCompactMoney(999600), '1.0M');
       expect(formatCompactMoney(1500000), '1.5M');
     });
+
+    test('shows the small deals from the issue with a decimal', () {
+      expect(formatCompactMoney(1200, symbol: '\$'), '\$1.2K');
+      expect(formatCompactMoney(1400, symbol: '\$'), '\$1.4K');
+      expect(formatCompactMoney(-1200, symbol: '\$'), '\$-1.2K');
+    });
+
+    test('rolls 9,950 and up to a whole K, never 10.0K', () {
+      expect(formatCompactMoney(9949), '9.9K');
+      expect(formatCompactMoney(9950), '10K');
+      expect(formatCompactMoney(9999), '10K');
+    });
   });
 
   group('compactMoney', () {
