@@ -352,10 +352,7 @@ class _ValuePill extends StatelessWidget {
           Icon(LucideIcons.dollarSign, size: 11, color: AppColors.success700),
           const SizedBox(width: 2),
           Text(
-            formatCompactMoney(
-              amount,
-              kDecimals: amount.abs() >= 10000 ? 0 : 1,
-            ),
+            formatCompactMoney(amount),
             style: AppTypography.caption.copyWith(
               color: AppColors.success700,
               fontWeight: FontWeight.w600,
