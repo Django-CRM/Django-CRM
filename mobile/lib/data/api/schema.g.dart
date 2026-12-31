@@ -1941,7 +1941,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   },
   '/api/public/estimate/{token}/': {'GET': <String>{}},
   '/api/public/estimate/{token}/accept/': {
-    'POST': <String>{'email', 'name'},
+    'POST': <String>{'email', 'name', 'signature'},
   },
   '/api/public/estimate/{token}/decline/': {'POST': <String>{}},
   '/api/public/estimate/{token}/pdf/': {'GET': <String>{}},
@@ -9999,6 +9999,8 @@ class Estimate {
     this.acceptedByEmail,
     this.acceptedIp,
     this.acceptedUserAgent,
+    this.signatureKind,
+    this.signatureStrokes,
     this.introduction,
     this.depositPercent,
     this.startProject,
@@ -10063,6 +10065,8 @@ class Estimate {
     acceptedByEmail: _string(json['accepted_by_email']),
     acceptedIp: _string(json['accepted_ip']),
     acceptedUserAgent: _string(json['accepted_user_agent']),
+    signatureKind: _string(json['signature_kind']),
+    signatureStrokes: _any(json['signature_strokes']),
     introduction: _string(json['introduction']),
     depositPercent: _string(json['deposit_percent']),
     startProject: _bool(json['start_project']),
@@ -10121,6 +10125,8 @@ class Estimate {
   final String? acceptedByEmail;
   final String? acceptedIp;
   final String? acceptedUserAgent;
+  final String? signatureKind;
+  final Object? signatureStrokes;
   final String? introduction;
   final String? depositPercent;
   final bool? startProject;
@@ -10494,6 +10500,9 @@ class EstimateList {
     this.depositInvoice,
     this.deposit,
     this.approval,
+    this.acceptedAt,
+    this.acceptedByName,
+    this.signatureKind,
     this.createdAt,
   });
 
@@ -10526,6 +10535,9 @@ class EstimateList {
     depositInvoice: _object(json['deposit_invoice'], DepositInvoice.fromJson),
     deposit: _object(json['deposit'], EstimateDeposit.fromJson),
     approval: _object(json['approval'], EstimateStanding.fromJson),
+    acceptedAt: _string(json['accepted_at']),
+    acceptedByName: _string(json['accepted_by_name']),
+    signatureKind: _string(json['signature_kind']),
     createdAt: _string(json['created_at']),
   );
 
@@ -10555,6 +10567,9 @@ class EstimateList {
   final DepositInvoice? depositInvoice;
   final EstimateDeposit? deposit;
   final EstimateStanding? approval;
+  final String? acceptedAt;
+  final String? acceptedByName;
+  final String? signatureKind;
   final String? createdAt;
 }
 
@@ -18256,6 +18271,7 @@ class PublicEstimate {
     this.expiryDate,
     this.clientAddress,
     this.deposit,
+    this.acceptance,
   });
 
   factory PublicEstimate.fromJson(Map<String, dynamic> json) => PublicEstimate(
@@ -18290,6 +18306,7 @@ class PublicEstimate {
       PublicEstimateAddress.fromJson,
     ),
     deposit: _object(json['deposit'], EstimateDeposit.fromJson),
+    acceptance: _object(json['acceptance'], PublicEstimateAcceptance.fromJson),
   );
 
   /// The object as received, for handing it to its own model.
@@ -18318,6 +18335,36 @@ class PublicEstimate {
   final String? expiryDate;
   final PublicEstimateAddress? clientAddress;
   final EstimateDeposit? deposit;
+  final PublicEstimateAcceptance? acceptance;
+}
+
+class PublicEstimateAcceptance {
+  const PublicEstimateAcceptance(
+    this.json, {
+    this.name,
+    this.acceptedAt,
+    this.signatureKind,
+    this.signatureStrokes,
+  });
+
+  factory PublicEstimateAcceptance.fromJson(Map<String, dynamic> json) =>
+      PublicEstimateAcceptance(
+        json,
+        name: _string(json['name']),
+        acceptedAt: _string(json['accepted_at']),
+        signatureKind: _string(json['signature_kind']),
+        signatureStrokes: _list(
+          json['signature_strokes'],
+          (v) => _list(v, _int),
+        ),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? name;
+  final String? acceptedAt;
+  final String? signatureKind;
+  final List<List<int>>? signatureStrokes;
 }
 
 class PublicEstimateAddress {

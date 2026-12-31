@@ -57,6 +57,9 @@ class Estimate {
     this.project,
     this.depositInvoice,
     this.standing,
+    this.acceptedByName = '',
+    this.acceptedAt,
+    this.isSigned = false,
   });
 
   final String id;
@@ -83,6 +86,13 @@ class Estimate {
 
   /// Where it stands with the approval rules; null when none covers it.
   final EstimateStanding? standing;
+
+  /// Who accepted it on its public page; blank when nobody has.
+  final String acceptedByName;
+  final DateTime? acceptedAt;
+
+  /// They signed, by drawing or by typed name, and did not only accept.
+  final bool isSigned;
 
   /// The approval still missing. Until it is given the server refuses both
   /// sending the estimate and raising its invoice.
@@ -148,6 +158,9 @@ class Estimate {
       convertedInvoiceNumber: converted?.invoiceNumber,
       opportunityName: w.opportunity?.name,
       standing: EstimateStanding.fromApi(w.approval),
+      acceptedByName: w.acceptedByName ?? '',
+      acceptedAt: _date(w.acceptedAt),
+      isSigned: (w.signatureKind ?? '').isNotEmpty,
       project: projectId.isEmpty
           ? null
           : ProjectRef(id: projectId, name: w.project?.name ?? ''),

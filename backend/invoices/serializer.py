@@ -581,6 +581,45 @@ def refuse_issued_amount_changes(attrs, instance):
         raise serializers.ValidationError({name: message for name in sorted(changed)})
 
 
+# What an estimate's client read and accepted, besides its amounts: everything
+# printed on it.
+LOCKED_WHEN_ACCEPTED = frozenset(
+    (
+        "title",
+        "account_id",
+        "contact_id",
+        "client_name",
+        "client_email",
+        "client_phone",
+        "client_address_line",
+        "client_city",
+        "client_state",
+        "client_postcode",
+        "client_country",
+        "issue_date",
+        "expiry_date",
+        "introduction",
+        "notes",
+        "terms",
+    )
+)
+
+
+def refuse_accepted_changes(attrs, estimate):
+    """Refuse to change the wording of an estimate its client has accepted. A
+    value equal to the stored one is not a change."""
+    if estimate is None or not estimate.accepted_by_name:
+        return
+    changed = [
+        name
+        for name in sorted(LOCKED_WHEN_ACCEPTED & attrs.keys())
+        if attrs[name] != getattr(estimate, name)
+    ]
+    if changed:
+        message = "The client accepted this estimate, so it can no longer be changed."
+        raise serializers.ValidationError(dict.fromkeys(changed, message))
+
+
 def validate_document_discount(attrs, instance):
     """A document's own discount: not negative, not over 100%, and a flat one
     not more than the subtotal it comes off.
@@ -1279,6 +1318,9 @@ class EstimateListSerializer(serializers.ModelSerializer):
             "deposit_invoice",
             "deposit",
             "approval",
+            "accepted_at",
+            "accepted_by_name",
+            "signature_kind",
             "created_at",
         )
 
@@ -1473,6 +1515,7 @@ class EstimateCreateSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         """Cross-field validation"""
         refuse_issued_amount_changes(attrs, self.instance)
+        refuse_accepted_changes(attrs, self.instance)
         account_id = attrs.get("account_id")
         contact_id = attrs.get("contact_id")
 

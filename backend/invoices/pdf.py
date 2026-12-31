@@ -26,6 +26,7 @@ from invoices.pdf_render import (
     render_pdf,
 )
 from invoices.proposals import estimate_deposit
+from invoices.signatures import signature_image
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +68,8 @@ def get_default_css():
 
 
 def get_fallback_css():
-    """Fallback CSS if the template file doesn't exist."""
+    """The estimate's stylesheet: `invoice.css` has none of the classes
+    `estimate.html` uses. Also stands in for a missing `invoice.css`."""
     return """
     @page {
         size: A4;
@@ -462,12 +464,13 @@ def _with_template_colors(css_content, template):
     return css_content
 
 
-def _default_css_for(org):
-    """The default stylesheet in the colors of ``org``'s default template."""
+def _default_css_for(org, css_content=None):
+    """The default stylesheet, or ``css_content``, in the colors of ``org``'s
+    default template."""
     from invoices.models import InvoiceTemplate
 
     template = InvoiceTemplate.objects.filter(org=org, is_default=True).first()
-    return _with_template_colors(get_default_css(), template)
+    return _with_template_colors(css_content or get_default_css(), template)
 
 
 def _render_apart(html_content, css_content, template):
@@ -557,6 +560,7 @@ def generate_estimate_pdf(estimate):
         "status_class": f"status-{estimate.status.lower().replace('_', '-')}",
         "is_expired": estimate.is_expired,
         "deposit": deposit,
+        "signature_image": signature_image(estimate.signature_strokes),
         # Pre-formatted currency values
         "subtotal": format_currency(estimate.subtotal, estimate.currency),
         "discount_amount": format_currency(estimate.discount_amount, estimate.currency),
@@ -566,7 +570,7 @@ def generate_estimate_pdf(estimate):
 
     # Use default template, in the org's default template's colors
     html_content = render_to_string("invoices/pdf/estimate.html", context)
-    return render_pdf(html_content, _default_css_for(estimate.org))
+    return render_pdf(html_content, _default_css_for(estimate.org, get_fallback_css()))
 
 
 def generate_statement_pdf(account, statement):

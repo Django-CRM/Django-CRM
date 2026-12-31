@@ -71,8 +71,9 @@ same field back with its values.
 - **Reports:** a report takes the list's own filters, custom-field filters included, but custom
   fields are not offered to group by or to add up.
 - **Exports:** the CSV exports have a fixed set of columns and do not include custom fields.
-- **Imports:** the CSV imports cannot set a custom field. If the org has a required lead custom
-  field, the whole lead file is refused, because the create API would refuse the lead.
+- **Imports:** the CSV imports cannot set a custom field. If the org requires a custom field on
+  leads, accounts or deals, the whole file for that record type is refused, because the create API
+  would refuse the record.
 
 Automation rules, validation rules and lead scoring read the org's active custom fields too:
 [Automation rules](../integrations/automation.md) lists them under `custom_fields.<key>`.

@@ -44,7 +44,13 @@ When the estimate is available for a response, the customer can:
 - **Accept** the estimate.
 - **Decline** the estimate.
 
-When a customer accepts or declines an estimate, the response is recorded against the estimate.
+To accept, the customer enters their name and email and signs. They can draw a signature with a finger or a mouse, or use their typed name instead. The page then shows the signature, and the PDF becomes their signed copy.
+
+When a customer accepts or declines an estimate, the response is recorded against the estimate. The estimates list, on the web and the phone, shows who signed and when, with a link to the signed PDF.
+
+Once a customer has accepted an estimate, its wording, client details and dates can no longer be changed, so the signed copy always matches what they agreed to. Its amounts are already fixed once it is sent.
+
+Estimates accepted before signatures were added show "Accepted by" instead of "Signed by".
 
 An expired estimate cannot be accepted. Estimates that are not in an eligible status cannot be accepted or declined through the public actions.
 

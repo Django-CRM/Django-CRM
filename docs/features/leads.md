@@ -61,4 +61,5 @@ list, the board, the lead page, comments and attachments: a lead a person may no
 if it did not exist.
 
 Deleting is narrower: only an admin or the lead's creator can delete it. An assignee can open and
-edit a lead but not delete it. Converting is open to the creator, an assignee and an admin.
+edit a lead but not delete it. Converting is open to everyone who can open the lead: its creator, an
+assignee, their manager and an admin.
