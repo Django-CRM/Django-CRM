@@ -22,6 +22,7 @@ from django.utils.text import get_valid_filename
 
 from automation.capture import CUSTOMER_REPLIED, note_event
 from cases.models import Case, EmailMessage, InboundMailbox
+from common.email_match import with_email
 from common.models import Attachments
 from common.utils import ATTACHMENT_MAX_BYTES, fit_attachment_file_name
 
@@ -140,7 +141,7 @@ def _sender_is_on_case(parsed: ParsedEmail, case: Case) -> bool:
     """
     if not parsed.from_address:
         return False
-    return case.contacts.filter(email__iexact=parsed.from_address).exists()
+    return bool(with_email(case.contacts.all(), parsed.from_address))
 
 
 def _refused(mailbox: InboundMailbox, reason: str) -> IngestResult:

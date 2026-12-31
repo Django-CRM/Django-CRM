@@ -6,6 +6,7 @@ they apply.
 
 from drf_spectacular.utils import extend_schema, extend_schema_view
 
+from cases.access import portal_email_refusal
 from common.views.duplicate_views import (
     DuplicateCheckView,
     DuplicateQuerySerializer,
@@ -32,6 +33,11 @@ class ContactDuplicates(DuplicateSpec):
     @staticmethod
     def may_delete(profile, record):
         return access.may_delete_contact(profile, record)
+
+    @staticmethod
+    def merge_refusal(profile, record):
+        # The tickets of both end up under one email.
+        return portal_email_refusal(profile, record)
 
     @staticmethod
     def display_name(record):

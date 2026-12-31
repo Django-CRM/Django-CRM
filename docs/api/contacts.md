@@ -91,6 +91,10 @@ the equivalent fields there. `contact_attachment` is accepted as a multipart fil
 
 ## Retrieve, update, delete
 
+From django-crm 1.69.1, changing `email` is a `400` on that field while the contact has a ticket the caller
+cannot open, or for a token without `cases:read`: the address signs in to the customer portal and opens
+those tickets. An admin can make the change. The same rule refuses a merge, on `merge_id`.
+
 `GET /api/contacts/{id}/` (`ContactDetailView.get`, `contacts/views.py:565-654`) org-scopes the
 lookup and maps a malformed id to `404` the same way accounts does
 (`get_object`, `:318-332`). `assert_contact_access` (`:334-361`) is the broadest access rule in this

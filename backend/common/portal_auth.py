@@ -21,17 +21,24 @@ own, and `peek_portal_claims` refuses an internal token here.
 
 from datetime import timedelta
 
+from django.utils.crypto import constant_time_compare, salted_hmac
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import BasePermission
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import AccessToken
 
+from common.email_match import fold_email
 from contacts.models import Contact
 
 PORTAL_TYPE_CLAIM = "typ"
 PORTAL_TOKEN_TYPE = "portal"
 PORTAL_TOKEN_LIFETIME = timedelta(hours=24)
+
+
+def _email_mark(contact):
+    """Ties a token to the address its sign-in code was sent to."""
+    return salted_hmac("portal-email", fold_email(contact.email)).hexdigest()
 
 
 def mint_portal_token(contact) -> str:
@@ -42,12 +49,14 @@ def mint_portal_token(contact) -> str:
     privilege-change invalidation out of the initial surface entirely. Those are
     the parts of an auth system that are hardest to get right and worst to get
     wrong, and a portal visited a few times per ticket does not need them.
+    Changing the contact's email ends it early (`_email_mark`).
     """
     token = AccessToken()
     token.set_exp(lifetime=PORTAL_TOKEN_LIFETIME)
     token[PORTAL_TYPE_CLAIM] = PORTAL_TOKEN_TYPE
     token["org_id"] = str(contact.org_id)
     token["contact_id"] = str(contact.id)
+    token["email_mark"] = _email_mark(contact)
     return str(token)
 
 
@@ -86,6 +95,7 @@ def peek_portal_claims(raw):
         PORTAL_TYPE_CLAIM: PORTAL_TOKEN_TYPE,
         "org_id": org_id,
         "contact_id": contact_id,
+        "email_mark": token.get("email_mark") or "",
     }
 
 
@@ -134,7 +144,9 @@ class PortalContactAuthentication(BaseAuthentication):
         contact = Contact.objects.filter(
             id=claims["contact_id"], org_id=claims["org_id"], is_active=True
         ).first()
-        if contact is None:
+        if contact is None or not constant_time_compare(
+            claims["email_mark"], _email_mark(contact)
+        ):
             raise AuthenticationFailed("Portal access has been withdrawn.")
 
         request.portal_contact = contact

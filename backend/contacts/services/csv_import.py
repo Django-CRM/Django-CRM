@@ -51,6 +51,7 @@ from django.db.models.functions import Lower
 from accounts.access import visible_accounts_qs
 from automation.capture import suppress_rules
 from automation.save_rules import row_problem
+from common.email_match import looks_like_email
 from common.import_mapping import (
     FULL_NAME,
     SKIP_DUPLICATE,
@@ -222,7 +223,6 @@ NAME_MAX_LEN = 255
 # raises DataError, so an over-long value previewed as valid and 500'd on commit.
 EMAIL_MAX_LEN = Contact._meta.get_field("email").max_length
 LINKEDIN_URL_MAX_LEN = Contact._meta.get_field("linkedin_url").max_length
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PHONE_RE = re.compile(r"^[\d\s\-\(\)\+\.]{7,25}$")
 _url_validator = URLValidator(schemes=("http", "https"))
 TRUTHY = {"1", "true", "yes", "y", "t"}
@@ -659,7 +659,7 @@ def _validate_and_build(
             errors.append(
                 RowError(idx, "email", f"Email exceeds {EMAIL_MAX_LEN} characters")
             )
-        elif not EMAIL_RE.match(email):
+        elif not looks_like_email(email):
             errors.append(RowError(idx, "email", f"'{email}' is not a valid email"))
         else:
             email_lower = email.lower()
@@ -794,7 +794,7 @@ def _validate_and_build(
 
     assigned_ids: list[str] = []
     for assigned_email in _split_multi(record.get("assigned_emails", "")):
-        if not EMAIL_RE.match(assigned_email):
+        if not looks_like_email(assigned_email):
             errors.append(
                 RowError(
                     idx,

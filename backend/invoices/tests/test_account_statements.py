@@ -299,7 +299,7 @@ class TestPDF:
         )
         _pay(october, "100.00", datetime.date(2026, 10, 20))
 
-        with patch("invoices.pdf.HTML") as html:
+        with patch("invoices.pdf_render.HTML") as html:
             response = admin_client.get(_url(account.id, pdf=True))
 
         assert response.status_code == 200

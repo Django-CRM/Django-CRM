@@ -5,25 +5,46 @@ This module provides functions to generate professional PDF documents
 for invoices and estimates with customizable templates.
 """
 
-import io
+import hashlib
+import json
+import logging
 import os
+import subprocess
+import sys
+import threading
 from decimal import Decimal
-from urllib.parse import unquote, urlparse
 
 from django.conf import settings
+from django.core.cache import cache
 from django.template.loader import render_to_string
 from django.utils.html import escape
 
+from invoices.pdf_render import (
+    FETCH_SETTINGS,
+    OUT_OF_MEMORY,
+    WEASYPRINT_AVAILABLE,
+    render_pdf,
+)
 from invoices.proposals import estimate_deposit
 
-try:
-    from weasyprint import CSS, HTML
-    from weasyprint.text.fonts import FontConfiguration
-    from weasyprint.urls import URLFetcher
+logger = logging.getLogger(__name__)
 
-    WEASYPRINT_AVAILABLE = True
-except ImportError:
-    WEASYPRINT_AVAILABLE = False
+CUSTOM_RENDER_SECONDS = 15
+CUSTOM_RENDER_MEMORY = 1024 * 1024 * 1024
+# How long a template that hit a limit is refused without trying. Editing it
+# lifts that at once.
+TOO_HEAVY_SECONDS = 600
+_custom_render = threading.Lock()
+
+_TOO_HEAVY = (
+    "This invoice's template takes too long to turn into a PDF. "
+    "Simplify its HTML or CSS."
+)
+_BUSY = "Another PDF is being made. Try again in a few seconds."
+
+
+class PdfRefused(Exception):
+    """Raised with a sentence that is safe to show to anybody."""
 
 
 def check_weasyprint():
@@ -32,133 +53,6 @@ def check_weasyprint():
         raise ImportError(
             "WeasyPrint is not installed. Install it with: pip install weasyprint"
         )
-
-
-def _within(path, root):
-    """True only if `path` resolves to a location inside `root`.
-
-    Both are canonicalised with realpath first so that `..` segments and
-    symlinks cannot escape `root`.
-    """
-    if not root:
-        return False
-    try:
-        root_real = os.path.realpath(str(root))
-        path_real = os.path.realpath(str(path))
-        return os.path.commonpath([root_real, path_real]) == root_real
-    except (ValueError, OSError):
-        return False
-
-
-# The ONLY files a PDF render legitimately loads are logos. Restrict local file
-# access to these subtrees of MEDIA_ROOT so a crafted template cannot embed
-# another tenant's uploaded attachments/documents (MEDIA_ROOT is a flat,
-# cross-tenant tree: `attachments/…`, `docs/…` are NOT org-partitioned). Only a
-# cross-org LOGO read remains possible, which is low-sensitivity branding.
-_ALLOWED_MEDIA_SUBDIRS = ("org_logos/", "invoice_templates/logos/")
-
-
-def _allowed_media_file(parsed):
-    """Map an allowed local MEDIA logo url onto its on-disk path, or return None.
-
-    The url path must sit under MEDIA_URL, and the file it names, once ``..``
-    and symlinks are resolved, must sit inside one of the logo subtrees in
-    ``_ALLOWED_MEDIA_SUBDIRS``. Checking the subtree on the unresolved path is
-    not enough: ``org_logos/../attachments/x`` starts with an allowed one.
-    """
-    media_root = getattr(settings, "MEDIA_ROOT", "")
-    if not media_root or not os.path.isabs(str(media_root)):
-        # No usable local MEDIA root (e.g. the S3 marker in prod), no local
-        # file is legitimately loadable; the http(s) allowlist handles prod.
-        return None
-
-    url_path = unquote(parsed.path or "")
-    media_url = getattr(settings, "MEDIA_URL", "/media/") or "/media/"
-    prefix = urlparse(media_url).path or media_url
-    if not prefix.startswith("/"):
-        prefix = "/" + prefix
-    if not prefix.endswith("/"):
-        prefix += "/"
-    if not url_path.startswith(prefix):
-        return None
-
-    rel = url_path[len(prefix) :].lstrip("/")
-    candidate = os.path.join(str(media_root), rel)
-    in_logos = any(
-        _within(candidate, os.path.join(str(media_root), subdir))
-        for subdir in _ALLOWED_MEDIA_SUBDIRS
-    )
-    if in_logos and os.path.isfile(candidate):
-        return candidate
-    return None
-
-
-def _allowed_pdf_url(url):
-    """Return the URL a PDF render may fetch for ``url``, or raise ValueError.
-
-    Invoice templates carry org-authored HTML/CSS (``template_html`` /
-    ``template_css``) that is rendered server-side with ``base_url=BASE_DIR``.
-    Left unrestricted (the WeasyPrint default fetcher allows ``file://`` and any
-    ``http(s)``), an ``<img>`` or CSS ``url()`` in that markup turns PDF
-    generation into an SSRF (cloud metadata at 169.254.169.254, localhost,
-    internal services) and a local-file read (``/etc/passwd``, app source,
-    ``.env``, secret keys). This denies by default and only permits the three
-    things a legitimate render actually needs:
-
-    * ``data:`` URIs, inert, no disk or network.
-    * A local logo file inside MEDIA_ROOT (see ``_allowed_media_file``), dev.
-    * HTTPS to the configured S3 media host only. The org logo in prod.
-    """
-    parsed = urlparse(url)
-    scheme = (parsed.scheme or "").lower()
-
-    if scheme == "data":
-        return url
-
-    # http(s), and protocol-relative //host/path, only to the S3 media host.
-    if scheme in ("http", "https") or (scheme == "" and parsed.netloc):
-        s3_host = (getattr(settings, "AWS_S3_CUSTOM_DOMAIN", "") or "").lower()
-        host = (parsed.hostname or "").lower()
-        if s3_host and host == s3_host:
-            return url
-        raise ValueError(f"Blocked non-allowlisted host in PDF template: {url!r}")
-
-    # file:// or a bare local path, only files inside MEDIA_ROOT.
-    if scheme in ("", "file"):
-        candidate = _allowed_media_file(parsed)
-        if candidate:
-            return "file://" + candidate
-        raise ValueError(f"Blocked local-file access in PDF template: {url!r}")
-
-    # ftp:, gopher:, jar:, dict: .... Deny by default.
-    raise ValueError(f"Blocked disallowed URL scheme in PDF template: {url!r}")
-
-
-if WEASYPRINT_AVAILABLE:
-
-    class SafePdfURLFetcher(URLFetcher):
-        """WeasyPrint fetcher that only fetches what ``_allowed_pdf_url`` permits.
-
-        Must be passed to BOTH ``HTML(...)`` and ``CSS(...)``, WeasyPrint resolves
-        ``@import`` / ``@font-face`` / ``@color-profile`` at CSS parse time through
-        the CSS object's own fetcher, so a CSS() left on the default fetcher would
-        reopen the whole SSRF/LFI through ``template_css``.
-
-        Redirects are checked too: urllib's redirect handler re-enters through
-        ``open()``, which calls ``fetch()`` for every hop. The fetcher holds
-        per-request state, so build a new one for each render.
-        """
-
-        def fetch(self, url, headers=None):
-            try:
-                url = _allowed_pdf_url(url)
-            except ValueError:
-                # open() parks a redirect hop's Request in self._request for
-                # URLFetcher.fetch to send. Drop it, or the next fetch through
-                # this instance would send the blocked request.
-                self._request = None
-                raise
-            return super().fetch(url, headers)
 
 
 def get_default_css():
@@ -553,7 +447,10 @@ def generate_invoice_pdf(invoice, include_payments=True):
     else:
         css_content = get_default_css()
 
-    return _write_pdf(html_content, _with_template_colors(css_content, template))
+    css_content = _with_template_colors(css_content, template)
+    if template and (template.template_html or template.template_css):
+        return _render_apart(html_content, css_content, template)
+    return render_pdf(html_content, css_content)
 
 
 def _with_template_colors(css_content, template):
@@ -573,28 +470,46 @@ def _default_css_for(org):
     return _with_template_colors(get_default_css(), template)
 
 
-def _write_pdf(html_content, css_content):
-    """Render HTML and CSS to PDF bytes, fetching only what
-    `SafePdfURLFetcher` allows."""
-    font_config = FontConfiguration()
-    url_fetcher = SafePdfURLFetcher()
-    html = HTML(
-        string=html_content,
-        base_url=settings.BASE_DIR,
-        url_fetcher=url_fetcher,
-    )
-    css = CSS(
-        string=css_content,
-        base_url=settings.BASE_DIR,
-        url_fetcher=url_fetcher,
-        font_config=font_config,
-    )
-
-    pdf_buffer = io.BytesIO()
-    html.write_pdf(pdf_buffer, stylesheets=[css], font_config=font_config)
-    pdf_buffer.seek(0)
-
-    return pdf_buffer.getvalue()
+def _render_apart(html_content, css_content, template):
+    """Render an organization's own HTML in a process with a time and a memory
+    limit, one at a time in each worker. What a page costs depends on its
+    markup, not its size, so nothing cheaper can tell."""
+    source = f"{template.template_html}\0{template.template_css}"
+    key = f"pdf-too-heavy:{hashlib.sha256(source.encode()).hexdigest()}"
+    if cache.get(key):
+        raise PdfRefused(_TOO_HEAVY)
+    job = {
+        "html": html_content,
+        "css": css_content,
+        "seconds": CUSTOM_RENDER_SECONDS,
+        "memory": CUSTOM_RENDER_MEMORY,
+        "settings": {
+            name: str(getattr(settings, name, "") or "") for name in FETCH_SETTINGS
+        },
+    }
+    if not _custom_render.acquire(blocking=False):
+        raise PdfRefused(_BUSY)
+    try:
+        done = subprocess.run(
+            [sys.executable, "-m", "invoices.pdf_render"],
+            input=json.dumps(job).encode(),
+            capture_output=True,
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            timeout=CUSTOM_RENDER_SECONDS,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        done = None
+    finally:
+        _custom_render.release()
+    if done is None or done.returncode < 0 or done.returncode == OUT_OF_MEMORY:
+        # Out of time, or killed by one of its own limits.
+        cache.set(key, True, TOO_HEAVY_SECONDS)
+        logger.warning("Invoice template %s is too heavy to render", template.pk)
+        raise PdfRefused(_TOO_HEAVY)
+    if done.returncode or not done.stdout.startswith(b"%PDF-"):
+        raise RuntimeError(done.stderr.decode(errors="replace")[-2000:])
+    return done.stdout
 
 
 def generate_estimate_pdf(estimate):
@@ -651,7 +566,7 @@ def generate_estimate_pdf(estimate):
 
     # Use default template, in the org's default template's colors
     html_content = render_to_string("invoices/pdf/estimate.html", context)
-    return _write_pdf(html_content, _default_css_for(estimate.org))
+    return render_pdf(html_content, _default_css_for(estimate.org))
 
 
 def generate_statement_pdf(account, statement):
@@ -700,7 +615,7 @@ def generate_statement_pdf(account, statement):
         "sections": sections,
     }
     html_content = render_to_string("invoices/pdf/statement.html", context)
-    return _write_pdf(html_content, _default_css_for(account.org))
+    return render_pdf(html_content, _default_css_for(account.org))
 
 
 def render_invoice_template(template_html, context):

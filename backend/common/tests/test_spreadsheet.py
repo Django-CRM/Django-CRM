@@ -3,6 +3,7 @@ import io
 import re
 import time
 import zipfile
+from unittest.mock import patch
 
 import openpyxl
 import pytest
@@ -477,3 +478,50 @@ def test_xlsx_understated_size_is_refused_not_inflated():
     with pytest.raises(SpreadsheetError) as exc:
         read_table("a.xlsx", data, 10)
     assert str(exc.value) == NOT_OPENED
+
+
+# Number formats, which the reader checks once per cell style
+
+
+def _with_styles(formats, xfs=None):
+    """A workbook whose cell styles use ``formats``."""
+    from xml.sax.saxutils import quoteattr
+
+    ids = range(164, 164 + len(formats))
+    fmts = "".join(
+        f"<numFmt numFmtId={quoteattr(str(i))} formatCode={quoteattr(code)}/>"
+        for i, code in zip(ids, formats)
+    )
+    styles = "".join(f'<xf numFmtId="{i}"/>' for i in ids) * (xfs or 1)
+    sheet = (
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        f"<numFmts>{fmts}</numFmts><cellXfs>{styles}</cellXfs></styleSheet>"
+    )
+    with zipfile.ZipFile(io.BytesIO(_xlsx([["Name"], ["Ada"]]))) as zf:
+        members = [(n, zf.read(n)) for n in zf.namelist() if n != "xl/styles.xml"]
+    return _zip([*members, ("xl/styles.xml", sheet)])
+
+
+def test_xlsx_ordinary_number_formats():
+    formats = ["[Red][<=100]0.00;[Blue]0", "[$-409]d mmm yyyy", "[h]:mm:ss"]
+    table = read_table("a.xlsx", _with_styles(formats), 10)
+    assert table == Table(["Name"], [["Ada"]])
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        lambda: _with_styles(["[" * 20_000]),
+        lambda: _with_styles(["[" * 200]),
+        lambda: _with_styles(["0" * 300]),
+        lambda: _with_styles(["0"], xfs=70_000),
+    ],
+    ids=["huge", "many brackets", "over 255", "too many styles"],
+)
+def test_xlsx_number_formats_excel_could_not_have_written(data):
+    with (
+        patch("common.spreadsheet.openpyxl.load_workbook") as load,
+        pytest.raises(SpreadsheetError),
+    ):
+        read_table("a.xlsx", data(), 10)
+    load.assert_not_called()

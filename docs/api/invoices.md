@@ -474,10 +474,15 @@ invoices, `estimate_number` is server-generated on first save in the org's chose
 873-889`) additionally return, but never accept as input: `id`, `subtotal`, `discount_amount`,
 `tax_amount`, `total_amount`, `amount_paid`, `amount_due` (all computed by
 `recalculate_totals()`), `sent_at`/`viewed_at`/`paid_at`/`cancelled_at` (invoice) or
-`sent_at`/`viewed_at`/`accepted_at`/`declined_at`/`accepted_by_*` (estimate), `public_token`,
+`sent_at`/`viewed_at`/`accepted_at`/`declined_at`/`accepted_by_*` (estimate), `public_token` (invoice),
 `public_url`, `created_by`, `created_at`, `updated_at`, and, on the estimate only,
 `converted_to_invoice` (see [Estimates](#estimates)), `project` and `deposit_invoice` (see
 [Proposals](#proposals)).
+
+From django-crm 1.69.1 an estimate's `converted_to_invoice` is `{id, invoice_number}`, as in the list,
+and its `public_token` is no longer returned: use `public_url`. That link accepts or declines the estimate
+without signing in, so `public_url` is `null` for the organization API key and for a token without
+`invoices:write`.
 
 ### Recurring schedule dates
 

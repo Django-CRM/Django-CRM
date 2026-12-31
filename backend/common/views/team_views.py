@@ -1,5 +1,6 @@
 import uuid
 
+from django.db import transaction
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.exceptions import ValidationError
@@ -17,7 +18,7 @@ from common.serializer import (
     TeamsSerializer,
     TeamswaggerCreateSerializer,
 )
-from common.tasks import remove_users, update_team_users
+from common.tasks import remove_users, take_off_team_records, update_team_users
 from common.validators import payload_id_list, uuid_list_param, uuid_param
 
 
@@ -321,7 +322,13 @@ class TeamsDetailView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
         self.team_obj = self.get_object(pk)
-        self.team_obj.delete()
+        with transaction.atomic():
+            # As leaving the team does. Done here, not in a task: once the team
+            # is gone nothing says which records it was on.
+            members = list(self.team_obj.users.filter(org_id=self.team_obj.org_id))
+            self.team_obj.users.clear()
+            take_off_team_records(self.team_obj, members)
+            self.team_obj.delete()
         return Response(
             {"error": False, "message": "Team Deleted Successfully"},
             status=status.HTTP_200_OK,

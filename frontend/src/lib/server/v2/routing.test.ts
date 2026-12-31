@@ -490,6 +490,15 @@ describe('readConditionRows', () => {
     expect(readConditionRows(form).map((r) => r.field)).toEqual(['priority', 'account']);
   });
 
+  it('keeps the first of a repeated input and reads the form once', () => {
+    const form = new FormData();
+    appendRow(form, 0, { field: 'priority', op: 'eq', value: 'Urgent' });
+    form.append('condition_value_0', 'Low');
+    const get = vi.spyOn(form, 'get');
+    expect(readConditionRows(form)).toEqual([{ field: 'priority', op: 'eq', value: 'Urgent' }]);
+    expect(get).not.toHaveBeenCalled();
+  });
+
   it('ignores form keys that are not indexed condition inputs', () => {
     const form = new FormData();
     form.append('name', 'Urgent to Ada');

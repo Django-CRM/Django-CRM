@@ -171,7 +171,8 @@ against an existing ticket without mutating state via `POST /api/cases/routing-r
   members) adds the person as a watcher (`subscribed_via="mention"`) and creates a `case.mentioned`
   in-app notification, throttled to one per recipient and ticket every 60 seconds
   (`MENTION_RATE_LIMIT_SECONDS`). Other active watchers receive `case.commented`, excluding the
-  author and anyone just mentioned. Anyone who can open a ticket (except app members, `403`) can
+  author and anyone just mentioned. A mention in a customer's portal reply adds no watcher and only
+  tells people who can already open the ticket. Anyone who can open a ticket (except app members, `403`) can
   watch or unwatch it manually (`WatchView` in `backend/cases/watcher_views.py`).
 - **Saved replies (macros)**: `backend/macros/views.py` and `backend/macros/render.py`. `org`
   macros are usable by everyone and managed by admins; `personal` macros are private to their
@@ -410,8 +411,10 @@ descendant, or any ticket in the cascade requires an ungranted approval, nothing
 Customers sign in per org at `/api/portal/login/<org_id>/request/` and `.../verify/` using a
 6-digit emailed code (10-minute expiry, burned after 5 wrong guesses) to receive a 24-hour
 `typ: "portal"` bearer token with no refresh token ([Customer portal (API)](../api/customer-portal.md)).
-Portal tokens are rejected outside `/api/portal/` with `403`, and deactivating the `Contact`
-invalidates active tokens on the next request.
+Portal tokens are rejected outside `/api/portal/` with `403`, and deactivating the `Contact` or
+changing their email invalidates active tokens on the next request. Because the email opens the
+contact's tickets, only an admin can change it, or merge the contact, while the contact has a ticket
+the person editing cannot open.
 
 Portal contacts see only active tickets they are named on (`PortalBaseView._my_cases` in
 `backend/cases/portal_views.py`, contact-scoped rather than account-scoped). They can create

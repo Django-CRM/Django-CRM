@@ -653,3 +653,26 @@ def test_team_tasks_work_under_rls_for_the_teams_org(org_a, org_b, asha, profile
 
     with rls_org(org_b):
         assert _kinds_with(their_records, profile_b) == set()
+
+
+# ------------------------------------------------------------ deleting a team
+
+
+@pytest.mark.django_db
+def test_deleting_a_team_takes_its_people_off_its_records(
+    org_a, admin_client, asha, ravi
+):
+    team = _team(org_a, "Field", asha, ravi)
+    other = _team(org_a, "Support", ravi)
+    records = _records(org_a, team)
+    records["ticket"].teams.add(other)
+    update_team_users(str(team.id), str(org_a.id))
+    assert _kinds_with(records, asha) == KINDS
+
+    response = admin_client.delete(f"/api/teams/{team.id}/")
+
+    assert response.status_code == 200, response.content
+    assert not Teams.objects.filter(pk=team.pk).exists()
+    assert _kinds_with(records, asha) == set()
+    # Support still has the ticket, and Ravi is in Support.
+    assert _kinds_with(records, ravi) == {"ticket"}

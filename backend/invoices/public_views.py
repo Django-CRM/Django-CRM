@@ -26,6 +26,7 @@ from common.request_meta import client_ip, user_agent
 from common.tasks import set_rls_context
 from invoices.models import Estimate, Invoice, InvoiceTemplate
 from invoices.pdf import (
+    PdfRefused,
     generate_estimate_filename,
     generate_estimate_pdf,
     generate_invoice_filename,
@@ -288,6 +289,11 @@ class PublicInvoicePDFView(APIView):
             response = HttpResponse(pdf_content, content_type="application/pdf")
             response["Content-Disposition"] = f'attachment; filename="{filename}"'
             return response
+        except PdfRefused as refused:
+            return Response(
+                {"error": True, "message": str(refused)},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         except ImportError:
             logger.exception("PDF generation library not available")
             return Response(

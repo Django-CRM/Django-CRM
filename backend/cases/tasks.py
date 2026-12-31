@@ -31,6 +31,7 @@ from cases.notifications import (
 )
 from cases.workflow import TERMINAL_STATUSES
 from common.alerts import members, one_line
+from common.email_match import with_email
 from common.links import frontend_url
 from common.models import Activity, Comment, Org, Profile
 from common.modules import module_is_available, module_on_since
@@ -885,7 +886,7 @@ def send_ticket_acknowledgment(email_message_id, org_id):
     case, sender = row.case, row.from_address
     if case.email_messages.filter(direction="outbound").exists():
         return 0
-    if not case.contacts.filter(is_active=True, email__iexact=sender).exists():
+    if not with_email(case.contacts.filter(is_active=True), sender):
         return 0
     if (
         sender.lower() == _from_address().lower()

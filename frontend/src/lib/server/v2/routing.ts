@@ -131,9 +131,12 @@ export const CONDITION_OPS = Object.keys(CONDITION_OP_LABEL);
  */
 export function readConditionRows(form: FormData): { field: string; op: string; value: string }[] {
   const rows: Map<number, { field: string; op: string; value: string }> = new Map();
-  for (const key of form.keys()) {
+  const seen = new Set<string>();
+  // One pass: `form.get` searches from the start every time.
+  for (const [key, raw] of form) {
     const match = /^condition_(field|op|value)_(\d+)$/.exec(key);
-    if (!match) continue;
+    if (!match || seen.has(key)) continue;
+    seen.add(key);
     const index = Number(match[2]);
     let row = rows.get(index);
     if (!row) {
@@ -141,8 +144,7 @@ export function readConditionRows(form: FormData): { field: string; op: string; 
       rows.set(index, row);
     }
     const part = match[1] as 'field' | 'op' | 'value';
-    const raw = form.get(key);
-    if (raw !== null) row[part] = raw.toString();
+    row[part] = raw.toString();
   }
   return [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, row]) => row);
 }

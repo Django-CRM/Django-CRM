@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 
 import pytest
 
-from invoices.pdf import _allowed_media_file
+from invoices.pdf_render import _allowed_media_file
 
 
 @pytest.fixture

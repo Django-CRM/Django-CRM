@@ -57,6 +57,7 @@ from invoices.models import (
     RecurringInvoice,
 )
 from invoices.pdf import (
+    PdfRefused,
     generate_estimate_filename,
     generate_estimate_pdf,
     generate_invoice_filename,
@@ -977,11 +978,17 @@ class InvoicePDFView(APIView):
 def _pdf_response(render, filename):
     """The PDF ``render()`` makes, as a download named ``filename``.
 
-    503 when WeasyPrint is not installed, 500 when the render fails; both are
+    503 when a custom template is refused (`PdfRefused`) or WeasyPrint is not
+    installed, 500 when the render fails; both are
     logged. Shared by the invoice, estimate and account statement PDF views.
     """
     try:
         pdf_content = render()
+    except PdfRefused as refused:
+        return Response(
+            {"error": True, "message": str(refused)},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
     except ImportError:
         logger.exception("PDF generation library not available")
         return Response(

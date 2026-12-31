@@ -2,7 +2,9 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from accounts.access import has_account_access
+from cases.access import portal_email_refusal
 from common.client_version import is_legacy_phone
+from common.email_match import fold_email
 from common.marketing_consent import ConsentStampMixin
 from common.serializer import (
     OrganizationSerializer,
@@ -211,6 +213,14 @@ class CreateContactSerializer(ConsentStampMixin, serializers.ModelSerializer):
         return account
 
     def validate_email(self, email):
+        if (
+            self.instance
+            and self.profile
+            and fold_email(email) != fold_email(self.instance.email)
+        ):
+            refusal = portal_email_refusal(self.profile, self.instance)
+            if refusal:
+                raise serializers.ValidationError(refusal)
         if email:
             if self.instance:
                 if (

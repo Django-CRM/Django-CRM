@@ -9,8 +9,9 @@ Mention parsing follows ``docs/cases/tier2/watchers-mentions.md``:
       we don't match the local-part of an email address
     - resolution = "username == local-part of an active profile's email
       in the same org"
-    - every resolved mention also auto-adds the user as a watcher
-      (``subscribed_via='mention'``) unless they already have a row
+    - every mention by a member also auto-adds the user as a watcher
+      (``subscribed_via='mention'``) unless they already have a row; one by a
+      customer only tells people who can open the ticket already
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from typing import Iterable
 
 from django.utils import timezone
 
+from cases.access import visible_cases_qs
 from cases.models import CaseWatcher
 from common import notifications as notif_mod
 from common.alerts import admins, members, one_line, person_name, tell
@@ -134,6 +136,7 @@ def dispatch_for_comment(comment, case, actor: Profile | None = None) -> dict:
         return {"mentioned": [], "watchers_notified": []}
 
     actor_id = actor.id if actor is not None else None
+    from_customer = bool(getattr(comment, "commented_by_contact_id", None))
     body = getattr(comment, "comment", "") or ""
 
     mentioned_profiles = resolve_mentions(parse_mentions(body), case.org_id)
@@ -143,9 +146,15 @@ def dispatch_for_comment(comment, case, actor: Profile | None = None) -> dict:
             continue
         if not p.is_active:
             continue
-        # Auto-watch first so they receive future fan-outs even if the
-        # mention itself was rate-limited.
-        _ensure_watcher(case, p, via="mention")
+        if from_customer:
+            # Watching opens the ticket, and a customer does not decide who
+            # may do that. Somebody who already can is still told.
+            if not visible_cases_qs(p).filter(pk=case.pk).exists():
+                continue
+        else:
+            # Auto-watch first so they receive future fan-outs even if the
+            # mention itself was rate-limited.
+            _ensure_watcher(case, p, via="mention")
         if _was_recently_mentioned(p, case.id):
             continue
         tell(

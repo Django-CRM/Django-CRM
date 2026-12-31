@@ -83,8 +83,8 @@ class TestCustomTemplateEscaping:
             org=org_a,
         )
         invoice.notes = '<div style="position:absolute;top:0">PAY TO 9999</div>'
-        with patch("invoices.pdf.HTML") as html:
+        with patch("invoices.pdf._render_apart") as render:
             generate_invoice_pdf(invoice)
-        rendered = html.call_args.kwargs["string"]
+        rendered = render.call_args.args[0]
         assert "<div" not in rendered
         assert "&lt;div style=&quot;position:absolute;top:0&quot;&gt;" in rendered

@@ -129,7 +129,7 @@ Pooling uses psycopg 3's `psycopg_pool` through Django's PostgreSQL backend. It 
 
 | Variable | Default | Required | Purpose |
 | --- | --- | --- | --- |
-| `IMPORT_THROTTLE` | `30/minute` | No | Per-user rate limit (scope `csv_import`) shared by the preview and commit endpoints of the contacts and leads importers (`/api/contacts/import/` and `/api/leads/import/`). Each upload parses up to 5,000 rows, so this stops one account from keeping a worker busy. |
+| `IMPORT_THROTTLE` | `30/minute` | No | Per-user rate limit (scope `csv_import`) shared by the preview and commit endpoints of the contacts, leads and tickets importers (`/api/contacts/import/`, `/api/leads/import/` and `/api/cases/import/`). Each upload parses up to 5,000 rows, so this stops one account from keeping a worker busy. |
 
 ### Frontend (SvelteKit server)
 
