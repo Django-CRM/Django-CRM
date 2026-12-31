@@ -99,6 +99,11 @@ Anyone else gets `403`.
 To change or delete up to 200 at once, see
 [Bulk edit and delete](conventions.md#bulk-edit-and-delete).
 
+## Import
+
+`POST /api/opportunities/import/preview/` and `/commit/` create deals from a spreadsheet. See
+[CSV import](../integrations/csv-import.md#companies-and-deals).
+
 ## Stages
 
 **Stages belong to a pipeline, and every org configures its own.** `DealPipeline` and `DealStage`

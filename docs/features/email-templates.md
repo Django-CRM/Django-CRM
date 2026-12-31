@@ -19,6 +19,9 @@ so before you choose. The gap is left empty in the message.
 On the web the form for logging the email opens as well. On the phone it is offered when you come
 back to the app. See [Answering leads](answering-leads.md).
 
+With an [email log address](email-log.md), the email is logged by itself instead: the address is
+already filled in as Bcc, and no form is offered.
+
 ## Writing one
 
 Open **Settings**, then **Email templates**, on the web or the phone. A template has a name, a

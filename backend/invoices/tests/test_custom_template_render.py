@@ -106,7 +106,11 @@ def test_the_views_say_why(org_a, admin_client, client):
     invoice = _invoice(org_a, "<p>Hi</p>")
     refused = pdf.PdfRefused("Try again in a few seconds.")
     for caller, url, where in (
-        (admin_client, f"/api/invoices/{invoice.id}/pdf/", "invoices.api_views"),
+        (
+            admin_client,
+            f"/api/invoices/{invoice.id}/pdf/",
+            "invoices.api_views.invoices",
+        ),
         (
             client,
             f"/api/public/invoice/{invoice.public_token}/pdf/",

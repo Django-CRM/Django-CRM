@@ -27,6 +27,10 @@ from tasks.models import Board, BoardMember
 
 pytestmark = pytest.mark.django_db
 
+# A member's email log address is a mailbox no module owns: it is theirs alone
+# and goes with them (`cases/tests/test_email_log.py`).
+NOT_A_MODULES = {("common.Profile", "cases.InboundMailbox", "owner")}
+
 LEAVE_THE_CHILD = (
     models.SET_NULL,
     models.SET_DEFAULT,
@@ -62,7 +66,7 @@ def _cross_module_links():
             if parent == "common.Org" or model_module(parent) == child_module:
                 continue
             links.add((parent, child, field.name))
-    return links
+    return links - NOT_A_MODULES
 
 
 def _guarded(guards):
@@ -586,7 +590,7 @@ def _delete_url(target, org, admin_user, admin_profile, regular_user, user_profi
 
 @pytest.mark.parametrize(
     ("target", "sqlite", "postgresql"),
-    [("account", 127, 127), ("ticket", 47, 47), ("person", 79, 85)],
+    [("account", 127, 127), ("ticket", 47, 47), ("person", 80, 86)],
 )
 def test_with_every_module_on_the_guard_adds_no_query(
     admin_client,

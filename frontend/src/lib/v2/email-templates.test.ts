@@ -11,6 +11,12 @@ describe('mailtoHref', () => {
     expect(href).toBe('mailto:a@x.com?subject=Q%20%26%20A%3F&body=Hi%0D%0A%0D%0A50%25%20%231');
   });
 
+  it('copies the email log address when there is one', () => {
+    const blank = { to: 'a@x.com', subject: '', body: '' };
+    expect(mailtoHref(blank, 'me-1@in.x.com')).toBe('mailto:a@x.com?bcc=me-1%40in.x.com');
+    expect(mailtoHref(blank, null)).toBe('mailto:a@x.com');
+  });
+
   it('cannot be given extra recipients through the address or the subject', () => {
     const href = mailtoHref({ to: 'a@x.com?cc=b@y.com', subject: 'x&bcc=c@z.com', body: '' });
     expect([...new URL(href).searchParams.keys()]).toEqual(['subject']);

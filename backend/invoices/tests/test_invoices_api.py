@@ -227,7 +227,7 @@ class TestInvoiceListView:
         assert "results" in data
         assert data["count"] >= 1
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_create_invoice(
         self,
         mock_history,
@@ -292,7 +292,7 @@ class TestInvoiceDetailView:
         assert "invoice" in data
         assert data["invoice"]["id"] == str(invoice.id)
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_update_invoice(self, mock_history, admin_client, invoice):
         response = admin_client.put(
             f"/api/invoices/{invoice.id}/",
@@ -324,7 +324,7 @@ class TestInvoiceDetailView:
 class TestInvoiceActions:
     """Tests for invoice action endpoints."""
 
-    @patch("invoices.api_views.send_invoice_to_client.delay")
+    @patch("invoices.tasks.send_invoice_to_client.delay")
     def test_send_invoice(self, mock_send, admin_client, invoice):
         response = admin_client.post(f"/api/invoices/{invoice.id}/send/")
         assert response.status_code == 200
@@ -708,7 +708,7 @@ class TestInvoiceListFilters:
 class TestInvoiceCreateValidation:
     """Tests for invoice creation validation paths."""
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_create_invoice_missing_account(
         self, mock_history, admin_client, contact_for_invoice
     ):
@@ -725,7 +725,7 @@ class TestInvoiceCreateValidation:
         data = response.json()
         assert data["error"] is True
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_create_invoice_missing_contact(
         self, mock_history, admin_client, account_for_invoice
     ):
@@ -742,7 +742,7 @@ class TestInvoiceCreateValidation:
         data = response.json()
         assert data["error"] is True
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_create_invoice_invalid_account(
         self, mock_history, admin_client, contact_for_invoice
     ):
@@ -759,7 +759,7 @@ class TestInvoiceCreateValidation:
         )
         assert response.status_code == 400
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_create_invoice_cross_org_account(
         self, mock_history, admin_client, account_org_b, contact_for_invoice
     ):
@@ -776,7 +776,7 @@ class TestInvoiceCreateValidation:
         )
         assert response.status_code == 400
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_create_invoice_with_line_items(
         self,
         mock_history,
@@ -812,8 +812,8 @@ class TestInvoiceCreateValidation:
         inv_id = data["invoice"]["id"]
         assert InvoiceLineItem.objects.filter(invoice_id=inv_id).count() == 2
 
-    @patch("invoices.api_views.create_invoice_history.delay")
-    @patch("invoices.api_views.send_email.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
+    @patch("invoices.tasks.send_email.delay")
     def test_create_invoice_triggers_email_for_assigned_users(
         self,
         mock_email,
@@ -966,7 +966,7 @@ class TestInvoiceDetailPermissions:
         response = admin_client.get(f"/api/invoices/{fake_id}/")
         assert response.status_code == 404
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_update_nonexistent_invoice(self, mock_history, admin_client):
         fake_id = uuid.uuid4()
         response = admin_client.put(
@@ -976,7 +976,7 @@ class TestInvoiceDetailPermissions:
         )
         assert response.status_code == 404
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_regular_user_cannot_update_unassigned_invoice(
         self, mock_history, user_client, invoice
     ):
@@ -995,7 +995,7 @@ class TestInvoiceDetailPermissions:
         assert "comments" in data
         assert "history" in data
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_update_invoice_with_line_items_replacement(
         self, mock_history, admin_client, invoice, line_item
     ):
@@ -1029,7 +1029,7 @@ class TestInvoiceDetailPermissions:
 class TestInvoiceActionsEdgeCases:
     """Additional edge case tests for invoice action endpoints."""
 
-    @patch("invoices.api_views.send_invoice_to_client.delay")
+    @patch("invoices.tasks.send_invoice_to_client.delay")
     def test_send_already_sent_invoice(self, mock_send, admin_client, invoice):
         """Sending an already-sent invoice updates sent_at but keeps status."""
         invoice.status = "Sent"
@@ -1040,7 +1040,7 @@ class TestInvoiceActionsEdgeCases:
         assert invoice.status == "Sent"
         assert invoice.is_email_sent is True
 
-    @patch("invoices.api_views.send_invoice_to_client.delay")
+    @patch("invoices.tasks.send_invoice_to_client.delay")
     def test_send_nonexistent_invoice(self, mock_send, admin_client):
         fake_id = uuid.uuid4()
         response = admin_client.post(f"/api/invoices/{fake_id}/send/")
@@ -1105,8 +1105,8 @@ class TestInvoiceActionsEdgeCases:
 class TestInvoicePDF:
     """Tests for /api/invoices/<pk>/pdf/."""
 
-    @patch("invoices.api_views.generate_invoice_pdf")
-    @patch("invoices.api_views.generate_invoice_filename")
+    @patch("invoices.api_views.invoices.generate_invoice_pdf")
+    @patch("invoices.api_views.invoices.generate_invoice_filename")
     def test_pdf_success(self, mock_filename, mock_pdf, admin_client, invoice):
         mock_pdf.return_value = b"%PDF-1.4 test content"
         mock_filename.return_value = "invoice.pdf"
@@ -1116,7 +1116,7 @@ class TestInvoicePDF:
         assert 'filename="invoice.pdf"' in response["Content-Disposition"]
 
     @patch(
-        "invoices.api_views.generate_invoice_pdf",
+        "invoices.api_views.invoices.generate_invoice_pdf",
         side_effect=ImportError("weasyprint not installed"),
     )
     def test_pdf_import_error(self, mock_pdf, admin_client, invoice):
@@ -1124,7 +1124,7 @@ class TestInvoicePDF:
         assert response.status_code == 503
 
     @patch(
-        "invoices.api_views.generate_invoice_pdf",
+        "invoices.api_views.invoices.generate_invoice_pdf",
         side_effect=RuntimeError("unexpected"),
     )
     def test_pdf_generic_error(self, mock_pdf, admin_client, invoice):
@@ -1136,8 +1136,8 @@ class TestInvoicePDF:
         response = admin_client.get(f"/api/invoices/{fake_id}/pdf/")
         assert response.status_code == 404
 
-    @patch("invoices.api_views.generate_invoice_pdf")
-    @patch("invoices.api_views.generate_invoice_filename")
+    @patch("invoices.api_views.invoices.generate_invoice_pdf")
+    @patch("invoices.api_views.invoices.generate_invoice_filename")
     def test_pdf_permission_denied_for_regular_user(
         self, mock_filename, mock_pdf, user_client, invoice
     ):
@@ -1744,7 +1744,7 @@ class TestEstimateDetailView:
 class TestEstimateActions:
     """Tests for estimate action endpoints."""
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_convert_estimate_to_invoice(self, mock_history, admin_client, estimate):
         response = admin_client.post(f"/api/invoices/estimates/{estimate.id}/convert/")
         assert response.status_code == 201
@@ -1756,7 +1756,7 @@ class TestEstimateActions:
         assert estimate.status == "Accepted"
         assert estimate.converted_to_invoice is not None
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_convert_already_converted_estimate(
         self, mock_history, admin_client, estimate, invoice
     ):
@@ -1882,8 +1882,8 @@ class TestEstimateActions:
         # Draft is promoted; Sent and Viewed keep the status they had.
         assert estimate.status == ("Sent" if state == "Draft" else state)
 
-    @patch("invoices.api_views.generate_estimate_pdf")
-    @patch("invoices.api_views.generate_estimate_filename")
+    @patch("invoices.api_views.estimates.generate_estimate_pdf")
+    @patch("invoices.api_views.estimates.generate_estimate_filename")
     def test_estimate_pdf_success(
         self, mock_filename, mock_pdf, admin_client, estimate
     ):
@@ -1898,8 +1898,8 @@ class TestEstimateActions:
         response = admin_client.get(f"/api/invoices/estimates/{fake_id}/pdf/")
         assert response.status_code == 404
 
-    @patch("invoices.api_views.generate_estimate_pdf")
-    @patch("invoices.api_views.generate_estimate_filename")
+    @patch("invoices.api_views.estimates.generate_estimate_pdf")
+    @patch("invoices.api_views.estimates.generate_estimate_filename")
     def test_estimate_pdf_permission_denied(
         self, mock_filename, mock_pdf, user_client, estimate
     ):
@@ -1907,7 +1907,7 @@ class TestEstimateActions:
         assert response.status_code == 404
 
     @patch(
-        "invoices.api_views.generate_estimate_pdf",
+        "invoices.api_views.estimates.generate_estimate_pdf",
         side_effect=ImportError("no weasyprint"),
     )
     def test_estimate_pdf_import_error(self, mock_pdf, admin_client, estimate):
@@ -1915,14 +1915,14 @@ class TestEstimateActions:
         assert response.status_code == 503
 
     @patch(
-        "invoices.api_views.generate_estimate_pdf",
+        "invoices.api_views.estimates.generate_estimate_pdf",
         side_effect=RuntimeError("unexpected"),
     )
     def test_estimate_pdf_generic_error(self, mock_pdf, admin_client, estimate):
         response = admin_client.get(f"/api/invoices/estimates/{estimate.id}/pdf/")
         assert response.status_code == 500
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_convert_estimate_with_line_items(
         self, mock_history, admin_client, estimate
     ):
@@ -2020,8 +2020,12 @@ class TestEstimateAuthorization:
         response = user_client.get(f"/api/invoices/estimates/{estimate.id}/")
         assert response.status_code == 200
 
-    @patch("invoices.api_views.generate_estimate_filename", return_value="e.pdf")
-    @patch("invoices.api_views.generate_estimate_pdf", return_value=b"%PDF-1.4")
+    @patch(
+        "invoices.api_views.estimates.generate_estimate_filename", return_value="e.pdf"
+    )
+    @patch(
+        "invoices.api_views.estimates.generate_estimate_pdf", return_value=b"%PDF-1.4"
+    )
     def test_creator_can_get_pdf(
         self, mock_pdf, mock_name, user_client, regular_user, estimate
     ):
@@ -3852,7 +3856,7 @@ class TestInvoiceFromOpportunity:
     def _url(self, opp):
         return f"/api/invoices/from-opportunity/{opp.id}/"
 
-    @patch("invoices.api_views.create_invoice_history")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_admin_creates_a_draft_invoice_from_a_won_deal(
         self,
         history,
@@ -3883,7 +3887,7 @@ class TestInvoiceFromOpportunity:
         (line,) = invoice.line_items.all()
         assert line.name == "Widget" and line.org == org_a
         assert response.json()["invoice"]["id"] == str(invoice.id)
-        history.delay.assert_called_once_with(
+        history.assert_called_once_with(
             str(invoice.id), str(admin_profile.id), [], str(org_a.id)
         )
 

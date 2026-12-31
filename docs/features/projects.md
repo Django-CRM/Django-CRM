@@ -8,7 +8,7 @@ step; and a retainer drafts its invoice each month by itself.
 Projects are a module, **Projects**, on for every org by default; an admin can switch it off in
 [Modules](../getting-started/modules.md). The code is `backend/projects/`; time and billing reuse
 `backend/cases/time_views.py`, `backend/cases/services/billing.py` and
-`InvoiceFromTimeEntriesView` in `backend/invoices/api_views.py`.
+`InvoiceFromTimeEntriesView` in `backend/invoices/api_views/billing.py`.
 
 ## The record
 

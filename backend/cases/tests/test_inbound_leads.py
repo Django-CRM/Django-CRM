@@ -1232,7 +1232,7 @@ class TestGeneratedAddresses:
             InboundMailbox.objects.create(org=org_b, address=taken, is_generated=True)
         suffixes = iter(["aaaaaa", "bbbbbb"])
         monkeypatch.setattr(
-            "cases.inbound.generated._random_suffix", lambda: next(suffixes)
+            "cases.inbound.generated._random_suffix", lambda length: next(suffixes)
         )
 
         response = _create(admin_client, generate_address=True)

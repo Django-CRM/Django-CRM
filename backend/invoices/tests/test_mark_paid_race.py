@@ -17,9 +17,10 @@ import pytest
 from django.db import connection
 
 from common.testing import _make_authenticated_client
-from invoices import api_views
+from invoices import permissions
 from invoices.models import Invoice, Payment
 from invoices.serializer import PaymentCreateSerializer
+from invoices.tests.view_patches import replaced
 
 
 def _owed(org, amount="100.00"):
@@ -40,14 +41,14 @@ def _mark_paid(client, invoice):
 class TestMarkPaid:
     def test_reads_a_locked_row(self, admin_client, org_a):
         invoice = _owed(org_a)
-        real = api_views.get_invoice_or_error
+        real = permissions.get_invoice_or_error
         locked = []
 
         def spy(request, pk, queryset=None):
             locked.append(queryset is not None and queryset.query.select_for_update)
             return real(request, pk, queryset)
 
-        with mock.patch.object(api_views, "get_invoice_or_error", spy):
+        with replaced("get_invoice_or_error", spy):
             response = _mark_paid(admin_client, invoice)
 
         assert response.status_code == 200, response.content

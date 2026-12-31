@@ -40,16 +40,19 @@ mixin AfterTapLogging<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     required String personName,
     LaunchMode mode = LaunchMode.platformDefault,
   }) async {
+    // An email copied to the reader's log address logs itself.
+    final offers = !uri.queryParameters.containsKey('bcc');
     // Armed before the launch, since the app can leave before it returns.
-    _tapTracker.arm(
-      PendingTap(
-        kind: kind,
-        target: target,
-        personName: personName,
-        tappedAt: ref.read(clockProvider)(),
-      ),
-      owner: this,
-    );
+    if (offers)
+      _tapTracker.arm(
+        PendingTap(
+          kind: kind,
+          target: target,
+          personName: personName,
+          tappedAt: ref.read(clockProvider)(),
+        ),
+        owner: this,
+      );
     var opened = false;
     try {
       opened = await launchUrl(uri, mode: mode);

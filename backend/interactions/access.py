@@ -30,6 +30,9 @@ HOME_RULES = {
 
 # What a person logs. Anything else was written by intake or a connector.
 PERSON_ORIGINS = ("manual", "phone_tap")
+# A member's own email, logged through their private address. Theirs to correct
+# or delete like one they typed.
+EMAIL_LOG_ORIGIN = "email_log"
 
 
 def home_module(home):
@@ -62,7 +65,8 @@ def visible_interactions_qs(profile):
 
 def is_read_only(interaction):
     """Enquiries and what intake or a connector wrote belong to the system."""
-    return interaction.kind == "enquiry" or interaction.origin not in PERSON_ORIGINS
+    theirs = (*PERSON_ORIGINS, EMAIL_LOG_ORIGIN)
+    return interaction.kind == "enquiry" or interaction.origin not in theirs
 
 
 def may_change_interaction(profile, interaction):

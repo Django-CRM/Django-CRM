@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { objectImportConfig, objectImportTargets } from './entities.js';
+import { IMPORT_ENTITIES, objectImportConfig, objectImportTargets } from './entities.js';
 
 const DEF = {
   key: 'property',
@@ -87,5 +87,11 @@ describe('objectImportConfig', () => {
       singular: 'property',
       plural: 'properties'
     });
+  });
+});
+
+describe('IMPORT_ENTITIES', () => {
+  it.each(Object.entries(IMPORT_ENTITIES))('%s has one example cell per column', (_key, config) => {
+    expect(config.templateExample).toHaveLength(config.templateHeaders.length);
   });
 });

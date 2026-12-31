@@ -15,6 +15,7 @@ import secrets
 import string
 
 from django.conf import settings
+from django.db import IntegrityError, transaction
 from django.utils.text import slugify
 
 LOOKUP_PREFIX = "inbound-address:"
@@ -46,13 +47,25 @@ def on_generated_domain(address: str) -> bool:
     return host == domain or host.endswith("." + domain)
 
 
-def _random_suffix() -> str:
-    return "".join(secrets.choice(_ALPHABET) for _ in range(SUFFIX_LENGTH))
+def _random_suffix(length) -> str:
+    return "".join(secrets.choice(_ALPHABET) for _ in range(length))
 
 
-def new_address(org) -> str:
+def new_address(org, suffix_length=SUFFIX_LENGTH) -> str:
     slug = re.sub(r"[-_]+", "-", slugify(org.name or ""))[:SLUG_MAX].strip("-")
-    return f"{slug or 'org'}-{_random_suffix()}@{generated_domain()}"
+    return f"{slug or 'org'}-{_random_suffix(suffix_length)}@{generated_domain()}"
+
+
+def with_new_address(org, make, suffix_length=SUFFIX_LENGTH):
+    """`make(address)` with a free generated address, or None when none was
+    found. The random part makes a clash rare; the unique index decides it."""
+    for _ in range(5):
+        try:
+            with transaction.atomic():
+                return make(new_address(org, suffix_length))
+        except IntegrityError:
+            continue
+    return None
 
 
 def lookup_token(address: str) -> str:

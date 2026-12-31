@@ -207,6 +207,9 @@ class ApiConfig {
   /// session-only server-side: no API token can reach it.
   static String get calendarFeed => '$apiBaseUrl/profile/calendar-feed/';
 
+  /// Your private address that logs the email you copy to it.
+  static String get emailLog => '$apiBaseUrl/profile/email-log/';
+
   // ==========================================================================
   // AUDIT LOG
   // ==========================================================================

@@ -6,6 +6,7 @@ from accounts.bulk_views import (
     AccountBulkMatchingIdsView,
     AccountBulkUpdateView,
 )
+from accounts.imports import AccountImportCommitView, AccountImportPreviewView
 
 app_name = "api_accounts"
 
@@ -15,6 +16,8 @@ urlpatterns = [
     path("bulk/update/", AccountBulkUpdateView.as_view(), name="accounts_bulk_update"),
     path("bulk/delete/", AccountBulkDeleteView.as_view(), name="accounts_bulk_delete"),
     path("export/", export_views.AccountExportView.as_view(), name="accounts_export"),
+    path("import/preview/", AccountImportPreviewView.as_view()),
+    path("import/commit/", AccountImportCommitView.as_view()),
     path(
         "duplicates/",
         duplicate_views.AccountDuplicateCheckView.as_view(),

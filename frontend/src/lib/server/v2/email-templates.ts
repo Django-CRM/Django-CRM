@@ -23,23 +23,24 @@ export async function listEmailTemplates({
 }
 
 /**
- * Every template filled in for one person, or null when they cannot be read:
- * the Email button then opens a blank email, as it does with none.
+ * Every template filled in for one person, and the reader's email log address.
+ * `templates` is null when they cannot be read: the Email button then opens a
+ * blank email, as it does with none.
  */
 export async function templatesFor(
   { cookies }: Event,
   kind: 'lead' | 'contact',
   id: string
-): Promise<Schemas['EmailTemplate'][] | null> {
+): Promise<{ templates: Schemas['EmailTemplate'][] | null; logAddress: string | null }> {
   try {
     const resp: Schemas['EmailTemplateListResponse'] = await apiRequest(
       `/email-templates/?${kind}=${encodeURIComponent(id)}`,
       { quietErrors: true },
       { cookies }
     );
-    return resp?.results ?? [];
+    return { templates: resp?.results ?? [], logAddress: resp?.log_address ?? null };
   } catch {
-    return null;
+    return { templates: null, logAddress: null };
   }
 }
 

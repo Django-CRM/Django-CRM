@@ -369,7 +369,7 @@ void main() {
       expect(forKey('a'), forKey('a'));
       expect(forKey('a') == forKey('b'), isFalse);
       expect(forKey('a') == CsvImportTarget.leads, isFalse);
-      expect(CsvImportTarget.values, hasLength(3));
+      expect(CsvImportTarget.values, hasLength(5));
     });
 
     test(

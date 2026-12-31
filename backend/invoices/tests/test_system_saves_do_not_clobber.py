@@ -29,7 +29,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from invoices import api_views
+from invoices import permissions
 from invoices.models import (
     Estimate,
     Invoice,
@@ -45,6 +45,7 @@ from invoices.tasks import (
     send_invoice_to_client,
     send_payment_reminder,
 )
+from invoices.tests.view_patches import replaced, spy_on_locks
 
 EDITED = "Edited while the system save was in flight"
 TODAY = datetime.date.today
@@ -53,8 +54,8 @@ TODAY = datetime.date.today
 @pytest.fixture(autouse=True)
 def _no_background_work():
     with (
-        patch("invoices.api_views.create_invoice_history"),
-        patch("invoices.api_views.send_email"),
+        patch("invoices.tasks.create_invoice_history.delay"),
+        patch("invoices.tasks.send_email.delay"),
         patch("invoices.tasks.send_invoice_to_client.delay"),
         patch("invoices.tasks.send_payment_reminder.delay"),
     ):
@@ -530,24 +531,11 @@ class TestPaymentRecomputesFromTheStoredInvoice:
 # --------------------------------------------------------------------------
 
 
-def _spy(name):
-    """Wrap an `api_views` fetch helper, recording whether each call asked
-    for a locked read (as in test_issued_lock_row_locking)."""
-    real = getattr(api_views, name)
-    locked = []
-
-    def spy(request, pk, queryset=None):
-        locked.append(queryset is not None and queryset.query.select_for_update)
-        return real(request, pk, queryset)
-
-    return patch.object(api_views, name, spy), locked
-
-
 @pytest.mark.django_db
 class TestStaffWritesReadALockedRow:
     def test_cancel(self, admin_client, admin_user, org_a):
         invoice = _owed(org_a)
-        patcher, locked = _spy("get_invoice_or_error")
+        patcher, locked = spy_on_locks("get_invoice_or_error")
 
         with patcher:
             response = admin_client.post(f"/api/invoices/{invoice.id}/cancel/")
@@ -570,7 +558,7 @@ class TestStaffWritesReadALockedRow:
 
     def test_payment_create(self, admin_client, org_a):
         invoice = _owed(org_a)
-        patcher, locked = _spy("get_invoice_or_error")
+        patcher, locked = spy_on_locks("get_invoice_or_error")
 
         with patcher:
             response = admin_client.post(
@@ -603,7 +591,7 @@ class TestStaffWritesReadALockedRow:
 
     def test_recurring_update(self, admin_client, org_a):
         schedule = _schedule(org_a)
-        patcher, locked = _spy("get_recurring_or_error")
+        patcher, locked = spy_on_locks("get_recurring_or_error")
 
         with patcher:
             response = admin_client.put(
@@ -620,7 +608,7 @@ class TestStaffWritesReadALockedRow:
     ):
         schedule = _schedule(org_a)
         moved = TODAY() + datetime.timedelta(days=31)
-        real = api_views.get_recurring_or_error
+        real = permissions.get_recurring_or_error
         locked = []
 
         # A generation run committing after the locked read cannot happen on
@@ -631,7 +619,7 @@ class TestStaffWritesReadALockedRow:
             _meanwhile(schedule, next_generation_date=moved, invoices_generated=1)
             return result
 
-        with patch.object(api_views, "get_recurring_or_error", read_then_generate):
+        with replaced("get_recurring_or_error", read_then_generate):
             response = admin_client.post(
                 f"/api/invoices/recurring/{schedule.id}/toggle/"
             )

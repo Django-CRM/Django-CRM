@@ -4,6 +4,7 @@
   import { page } from '$app/state';
   import { makeReportHref } from '#lib/v2/custom-reports.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
+  import LeadImportDrawer from '#lib/components/leads/LeadImportDrawer.svelte';
   import ActionMenu from '#lib/v2/components/ActionMenu.svelte';
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
   import ViewSwitch from '#lib/v2/components/ViewSwitch.svelte';
@@ -20,6 +21,7 @@
     Download,
     Ellipsis,
     Plus,
+    Upload,
     Building2,
     LayoutGrid,
     Table2
@@ -29,6 +31,8 @@
   import type { PageData, PageProps } from './$types';
 
   let { data }: PageProps = $props();
+
+  let importOpen = $state(false);
 
   let accounts = $derived(data.accounts);
   let totals = $derived(data.totals);
@@ -137,6 +141,7 @@
     <!-- The page's own query string: the export rebuilds the same API query
          from it, so the file holds every row this list would page through. -->
     <ActionMenu label="More" icon={Ellipsis}>
+      <li><button type="button" onclick={() => (importOpen = true)}><Upload />Import</button></li>
       <li>
         <a href="{resolve('api/accounts/export')}?{page.url.searchParams}" data-sveltekit-reload>
           <Download />Export
@@ -178,6 +183,8 @@
   trailing={layoutSwitch}
 />
 
+<LeadImportDrawer bind:open={importOpen} entity="accounts" singular="account" plural="accounts" />
+
 <div class="v2-scroll">
   {#if accounts.length === 0}
     <EmptyState
@@ -189,6 +196,7 @@
       {#snippet icon()}<Building2 size={21} />{/snippet}
       {#snippet actions()}
         <a class="v2-btn v2-btn-primary" href={resolve('accounts/new')}>New account</a>
+        <button class="v2-btn" onclick={() => (importOpen = true)}>Import</button>
         {#if leadsOn}
           <a class="v2-btn" href={resolve('leads')}>Go to leads</a>
         {/if}

@@ -1,5 +1,17 @@
 # Code style
 
+## File size
+
+Keep a new source file under about 500 lines, and split one that is growing past that by topic:
+one endpoint family, one screen section or one panel per file. Generated files, migrations and tests
+are exempt. Some older files are still far longer. Splitting one of those is its own pull request,
+moving code without changing it, so it can be reviewed as a move. Three examples to copy:
+
+- `backend/invoices/api_views/`: one module per topic, re-exported from `__init__.py`.
+- `mobile/lib/screens/tickets/ticket_detail/`: `part` files holding one mixin per tab, over a base
+  class with the state they share.
+- `frontend/src/routes/(app)/tickets/[id]/`: one component per panel beside `+page.svelte`.
+
 ## Python
 
 `backend/ruff.toml` exists and is a real, checked-in configuration:

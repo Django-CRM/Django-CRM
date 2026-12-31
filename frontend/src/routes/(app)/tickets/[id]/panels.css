@@ -1,0 +1,83 @@
+/* Merge and link pickers, their confirm steps and the "Merged from" list.
+   Everything stacks, so it holds at 390px; the 768px rule only lifts tap
+   targets. */
+.merge-panel {
+  padding: 13px 15px;
+  margin-bottom: 18px;
+}
+.merge-search {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.merge-search .v2-input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.merge-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.merge-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--v2-line);
+  border-radius: var(--v2-radius);
+  cursor: pointer;
+}
+.merge-option:hover,
+.merge-option.picked {
+  border-color: var(--v2-slate);
+  background: var(--v2-hover);
+}
+.merge-option-name {
+  font-size: var(--v2-text-sm);
+  font-weight: 550;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.merged-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.merge-confirm {
+  flex: 1 0 100%;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--v2-line);
+}
+.merge-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+/* Parent and child tickets. Rows indent by depth, which `/tree/` caps at
+   three levels, so the deepest row starts 42px in and still fits 390px. */
+.tree-panel {
+  padding: 13px 15px;
+  margin-bottom: 18px;
+}
+@media (max-width: 768px) {
+  .merge-panel .v2-btn,
+  .merge-search .v2-input,
+  .merge-option,
+  .tree-panel .v2-btn {
+    min-height: 44px;
+  }
+}

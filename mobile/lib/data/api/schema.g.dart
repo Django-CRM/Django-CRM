@@ -60,6 +60,10 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     },
   },
   '/api/accounts/export/': {'GET': <String>{}},
+  '/api/accounts/import/commit/': {'POST': <String>{}},
+  '/api/accounts/import/preview/': {
+    'POST': <String>{'file', 'mapping'},
+  },
   '/api/accounts/{id}/': {
     'GET': <String>{},
     'POST': <String>{'account_attachment', 'comment'},
@@ -1645,6 +1649,8 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     },
     'DELETE': <String>{},
   },
+  '/api/opportunities/import/commit/': {'POST': <String>{}},
+  '/api/opportunities/import/preview/': {'POST': <String>{}},
   '/api/opportunities/kanban/': {'GET': <String>{}},
   '/api/opportunities/pipelines/': {
     'GET': <String>{},
@@ -1837,6 +1843,11 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     },
   },
   '/api/profile/calendar-feed/': {
+    'GET': <String>{},
+    'POST': <String>{},
+    'DELETE': <String>{},
+  },
+  '/api/profile/email-log/': {
     'GET': <String>{},
     'POST': <String>{},
     'DELETE': <String>{},
@@ -2798,6 +2809,106 @@ class AccountDetailResponse {
   final List<String>? status;
   final List<CustomFieldDefinition>? customFieldDefinitions;
   final bool? canDelete;
+}
+
+class AccountImportCommitResponse {
+  const AccountImportCommitResponse(
+    this.json, {
+    this.error,
+    this.created,
+    this.ids,
+    this.skipped,
+    this.dropped,
+  });
+
+  factory AccountImportCommitResponse.fromJson(Map<String, dynamic> json) =>
+      AccountImportCommitResponse(
+        json,
+        error: _bool(json['error']),
+        created: _int(json['created']),
+        ids: _list(json['ids'], _string),
+        skipped: _list(
+          json['skipped'],
+          (v) => _object(v, ImportSkippedRow.fromJson),
+        ),
+        dropped: _list(
+          json['dropped'],
+          (v) => _object(v, ImportDropped.fromJson),
+        ),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? error;
+  final int? created;
+  final List<String>? ids;
+  final List<ImportSkippedRow>? skipped;
+  final List<ImportDropped>? dropped;
+}
+
+class AccountImportPreviewResponse {
+  const AccountImportPreviewResponse(
+    this.json, {
+    this.valid,
+    this.columns,
+    this.fields,
+    this.skipped,
+    this.dropped,
+    this.summary,
+  });
+
+  factory AccountImportPreviewResponse.fromJson(
+    Map<String, dynamic> json,
+  ) => AccountImportPreviewResponse(
+    json,
+    valid: _list(json['valid'], (v) => _object(v, AccountImportRow.fromJson)),
+    columns: _list(json['columns'], (v) => _object(v, ImportColumn.fromJson)),
+    fields: _list(json['fields'], (v) => _object(v, ImportField.fromJson)),
+    skipped: _list(
+      json['skipped'],
+      (v) => _object(v, ImportSkippedRow.fromJson),
+    ),
+    dropped: _list(json['dropped'], (v) => _object(v, ImportDropped.fromJson)),
+    summary: _object(json['summary'], ImportMappedSummary.fromJson),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<AccountImportRow>? valid;
+  final List<ImportColumn>? columns;
+  final List<ImportField>? fields;
+  final List<ImportSkippedRow>? skipped;
+  final List<ImportDropped>? dropped;
+  final ImportMappedSummary? summary;
+}
+
+class AccountImportRow {
+  const AccountImportRow(
+    this.json, {
+    this.row,
+    this.name,
+    this.email,
+    this.phone,
+    this.city,
+  });
+
+  factory AccountImportRow.fromJson(Map<String, dynamic> json) =>
+      AccountImportRow(
+        json,
+        row: _int(json['row']),
+        name: _string(json['name']),
+        email: _string(json['email']),
+        phone: _string(json['phone']),
+        city: _string(json['city']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final int? row;
+  final String? name;
+  final String? email;
+  final String? phone;
+  final String? city;
 }
 
 class AccountListActive {
@@ -8781,6 +8892,105 @@ class DealContact {
   final String? department;
 }
 
+class DealImportCommitResponse {
+  const DealImportCommitResponse(
+    this.json, {
+    this.error,
+    this.created,
+    this.ids,
+    this.skipped,
+    this.dropped,
+  });
+
+  factory DealImportCommitResponse.fromJson(Map<String, dynamic> json) =>
+      DealImportCommitResponse(
+        json,
+        error: _bool(json['error']),
+        created: _int(json['created']),
+        ids: _list(json['ids'], _string),
+        skipped: _list(
+          json['skipped'],
+          (v) => _object(v, ImportSkippedRow.fromJson),
+        ),
+        dropped: _list(
+          json['dropped'],
+          (v) => _object(v, ImportDropped.fromJson),
+        ),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? error;
+  final int? created;
+  final List<String>? ids;
+  final List<ImportSkippedRow>? skipped;
+  final List<ImportDropped>? dropped;
+}
+
+class DealImportPreviewResponse {
+  const DealImportPreviewResponse(
+    this.json, {
+    this.valid,
+    this.columns,
+    this.fields,
+    this.skipped,
+    this.dropped,
+    this.summary,
+  });
+
+  factory DealImportPreviewResponse.fromJson(
+    Map<String, dynamic> json,
+  ) => DealImportPreviewResponse(
+    json,
+    valid: _list(json['valid'], (v) => _object(v, DealImportRow.fromJson)),
+    columns: _list(json['columns'], (v) => _object(v, ImportColumn.fromJson)),
+    fields: _list(json['fields'], (v) => _object(v, ImportField.fromJson)),
+    skipped: _list(
+      json['skipped'],
+      (v) => _object(v, ImportSkippedRow.fromJson),
+    ),
+    dropped: _list(json['dropped'], (v) => _object(v, ImportDropped.fromJson)),
+    summary: _object(json['summary'], ImportMappedSummary.fromJson),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<DealImportRow>? valid;
+  final List<ImportColumn>? columns;
+  final List<ImportField>? fields;
+  final List<ImportSkippedRow>? skipped;
+  final List<ImportDropped>? dropped;
+  final ImportMappedSummary? summary;
+}
+
+class DealImportRow {
+  const DealImportRow(
+    this.json, {
+    this.row,
+    this.name,
+    this.company,
+    this.stage,
+    this.amount,
+  });
+
+  factory DealImportRow.fromJson(Map<String, dynamic> json) => DealImportRow(
+    json,
+    row: _int(json['row']),
+    name: _string(json['name']),
+    company: _string(json['company']),
+    stage: _string(json['stage']),
+    amount: _string(json['amount']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final int? row;
+  final String? name;
+  final String? company;
+  final String? stage;
+  final String? amount;
+}
+
 class DealPipeline {
   const DealPipeline(
     this.json, {
@@ -9396,6 +9606,32 @@ class DuplicatesResponse {
   final List<DuplicateHit>? duplicates;
 }
 
+class EmailLogAddressResponse {
+  const EmailLogAddressResponse(
+    this.json, {
+    this.available,
+    this.address,
+    this.lastReceivedAt,
+    this.lastProblem,
+  });
+
+  factory EmailLogAddressResponse.fromJson(Map<String, dynamic> json) =>
+      EmailLogAddressResponse(
+        json,
+        available: _bool(json['available']),
+        address: _string(json['address']),
+        lastReceivedAt: _string(json['last_received_at']),
+        lastProblem: _string(json['last_problem']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? available;
+  final String? address;
+  final String? lastReceivedAt;
+  final String? lastProblem;
+}
+
 class EmailMessage {
   const EmailMessage(
     this.json, {
@@ -9513,6 +9749,7 @@ class EmailTemplateListResponse {
     this.results,
     this.fields,
     this.canShare,
+    this.logAddress,
   });
 
   factory EmailTemplateListResponse.fromJson(Map<String, dynamic> json) =>
@@ -9527,6 +9764,7 @@ class EmailTemplateListResponse {
           (v) => _object(v, EmailTemplateField.fromJson),
         ),
         canShare: _bool(json['can_share']),
+        logAddress: _string(json['log_address']),
       );
 
   /// The object as received, for handing it to its own model.
@@ -9534,6 +9772,7 @@ class EmailTemplateListResponse {
   final List<EmailTemplate>? results;
   final List<EmailTemplateField>? fields;
   final bool? canShare;
+  final String? logAddress;
 }
 
 class EscalationBreachCounts {

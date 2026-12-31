@@ -119,6 +119,9 @@ other row.
 | `CALENDAR_FEED_ENABLED` | Calendar Feed Enabled | `POST /api/profile/calendar-feed/` when the member had no feed | the member |
 | `CALENDAR_FEED_REGENERATED` | Calendar Feed Regenerated | `POST /api/profile/calendar-feed/` when it replaced a feed (the old URL stops working) | the member |
 | `CALENDAR_FEED_DISABLED` | Calendar Feed Disabled | `DELETE /api/profile/calendar-feed/` when a feed existed | the member |
+| `EMAIL_LOG_ENABLED` | Email Log Enabled | `POST /api/profile/email-log/` when the member had no address | the member |
+| `EMAIL_LOG_REPLACED` | Email Log Replaced | `POST /api/profile/email-log/` when it replaced an address (the old one stops working) | the member |
+| `EMAIL_LOG_DISABLED` | Email Log Disabled | `DELETE /api/profile/email-log/` when an address existed | the member |
 | `API_TOKEN_CREATED` | API Token Created | `POST /api/profile/tokens/` | the owner |
 | `API_TOKEN_REVOKED` | API Token Revoked | `DELETE /api/profile/tokens/<id>/` (the owner) or `DELETE /api/org/tokens/<id>/` (an admin) | whoever revoked it |
 

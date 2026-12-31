@@ -12,6 +12,7 @@ import { apiStatus } from '#lib/api-errors.js';
 import { dealListQuery } from '#lib/server/v2/list-queries.js';
 import { getOrgPeopleAndTeams, resolveMe } from '#lib/server/v2/org-people.js';
 import { getTags } from '#lib/server/v2/tags.js';
+import { forwardCsvImport } from '#lib/server/v2/csv-import.js';
 import { loadSavedViews, savedViewActions } from '#lib/server/v2/saved-views.js';
 import { getLeadSources } from '#lib/server/v2/lead-sources.js';
 import { bulkActions } from '#lib/server/v2/bulk.js';
@@ -121,6 +122,9 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions = {
   ...savedViewActions('opportunities'),
+  importPreview: (event) =>
+    forwardCsvImport(event, '/opportunities/import/preview/', 'importPreview'),
+  importCommit: (event) => forwardCsvImport(event, '/opportunities/import/commit/', 'importCommit'),
   ...bulkActions('/opportunities'),
   /**
    * Move a card to another lane, or to a position inside one.

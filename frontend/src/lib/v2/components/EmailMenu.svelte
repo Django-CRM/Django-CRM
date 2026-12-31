@@ -13,24 +13,31 @@
   let {
     email,
     templates,
+    logAddress = null,
     onopen
   }: {
     email: string;
     templates: components['schemas']['EmailTemplate'][] | null;
-    /** Runs when an email is opened, for the page to offer logging it. */
+    /** The reader's email log address: copied on the email, which logs it. */
+    logAddress?: string | null;
+    /** Runs when an email is opened, for the page to offer logging it, unless it logs itself. */
     onopen?: () => void;
   } = $props();
 
-  let blank = $derived(mailtoHref({ to: email, subject: '', body: '' }));
+  let blank = $derived(mailtoHref({ to: email, subject: '', body: '' }, logAddress));
+
+  function opened() {
+    if (!logAddress) onopen?.();
+  }
 </script>
 
 {#if templates}
   <ActionMenu label="Email" icon={Mail}>
-    <li><a href={blank} onclick={onopen}>Blank email</a></li>
+    <li><a href={blank} onclick={opened}>Blank email</a></li>
     {#each templates as t (t.id)}
       {#if t.filled}
         <li>
-          <a href={mailtoHref(t.filled)} onclick={onopen}>
+          <a href={mailtoHref(t.filled, logAddress)} onclick={opened}>
             <span class="name">
               {t.name}
               {#if t.filled.missing.length}
@@ -48,7 +55,7 @@
     </li>
   </ActionMenu>
 {:else}
-  <a class="v2-btn" href={blank} onclick={onopen}>
+  <a class="v2-btn" href={blank} onclick={opened}>
     <Mail /><span class="v2-word-wide">Email</span>
   </a>
 {/if}

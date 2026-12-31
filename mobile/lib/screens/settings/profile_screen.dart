@@ -408,6 +408,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             onTap: () => context.push(AppRoutes.profileCalendarFeed),
           ),
         _LinkRow(
+          icon: LucideIcons.mailCheck,
+          label: 'Email log',
+          detail: 'A private address that logs the emails you send',
+          onTap: () => context.push(AppRoutes.profileEmailLog),
+        ),
+        _LinkRow(
           icon: LucideIcons.trash2,
           label: 'Delete account',
           detail: 'Deactivated for 30 days, then deleted for good',

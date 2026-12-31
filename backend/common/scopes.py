@@ -185,6 +185,9 @@ CROSS_RESOURCE_PATHS = (
     # Marks the entries as billed, so it is a write to them.
     (re.compile(r"/api/invoices/from-time-entries/"), "time-entries:write"),
     (re.compile(r"/api/projects/from-deal/[^/]+/"), "opportunities:read"),
+    # Links deals to companies and contacts by name, and adds missing companies.
+    (re.compile(r"/api/opportunities/import/(preview|commit)/"), "accounts:{action}"),
+    (re.compile(r"/api/opportunities/import/(preview|commit)/"), "contacts:read"),
     (
         re.compile(r"/api/projects/[^/]+/(invoice-amount|retainer/bill)/"),
         "invoices:write",
@@ -225,6 +228,9 @@ CREDENTIAL_PATHS = (
     # tasks with no other check, and it keeps working after the token that
     # minted it is revoked. Managed from a signed-in session only.
     "/api/profile/calendar-feed/",
+    # An email log address keeps writing to the member's records after the
+    # token that made it is revoked. Managed from a signed-in session only.
+    "/api/profile/email-log/",
     # A registered phone receives the member's lead alerts, names included,
     # and keeps receiving them after the token that registered it is revoked.
     # Registered from the signed-in phone app only.

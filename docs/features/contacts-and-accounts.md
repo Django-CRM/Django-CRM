@@ -141,7 +141,9 @@ The preview does not create records. Contacts are created only after you select 
 
 Import access is available to organization admins, Django superusers and members with sales access.
 
-**Note:** Accounts do not currently have a built-in CSV import feature.
+## Importing Accounts
+
+Accounts are imported the same way: open **Accounts**, choose **Import** and pick a spreadsheet. An account whose name you already have is skipped. Exports from HubSpot, Salesforce, Zoho CRM and Pipedrive are recognized.
 
 ## Permissions and Access
 

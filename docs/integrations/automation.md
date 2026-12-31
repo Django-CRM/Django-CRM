@@ -252,7 +252,7 @@ nothing off.
 
 ### What does not set rules off
 
-- **Spreadsheet imports** of leads, contacts and tickets, and **industry pack sample data** as the
+- **Spreadsheet imports** of leads, contacts, accounts, deals and tickets, and **industry pack sample data** as the
   pack creates it (a later edit of a sample record counts like any other save). A 2,000-row import
   with an active "lead created: create a task" rule creates no tasks.
 - **The `seed_data` management command**, which fills an org with demo records.

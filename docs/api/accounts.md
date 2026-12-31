@@ -133,13 +133,18 @@ also mapped to `404`) and its ownership check compares the right types
 (`request.profile.user_id == self.object.created_by_id`, `:997`). That makes accounts one of five apps
 in this API whose attachment-delete lookup is org-scoped. The same is true of contacts
 (`contacts/views.py:1046`), cases (`cases/views.py:1119-1121`), tasks
-(`tasks/views/task_views.py:975-977`) and invoices (`invoices/api_views.py:1821`). Only **leads and
+(`tasks/views/task_views.py:975-977`) and invoices (`invoices/api_views/comments.py`). Only **leads and
 opportunity** still have the unscoped version. See
 [Leads: Comments and attachments](leads.md#comments-and-attachments) and
 [Architecture: Permissions and roles](../architecture/permissions-and-roles.md#object-level-checks).
 (One stale comment in `cases/views.py` claims tasks is still broken. It isn't; the fix landed and the
 comment didn't get updated. Verified against `tasks/views/task_views.py:975-987` directly rather than
 taken on the comment's word.)
+
+## Import
+
+`POST /api/accounts/import/preview/` and `/commit/` create accounts from a spreadsheet. See
+[CSV import](../integrations/csv-import.md#companies-and-deals).
 
 ## Duplicates and merging
 

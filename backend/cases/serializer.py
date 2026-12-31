@@ -1,4 +1,3 @@
-from django.db import IntegrityError, transaction
 from django.db.models import Count, Manager, Max, Q, Sum
 from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
@@ -12,7 +11,11 @@ from cases.access import (
     visible_cases_qs,
 )
 from cases.approvals import Approval, ApprovalRule, close_refusal, closing_date
-from cases.inbound.generated import generated_domain, new_address, on_generated_domain
+from cases.inbound.generated import (
+    generated_domain,
+    on_generated_domain,
+    with_new_address,
+)
 from cases.inbound.sns import topic_account_id
 from cases.models import (
     Case,
@@ -954,6 +957,13 @@ class InboundMailboxSerializer(serializers.ModelSerializer):
         # addresses are left to the unique index (see `create`).
         validators = []
 
+    def validate_creates(self, value):
+        if value == InboundMailbox.LOGS_EMAIL:
+            raise serializers.ValidationError(
+                "Each member makes their own email log address, on their profile."
+            )
+        return value
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         request = self.context.get("request") if hasattr(self, "context") else None
@@ -1089,15 +1099,13 @@ class InboundMailboxSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         if not validated_data.get("is_generated"):
             return super().create(validated_data)
-        org = validated_data["org"]
-        # The random part makes a clash rare; the unique index decides it.
-        for _ in range(5):
-            validated_data["address"] = new_address(org)
-            try:
-                with transaction.atomic():
-                    return super().create(dict(validated_data))
-            except IntegrityError:
-                continue
+        create = super().create
+        mailbox = with_new_address(
+            validated_data["org"],
+            lambda address: create({**validated_data, "address": address}),
+        )
+        if mailbox is not None:
+            return mailbox
         raise serializers.ValidationError(
             {"generate_address": "No free address was found. Try again."}
         )

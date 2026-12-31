@@ -86,7 +86,7 @@ class LeadListView(APIView, CappedLimitOffsetPagination):
 (`backend/leads/views/lead_views.py:51`, `:167`.) The same shape repeats in `common/views/user_views.py`,
 `common/views/team_views.py`, `common/views/document_views.py`, `common/views/tags_views.py`,
 `cases/views.py`, `contacts/views.py`, `accounts/views.py`, `opportunity/views/opportunity_views.py`,
-`tasks/views/task_views.py` and `invoices/api_views.py`, among others.
+`tasks/views/task_views.py` and `invoices/api_views/`, among others.
 
 Because pagination is applied by hand, the response envelope is a per-endpoint choice, not a
 guarantee. The common case in this codebase is that a view builds its own shape rather than calling

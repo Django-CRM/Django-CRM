@@ -40,6 +40,7 @@ from common.views.document_views import (
     DocumentDownloadView,
     DocumentListView,
 )
+from common.views.email_log_views import EmailLogAddressView
 from common.views.history_views import RecordHistoryView
 from common.views.module_views import OrgModulesView
 from common.views.notification_views import (
@@ -187,6 +188,8 @@ urlpatterns = [
     # Your own task calendar feed (G14). Session-only: on the credential
     # deny-list in common/scopes.py, because the feed URL is a credential.
     path("profile/calendar-feed/", CalendarFeedView.as_view(), name="calendar_feed"),
+    # Your private address that logs the email you copy to it. Session-only too.
+    path("profile/email-log/", EmailLogAddressView.as_view(), name="email_log"),
     # What a calendar app polls. Anonymous; the token in the path is the whole
     # credential. See common/views/calendar_feed_views.py.
     path(

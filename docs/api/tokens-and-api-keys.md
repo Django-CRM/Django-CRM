@@ -42,6 +42,7 @@ From django-crm 1.45.1 the same holds for every endpoint that acts on a second m
 | `POST /api/invoices/from-opportunity/{id}/` | `opportunities:read` |
 | `POST /api/invoices/from-time-entries/` | `time-entries:write` |
 | `GET /api/projects/from-deal/{id}/` | `opportunities:read` |
+| `POST /api/opportunities/import/preview/`, `POST /api/opportunities/import/commit/` | `accounts:write` and `contacts:read` |
 | `POST /api/projects/{id}/invoice-amount/`, `POST /api/projects/{id}/retainer/bill/` | `invoices:write` |
 | `/api/cases/{id}/time-entries/` and `time-entries/start/`, `/api/cases/{id}/time-summary/` | `time-entries:read` or `time-entries:write`, by method |
 | `/api/projects/{id}/time-entries/` and `time-entries/start/`, `/api/projects/{id}/unbilled/` | `time-entries:read` or `time-entries:write`, by method |
@@ -88,8 +89,8 @@ A path outside `/api/<resource>/` names no resource, so the message there is
 ### What no token may do, whatever its scopes
 
 `/api/profile/tokens/`, `/api/org/tokens/`, `/api/org/api-key/`, `/api/webhooks/`,
-`/api/org/audit-log/` and, from django-crm 1.13.0, `/api/profile/calendar-feed/` are refused for any
-personal access token and for the organization API key, including a token with an empty
+`/api/org/audit-log/`, from django-crm 1.13.0 `/api/profile/calendar-feed/` and from 1.73.0
+`/api/profile/email-log/` are refused for any access token and for the organization API key, including a token with an empty
 (unrestricted) scope list. Sign in to manage credentials. A calendar feed URL is itself a credential
 that outlives the token that minted it, so it is on the list for the same reason (see
 [Tasks](tasks.md#calendar-feed)).

@@ -877,7 +877,14 @@ class InboundMailbox(BaseModel):
 
     CREATES_TICKETS = "tickets"
     CREATES_LEADS = "leads"
-    CREATES_CHOICES = [(CREATES_TICKETS, "Tickets"), (CREATES_LEADS, "Leads")]
+    # Creates nothing: one member's private address, which logs their own email
+    # on the people it was written to (`cases.inbound.personal`).
+    LOGS_EMAIL = "log"
+    CREATES_CHOICES = [
+        (CREATES_TICKETS, "Tickets"),
+        (CREATES_LEADS, "Leads"),
+        (LOGS_EMAIL, "Email log"),
+    ]
     creates = models.CharField(
         max_length=16, choices=CREATES_CHOICES, default=CREATES_TICKETS
     )
@@ -886,6 +893,14 @@ class InboundMailbox(BaseModel):
     lead_source_detail = models.CharField(max_length=100, blank=True, default="")
     # Made from INBOUND_EMAIL_DOMAIN rather than typed by an admin.
     is_generated = models.BooleanField(default=False)
+    # Whose email a `log` address logs; empty for every other mailbox.
+    owner = models.OneToOneField(
+        Profile,
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        related_name="email_log_address",
+    )
 
     class Meta:
         verbose_name = "Inbound Mailbox"
@@ -904,6 +919,11 @@ class InboundMailbox(BaseModel):
                 fields=["address"],
                 condition=models.Q(is_generated=True),
                 name="uniq_generated_inbound_address",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(creates="log", owner__isnull=False)
+                | (~models.Q(creates="log") & models.Q(owner__isnull=True)),
+                name="inbound_mailbox_log_has_owner",
             ),
         ]
         indexes = [

@@ -38,7 +38,7 @@ A record the caller may not open, a record in another org and an id that does no
 ## Who may change one
 
 The person who logged it, or an org admin, may edit or delete it; anyone else who can see it gets a
-`403`. Enquiries, and anything written by intake or an integration (an `origin` other than `manual`
+`403`. Enquiries, and anything written by intake or an integration (an `origin` other than `email_log`, `manual`
 or `phone_tap`), are read-only for everyone, admins included: `403`. Each object carries `can_edit`
 for the caller, so a client can hide the controls.
 
@@ -80,7 +80,8 @@ for the caller, so a client can hide the controls.
   client.
 - `home`: `lead`, `contact`, `account`, `opportunity` (a deal) or `case` (a ticket); the field of
   that name holds its id.
-- `origin`: `manual` or `phone_tap` for a person's log; `intake`, `email` or `webform` for an
+- `origin`: `manual` or `phone_tap` for a person's log; `email_log` for an email logged through
+  their [email log address](email-log.md); `intake`, `email` or `webform` for an
   enquiry, by the route it arrived through; an integration's own key otherwise.
 
 ## Listing a record's interactions

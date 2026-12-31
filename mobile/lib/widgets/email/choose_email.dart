@@ -6,11 +6,13 @@ import '../../data/api/schema.g.dart' as api;
 import '../../providers/email_templates_provider.dart';
 
 /// The `mailto:` link for [email], with a filled-in template's subject and
-/// text when there is one. Line breaks have to be CRLF.
-Uri emailUri(String email, [api.FilledEmail? filled]) {
+/// text when there is one. Line breaks have to be CRLF. [bcc] is the reader's
+/// email log address, when they have one.
+Uri emailUri(String email, {api.FilledEmail? filled, String? bcc}) {
   final subject = filled?.subject ?? '';
   final body = (filled?.body ?? '').replaceAll(RegExp(r'\r?\n'), '\r\n');
   final query = [
+    if (bcc != null) 'bcc=${Uri.encodeComponent(bcc)}',
     if (subject.isNotEmpty) 'subject=${Uri.encodeComponent(subject)}',
     if (body.isNotEmpty) 'body=${Uri.encodeComponent(body)}',
   ].join('&');
@@ -29,24 +31,34 @@ Future<Uri?> chooseEmail(
   required EmailPerson person,
   required String email,
 }) async {
-  final templates = await ref
+  final choices = await ref
       .read(filledTemplatesProvider(person).future)
-      .timeout(const Duration(seconds: 3), onTimeout: () => const []);
-  if (templates.isEmpty) return emailUri(email);
+      .timeout(const Duration(seconds: 3), onTimeout: () => noEmailChoices);
+  final (:templates, :logAddress) = choices;
+  if (templates.isEmpty) return emailUri(email, bcc: logAddress);
   if (!context.mounted) return null;
   return showModalBottomSheet<Uri>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (context) => _ChooseEmailSheet(email: email, templates: templates),
+    builder: (context) => _ChooseEmailSheet(
+      email: email,
+      templates: templates,
+      logAddress: logAddress,
+    ),
   );
 }
 
 class _ChooseEmailSheet extends StatelessWidget {
-  const _ChooseEmailSheet({required this.email, required this.templates});
+  const _ChooseEmailSheet({
+    required this.email,
+    required this.templates,
+    this.logAddress,
+  });
 
   final String email;
   final List<api.EmailTemplate> templates;
+  final String? logAddress;
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +75,8 @@ class _ChooseEmailSheet extends StatelessWidget {
         ),
         ListTile(
           title: const Text('Blank email'),
-          onTap: () => Navigator.of(context).pop(emailUri(email)),
+          onTap: () =>
+              Navigator.of(context).pop(emailUri(email, bcc: logAddress)),
         ),
         for (final t in templates)
           ListTile(
@@ -73,7 +86,9 @@ class _ChooseEmailSheet extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            onTap: () => Navigator.of(context).pop(emailUri(email, t.filled)),
+            onTap: () => Navigator.of(
+              context,
+            ).pop(emailUri(email, filled: t.filled, bcc: logAddress)),
           ),
       ],
     );

@@ -11,17 +11,17 @@ import '../data/api/schema.g.dart' as api;
 import '../data/models/custom_object.dart';
 import '../services/api_service.dart';
 
-enum _CsvKind { contacts, tickets, leads, object }
+enum _CsvKind { contacts, tickets, leads, accounts, deals, object }
 
-/// Spreadsheet import for contacts, tickets and leads: preview, then commit.
+/// Spreadsheet import for contacts, tickets, leads, accounts and deals: preview, then commit.
 ///
-/// The same two-step contract the web speaks (`ImportFlow` for contacts and
-/// leads, `TicketImportDrawer` for tickets): one multipart `file` posted to
+/// The same two-step contract the web speaks (`ImportFlow` for all but
+/// tickets, `TicketImportDrawer` for those): one multipart `file` posted to
 /// `import/preview/`, which checks every row and writes nothing, then the same
 /// bytes posted to `import/commit/`, which checks again and creates the rows in
 /// one transaction.
 ///
-/// Contacts and leads also send `mapping` ([CsvImportTarget.usesMapping]):
+/// All but tickets also send `mapping` ([CsvImportTarget.usesMapping]):
 /// `auto` for the first preview, so the server guesses which column is which,
 /// then the person's own choice as JSON. That switches the server to column
 /// matching: `.xlsx` as well as `.csv`, any column names, and rows that cannot
@@ -34,7 +34,7 @@ enum _CsvKind { contacts, tickets, leads, object }
 /// at 5000, throttle, and scope every write to the caller's org. The checks
 /// below only save somebody an upload the server would refuse.
 ///
-/// A target is one of the three built-in lists, or the records of one custom
+/// A target is one of the five built-in lists, or the records of one custom
 /// object ([CsvImportTarget.forObject]). Two targets are equal when they import
 /// into the same place, so a target is a provider key.
 class CsvImportTarget {
@@ -177,6 +177,94 @@ class CsvImportTarget {
     ],
   );
 
+  static const accounts = CsvImportTarget._(
+    kind: _CsvKind.accounts,
+    singular: 'account',
+    plural: 'accounts',
+    description:
+        "Bring in a spreadsheet of accounts. You'll check how its columns "
+        'match, and nothing is written until you choose Import.',
+    requiredHeaders: ['name'],
+    templateHeaders: [
+      'name',
+      'email',
+      'phone',
+      'website',
+      'industry',
+      'number_of_employees',
+      'annual_revenue',
+      'currency',
+      'address_line',
+      'city',
+      'state',
+      'postcode',
+      'country',
+      'description',
+      'assigned_emails',
+      'team_names',
+      'tags',
+    ],
+    templateExample: [
+      'Acme Corp',
+      'hello@acme.test',
+      '+1 (555) 123-4567',
+      'https://acme.test',
+      'INSURANCE',
+      '120',
+      '2500000',
+      'USD',
+      '500 Main St',
+      'Austin',
+      'TX',
+      '78701',
+      'US',
+      'Met at SaaStr 2024',
+      'agent@yourco.com',
+      'Sales',
+      'vip;newsletter',
+    ],
+  );
+
+  static const deals = CsvImportTarget._(
+    kind: _CsvKind.deals,
+    singular: 'deal',
+    plural: 'deals',
+    description:
+        "Bring in a spreadsheet of deals. You'll check how its columns "
+        'match, and nothing is written until you choose Import.',
+    requiredHeaders: ['name'],
+    templateHeaders: [
+      'name',
+      'account_name',
+      'contact_emails',
+      'stage',
+      'amount',
+      'currency',
+      'probability',
+      'closed_on',
+      'lead_source',
+      'description',
+      'assigned_emails',
+      'team_names',
+      'tags',
+    ],
+    templateExample: [
+      'Website redesign',
+      'Acme Corp',
+      'alice@acme.test',
+      'Proposal',
+      '12000',
+      'USD',
+      '50',
+      '2026-12-31',
+      'email',
+      'Asked for a quote',
+      'agent@yourco.com',
+      'Sales',
+      'vip;website',
+    ],
+  );
+
   const CsvImportTarget._({
     required _CsvKind kind,
     required this.singular,
@@ -190,8 +278,8 @@ class CsvImportTarget {
     this.fields = const [],
   }) : _kind = kind;
 
-  /// The three built-in targets.
-  static const values = [contacts, tickets, leads];
+  /// The built-in targets.
+  static const values = [contacts, tickets, leads, accounts, deals];
 
   /// The records of the custom object [key]. The template and the sample line
   /// come from [fields], whose active, non-link members become columns; the
@@ -279,6 +367,8 @@ class CsvImportTarget {
     _CsvKind.contacts => ApiConfig.contacts,
     _CsvKind.tickets => ApiConfig.tickets,
     _CsvKind.leads => ApiConfig.leads,
+    _CsvKind.accounts => ApiConfig.accounts,
+    _CsvKind.deals => ApiConfig.opportunities,
     _CsvKind.object => ApiConfig.objectRecords(objectKey ?? ''),
   };
 
@@ -319,6 +409,14 @@ class CsvImportTarget {
         final r = api.LeadImportRow.fromJson(row);
         title = '${text(r.firstName)} ${text(r.lastName)}'.trim();
         details = [text(r.email), text(r.companyName), text(r.status)];
+      case _CsvKind.accounts:
+        final r = api.AccountImportRow.fromJson(row);
+        title = text(r.name);
+        details = [text(r.email), text(r.phone), text(r.city)];
+      case _CsvKind.deals:
+        final r = api.DealImportRow.fromJson(row);
+        title = text(r.name);
+        details = [text(r.company), text(r.stage), text(r.amount)];
       case _CsvKind.object:
         final r = enterprise.CustomRecordImportRow.fromJson(row);
         title = text(r.name);
@@ -340,6 +438,8 @@ class CsvImportTarget {
     _CsvKind.contacts => api.ContactImportRow.fromJson(row).row,
     _CsvKind.tickets => api.CaseImportValidRow.fromJson(row).row,
     _CsvKind.leads => api.LeadImportRow.fromJson(row).row,
+    _CsvKind.accounts => api.AccountImportRow.fromJson(row).row,
+    _CsvKind.deals => api.DealImportRow.fromJson(row).row,
     _CsvKind.object => enterprise.CustomRecordImportRow.fromJson(row).row,
   };
 

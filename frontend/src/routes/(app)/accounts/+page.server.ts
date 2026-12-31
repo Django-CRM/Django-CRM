@@ -2,6 +2,7 @@ import { listAccounts } from '#lib/server/v2/accounts.js';
 import { accountListQuery } from '#lib/server/v2/list-queries.js';
 import { getOrgPeopleAndTeams, resolveMe } from '#lib/server/v2/org-people.js';
 import { getTags } from '#lib/server/v2/tags.js';
+import { forwardCsvImport } from '#lib/server/v2/csv-import.js';
 import { loadSavedViews, savedViewActions } from '#lib/server/v2/saved-views.js';
 import { bulkActions } from '#lib/server/v2/bulk.js';
 import { listView, roomyPage } from '#lib/server/v2/list-view.js';
@@ -48,5 +49,7 @@ export const load: PageServerLoad = async ({ cookies, url, locals }) => {
 /** The saved-views menu's save, rename and delete, and the bulk bar's two. */
 export const actions = {
   ...savedViewActions('accounts'),
+  importPreview: (event) => forwardCsvImport(event, '/accounts/import/preview/', 'importPreview'),
+  importCommit: (event) => forwardCsvImport(event, '/accounts/import/commit/', 'importCommit'),
   ...bulkActions('/accounts')
 } satisfies Actions;

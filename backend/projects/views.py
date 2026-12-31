@@ -25,7 +25,7 @@ from common.validators import (
     uuid_param,
     validate_date,
 )
-from invoices.api_views import _first_visible_contact
+from invoices.api_views.billing import _first_visible_contact
 from invoices.models import Invoice, InvoiceLineItem
 from opportunity.access import get_visible_deal
 from projects import access, retainers

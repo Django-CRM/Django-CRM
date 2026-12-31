@@ -18,7 +18,7 @@ cancelled, so a statement for an earlier month still closes on the balance it
 showed then, and any payment it took leaves the account in credit. A cancelled
 invoice nobody was sent or paid was never billed, and is left off.
 
-Admin-only (see `api_views._statement_or_error`): it sums every invoice on the
+Admin-only (see `api_views.statements._statement_or_error`): it sums every invoice on the
 account, including ones a member may not open.
 """
 

@@ -3,7 +3,7 @@ draft :class:`invoices.models.InvoiceLineItem` shapes.
 
 Kept in ``cases/services/`` so the cross-app glue lives on the cases side
 of the boundary, the invoices app only consumes these dicts. Reach over
-to ``invoices/api_views.py`` :class:`InvoiceFromTimeEntriesView` for the
+to ``invoices/api_views/billing.py`` :class:`InvoiceFromTimeEntriesView` for the
 actual endpoint that calls this helper.
 """
 

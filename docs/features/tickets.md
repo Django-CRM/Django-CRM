@@ -478,7 +478,7 @@ with an active profile in the org):
 | Approve or reject an approval | In the rule's approver pool and **not** the requester (no admin exception) | `ApprovalApproveView`, `ApprovalRejectView` (`backend/cases/approval_views.py`) |
 | Cancel (withdraw) an approval | Requester or org admin | `Approval.can_be_cancelled_by` (`backend/cases/approvals.py`) |
 | View, edit, stop, or delete time entries | Owner or org admin (stopping your own timer does not re-check ticket write access) | `_visible_entry_qs`, `TimeEntryDetailView`, `TimeEntryStopView` (`backend/cases/time_views.py`) |
-| Bill ticket time to an invoice | Org admin only | `InvoiceFromTimeEntriesView` (`backend/invoices/api_views.py`) |
+| Bill ticket time to an invoice | Org admin only | `InvoiceFromTimeEntriesView` (`backend/invoices/api_views/billing.py`) |
 | CSV import | Org admin or member with `has_sales_access` | `can_mass_import` (`backend/common/permissions.py`) |
 | Service analytics dashboard (`/tickets/analytics`) | Org admin only (individual metric endpoints narrow members to `visible_cases_qs`) | `AnalyticsServiceView`, `_filtered_qs` (`backend/cases/analytics_views.py`) |
 | Ticket configuration (pipelines, stages, routing rules, escalation policies, approval rules, reopen policy, business hours, mailboxes, org macros) | Writes require a human org admin (`may_configure`, excluding app members); reads are open to org members except `ReopenPolicyView.get` (admin-only) and admin-only fields on `InboundMailbox` (`topic_arn`, `has_webhook_secret`). `RoutingRuleTestView.post` requires `is_org_admin` | `may_configure` (`backend/common/permissions.py`), respective views |

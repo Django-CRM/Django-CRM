@@ -5,25 +5,28 @@
   import { Button } from '#lib/components/ui/button/index.js';
   import * as Dialog from '#lib/components/ui/dialog/index.js';
   import ImportFlow from '#lib/components/import/ImportFlow.svelte';
-  import type { ImportConfig } from '#lib/import/entities.js';
+  import type { ImportConfig, ImportEntity } from '#lib/import/entities.js';
 
   /**
    * The leads list's import dialog: `ImportFlow` in a dialog, refreshing the
    * list after an import. `singular` and `plural` are the org's own words for
    * a lead, so a pack that renames the module is not contradicted by this
-   * dialog. `config` points the same dialog at a custom object's importer.
+   * dialog. `entity` points the same dialog at accounts or deals, and `config` at
+   * a custom object's importer.
    */
   let {
     open = $bindable(false),
     onOpenChange,
     singular = 'lead',
     plural = 'leads',
+    entity = 'leads',
     config
   }: {
     open: boolean;
     onOpenChange?: (v: boolean) => void;
     singular?: string;
     plural?: string;
+    entity?: ImportEntity;
     config?: ImportConfig;
   } = $props();
 
@@ -56,7 +59,7 @@
 
     {#key session}
       <ImportFlow
-        entity={config ? undefined : 'leads'}
+        entity={config ? undefined : entity}
         {config}
         {singular}
         {plural}

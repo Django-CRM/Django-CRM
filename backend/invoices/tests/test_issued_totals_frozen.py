@@ -59,9 +59,9 @@ DISCOUNTED_LINE = {
 @pytest.fixture(autouse=True)
 def _no_background_work():
     with (
-        patch("invoices.api_views.create_invoice_history"),
-        patch("invoices.api_views.send_email"),
-        patch("invoices.api_views.send_invoice_to_client"),
+        patch("invoices.tasks.create_invoice_history.delay"),
+        patch("invoices.tasks.send_email.delay"),
+        patch("invoices.tasks.send_invoice_to_client.delay"),
         patch("invoices.tasks.send_estimate_to_client.delay"),
     ):
         yield

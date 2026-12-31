@@ -66,17 +66,28 @@ final emailTemplatesProvider =
       api.EmailTemplateListResponse
     >(EmailTemplatesNotifier.new, retry: (_, _) => null);
 
-/// Every template filled in for one person. Empty when they cannot be read,
-/// an older server included: Email then opens a blank one, as it always did.
+/// Every template filled in for one person, and the reader's email log
+/// address, when they have one. Neither when they cannot be read, an older
+/// server included: Email then opens a blank one, as it always did.
+typedef EmailChoices = ({
+  List<api.EmailTemplate> templates,
+  String? logAddress,
+});
+
+const EmailChoices noEmailChoices = (templates: [], logAddress: null);
+
 final filledTemplatesProvider = FutureProvider.autoDispose
-    .family<List<api.EmailTemplate>, EmailPerson>((ref, person) async {
+    .family<EmailChoices, EmailPerson>((ref, person) async {
       try {
         final answer = await _fetch(ApiService(), person);
-        return [
-          for (final t in answer.results ?? const <api.EmailTemplate>[])
-            if (t.filled != null) t,
-        ];
+        return (
+          templates: [
+            for (final t in answer.results ?? const <api.EmailTemplate>[])
+              if (t.filled != null) t,
+          ],
+          logAddress: answer.logAddress,
+        );
       } catch (_) {
-        return const [];
+        return noEmailChoices;
       }
     }, retry: (_, _) => null);
