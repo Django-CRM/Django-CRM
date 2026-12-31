@@ -3,7 +3,7 @@
  * the builder's filters need. The API decides who may open, change and delete a
  * report and checks every filter against its list; nothing here gates.
  */
-import { error, type Cookies } from '@sveltejs/kit';
+import { error, fail, redirect, type Cookies } from '@sveltejs/kit';
 import { apiRequest } from '#lib/api-helpers.js';
 import { apiErrorBody, apiStatus, firstMessage } from '#lib/api-errors.js';
 import { UUID } from '#lib/v2/custom-objects.js';
@@ -35,6 +35,7 @@ type Filters = Record<string, string[]>;
 type Event = { cookies: Cookies };
 
 const GONE = 'That report does not exist, or you cannot see it.';
+const NO_DASHBOARD = 'That dashboard does not exist, or you cannot see it.';
 
 export async function listCustomReports({ cookies }: Event) {
   const resp: Schemas['ReportListResponse'] = await apiRequest('/reports/', {}, { cookies });
@@ -47,8 +48,8 @@ export async function reportOptions({ cookies }: Event): Promise<ReportList[]> {
   return resp.lists.filter((l) => isReportModule(l.module));
 }
 
-function checkId(id: string) {
-  if (!UUID.test(id)) error(404, GONE);
+function checkId(id: string, gone = GONE) {
+  if (!UUID.test(id)) error(404, gone);
   return id;
 }
 
@@ -235,4 +236,89 @@ export async function updateCustomReport(
 
 export async function deleteCustomReport({ cookies }: Event, id: string) {
   await apiRequest(`/reports/${checkId(id)}/`, { method: 'DELETE' }, { cookies });
+}
+
+/* ── dashboards: saved reports on one page ──────────────────────────────── */
+
+export async function listDashboards({ cookies }: Event) {
+  const resp: Schemas['ReportDashboardListResponse'] = await apiRequest(
+    '/reports/dashboards/',
+    {},
+    { cookies }
+  );
+  return resp;
+}
+
+export async function getDashboard({ cookies }: Event, id: string) {
+  try {
+    const found: Schemas['ReportDashboard'] = await apiRequest(
+      `/reports/dashboards/${checkId(id, NO_DASHBOARD)}/`,
+      { expectedStatuses: [404] },
+      { cookies }
+    );
+    return found;
+  } catch (err) {
+    if (apiStatus(err) === 404) error(404, NO_DASHBOARD);
+    throw err;
+  }
+}
+
+/**
+ * A dashboard's figures, one report at a time and each as the person looking.
+ * A report that fails says so in its own box; the others still show.
+ */
+export function dashboardFigures(event: Event, reports: Schemas['SavedReport'][]) {
+  return Promise.all(
+    reports.map((report) =>
+      savedFigures(event, report.id).catch((err: unknown): Figures => {
+        if (apiStatus(err) === 401) throw err;
+        return { figures: null, refused: 'These figures could not be loaded. Try again.' };
+      })
+    )
+  );
+}
+
+export function readDashboardForm(form: FormData) {
+  return { ...readSaveForm(form), reports: form.getAll('report').map(String) };
+}
+
+export async function createDashboard(
+  { cookies }: Event,
+  body: Schemas['ReportDashboardWriteRequest']
+): Promise<Schemas['ReportDashboard']> {
+  return await apiRequest('/reports/dashboards/', { method: 'POST', body }, { cookies });
+}
+
+export async function updateDashboard(
+  { cookies }: Event,
+  id: string,
+  body: Schemas['PatchedReportDashboardWriteRequest']
+): Promise<Schemas['ReportDashboard']> {
+  return await apiRequest(
+    `/reports/dashboards/${checkId(id, NO_DASHBOARD)}/`,
+    { method: 'PATCH', body },
+    { cookies }
+  );
+}
+
+export async function deleteDashboard({ cookies }: Event, id: string) {
+  await apiRequest(
+    `/reports/dashboards/${checkId(id, NO_DASHBOARD)}/`,
+    { method: 'DELETE' },
+    { cookies }
+  );
+}
+
+/** Runs a delete, and says what the page should show. One already gone is done. */
+export async function tryDelete(ask: () => Promise<void>, fallback: string) {
+  try {
+    await ask();
+  } catch (err) {
+    const status = apiStatus(err);
+    if (!status) throw err;
+    if (status !== 404) {
+      return fail(status === 403 ? 403 : 400, { error: sentence(err, fallback) });
+    }
+  }
+  redirect(303, '/reports');
 }

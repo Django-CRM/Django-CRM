@@ -72,6 +72,10 @@ from common.views.recycle_bin_views import (
     RecycleBinListView,
     RecycleBinRestoreView,
 )
+from common.views.report_dashboard_views import (
+    ReportDashboardDetailView,
+    ReportDashboardListView,
+)
 from common.views.report_views import (
     ReportDataView,
     ReportDetailView,
@@ -268,6 +272,16 @@ urlpatterns = [
     path("reports/", ReportListView.as_view(), name="report_list"),
     path("reports/options/", ReportOptionsView.as_view(), name="report_options"),
     path("reports/preview/", ReportPreviewView.as_view(), name="report_preview"),
+    path(
+        "reports/dashboards/",
+        ReportDashboardListView.as_view(),
+        name="report_dashboard_list",
+    ),
+    path(
+        "reports/dashboards/<uid:pk>/",
+        ReportDashboardDetailView.as_view(),
+        name="report_dashboard_detail",
+    ),
     path("reports/<uid:pk>/", ReportDetailView.as_view(), name="report_detail"),
     path("reports/<uid:pk>/data/", ReportDataView.as_view(), name="report_data"),
     path("reports/<uid:pk>/export/", ReportExportView.as_view(), name="report_export"),

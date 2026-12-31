@@ -316,6 +316,8 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/recycle-bin/{id}/` | DELETE |
 | `/api/recycle-bin/{id}/restore/` | POST |
 | `/api/reports/` | GET, POST |
+| `/api/reports/dashboards/` | GET, POST |
+| `/api/reports/dashboards/{id}/` | DELETE, GET, PATCH |
 | `/api/reports/options/` | GET |
 | `/api/reports/preview/` | POST |
 | `/api/reports/{id}/` | DELETE, GET, PATCH |

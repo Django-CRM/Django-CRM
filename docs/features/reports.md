@@ -2,7 +2,8 @@
 
 A report takes one of your lists, groups its records, and counts them or adds up one of their
 amounts: deals by stage, invoices due each month, tickets by person. You can save it, share it with
-your organization and download it as a CSV file. Reports are in the menu for everyone, on the web
+your organization, download it as a CSV file and put it on a [dashboard](#dashboards) with others.
+Reports are in the menu for everyone, on the web
 and in the phone app.
 
 The API is in [Reports](../api/reports.md).
@@ -15,9 +16,9 @@ reports to start from, on the lists your organization uses.
 | Choice | What it does |
 | --- | --- |
 | **List** | Leads, contacts, accounts, deals, tickets or invoices. A list whose [module](../api/modules.md) is off is not offered. |
-| **Show as** | A table, a bar chart, or a single number |
-| **Group by**, **Then by** | One or two things to group by, such as person, stage, source, tag or month. A single number has no groups. |
-| **Work out** | Count the records, or take the total or average of an amount. Contacts and tickets have no amount, so they are counted. |
+| **Show as** | A table, a bar chart, a line chart, a pie chart, or a single number |
+| **Group by**, **Then by** | One or two things to group by, such as person, stage, source, tag or month. A single number has no groups, a line chart starts with a month, and a pie chart has one group. |
+| **Work out** | Count the records, or take the total or average of an amount. Contacts and tickets have no amount, so they are counted. A pie chart cannot show an average. |
 | Filters | The list's own filters. They work as they do on the list. |
 
 The figures below change with every choice, before anything is saved. Give the report a name and
@@ -54,6 +55,10 @@ leaving out the leads that worked would make a good source look like a poor one.
   under both, and the same goes for tags. The rows can then add up to more than the total, and the
   total counts each record once. The page says so when it applies.
 - **Records with no amount** are left out of a total or an average, and the page says how many.
+- **A line chart shows a month with no records as zero**, or as a gap for an average. With a second
+  group it draws a line for each of the five biggest, and the figures under it have them all.
+- **A pie chart names the five biggest groups** and gathers the rest as one slice. A total below zero
+  is listed without a slice.
 - **At most 500 rows are shown.** The CSV has all of them.
 
 ## Sharing, changing and deleting
@@ -74,6 +79,21 @@ private reports go and their shared ones stay; from then on only an admin can de
 If a list's module is switched off, its reports disappear from the page and come back with it.
 
 A person can keep up to 100 reports.
+
+## Dashboards
+
+A dashboard puts up to 12 saved reports on one page, in the order you choose. Open **Reports**, choose
+**New dashboard**, give it a name and add reports to it. It is on the web and in the phone app.
+
+Each report on it is worked out for the person looking, exactly as if they had opened it on its own.
+Long tables and bar charts stop after a few rows; open the report for the rest.
+
+A dashboard is private until you share it, and the same people can open, change and delete it as a
+report. **A shared dashboard can hold only shared reports**, so nobody is given a page with holes in
+it: share the reports first. If one of them later becomes private, is deleted, or is on a list that is
+switched off, it is left out for people who can no longer open it.
+
+Deleting a dashboard leaves its reports. A person can keep up to 50 dashboards.
 
 ## Built-in reports
 

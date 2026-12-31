@@ -105,6 +105,8 @@ import '../screens/timesheet/time_report_screen.dart';
 import '../screens/timesheet/timesheet_screen.dart';
 import '../screens/notifications/notifications_screen.dart';
 import '../data/models/report.dart';
+import '../screens/reports/report_dashboard_form_screen.dart';
+import '../screens/reports/report_dashboard_screen.dart';
 import '../screens/reports/report_form_screen.dart';
 import '../screens/reports/report_screen.dart';
 import '../screens/reports/reports_list_screen.dart';
@@ -529,6 +531,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           start: state.extra is StartingPoint
               ? state.extra as StartingPoint
               : null,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.reportDashboardNew,
+        name: 'reportDashboardNew',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ReportDashboardFormScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.reportDashboard,
+        name: 'reportDashboard',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => ReportDashboardScreen(
+          dashboardId: state.pathParameters['id'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.reportDashboardEdit,
+        name: 'reportDashboardEdit',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => ReportDashboardFormScreen(
+          dashboardId: state.pathParameters['id'] ?? '',
         ),
       ),
       GoRoute(

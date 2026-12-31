@@ -355,6 +355,9 @@ class ApiConfig {
   static String get reports => '$apiBaseUrl/reports/';
   static String get reportOptions => '$apiBaseUrl/reports/options/';
   static String get reportPreview => '$apiBaseUrl/reports/preview/';
+  static String get reportDashboards => '$apiBaseUrl/reports/dashboards/';
+  static String reportDashboard(String id) =>
+      '$apiBaseUrl/reports/dashboards/$id/';
   static String report(String id) => '$apiBaseUrl/reports/$id/';
   static String reportData(String id) => '$apiBaseUrl/reports/$id/data/';
   static String reportExport(String id) => '$apiBaseUrl/reports/$id/export/';

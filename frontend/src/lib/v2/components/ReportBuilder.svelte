@@ -12,6 +12,7 @@
     MEASURES,
     builderParams,
     describeReport,
+    firstGroups,
     leavesOutConverted,
     reportDescriptor,
     type Definition,
@@ -104,26 +105,30 @@
         <label>
           <span class="v2-label">Group by</span>
           <select class="v2-input" name="by" onchange={submit}>
-            {#each list.group_by as g (g.key)}
+            {#each firstGroups(list, def.display) as g (g.key)}
               <option value={g.key} selected={g.key === def.group_by[0]}>{g.label}</option>
             {/each}
           </select>
         </label>
-        <label>
-          <span class="v2-label">Then by</span>
-          <select class="v2-input" name="then" onchange={submit}>
-            <option value="">Nothing else</option>
-            {#each list.group_by.filter((g) => g.key !== def.group_by[0]) as g (g.key)}
-              <option value={g.key} selected={g.key === def.group_by[1]}>{g.label}</option>
-            {/each}
-          </select>
-        </label>
+        {#if def.display === 'pie'}
+          <input type="hidden" name="then" value={url.searchParams.get('then') ?? ''} />
+        {:else}
+          <label>
+            <span class="v2-label">Then by</span>
+            <select class="v2-input" name="then" onchange={submit}>
+              <option value="">Nothing else</option>
+              {#each list.group_by.filter((g) => g.key !== def.group_by[0]) as g (g.key)}
+                <option value={g.key} selected={g.key === def.group_by[1]}>{g.label}</option>
+              {/each}
+            </select>
+          </label>
+        {/if}
       {/if}
       {#if list.amounts.length > 0}
         <label>
           <span class="v2-label">Work out</span>
           <select class="v2-input" name="measure" onchange={submit}>
-            {#each MEASURES as m (m.key)}
+            {#each MEASURES.filter((m) => def.display !== 'pie' || m.key !== 'average') as m (m.key)}
               <option value={m.key} selected={m.key === def.measure}>{m.label}</option>
             {/each}
           </select>

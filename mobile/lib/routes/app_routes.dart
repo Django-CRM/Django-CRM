@@ -230,6 +230,13 @@ class AppRoutes {
   static const String reportDetail = '/reports/:id';
   static const String reportEdit = '/reports/:id/edit';
 
+  static const String reportDashboardNew = '/reports/dashboards/new';
+  static const String reportDashboard = '/reports/dashboards/:id';
+  static const String reportDashboardEdit = '/reports/dashboards/:id/edit';
+
+  static String reportDashboardFor(String id) => '/reports/dashboards/$id';
+  static String reportDashboardEditFor(String id) =>
+      '/reports/dashboards/$id/edit';
   static String reportFor(String id) => '/reports/$id';
   static String reportEditFor(String id) => '/reports/$id/edit';
 

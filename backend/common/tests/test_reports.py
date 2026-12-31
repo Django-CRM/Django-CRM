@@ -136,7 +136,7 @@ def test_owner_saves_reads_changes_and_deletes(user_client, user_profile):
         ({"group_by": "person"}, "group_by"),
         ({"group_by": [{"a": 1}]}, "group_by"),
         ({"display": "number"}, "group_by"),
-        ({"display": "pie"}, "display"),
+        ({"display": "radar"}, "display"),
         ({"measure": "max"}, "measure"),
         ({"measure": "sum"}, "amount_field"),
         ({"measure": "sum", "amount_field": "org__api_key"}, "amount_field"),

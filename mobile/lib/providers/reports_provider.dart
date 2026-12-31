@@ -84,6 +84,39 @@ final reportDataProvider = FutureProvider.autoDispose
       retry: (_, _) => null,
     );
 
+/// The caller's own dashboards and the shared ones, by name, and how many
+/// reports one holds.
+final reportDashboardsProvider =
+    FutureProvider.autoDispose<({List<ReportDashboard> rows, int most})>((
+      ref,
+    ) async {
+      final data = api.ReportDashboardListResponse.fromJson(
+        await _read(
+          ApiConfig.reportDashboards,
+          'Could not load the dashboards.',
+        ),
+      );
+      return (
+        rows: [
+          for (final d in data.dashboards ?? const <api.ReportDashboard>[])
+            ReportDashboard.fromJson(d.json),
+        ],
+        most: data.reportLimit ?? 0,
+      );
+    }, retry: (_, _) => null);
+
+final reportDashboardProvider = FutureProvider.autoDispose
+    .family<ReportDashboard, String>(
+      (ref, id) async => ReportDashboard.fromJson(
+        await _read(
+          ApiConfig.reportDashboard(id),
+          'Could not load this dashboard.',
+          one: true,
+        ),
+      ),
+      retry: (_, _) => null,
+    );
+
 /// The writes, and the preview. Each answers a result or the sentence to show.
 class ReportsApi {
   final ApiService _api = ApiService();
@@ -129,8 +162,53 @@ class ReportsApi {
         : _refusal(response, 'Could not delete the report.');
   }
 
-  String _refusal(ApiResponse<Map<String, dynamic>> response, String fallback) {
-    if (response.statusCode == 404) return 'This report no longer exists.';
+  /// Saves a new dashboard, or changes [id] when given.
+  Future<({ReportDashboard? dashboard, String? error})> saveDashboard({
+    String? id,
+    required String name,
+    required bool isShared,
+    required List<String> reports,
+  }) async {
+    final body = {
+      'name': name.trim(),
+      'is_shared': isShared,
+      'reports': reports,
+    };
+    final response = id == null
+        ? await _api.post(ApiConfig.reportDashboards, body)
+        : await _api.patch(ApiConfig.reportDashboard(id), body);
+    final data = response.data;
+    if (response.success && data != null) {
+      return (dashboard: ReportDashboard.fromJson(data), error: null);
+    }
+    return (
+      dashboard: null,
+      error: _refusal(
+        response,
+        'Could not save the dashboard.',
+        what: 'dashboard',
+      ),
+    );
+  }
+
+  /// Null once deleted.
+  Future<String?> deleteDashboard(String id) async {
+    final response = await _api.delete(ApiConfig.reportDashboard(id));
+    return response.success
+        ? null
+        : _refusal(
+            response,
+            'Could not delete the dashboard.',
+            what: 'dashboard',
+          );
+  }
+
+  String _refusal(
+    ApiResponse<Map<String, dynamic>> response,
+    String fallback, {
+    String what = 'report',
+  }) {
+    if (response.statusCode == 404) return 'This $what no longer exists.';
     return firstSentence(response.data) ?? response.message ?? fallback;
   }
 }

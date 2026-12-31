@@ -16,7 +16,6 @@ A private report answers 404 to everyone but its owner, admins included. A
 shared one is readable by the org, so a refused change to it is a 403.
 """
 
-from django.db.models import Q
 from django.db.models.functions import Lower
 from django.http import Http404
 from drf_spectacular.types import OpenApiTypes
@@ -38,7 +37,8 @@ from common.reports import (
     ReportDefinitionSerializer,
     SavedReportSerializer,
     csv_rows,
-    may_delete_report,
+    may_delete,
+    readable_reports,
     report_lists,
     run_report,
 )
@@ -105,6 +105,9 @@ _OPTIONS = inline_serializer(
                         "key": serializers.CharField(),
                         "label": serializers.CharField(),
                         "overlapping": serializers.BooleanField(),
+                        "month": serializers.BooleanField(
+                            help_text="A line chart needs one of these first."
+                        ),
                     },
                     many=True,
                 ),
@@ -121,21 +124,6 @@ _OPTIONS = inline_serializer(
         )
     },
 )
-
-
-def readable_reports(request):
-    """The caller's own reports and the shared ones, on lists the org has.
-
-    The organization API key acts as some admin it did not choose, so it gets
-    the shared ones only, never that person's private reports.
-    """
-    profile = request.profile
-    allowed = Q(is_shared=True)
-    if not request.META.get("org_api_key_auth"):
-        allowed |= Q(profile=profile)
-    return SavedReport.objects.filter(
-        allowed, org=profile.org, module__in=list(report_lists(profile.org))
-    ).select_related("profile__user")
 
 
 def get_report(request, pk):
@@ -208,6 +196,7 @@ class ReportOptionsView(APIView):
                                 "key": field.key,
                                 "label": field.label,
                                 "overlapping": field.overlapping,
+                                "month": field.month,
                             }
                             for field in source.group_fields
                         ],
@@ -269,7 +258,7 @@ class ReportDetailView(APIView):
     @extend_schema(tags=["Reports"], responses={204: None})
     def delete(self, request, pk):
         report = get_report(request, pk)
-        if not may_delete_report(request.profile, report):
+        if not may_delete(request.profile, report):
             raise PermissionDenied(
                 "Only the person who made a report or an admin can delete it."
             )

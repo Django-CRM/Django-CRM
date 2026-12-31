@@ -3,23 +3,20 @@
   import { asInternalPath } from '#lib/utils/paths.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
+  import { whoSees } from '#lib/v2/custom-reports.js';
   import { shortDate } from '#lib/v2/format.js';
   import { ChartColumn, ChevronRight, Plus } from '@lucide/svelte';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
-
-  const who = (r: (typeof data.reports)[number]) =>
-    !r.is_shared
-      ? 'Only you'
-      : r.is_mine
-        ? 'Shared by you'
-        : `Shared${r.owner_name ? ` by ${r.owner_name}` : ''}`;
 </script>
 
 <PageHeader title="Reports">
   {#snippet sub()}Your own reports, and the ones people here have shared.{/snippet}
   {#snippet actions()}
+    {#if data.reports.length > 0}
+      <a class="v2-btn" href={resolve('reports/dashboards/new')}><Plus />New dashboard</a>
+    {/if}
     <a class="v2-btn v2-btn-primary" href={resolve('reports/new')}><Plus />New report</a>
   {/snippet}
 </PageHeader>
@@ -41,6 +38,12 @@
 {/snippet}
 
 <div class="v2-scroll">
+  {#if data.dashboards.length > 0}
+    <section class="v2-pad dashboards" aria-labelledby="dashboards">
+      <h2 class="v2-section" id="dashboards">Dashboards</h2>
+      {@render links(data.dashboards)}
+    </section>
+  {/if}
   {#if data.reports.length > 0}
     <div class="v2-table-wrap" style="margin-top:14px">
       <table class="v2-table v2-rows">
@@ -56,7 +59,7 @@
                 </a>
               </td>
               <td data-m="meta">{report.about}</td>
-              <td data-m="meta">{who(report)}</td>
+              <td data-m="meta">{whoSees(report)}</td>
               <td data-m="hide">{shortDate(report.updated_at)}</td>
             </tr>
           {/each}
@@ -85,6 +88,9 @@
   .built-in {
     padding-top: 26px;
     padding-bottom: 28px;
+  }
+  .dashboards {
+    padding-top: 16px;
   }
   .links {
     display: grid;

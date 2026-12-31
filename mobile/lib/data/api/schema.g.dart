@@ -1939,6 +1939,15 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'name',
     },
   },
+  '/api/reports/dashboards/': {
+    'GET': <String>{},
+    'POST': <String>{'is_shared', 'name', 'reports'},
+  },
+  '/api/reports/dashboards/{id}/': {
+    'GET': <String>{},
+    'PATCH': <String>{'is_shared', 'name', 'reports'},
+    'DELETE': <String>{},
+  },
   '/api/reports/options/': {'GET': <String>{}},
   '/api/reports/preview/': {
     'POST': <String>{
@@ -18748,6 +18757,76 @@ class ReportAmountOption {
   final String? label;
 }
 
+class ReportDashboard {
+  const ReportDashboard(
+    this.json, {
+    this.id,
+    this.name,
+    this.reports,
+    this.isShared,
+    this.ownerName,
+    this.isMine,
+    this.canDelete,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory ReportDashboard.fromJson(Map<String, dynamic> json) =>
+      ReportDashboard(
+        json,
+        id: _string(json['id']),
+        name: _string(json['name']),
+        reports: _list(
+          json['reports'],
+          (v) => _object(v, SavedReport.fromJson),
+        ),
+        isShared: _bool(json['is_shared']),
+        ownerName: _string(json['owner_name']),
+        isMine: _bool(json['is_mine']),
+        canDelete: _bool(json['can_delete']),
+        createdAt: _string(json['created_at']),
+        updatedAt: _string(json['updated_at']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? name;
+  final List<SavedReport>? reports;
+  final bool? isShared;
+  final String? ownerName;
+  final bool? isMine;
+  final bool? canDelete;
+  final String? createdAt;
+  final String? updatedAt;
+}
+
+class ReportDashboardListResponse {
+  const ReportDashboardListResponse(
+    this.json, {
+    this.dashboards,
+    this.limit,
+    this.reportLimit,
+  });
+
+  factory ReportDashboardListResponse.fromJson(Map<String, dynamic> json) =>
+      ReportDashboardListResponse(
+        json,
+        dashboards: _list(
+          json['dashboards'],
+          (v) => _object(v, ReportDashboard.fromJson),
+        ),
+        limit: _int(json['limit']),
+        reportLimit: _int(json['report_limit']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<ReportDashboard>? dashboards;
+  final int? limit;
+  final int? reportLimit;
+}
+
 class ReportData {
   const ReportData(
     this.json, {
@@ -18801,7 +18880,13 @@ class ReportGroup {
 }
 
 class ReportGroupOption {
-  const ReportGroupOption(this.json, {this.key, this.label, this.overlapping});
+  const ReportGroupOption(
+    this.json, {
+    this.key,
+    this.label,
+    this.overlapping,
+    this.month,
+  });
 
   factory ReportGroupOption.fromJson(Map<String, dynamic> json) =>
       ReportGroupOption(
@@ -18809,6 +18894,7 @@ class ReportGroupOption {
         key: _string(json['key']),
         label: _string(json['label']),
         overlapping: _bool(json['overlapping']),
+        month: _bool(json['month']),
       );
 
   /// The object as received, for handing it to its own model.
@@ -18816,6 +18902,7 @@ class ReportGroupOption {
   final String? key;
   final String? label;
   final bool? overlapping;
+  final bool? month;
 }
 
 class ReportGroupValue {

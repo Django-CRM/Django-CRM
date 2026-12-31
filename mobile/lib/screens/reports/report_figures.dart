@@ -5,7 +5,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/deal.dart' show Currency;
 import '../../data/models/report.dart';
+import '../../data/models/report_charts.dart';
 import '../invoices/invoice_format.dart';
+import 'report_chart_views.dart';
 
 final _whole = NumberFormat('#,##0');
 
@@ -19,6 +21,12 @@ String reportFigureText(ReportFigure figure, {required bool isMoney}) {
       : _whole.format(number);
 }
 
+String _text(ReportData data, String? currency, double value) =>
+    reportFigureText(
+      ReportFigure(currency: currency, value: '$value'),
+      isMoney: data.isMoney,
+    );
+
 String _records(int count) =>
     count == 1 ? '1 record' : '${_whole.format(count)} records';
 
@@ -27,8 +35,19 @@ String _records(int count) =>
 ///
 /// Currencies are never added together: each gets its own block, its own total
 /// and, in a chart, its own scale.
-List<Widget> reportFigureRows(ReportData data, String display) {
+///
+/// [most] is for a dashboard: a table or bars stop after that many rows, and a
+/// line comes without the rows below it.
+List<Widget> reportFigureRows(ReportData data, String display, {int? most}) {
+  final cut =
+      most != null &&
+      data.rows.length > most &&
+      (display == 'table' || display == 'bar');
+  final rows = cut ? data.rows.take(most).toList() : data.rows;
   final notes = [
+    if (cut)
+      'The first $most of ${_whole.format(data.rows.length)} rows. Open the '
+          'report for the rest.',
     if (data.overlapping && display != 'number')
       'A record can count in more than one row, so the rows can add up to more '
           'than the total.',
@@ -51,15 +70,21 @@ List<Widget> reportFigureRows(ReportData data, String display) {
         ),
       )
     else
-      for (final currency in {for (final r in data.rows) r.figure.currency})
-        ..._block(data, display, currency),
+      for (final currency in {for (final r in rows) r.figure.currency})
+        ..._block(data, rows, display, currency, withRows: most == null),
     for (final note in notes) _Note(note),
   ];
 }
 
-List<Widget> _block(ReportData data, String display, String? currency) {
+List<Widget> _block(
+  ReportData data,
+  List<ReportRow> shown,
+  String display,
+  String? currency, {
+  required bool withRows,
+}) {
   final rows = [
-    for (final r in data.rows)
+    for (final r in shown)
       if (r.figure.currency == currency) r,
   ];
   var largest = 0.0;
@@ -76,8 +101,23 @@ List<Widget> _block(ReportData data, String display, String? currency) {
       ].where((t) => t.isNotEmpty).join(' · '),
       right: data.measureLabel,
     ),
+    if (display == 'line')
+      ReportLineView(
+        chart: lineChartOf(data, rows),
+        text: (value) => _text(data, currency, value),
+        whole: !data.isMoney,
+      ),
+    if (display == 'pie')
+      ReportPieView(
+        slices: slicesOf(rows),
+        text: (value) => _text(data, currency, value),
+      ),
   ];
-  for (final (i, row) in rows.indexed) {
+  // A line's rows follow it, as its table. A pie lists its slices itself.
+  final listed = display == 'pie' || (display == 'line' && !withRows)
+      ? const <ReportRow>[]
+      : rows;
+  for (final (i, row) in listed.indexed) {
     final nested = row.labels.length > 1;
     if (nested && (i == 0 || rows[i - 1].firstKey != row.firstKey)) {
       out.add(_Heading(row.labels.first));

@@ -24,6 +24,7 @@ from django.db.models import (
     Count,
     F,
     OuterRef,
+    Q,
     QuerySet,
     Subquery,
     Sum,
@@ -590,6 +591,13 @@ class ReportDefinitionSerializer(serializers.ModelSerializer):
 
         self._check_groups(source, current("group_by"), current("display"))
         self._check_measure(source, current("measure"), current("amount_field"))
+        if current("display") == "pie" and current("measure") == "average":
+            raise serializers.ValidationError(
+                {
+                    "measure": "A pie chart shows the parts of a total, "
+                    "so it cannot show an average."
+                }
+            )
         return attrs
 
     def _check_groups(self, source, keys, display):
@@ -615,6 +623,14 @@ class ReportDefinitionSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"group_by": "Choose one or two things to group by."}
             )
+        elif display == "pie" and len(keys) > 1:
+            raise serializers.ValidationError(
+                {"group_by": "A pie chart is grouped by one thing."}
+            )
+        elif display == "line" and not source.group_field(keys[0]).month:
+            raise serializers.ValidationError(
+                {"group_by": "A line chart goes by month, so group by a month first."}
+            )
 
     def _check_measure(self, source, measure, amount_field):
         if measure == "count":
@@ -632,13 +648,30 @@ class ReportDefinitionSerializer(serializers.ModelSerializer):
             )
 
 
-class SavedReportSerializer(ReportDefinitionSerializer):
-    """A saved report. ``is_mine`` is who may change it, ``can_delete`` who may
-    delete it: its owner, or an admin once it is shared. ``owner_name`` is blank when they have left."""
+class OwnedSerializer(serializers.Serializer):
+    """Whose a report or a dashboard is. ``is_mine`` is who may change it,
+    ``can_delete`` who may delete it: its owner, or an admin once it is shared.
+    ``owner_name`` is blank when they have left."""
 
     owner_name = serializers.SerializerMethodField()
     is_mine = serializers.SerializerMethodField()
     can_delete = serializers.SerializerMethodField()
+
+    def get_owner_name(self, owned) -> str:
+        if owned.profile is None:
+            return ""
+        user = owned.profile.user
+        return user.name or user.email
+
+    def get_is_mine(self, owned) -> bool:
+        return owned.profile_id == self.context["request"].profile.id
+
+    def get_can_delete(self, owned) -> bool:
+        return may_delete(self.context["request"].profile, owned)
+
+
+class SavedReportSerializer(OwnedSerializer, ReportDefinitionSerializer):
+    """A saved report."""
 
     class Meta(ReportDefinitionSerializer.Meta):
         fields = (
@@ -653,18 +686,6 @@ class SavedReportSerializer(ReportDefinitionSerializer):
             "updated_at",
         )
         read_only_fields = ("id", "created_at", "updated_at")
-
-    def get_owner_name(self, report) -> str:
-        if report.profile is None:
-            return ""
-        user = report.profile.user
-        return user.name or user.email
-
-    def get_is_mine(self, report) -> bool:
-        return report.profile_id == self.context["request"].profile.id
-
-    def get_can_delete(self, report) -> bool:
-        return may_delete_report(self.context["request"].profile, report)
 
     def validate_name(self, value):
         value = value.strip()
@@ -683,6 +704,27 @@ class SavedReportSerializer(ReportDefinitionSerializer):
         return super().validate(attrs)
 
 
-def may_delete_report(profile, report):
+def may_delete(profile, owned):
     """Its owner, or an org admin. An admin only ever reaches a shared one."""
-    return report.profile_id == profile.id or is_org_admin(profile)
+    return owned.profile_id == profile.id or is_org_admin(profile)
+
+
+def readable(request, model):
+    """The caller's own reports or dashboards, and the shared ones.
+
+    The organization API key acts as some admin it did not choose, so it gets
+    the shared ones only, never that person's private ones.
+    """
+    allowed = Q(is_shared=True)
+    if not request.META.get("org_api_key_auth"):
+        allowed |= Q(profile=request.profile)
+    return model.objects.filter(allowed, org=request.profile.org).select_related(
+        "profile__user"
+    )
+
+
+def readable_reports(request):
+    """Those of them on lists the org has."""
+    return readable(request, SavedReport).filter(
+        module__in=list(report_lists(request.profile.org))
+    )

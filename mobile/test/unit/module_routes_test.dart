@@ -67,6 +67,9 @@ const corePaths = {
   // The server leaves out reports on a list that is off.
   '/reports',
   '/reports/new',
+  '/reports/dashboards/new',
+  '/reports/dashboards/:id',
+  '/reports/dashboards/:id/edit',
   '/reports/:id',
   '/reports/:id/edit',
 };

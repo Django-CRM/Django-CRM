@@ -12,19 +12,25 @@ class ReportLoadError extends StatelessWidget {
     required this.title,
     required this.error,
     required this.onRetry,
+    this.what = 'report',
   });
 
   final String title;
   final Object error;
   final VoidCallback onRetry;
 
+  /// "report" or "dashboard".
+  final String what;
+
   @override
   Widget build(BuildContext context) {
     if (error is ReportGone) {
-      return const EmptyState(
+      return EmptyState(
         icon: LucideIcons.chartColumn,
-        title: 'This report is not available',
-        description: reportGoneMessage,
+        title: 'This $what is not available',
+        description: what == 'report'
+            ? reportGoneMessage
+            : 'It may have been deleted or stopped being shared.',
       );
     }
     return EmptyState(
