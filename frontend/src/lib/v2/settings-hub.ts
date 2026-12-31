@@ -7,6 +7,7 @@
  */
 import { isOrgAdmin } from '#lib/admin.js';
 import { hubValue, showAutomationSetting } from '#lib/v2/automation.js';
+import { plural } from '#lib/v2/format.js';
 import { validationHubValue } from '#lib/v2/validation-rules.js';
 import { BILLING_HREF } from '#lib/v2/billing.js';
 import { CONNECTED_APPS_HREF } from '#lib/v2/connected-apps.js';
@@ -50,8 +51,8 @@ export function hubGroups(data: HubData): {
     const first = open[0];
     const uniform = open.every((d) => d.open === first.open && d.close === first.close);
     return uniform
-      ? `${open.length} days, ${first.open}-${first.close}`
-      : `${open.length} days, hours vary`;
+      ? `${open.length} ${plural(open.length, 'day', 'days')}, ${first.open}-${first.close}`
+      : `${open.length} ${plural(open.length, 'day', 'days')}, hours vary`;
   })();
 
   const formMakes = wordsOn(
@@ -72,7 +73,7 @@ export function hubGroups(data: HubData): {
   const intakes = data.leadIntakes;
   const leadCaptureValue = intakes
     ? intakes.count
-      ? `${intakes.active} of ${intakes.count} webhooks on`
+      ? `${intakes.active} of ${intakes.count} ${plural(intakes.count, 'webhook', 'webhooks')} on`
       : 'No webhooks yet'
     : null;
 
@@ -257,7 +258,9 @@ export function hubGroups(data: HubData): {
                 href: '/settings/routing',
                 title: 'Ticket routing',
                 body: 'Who a new ticket lands on, in the order the rules are tried.',
-                value: data.routingTotals ? `${data.routingTotals.active} rules` : null,
+                value: data.routingTotals
+                  ? `${data.routingTotals.active} ${plural(data.routingTotals.active, 'rule', 'rules')}`
+                  : null,
                 warn: (data.routingTotals?.unrouted_last_30d ?? 0) > 0
               },
               {
@@ -265,7 +268,7 @@ export function hubGroups(data: HubData): {
                 title: 'Escalation',
                 body: 'What happens when a ticket misses its response target.',
                 value: data.escalationTotals
-                  ? `${data.escalationTotals.active} of ${data.escalationTotals.count} priorities`
+                  ? `${data.escalationTotals.active} of ${data.escalationTotals.count} ${plural(data.escalationTotals.count, 'priority', 'priorities')}`
                   : null,
                 warn: (data.escalationTotals?.breaches_unhandled_30d ?? 0) > 0
               },
@@ -293,7 +296,7 @@ export function hubGroups(data: HubData): {
                 value: !data.reopen
                   ? null
                   : data.reopen.is_enabled
-                    ? `Within ${data.reopen.reopen_window_days} days`
+                    ? `Within ${data.reopen.reopen_window_days} ${plural(data.reopen.reopen_window_days, 'day', 'days')}`
                     : 'Off. Closed stays closed',
                 // Replies arriving outside the window are normal for any window, so
                 // that number belongs on the page, not on a warning here. Off is the
@@ -391,7 +394,7 @@ export function hubGroups(data: HubData): {
           href: '/settings/custom-fields',
           title: 'Custom fields',
           body: 'Fields this organisation added to records.',
-          value: `${data.fieldTotals.active} across ${data.fieldTotals.models_extended} record types`,
+          value: `${data.fieldTotals.active} across ${data.fieldTotals.models_extended} ${plural(data.fieldTotals.models_extended, 'record type', 'record types')}`,
           warn: data.fieldTotals.required_with_gaps > 0
         },
         ...(showObjectsSetting(data.customObjects, isOrgAdmin(data))
