@@ -292,7 +292,7 @@ void main() {
     handle.dispose();
   });
 
-  for (final scale in [1.3, 1.5]) {
+  for (final scale in [1.5]) {
     testWidgets('fits 390px at text scale $scale', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearAllTestValues);

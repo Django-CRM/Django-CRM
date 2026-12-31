@@ -7,6 +7,8 @@ created. PUT saved the fields and replaced the contacts before it parsed
 list is now parsed before the first write.
 """
 
+from itertools import cycle
+
 import pytest
 
 from accounts.models import Account
@@ -18,6 +20,8 @@ CREATE = {"name": "New account"}
 UPDATE = {"name": "After"}
 FIELDS = ["contacts", "tags", "teams", "assigned_to"]
 MALFORMED = ["not-json", "[not json", ["nope"], {"a": 1}, [1]]
+# One parser reads every field, so each field and each value once is enough.
+MALFORMED_FIELDS = list(zip(cycle(FIELDS), MALFORMED))
 
 
 @pytest.fixture
@@ -51,8 +55,7 @@ def account(org_a, pairs):
 
 @pytest.mark.django_db
 class TestAccountBodyIds:
-    @pytest.mark.parametrize("value", MALFORMED)
-    @pytest.mark.parametrize("field", FIELDS)
+    @pytest.mark.parametrize("field, value", MALFORMED_FIELDS)
     def test_create_malformed_is_400_and_creates_nothing(
         self, admin_client, field, value
     ):
@@ -64,8 +67,7 @@ class TestAccountBodyIds:
         assert field in response.data
         assert Account.objects.count() == before
 
-    @pytest.mark.parametrize("value", MALFORMED)
-    @pytest.mark.parametrize("field", FIELDS)
+    @pytest.mark.parametrize("field, value", MALFORMED_FIELDS)
     @pytest.mark.parametrize("method", ["put", "patch"])
     def test_update_malformed_is_400_and_changes_nothing(
         self, admin_client, account, pairs, method, field, value

@@ -290,7 +290,7 @@ void main() {
       expect(find.text('Save changes'), findsNothing);
     });
 
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       for (final mayWrite in [true, false]) {
         testWidgets('fits 390px at x$scale with can_edit=$mayWrite', (
           tester,

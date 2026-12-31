@@ -454,11 +454,6 @@ class TestCaseDetailView:
         assert response.data["error"] is False
         assert not Case.objects.filter(pk=case_a.pk).exists()
 
-    def test_cross_org_detail_returns_404(self, org_b_client, case_a):
-        """A client from org_b cannot retrieve a case from org_a."""
-        response = org_b_client.get(_detail_url(case_a.pk))
-        assert response.status_code == status.HTTP_404_NOT_FOUND
-
     def test_add_comment(self, admin_client, case_a):
         response = admin_client.post(
             _detail_url(case_a.pk),

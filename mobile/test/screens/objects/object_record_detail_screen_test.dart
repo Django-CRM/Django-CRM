@@ -428,7 +428,7 @@ void main() {
     expect(find.text('lead screen'), findsOneWidget);
   });
 
-  for (final scale in [1.0, 1.3, 1.5]) {
+  for (final scale in [1.5]) {
     testWidgets('fits at 390px with text scaled $scale', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

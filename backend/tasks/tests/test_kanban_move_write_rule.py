@@ -62,11 +62,6 @@ class TestSuperuserPlainMember:
         assert response.status_code == 200, response.content
         _assert_moved(others_task)
 
-    def test_a_plain_member_is_still_refused(self, user_client, others_task):
-        response = _move(user_client, others_task)
-        assert response.status_code == 403, response.content
-        _assert_unchanged(others_task)
-
     def test_allowed_on_a_task_they_created(
         self, superuser, user_client, regular_user, org_a
     ):

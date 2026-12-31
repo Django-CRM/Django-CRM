@@ -7,12 +7,24 @@ raised ``IntegrityError``, and anything else was stored as its ``str()``.
 the other two paths enforce.
 """
 
+from itertools import cycle
+
 import pytest
 from rest_framework import status
 
 from common.models import Tags
 
 NON_STRINGS = [5, 1.5, True, ["VIP"], {"name": "VIP"}, None]
+# One check reads every field. Null comes round for each, as the columns differ.
+NON_STRING_FIELDS = [
+    *zip(cycle(["name", "color", "description"]), NON_STRINGS),
+    ("name", None),
+    ("color", None),
+]
+REACTIVATE_FIELDS = [
+    *zip(cycle(["color", "description"]), NON_STRINGS),
+    ("color", None),
+]
 
 LIST_URL = "/api/tags/"
 
@@ -34,8 +46,7 @@ def _assert_400_on(response, field):
 
 @pytest.mark.django_db
 class TestCreate:
-    @pytest.mark.parametrize("field", ["name", "color", "description"])
-    @pytest.mark.parametrize("value", NON_STRINGS)
+    @pytest.mark.parametrize("field, value", NON_STRING_FIELDS)
     def test_non_string_is_400(self, admin_client, org_a, field, value):
         body = {"name": "Fresh", field: value}
 
@@ -44,8 +55,7 @@ class TestCreate:
         _assert_400_on(response, field)
         assert not Tags.objects.filter(org=org_a).exists()
 
-    @pytest.mark.parametrize("field", ["color", "description"])
-    @pytest.mark.parametrize("value", NON_STRINGS)
+    @pytest.mark.parametrize("field, value", REACTIVATE_FIELDS)
     def test_non_string_on_reactivate_is_400(self, admin_client, org_a, field, value):
         archived = Tags.objects.create(
             name="Dormant", org=org_a, color="red", is_active=False
@@ -94,8 +104,7 @@ class TestCreate:
 
 @pytest.mark.django_db
 class TestRename:
-    @pytest.mark.parametrize("field", ["name", "color", "description"])
-    @pytest.mark.parametrize("value", NON_STRINGS)
+    @pytest.mark.parametrize("field, value", NON_STRING_FIELDS)
     def test_non_string_is_400(self, admin_client, tag, field, value):
         body = {"name": "Renamed", field: value}
 

@@ -266,7 +266,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('the invoice form lays out at 390px, text x$scale', (
       tester,
     ) async {

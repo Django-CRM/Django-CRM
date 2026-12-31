@@ -33,6 +33,8 @@ class TestDashboardView:
         assert "contacts_count" in data
         assert "leads_count" in data
         assert "opportunities_count" in data
+        for section in ("pipeline_by_stage", "hot_leads", "tasks", "activities"):
+            assert section in data
 
     def test_dashboard_unauthenticated(self, unauthenticated_client):
         """The request is refused, and refused as a response, not an exception.
@@ -71,12 +73,6 @@ class TestDashboardView:
         assert "followups_today" in urgent
         assert "hot_leads" in urgent
 
-    def test_dashboard_pipeline_by_stage(self, admin_client, org_a):
-        """Dashboard should return pipeline_by_stage section."""
-        response = admin_client.get(self.url)
-        assert response.status_code == status.HTTP_200_OK
-        assert "pipeline_by_stage" in response.data
-
     def test_dashboard_revenue_metrics(self, admin_client, org_a):
         """Dashboard should return revenue_metrics section."""
         response = admin_client.get(self.url)
@@ -88,24 +84,6 @@ class TestDashboardView:
         assert "won_this_month" in metrics
         assert "conversion_rate" in metrics
         assert "currency" in metrics
-
-    def test_dashboard_hot_leads(self, admin_client, org_a):
-        """Dashboard should return hot_leads list."""
-        response = admin_client.get(self.url)
-        assert response.status_code == status.HTTP_200_OK
-        assert "hot_leads" in response.data
-
-    def test_dashboard_tasks(self, admin_client, org_a):
-        """Dashboard should return tasks."""
-        response = admin_client.get(self.url)
-        assert response.status_code == status.HTTP_200_OK
-        assert "tasks" in response.data
-
-    def test_dashboard_activities(self, admin_client, org_a):
-        """Dashboard should return recent activities."""
-        response = admin_client.get(self.url)
-        assert response.status_code == status.HTTP_200_OK
-        assert "activities" in response.data
 
     def test_dashboard_non_admin(self, user_client, org_a, regular_user, user_profile):
         """Non-admin user should see only their own data."""

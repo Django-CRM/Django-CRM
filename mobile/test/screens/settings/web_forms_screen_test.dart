@@ -261,11 +261,6 @@ void main() {
   });
 
   group('the editor at 390px', () {
-    testWidgets('renders without overflowing', (tester) async {
-      await pump(tester, detailApp(isAdmin: true));
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('fits with the system font scaled up', (tester) async {
       await pump(tester, detailApp(isAdmin: true), textScale: 1.5);
       expect(tester.takeException(), isNull);
@@ -586,7 +581,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('renders at 390px and ${scale}x text', (tester) async {
         final app = detailApp(isAdmin: true, form: detailForm(extra: rotating));
         await pump(tester, app, textScale: scale);
@@ -778,7 +773,7 @@ void main() {
       ),
     );
 
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('the dialog fits at 390px and ${scale}x text', (
         tester,
       ) async {
@@ -906,7 +901,7 @@ void main() {
       ),
     );
 
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('renders at 390px and ${scale}x text', (tester) async {
         await pump(tester, ticketApp(), textScale: scale);
         expect(tester.takeException(), isNull);

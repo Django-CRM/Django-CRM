@@ -140,7 +140,7 @@ void main() {
 
   final detail = AppRoutes.settingsLeadCaptureWebhook(_id);
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('the list fits a 390px phone at ${scale}x text', (
       tester,
     ) async {

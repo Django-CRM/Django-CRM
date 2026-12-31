@@ -7,6 +7,8 @@ answered 500. All of them now parse through ``payload_id_list`` before the
 first write.
 """
 
+from itertools import cycle
+
 import pytest
 
 from common.models import Tags, Teams
@@ -18,6 +20,8 @@ CREATE = {"first_name": "New", "last_name": "Lead", "email": "new@example.com"}
 UPDATE = {"first_name": "After", "last_name": "Lead", "email": "was@example.com"}
 FIELDS = ["tags", "contacts", "teams", "assigned_to"]
 MALFORMED = ["not-json", "[not json", ["nope"], {"a": 1}, [1]]
+# One parser reads every field, so each field and each value once is enough.
+MALFORMED_FIELDS = list(zip(cycle(FIELDS), MALFORMED))
 
 
 @pytest.fixture
@@ -57,8 +61,7 @@ def lead(org_a, admin_user, pairs):
 
 @pytest.mark.django_db
 class TestLeadBodyIds:
-    @pytest.mark.parametrize("value", MALFORMED)
-    @pytest.mark.parametrize("field", FIELDS)
+    @pytest.mark.parametrize("field, value", MALFORMED_FIELDS)
     def test_create_malformed_is_400_and_creates_nothing(
         self, admin_client, field, value
     ):
@@ -70,8 +73,7 @@ class TestLeadBodyIds:
         assert field in response.data
         assert Lead.objects.count() == before
 
-    @pytest.mark.parametrize("value", MALFORMED)
-    @pytest.mark.parametrize("field", FIELDS)
+    @pytest.mark.parametrize("field, value", MALFORMED_FIELDS)
     @pytest.mark.parametrize("method", ["put", "patch"])
     def test_update_malformed_is_400_and_changes_nothing(
         self, admin_client, lead, pairs, method, field, value

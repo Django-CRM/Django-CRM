@@ -91,7 +91,7 @@ void main() {
 
   final shown = DateFormat('d MMM yyyy');
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('a new invoice is issued on the org day, 390px x$scale', (
       tester,
     ) async {

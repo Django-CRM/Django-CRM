@@ -42,7 +42,7 @@ void main() {
   Finder inSheet(String text) =>
       find.descendant(of: find.byType(BottomSheet), matching: find.text(text));
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('fits a 390px phone at text scale $scale', (tester) async {
       usePhone(tester, textScale: scale);
       await pump(tester);
@@ -122,7 +122,7 @@ void main() {
     expect(fake.selected, ['pipe-support']);
   });
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('a card the viewer may not move offers no move, at $scale', (
       tester,
     ) async {

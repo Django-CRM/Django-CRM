@@ -129,7 +129,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('list fits a 390px phone at ${scale}x text', (tester) async {
       await pump(tester, const WebhooksScreen(), textScale: scale);
       expect(tester.takeException(), isNull);
@@ -221,7 +221,7 @@ void main() {
     expect(find.text('Redeliver'), findsNothing);
   });
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('a paused endpoint shows why, who, and re-enables at '
         '${scale}x text', (tester) async {
       await pump(

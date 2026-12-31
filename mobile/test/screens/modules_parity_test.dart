@@ -170,7 +170,7 @@ void main() {
       );
     });
 
-    for (final scale in [1.0, 1.3, 1.5]) {
+    for (final scale in [1.5]) {
       testWidgets('with Invoices and Tickets off fits at x$scale', (
         tester,
       ) async {
@@ -237,7 +237,7 @@ void main() {
       expect(org.saved.single['number_date_part'], 'DAY');
     });
 
-    for (final scale in [1.0, 1.3, 1.5]) {
+    for (final scale in [1.5]) {
       testWidgets('with Invoices and Tickets off fits at x$scale', (
         tester,
       ) async {

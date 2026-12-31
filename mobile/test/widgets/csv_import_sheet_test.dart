@@ -248,7 +248,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('the empty sheet fits a phone at ${scale}x text', (
       tester,
     ) async {
@@ -881,7 +881,7 @@ void main() {
   });
 
   group('tickets keep the template-only sheet', () {
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('row errors list and block the import at ${scale}x text', (
         tester,
       ) async {

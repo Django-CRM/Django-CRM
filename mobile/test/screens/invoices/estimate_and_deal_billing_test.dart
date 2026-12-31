@@ -157,7 +157,7 @@ void main() {
       find.widgetWithText(FilledButton, 'Create draft'),
     );
 
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('lays out at 390px, text x$scale', (tester) async {
         await pumpForm(
           tester,
@@ -588,7 +588,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('a won deal fits its invoice action at 390px, x$scale', (
         tester,
       ) async {

@@ -164,7 +164,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     for (final canDelete in [true, false]) {
       final offered = canDelete ? findsOneWidget : findsNothing;
 

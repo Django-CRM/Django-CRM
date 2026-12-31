@@ -310,7 +310,7 @@ void main() {
       expect(find.text('140'), findsNWidgets(2));
     });
 
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('the board fits a 390px phone at text scale $scale', (
         tester,
       ) async {

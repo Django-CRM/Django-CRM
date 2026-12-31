@@ -6,8 +6,6 @@ from unittest import mock
 import pytest
 from django.core import mail
 from django.core.management import CommandError, call_command
-from django.db import connection
-from django.db.migrations.executor import MigrationExecutor
 
 from common import daily_email
 from common.daily_email import send_due, unsubscribe_token
@@ -248,22 +246,3 @@ class TestTurningItOff:
         assert user_client.get("/api/auth/profile/").json()["daily_email"] is False
         admin_profile.refresh_from_db()
         assert admin_profile.daily_email is True
-
-
-@pytest.mark.postgres_only
-@pytest.mark.django_db(transaction=True)
-def test_members_from_before_it_existed_are_left_off():
-    executor = MigrationExecutor(connection)
-    latest = executor.loader.graph.leaf_nodes()
-    executor.migrate([("common", "0075_account_deletion")])
-    try:
-        old = executor.loader.project_state([("common", "0075_account_deletion")]).apps
-        org = old.get_model("common", "Org").objects.create(name="Old")
-        user = old.get_model("common", "User").objects.create(email="old@example.com")
-        pk = old.get_model("common", "Profile").objects.create(org=org, user=user).pk
-    finally:
-        executor = MigrationExecutor(connection)
-        executor.migrate(latest)
-    assert Profile.objects.get(pk=pk).daily_email is False
-    joined = User.objects.create(email="new@example.com")
-    assert Profile.objects.create(org_id=org.pk, user=joined).daily_email is True

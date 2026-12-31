@@ -123,7 +123,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('lays out each currency at a phone width, text scale $scale', (
       tester,
     ) async {

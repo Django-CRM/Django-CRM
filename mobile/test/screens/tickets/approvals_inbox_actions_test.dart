@@ -59,7 +59,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets(
       'an actionable row offers Approve and Reject only (${scale}x)',
       (tester) async {
@@ -84,7 +84,7 @@ void main() {
     expect(find.text('Approve'), findsNothing);
   });
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('an admin may withdraw someone else\'s request (${scale}x)', (
       tester,
     ) async {

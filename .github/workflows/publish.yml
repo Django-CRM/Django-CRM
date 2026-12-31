@@ -54,8 +54,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # The suite is not run again here. This job finds the CI run (tests.yml, both
-  # databases and the RLS pass) that already passed on exactly these files, and
+  # The suite is not run again here. This job finds the CI run (tests.yml, the
+  # suite and the RLS pass) that already passed on exactly these files, and
   # stops the release when there is none. A merge commit usually carries the same
   # files as the branch it merged, so that branch's run counts when the git tree
   # is identical; otherwise it waits for the run on this commit itself.
