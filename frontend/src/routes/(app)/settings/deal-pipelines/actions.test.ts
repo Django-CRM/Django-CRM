@@ -146,3 +146,36 @@ describe('deal pipeline actions', () => {
     );
   });
 });
+
+describe('the steps of a stage', () => {
+  beforeEach(() => apiRequest.mockReset().mockResolvedValue({}));
+  const save = (steps?: string) =>
+    actions.updateStage(
+      event({ id: 's-1', label: 'Demo', kind: 'open', ...(steps !== undefined && { steps }) })
+    ) as any;
+  const sent = () => apiRequest.mock.calls[0][1].body;
+
+  it('keeps an id, names a new one by its label alone, and drops blank rows', async () => {
+    await save(
+      JSON.stringify([
+        { id: 'a', label: ' Budget ' },
+        { id: '', label: 'Demo given' },
+        { id: 'b', label: '  ' }
+      ])
+    );
+    expect(sent().steps).toEqual([{ id: 'a', label: 'Budget' }, { label: 'Demo given' }]);
+  });
+  it('sends an empty list to remove them all', async () => {
+    await save('[]');
+    expect(sent().steps).toEqual([]);
+  });
+  it.each([undefined, 'nonsense', '{}'])('leaves them alone when the form sent %s', async (v) => {
+    await save(v);
+    expect('steps' in sent()).toBe(false);
+  });
+  it('refuses two of one name before asking the API', async () => {
+    const result = await save(JSON.stringify([{ label: 'Call' }, { label: 'call' }]));
+    expect(result.data.stage.error).toBe('Two steps have the same name.');
+    expect(apiRequest).not.toHaveBeenCalled();
+  });
+});

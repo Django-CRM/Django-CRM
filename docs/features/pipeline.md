@@ -67,6 +67,28 @@ are refused, so that no deal is left without a stage:
 - A pipeline that still holds deals cannot be deleted.
 - Two stages of one pipeline cannot share a name, and neither can two pipelines.
 
+### Steps to finish
+
+An open stage can list the steps to finish before a deal moves on, such as "Budget confirmed" or
+"Demo given". Admins add up to 20 to a stage in **Settings > Deal pipelines**, on the web or the
+phone. The deal's page shows the steps of the stage it is in, and anyone who can open the deal ticks
+them off. Each tick shows who did it and when, and can be taken back.
+
+A deal with steps left cannot move to a later stage or be won, whoever moves it and however: its
+page, the edit form, the board, a bulk edit, an automation rule or the API. The refusal names what is
+left. A move that skips stages needs their steps too, and winning needs the steps of every open stage
+from the one the deal is in, so those can only be ticked by going through each stage.
+
+These are never held up:
+
+- Moving back to an earlier stage, or to a lost one.
+- Moving to another pipeline.
+- Reopening a closed deal, or creating one straight in a later stage.
+- Moving within the same stage, or editing anything else.
+
+Renaming or reordering a step keeps its ticks. A step you add later has to be done by the deals
+already in that stage. Turning a stage into a won or lost one removes its steps.
+
 You can move a deal to another pipeline from its edit form. The form then picks the new pipeline's
 first open stage; the API asks you to name a stage there.
 

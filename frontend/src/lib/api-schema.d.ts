@@ -4416,6 +4416,26 @@ export interface paths {
         patch: operations["opportunity_move"];
         trace?: never;
     };
+    "/api/opportunities/{id}/steps/{step_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description PUT whether one step of the deal's current stage is done. Whoever may
+         *     edit the deal may tick it.
+         */
+        put: operations["opportunities_step_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/opportunities/aging-config/": {
         parameters: {
             query?: never;
@@ -10366,6 +10386,7 @@ export interface components {
             kind: components["schemas"]["DealStageKindEnum"];
             expected_days: number | null;
             warning_days: number | null;
+            steps: components["schemas"]["StageStep"][];
         };
         /**
          * @description * `open` - open
@@ -10389,6 +10410,23 @@ export interface components {
             kind: components["schemas"]["DealStageKindEnum"];
             expected_days?: number | null;
             warning_days?: number | null;
+            steps?: components["schemas"]["StageStepRequest"][];
+        };
+        /** @description A step of the stage a deal is in, and whether it is done there. */
+        DealStep: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            done: boolean;
+            done_by: string;
+            /** Format: date-time */
+            done_at: string | null;
+        };
+        DealStepTickRequest: {
+            done: boolean;
+        };
+        DealStepsResponse: {
+            steps: components["schemas"]["DealStep"][];
         };
         /**
          * @description * `Question` - Question
@@ -13740,6 +13778,7 @@ export interface components {
             users_mention: components["schemas"]["OpportunityMentionUser"][];
             custom_field_definitions: components["schemas"]["CustomFieldDefinition"][];
             can_delete: boolean;
+            steps: components["schemas"]["DealStep"][];
         };
         /**
          * @description Lightweight payload for kanban cards, only what a card UI renders: the
@@ -14647,6 +14686,7 @@ export interface components {
             kind?: components["schemas"]["DealStageKindEnum"];
             expected_days?: number | null;
             warning_days?: number | null;
+            steps?: components["schemas"]["StageStepRequest"][];
         };
         PatchedDocumentEditSwaggerRequest: {
             title?: string | null;
@@ -17754,6 +17794,24 @@ export interface components {
             error: boolean;
             message: string;
             configs: components["schemas"]["StageAgingConfig"][];
+        };
+        /**
+         * @description A step of a stage. Send its `id` back to keep it, with its ticks; a step
+         *     sent without one is new.
+         */
+        StageStep: {
+            /** Format: uuid */
+            id?: string;
+            label: string;
+        };
+        /**
+         * @description A step of a stage. Send its `id` back to keep it, with its ticks; a step
+         *     sent without one is new.
+         */
+        StageStepRequest: {
+            /** Format: uuid */
+            id?: string;
+            label: string;
         };
         /**
          * @description * `pending` - Pending
@@ -27893,6 +27951,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpportunityMoveResponse"];
+                };
+            };
+        };
+    };
+    opportunities_step_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                step_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealStepTickRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DealStepTickRequest"];
+                "multipart/form-data": components["schemas"]["DealStepTickRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealStepsResponse"];
                 };
             };
         };

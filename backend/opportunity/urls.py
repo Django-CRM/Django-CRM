@@ -37,6 +37,7 @@ from opportunity.views.pipeline_views import (
     DealStageDetailView,
     DealStageReorderView,
 )
+from opportunity.views.step_views import DealStepView
 
 app_name = "api_opportunities"
 
@@ -72,6 +73,7 @@ urlpatterns = [
     path("goals/<uid:pk>/", SalesGoalDetailView.as_view()),
     path("<uid:pk>/", OpportunityDetailView.as_view()),
     path("<uid:pk>/move/", OpportunityMoveView.as_view()),
+    path("<uid:pk>/steps/<uid:step_id>/", DealStepView.as_view()),
     path("comment/<uid:pk>/", OpportunityCommentView.as_view()),
     path("attachment/<uid:pk>/", OpportunityAttachmentView.as_view()),
     # Line items

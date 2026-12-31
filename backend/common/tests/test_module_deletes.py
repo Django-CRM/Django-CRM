@@ -586,7 +586,7 @@ def _delete_url(target, org, admin_user, admin_profile, regular_user, user_profi
 
 @pytest.mark.parametrize(
     ("target", "sqlite", "postgresql"),
-    [("account", 125, 125), ("ticket", 47, 47), ("person", 77, 83)],
+    [("account", 127, 127), ("ticket", 47, 47), ("person", 78, 84)],
 )
 def test_with_every_module_on_the_guard_adds_no_query(
     admin_client,

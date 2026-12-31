@@ -189,10 +189,16 @@ String dealStageSummary(DealPipelineStage stage) {
   final kind = dealStageKinds[stage.kind] ?? stage.kind;
   final thresholds = stage.agingThresholds;
   if (stage.isClosed) return kind;
-  if (thresholds == null) return '$kind. Never ages.';
+  final count = stage.steps.length;
+  final steps = switch (count) {
+    0 => '',
+    1 => ' 1 step to finish.',
+    _ => ' $count steps to finish.',
+  };
+  if (thresholds == null) return '$kind. Never ages.$steps';
   final (yellow, red) = thresholds;
   return '$kind. Past expected at $yellow ${yellow == 1 ? 'day' : 'days'}, '
-      'stalled at $red.';
+      'stalled at $red.$steps';
 }
 
 class _StageRow extends StatelessWidget {

@@ -162,6 +162,26 @@ class DealFilters {
 /// Bundle returned by [DealsNotifier.getDealDetail]. The detail endpoint
 /// returns the opportunity alongside lookups (custom-field schema,
 /// assignable users) that the detail screen needs to render and act on.
+/// One step of the stage a deal is in, and who finished it when.
+typedef DealStep = ({
+  String id,
+  String label,
+  bool done,
+  String doneBy,
+  DateTime? doneAt,
+});
+
+List<DealStep> _stepsFrom(List<api.DealStep>? steps) => [
+  for (final s in steps ?? const <api.DealStep>[])
+    (
+      id: s.id ?? '',
+      label: s.label ?? '',
+      done: s.done ?? false,
+      doneBy: s.doneBy ?? '',
+      doneAt: DateTime.tryParse(s.doneAt ?? '')?.toLocal(),
+    ),
+];
+
 class DealDetail {
   final Deal deal;
   final List<CustomFieldDefinition> customFieldDefinitions;
@@ -172,12 +192,16 @@ class DealDetail {
   /// admin, or whoever created the deal. False when it was not sent.
   final bool canDelete;
 
+  /// What has to be done before the deal leaves its stage.
+  final List<DealStep> steps;
+
   const DealDetail({
     required this.deal,
     this.customFieldDefinitions = const [],
     this.assignableUsers = const [],
     this.commentPermission = false,
     this.canDelete = false,
+    this.steps = const [],
   });
 }
 
@@ -403,6 +427,7 @@ class DealsNotifier extends AsyncNotifier<DealsListData> {
         ],
         commentPermission: data.commentPermission ?? false,
         canDelete: data.canDelete ?? false,
+        steps: _stepsFrom(data.steps),
       );
     } catch (e, st) {
       debugPrint('[deals_provider] getDealDetail($id) threw: $e\n$st');
@@ -600,6 +625,32 @@ class DealsNotifier extends AsyncNotifier<DealsListData> {
     } catch (e) {
       return (success: false, error: 'Failed to update stage: ${e.toString()}');
     }
+  }
+
+  /// Tick a step of the deal's stage or take the tick back. Answers every step
+  /// of the stage, or why it was refused.
+  Future<({List<DealStep>? steps, String? error})> setStep(
+    String id,
+    String step, {
+    required bool done,
+  }) async {
+    final response = await _apiService.put(
+      ApiConfig.opportunityStep(id, step),
+      {'done': done},
+    );
+    final data = response.data;
+    if (response.success && data != null) {
+      return (
+        steps: _stepsFrom(api.DealStepsResponse.fromJson(data).steps),
+        error: null,
+      );
+    }
+    return (
+      steps: null,
+      error: response.statusCode == 404
+          ? 'That step is gone, or the deal has moved.'
+          : response.message ?? 'Could not save that step',
+    );
   }
 
   /// Set only the close date, null to clear it. Undoing a close puts the

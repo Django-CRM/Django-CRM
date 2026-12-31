@@ -47,6 +47,7 @@ ORG_SCOPED_TABLES = [
     # opportunity/0021 folded it in and dropped it.
     "opportunity_pipeline",
     "opportunity_pipeline_stage",
+    "opportunity_step_done",
     "case",  # Note: singular
     "task",
     "invoice",

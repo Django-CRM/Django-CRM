@@ -120,7 +120,15 @@ class _DealStageSheetState extends State<_DealStageSheet> {
     text: widget.existing?.warningDays?.toString() ?? '',
   );
   late String _kind = widget.existing?.kind ?? dealStageOpen;
+  late final List<({String id, TextEditingController label})> _steps = [
+    for (final step in widget.existing?.steps ?? const <DealStageStep>[])
+      (id: step.id, label: TextEditingController(text: step.label)),
+  ];
   String? _error;
+
+  List<DealStageStep> get _stepValues => [
+    for (final step in _steps) (id: step.id, label: step.label.text),
+  ];
 
   bool get _isCreate => widget.existing == null;
 
@@ -129,6 +137,9 @@ class _DealStageSheetState extends State<_DealStageSheet> {
     _label.dispose();
     _expected.dispose();
     _warning.dispose();
+    for (final step in _steps) {
+      step.label.dispose();
+    }
     super.dispose();
   }
 
@@ -138,6 +149,7 @@ class _DealStageSheetState extends State<_DealStageSheet> {
       kind: _kind,
       expectedDays: _expected.text,
       warningDays: _warning.text,
+      steps: _stepValues,
     );
     if (problem != null) {
       setState(() => _error = problem);
@@ -149,9 +161,86 @@ class _DealStageSheetState extends State<_DealStageSheet> {
         kind: _kind,
         expectedDays: _expected.text,
         warningDays: _warning.text,
+        steps: _stepValues,
       ),
     );
   }
+
+  void _moveStep(int from, int to) =>
+      setState(() => _steps.insert(to, _steps.removeAt(from)));
+
+  void _removeStep(int index) {
+    final removed = _steps[index];
+    setState(() => _steps.removeAt(index));
+    // Its field is still on screen until the next frame.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => removed.label.dispose(),
+    );
+  }
+
+  List<Widget> _stepFields() => [
+    const SizedBox(height: 16),
+    Text(
+      'Steps to finish before moving on',
+      style: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
+    ),
+    const SizedBox(height: 4),
+    Text(
+      'People tick these off on the deal. It cannot move to a later stage or '
+      'be won until they are all done. It can always go back or be lost.',
+      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+    ),
+    for (final (i, step) in _steps.indexed)
+      Padding(
+        key: ObjectKey(step.label),
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: step.label,
+                autofocus: step.id.isEmpty,
+                maxLength: dealStageStepMax,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: 'Step ${i + 1}',
+                  border: const OutlineInputBorder(),
+                  counterText: '',
+                ),
+              ),
+            ),
+            PopupMenuButton<VoidCallback>(
+              tooltip: 'Change step ${i + 1}',
+              onSelected: (act) => act(),
+              itemBuilder: (context) => [
+                if (i > 0)
+                  PopupMenuItem(
+                    value: () => _moveStep(i, i - 1),
+                    child: const Text('Move up'),
+                  ),
+                if (i < _steps.length - 1)
+                  PopupMenuItem(
+                    value: () => _moveStep(i, i + 1),
+                    child: const Text('Move down'),
+                  ),
+                PopupMenuItem(
+                  value: () => _removeStep(i),
+                  child: const Text('Remove'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    if (_steps.length < dealStageStepsMax)
+      TextButton.icon(
+        onPressed: () => setState(
+          () => _steps.add((id: '', label: TextEditingController())),
+        ),
+        icon: const Icon(Icons.add, size: 18),
+        label: const Text('Add step'),
+      ),
+  ];
 
   InputDecoration _days(String label, String helper) => InputDecoration(
     labelText: label,
@@ -219,6 +308,7 @@ class _DealStageSheetState extends State<_DealStageSheet> {
               'An earlier Past expected, before the expected days run out.',
             ),
           ),
+          ..._stepFields(),
         ],
       ],
     );

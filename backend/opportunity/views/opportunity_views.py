@@ -53,6 +53,7 @@ from opportunity.models import DealPipeline, DealStage, Opportunity, stage_kind_
 from opportunity.next_activity import attach_next_activity
 from opportunity.serializer import (
     DealContactSerializer,
+    DealStepSerializer,
     OpportunityCreateSerializer,
     OpportunityCreateSwaggerSerializer,
     OpportunityDetailEditSwaggerSerializer,
@@ -60,6 +61,7 @@ from opportunity.serializer import (
     OpportunitySerializer,
 )
 from opportunity.stages import aging_q, stage_choices, stage_index
+from opportunity.steps import steps_of
 from opportunity.tasks import send_email_to_assigned_user
 from opportunity.updates import update_deal
 from opportunity.workflow import CLOSED_KINDS
@@ -589,6 +591,7 @@ class OpportunityDetailView(APIView):
                         many=True
                     ),
                     "can_delete": serializers.BooleanField(),
+                    "steps": DealStepSerializer(many=True),
                 },
             )
         },
@@ -684,6 +687,9 @@ class OpportunityDetailView(APIView):
         context["can_delete"] = access.may_delete_deal(
             self.request.profile, self.opportunity
         )
+        context["steps"] = DealStepSerializer(
+            steps_of(self.opportunity), many=True
+        ).data
         return Response(context)
 
     @extend_schema(

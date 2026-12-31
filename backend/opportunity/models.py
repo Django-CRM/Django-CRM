@@ -130,7 +130,8 @@ class DealStage(BaseOrgModel):
     `kind` is what the stage means: reports, goals and the invoice gate read
     it, never the code or the label. `expected_days` / `warning_days` are the
     rotting thresholds (see `workflow.aging_thresholds`); empty means deals in
-    this stage never age.
+    this stage never age. `steps` is what must be ticked off before a deal
+    moves on, `[{"id", "label"}]` in order (see `opportunity.steps`).
     """
 
     pipeline = models.ForeignKey(
@@ -144,6 +145,7 @@ class DealStage(BaseOrgModel):
         _("Expected Days"), null=True, blank=True
     )
     warning_days = models.PositiveIntegerField(_("Warning Days"), null=True, blank=True)
+    steps = models.JSONField(_("Steps"), default=list, blank=True)
 
     class Meta:
         verbose_name = "Deal Stage"
@@ -466,11 +468,41 @@ class Opportunity(AssignableMixin, BaseModel):
                 self.probability = stage_probability(stage.code, stage.kind)
                 extra_fields.add("probability")
 
+        if moved and not self._state.adding:
+            from opportunity.steps import check_move
+
+            check_move(self, *old)
+
         # Keep a narrowed save from dropping what the lines above changed.
         if kwargs.get("update_fields") is not None and extra_fields:
             kwargs["update_fields"] = list(set(kwargs["update_fields"]) | extra_fields)
 
         super().save(*args, **kwargs)
+
+
+class DealStepDone(BaseOrgModel):
+    """One step of a stage ticked off on one deal, and by whom.
+
+    `step` is the id inside `DealStage.steps`. A tick for a step since removed
+    is never read.
+    """
+
+    deal = models.ForeignKey(
+        Opportunity, on_delete=models.CASCADE, related_name="steps_done"
+    )
+    step = models.UUIDField()
+    done_by = models.ForeignKey(
+        Profile, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+
+    class Meta:
+        db_table = "opportunity_step_done"
+        indexes = [models.Index(fields=["org", "-created_at"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["deal", "step"], name="unique_step_done_per_deal"
+            ),
+        ]
 
 
 class OpportunityLineItem(BaseModel):
