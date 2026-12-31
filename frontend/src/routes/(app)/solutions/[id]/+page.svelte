@@ -18,7 +18,7 @@
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
-  import { relativeDays, longDate } from '#lib/v2/format.js';
+  import { relativeDays, longDate, plural } from '#lib/v2/format.js';
   import {
     SOLUTION_STATUS_LABEL,
     SOLUTION_STATUS_TONE,
@@ -229,7 +229,7 @@
       <dd>{article.author || '—'}</dd>
       {#if ticketsOn}
         <dt>Used on</dt>
-        <dd class="v2-num">{article.use_count} tickets</dd>
+        <dd class="v2-num">{article.use_count} {plural(article.use_count, 'ticket', 'tickets')}</dd>
       {/if}
       <dt>Written</dt>
       <dd>{longDate(article.created_at)}</dd>

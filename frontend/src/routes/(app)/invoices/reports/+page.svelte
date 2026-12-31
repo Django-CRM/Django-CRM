@@ -258,8 +258,10 @@
           </table>
         </div>
         <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:10px">
-          These {v.overdueByAccount.length} accounts are the whole overdue balance, not the top few of
-          a longer list.
+          {plural(v.overdueByAccount.length, 'This', 'These')}
+          {v.overdueByAccount.length}
+          {plural(v.overdueByAccount.length, 'account is', 'accounts are')} the whole overdue balance,
+          not the top few of a longer list.
         </p>
       </div>
     </div>
