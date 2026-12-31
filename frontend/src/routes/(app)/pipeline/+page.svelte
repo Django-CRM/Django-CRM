@@ -19,6 +19,7 @@
   import { dealBulkActions } from '#lib/v2/bulk.js';
   import { BulkSelection } from '#lib/v2/bulk-selection.svelte.js';
   import { dealNextStep } from '#lib/v2/deal-next-step.js';
+  import { isCardSteps, stepsLabel, type CardSteps } from '#lib/v2/deal-steps.js';
   import { isOn } from '#lib/v2/modules.js';
   import { AGING_TONE, AGING_LABEL } from '#lib/v2/enums.js';
   import { activeChips, activePresetKey, withParams } from '#lib/v2/filters.js';
@@ -31,6 +32,7 @@
     Columns3,
     Download,
     Ellipsis,
+    ListChecks,
     Plus,
     Rows3,
     Table2,
@@ -150,6 +152,14 @@
    * another user has rearranged since this one loaded degrades to an append
    * rather than to a position computed from a card that has moved on.
    */
+  /** A moved card shows the steps of the stage it landed in, from the move's answer. */
+  function setCardSteps(id: string, steps: CardSteps | null) {
+    for (const lane of boardLanes) {
+      const card = lane.rows.find((row) => row.id === id);
+      if (card) card.steps = steps;
+    }
+  }
+
   async function persistMove(
     id: string,
     columnId: string,
@@ -166,6 +176,8 @@
       const result = deserialize(await res.text());
       if (result.type === 'success') {
         moveError = '';
+        const steps = result.data?.steps;
+        if (isCardSteps(steps)) setCardSteps(id, steps);
         return;
       }
       const refusal = result.type === 'failure' ? result.data?.error : undefined;
@@ -442,6 +454,12 @@
                 <div class="v2-next-step" class:late={step.late}>
                   <CalendarClock size={12} style="flex:none" aria-hidden="true" />
                   <span>{step.text}</span>
+                </div>
+              {/if}
+              {#if d.steps}
+                <div class="v2-next-step">
+                  <ListChecks size={12} style="flex:none" aria-hidden="true" />
+                  <span>{stepsLabel(d.steps)}</span>
                 </div>
               {/if}
               <div class="v2-deal-card-foot">

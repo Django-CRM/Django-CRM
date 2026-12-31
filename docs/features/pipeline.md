@@ -74,6 +74,10 @@ An open stage can list the steps to finish before a deal moves on, such as "Budg
 phone. The deal's page shows the steps of the stage it is in, and anyone who can open the deal ticks
 them off. Each tick shows who did it and when, and can be taken back.
 
+On the board, on the web and the phone, a deal's card says how many of those steps are done, such
+as "1 of 3 steps", so you can see what is left before you try to move it. A card in a stage without
+steps says nothing about them.
+
 A deal with steps left cannot move to a later stage or be won, whoever moves it and however: its
 page, the edit form, the board, a bulk edit, an automation rule or the API. The refusal names what is
 left. A move that skips stages needs their steps too, and winning needs the steps of every open stage

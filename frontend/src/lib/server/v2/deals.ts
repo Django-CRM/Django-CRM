@@ -32,6 +32,7 @@ import { rethrowModuleOff } from '#lib/server/v2/modules.js';
 import { attachmentHref } from '#lib/server/v2/files.js';
 import { sumByCurrency } from '#lib/v2/format.js';
 import { canMoveCard } from '#lib/v2/board-drag.js';
+import { cardSteps } from '#lib/v2/deal-steps.js';
 import type { components } from '#lib/api-schema.js';
 
 type Schemas = components['schemas'];
@@ -320,11 +321,12 @@ export async function listBoard({ cookies }: { cookies: Cookies }, params?: URLS
   const lanes = (response.columns ?? [])
     .filter((column) => column.kind === 'open')
     .map((column) => {
-      // `canMove` is the kanban card's own flag; the list has none, so it is
-      // added here rather than in `toRow`.
+      // `canMove` and `steps` come from the kanban card only; the list has
+      // neither, so they are added here rather than in `toRow`.
       const rows = (column.items ?? []).map((item) => ({
         ...toRow(item),
-        canMove: canMoveCard(item)
+        canMove: canMoveCard(item),
+        steps: cardSteps(item)
       }));
       return {
         stage: column.id,

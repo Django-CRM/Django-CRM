@@ -202,12 +202,15 @@ list the same way. Before 1.13.0 it took only `search`, `account`, `assigned_to`
 Each card (`OpportunityKanbanCardSerializer`) carries `id`, `name`, `pipeline`, `stage`,
 `stage_label`, `stage_kind`, `amount`, `opportunity_amount`, `currency`, `probability`, `closed_on`,
 `kanban_order`, `account` (`{id, name}`), `assigned_to`, `tags`, `line_items`, `days_in_stage`,
-`aging_status`, `stage_changed_at`, `next_activity`, `can_move`, `created_at` and `updated_at`.
+`aging_status`, `stage_changed_at`, `next_activity`, `can_move`, `steps_done`, `steps_total`,
+`created_at` and `updated_at`.
 `tags`, `line_items`, `stage_changed_at` and `updated_at` are new in 1.13.0, for the phone app's
 board, which reads this endpoint too. A card's `line_items` are plain rows (`id`, `name`,
 `quantity`, `unit_price`, `discount_type`, `discount_value`), not the full line item the detail
 view returns. `can_move` is whether the caller may move the card, by the same rule the move endpoint
-applies.
+applies. `steps_total` is how many [steps](#steps) the stage the deal is in has, and `steps_done` how
+many of those are ticked; a tick for a step the stage no longer has is not counted, and both are `0`
+for a stage without steps. Reading them costs no query per card.
 
 `PATCH /api/opportunities/{id}/move/` (`OpportunityMoveView.patch`) requires `column_id`, a stage
 code of the deal's own pipeline (anything else is a `400`; the board never moves a deal between

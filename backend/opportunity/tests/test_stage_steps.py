@@ -4,6 +4,8 @@ import uuid
 
 import pytest
 from crum import set_current_request
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from opportunity.models import DealPipeline, DealStage, DealStepDone, Opportunity
 
@@ -236,3 +238,64 @@ class TestSettings:
             admin_client.patch(url, {"kind": "lost"}, format="json").status_code == 200
         )
         assert DealStage.objects.get(pipeline=pipeline, code="PROPOSAL").steps == []
+
+
+def board_cards(client):
+    response = client.get("/api/opportunities/kanban/")
+    assert response.status_code == 200, response.content
+    return {
+        card["id"]: card for col in response.json()["columns"] for card in col["items"]
+    }
+
+
+class TestBoardCard:
+    def test_counts_the_steps_of_the_stage_it_is_in(self, user_client, deal):
+        tick(deal, A, C)
+        card = board_cards(user_client)[str(deal.id)]
+        assert (card["steps_done"], card["steps_total"]) == (1, 2)
+
+    def test_a_stage_without_steps_has_none(
+        self, user_client, deal, org_a, regular_user
+    ):
+        plain = Opportunity.objects.create(
+            org=org_a, name="Plain", stage="PROSPECTING", created_by=regular_user
+        )
+        card = board_cards(user_client)[str(plain.id)]
+        assert (card["steps_done"], card["steps_total"]) == (0, 0)
+
+    def test_a_removed_step_is_not_counted(self, user_client, deal, pipeline):
+        tick(deal, A, B)
+        stage = pipeline.stages.get(code="QUALIFICATION")
+        stage.steps = [step for step in stage.steps if step["id"] != B]
+        stage.save()
+        card = board_cards(user_client)[str(deal.id)]
+        assert (card["steps_done"], card["steps_total"]) == (1, 1)
+
+    def test_a_move_answers_with_the_new_stage_counts(self, user_client, deal):
+        tick(deal, A, B)
+        response = move(user_client, deal, "PROPOSAL")
+        assert response.status_code == 200, response.content
+        card = response.json()["opportunity"]
+        assert (card["steps_done"], card["steps_total"]) == (0, 1)
+
+    def test_the_counts_cost_no_query_per_card(
+        self, user_client, deal, org_a, regular_user
+    ):
+        tick(deal, A)
+        board_cards(user_client)
+        with CaptureQueriesContext(connection) as one_card:
+            board_cards(user_client)
+
+        for n in range(4):
+            more = Opportunity.objects.create(
+                org=org_a,
+                name=f"Deal {n}",
+                stage="QUALIFICATION",
+                created_by=regular_user,
+            )
+            tick(more, A, B)
+        with CaptureQueriesContext(connection) as five_cards:
+            cards = board_cards(user_client)
+
+        assert sum(card["steps_done"] for card in cards.values()) == 9
+        assert len(five_cards) == len(one_card)

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/theme.dart';
+import '../../data/models/deal_board.dart';
 import '../../data/models/models.dart';
 import '../../services/money_format.dart';
 import '../../providers/lookup_provider.dart';
@@ -19,6 +20,10 @@ class DealCard extends ConsumerWidget {
   final bool isDragging;
   final bool isSelected;
 
+  /// How far the deal is through the steps of its stage. Only the board's
+  /// cards carry it; null shows nothing.
+  final DealCardSteps? steps;
+
   const DealCard({
     super.key,
     required this.deal,
@@ -26,6 +31,7 @@ class DealCard extends ConsumerWidget {
     this.onLongPress,
     this.isDragging = false,
     this.isSelected = false,
+    this.steps,
   });
 
   int get daysUntilClose => deal.daysUntilClose ?? 999;
@@ -151,6 +157,11 @@ class DealCard extends ConsumerWidget {
                         ref.watch(moduleOnProvider('tasks'))) ...[
                       const SizedBox(height: 6),
                       DealNextStep(activity: deal.nextActivity),
+                    ],
+
+                    if (steps != null) ...[
+                      const SizedBox(height: 6),
+                      DealStepsLeft(steps: steps!),
                     ],
 
                     // Row 3: Labels
@@ -332,6 +343,33 @@ class DealNextStep extends StatelessWidget {
           child: Text(
             text,
             style: AppTypography.caption.copyWith(color: color),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "1 of 3 steps": how far the deal is through the steps of its stage.
+class DealStepsLeft extends StatelessWidget {
+  final DealCardSteps steps;
+
+  const DealStepsLeft({super.key, required this.steps});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(LucideIcons.listChecks, size: 14, color: AppColors.textSecondary),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            steps.label,
+            style: AppTypography.caption.copyWith(
+              color: AppColors.textSecondary,
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

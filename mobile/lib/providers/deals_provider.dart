@@ -589,7 +589,10 @@ class DealsNotifier extends AsyncNotifier<DealsListData> {
   /// Sending no neighbours appends to the destination column, which is where a
   /// stage change with no position in mind belongs. The server only accepts a
   /// stage of the deal's own pipeline.
-  Future<({bool success, String? error})> updateDealStage(
+  ///
+  /// `steps` is the moved card's progress through the steps of its new stage,
+  /// from the move's answer.
+  Future<({bool success, String? error, DealCardSteps? steps})> updateDealStage(
     String id,
     DealPipelineStage stage, {
     DateTime? closedOn,
@@ -601,9 +604,8 @@ class DealsNotifier extends AsyncNotifier<DealsListData> {
       });
 
       if (response.success && response.data != null) {
-        final isError =
-            api.OpportunityMoveResponse.fromJson(response.data!).error ?? true;
-        if (!isError) {
+        final moved = api.OpportunityMoveResponse.fromJson(response.data!);
+        if (!(moved.error ?? true)) {
           final current = state.value;
           if (current != null) {
             final updatedDeals = current.deals
@@ -614,16 +616,25 @@ class DealsNotifier extends AsyncNotifier<DealsListData> {
                 .toList();
             state = AsyncValue.data(current.copyWith(deals: updatedDeals));
           }
-          return (success: true, error: null);
+          return (
+            success: true,
+            error: null,
+            steps: DealCardSteps.of(moved.opportunity),
+          );
         }
       }
 
       return (
         success: false,
         error: response.message ?? 'Failed to update stage',
+        steps: null,
       );
     } catch (e) {
-      return (success: false, error: 'Failed to update stage: ${e.toString()}');
+      return (
+        success: false,
+        error: 'Failed to update stage: ${e.toString()}',
+        steps: null,
+      );
     }
   }
 
@@ -774,10 +785,13 @@ class DealBoardNotifier extends AsyncNotifier<DealBoard> {
     final board = state.value;
     if (result.success && board != null) {
       state = AsyncValue.data(
-        board.withMove(movedDeal(deal, stage, closedOn: closedOn)),
+        board.withMove(
+          movedDeal(deal, stage, closedOn: closedOn),
+          steps: result.steps,
+        ),
       );
     }
-    return result;
+    return (success: result.success, error: result.error);
   }
 }
 

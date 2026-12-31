@@ -583,6 +583,32 @@ class OpportunityKanbanCardSerializer(
     # Needs a queryset passed through `annotate_next_activity`.
     next_activity = serializers.SerializerMethodField()
     can_move = serializers.SerializerMethodField()
+    steps_done = serializers.SerializerMethodField()
+    steps_total = serializers.SerializerMethodField()
+
+    def _step_counts(self, obj):
+        """(done, total) for the steps of the stage the deal is in. A tick for
+        a step the stage no longer has is not counted. The board prefetches
+        `steps_done`; a stage without steps reads no ticks at all."""
+        counts = getattr(obj, "_kanban_step_counts", None)
+        if counts is None:
+            stage = obj.current_stage(self._stages(obj))
+            asked = {step["id"] for step in stage.steps} if stage else set()
+            done = (
+                {str(tick.step) for tick in obj.steps_done.all()} & asked
+                if asked
+                else set()
+            )
+            counts = obj._kanban_step_counts = (len(done), len(asked))
+        return counts
+
+    @extend_schema_field(int)
+    def get_steps_done(self, obj):
+        return self._step_counts(obj)[0]
+
+    @extend_schema_field(int)
+    def get_steps_total(self, obj):
+        return self._step_counts(obj)[1]
 
     @extend_schema_field(NextActivitySerializer(allow_null=True))
     def get_next_activity(self, obj):
@@ -626,6 +652,8 @@ class OpportunityKanbanCardSerializer(
             "stage_changed_at",
             "next_activity",
             "can_move",
+            "steps_done",
+            "steps_total",
             "created_at",
             "updated_at",
         )

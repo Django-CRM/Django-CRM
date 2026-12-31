@@ -38,8 +38,9 @@ class DealBoard {
   );
 
   /// The board after [moved] (the deal as it is now, in its new stage) left
-  /// whichever column held it. Counts follow the card.
-  DealBoard withMove(Deal moved) {
+  /// whichever column held it. Counts follow the card, which shows [steps],
+  /// the steps of the stage it landed in as the move's answer gave them.
+  DealBoard withMove(Deal moved, {DealCardSteps? steps}) {
     DealBoardCard? card;
     for (final column in columns) {
       for (final c in column.cards) {
@@ -47,7 +48,11 @@ class DealBoard {
       }
     }
     if (card == null) return this;
-    final placed = DealBoardCard(deal: moved, canMove: card.canMove);
+    final placed = DealBoardCard(
+      deal: moved,
+      canMove: card.canMove,
+      steps: steps,
+    );
     return DealBoard(
       columns: [
         for (final column in columns)
@@ -114,9 +119,10 @@ class DealBoardColumn {
       );
 }
 
-/// One card: the deal, and whether this viewer may move it.
+/// One card: the deal, whether this viewer may move it, and how far it is
+/// through the steps of its stage.
 class DealBoardCard {
-  const DealBoardCard({required this.deal, this.canMove = false});
+  const DealBoardCard({required this.deal, this.canMove = false, this.steps});
 
   final Deal deal;
 
@@ -125,9 +131,35 @@ class DealBoardCard {
   /// move the server may refuse.
   final bool canMove;
 
+  /// Null when the stage asks for no steps.
+  final DealCardSteps? steps;
+
   /// Reads an `OpportunityKanbanCard`.
-  factory DealBoardCard.fromJson(Map<String, dynamic> json) => DealBoardCard(
-    deal: Deal.fromJson(json),
-    canMove: api.OpportunityKanbanCard.fromJson(json).canMove ?? false,
-  );
+  factory DealBoardCard.fromJson(Map<String, dynamic> json) {
+    final w = api.OpportunityKanbanCard.fromJson(json);
+    return DealBoardCard(
+      deal: Deal.fromJson(json),
+      canMove: w.canMove ?? false,
+      steps: DealCardSteps.of(w),
+    );
+  }
+}
+
+/// A board card's `steps_done` of `steps_total`: the steps of the stage the
+/// deal is in, counting only ticks for steps that stage still has.
+class DealCardSteps {
+  const DealCardSteps({required this.done, required this.total});
+
+  final int done;
+  final int total;
+
+  /// The card's counts, or null when its stage asks for no steps.
+  static DealCardSteps? of(api.OpportunityKanbanCard? card) {
+    final total = card?.stepsTotal ?? 0;
+    if (total <= 0) return null;
+    return DealCardSteps(done: card?.stepsDone ?? 0, total: total);
+  }
+
+  /// What the card says, as words a screen reader reads too.
+  String get label => '$done of $total ${total == 1 ? 'step' : 'steps'}';
 }

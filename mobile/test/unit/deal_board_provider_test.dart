@@ -14,7 +14,8 @@ import 'package:http/http.dart' as http;
 /// Pinned here: the board asks with the list's pipeline and filters; a card
 /// moves only on an explicit `can_move: true`; a column capped below its true
 /// count says so; a move goes through the move endpoint and changes column
-/// at once, and a refused one leaves the board alone.
+/// at once, and a refused one leaves the board alone. A card shows the steps
+/// of its stage, and a moved card those of the stage it landed in.
 const _pipelines = '''
 {"pipelines": [{"id": "p1", "name": "Sales", "is_default": true, "stages": [
   {"id": "s1", "code": "PROSPECTING", "label": "Prospecting", "order": 0, "kind": "open"},
@@ -39,6 +40,7 @@ const _board = '''
                         "unit_price": "600.00", "discount_type": "", "discount_value": "0"}],
         "aging_status": "red", "days_in_stage": 40,
         "next_activity": {"id": "k1", "title": "Call back", "due_date": "2026-10-01"},
+        "steps_done": 1, "steps_total": 3,
         "can_move": true},
        {"id": "d2", "name": "Globex", "stage": "PROSPECTING", "stage_kind": "open",
         "amount": "50.00", "currency": "USD", "probability": 10, "can_move": false},
@@ -154,6 +156,14 @@ void main() {
       expect(board.canMove('nope'), isFalse);
     });
 
+    test('a card carries the steps of its stage, or none', () async {
+      final board = await container.read(dealBoardProvider.future);
+      final cards = board.column('PROSPECTING').cards;
+
+      expect(cards.first.steps?.label, '1 of 3 steps');
+      expect(cards[1].steps, isNull);
+    });
+
     test('a column capped below its true count is truncated', () async {
       final board = await container.read(dealBoardProvider.future);
 
@@ -217,6 +227,52 @@ void main() {
       },
     );
 
+    test('a moved card shows the steps of the stage it landed in', () async {
+      client.moveBody = jsonEncode({
+        'error': false,
+        'message': 'Opportunity moved successfully',
+        'opportunity': {
+          'id': 'd1',
+          'name': 'Acme',
+          'stage': 'DEMO',
+          'steps_done': 0,
+          'steps_total': 1,
+          'can_move': true,
+        },
+      });
+      final board = await container.read(dealBoardProvider.future);
+      final deal = board.column('PROSPECTING').cards.first.deal;
+
+      await container
+          .read(dealBoardProvider.notifier)
+          .moveDeal(deal, stage('DEMO'));
+
+      final card = container
+          .read(dealBoardProvider)
+          .value!
+          .column('DEMO')
+          .cards
+          .single;
+      expect(card.steps?.label, '0 of 1 step');
+    });
+
+    test('a moved card into a stage without steps shows none', () async {
+      client.moveBody = jsonEncode({
+        'error': false,
+        'message': 'Opportunity moved successfully',
+        'opportunity': {'id': 'd1', 'steps_done': 0, 'steps_total': 0},
+      });
+      final board = await container.read(dealBoardProvider.future);
+      final deal = board.column('PROSPECTING').cards.first.deal;
+
+      await container
+          .read(dealBoardProvider.notifier)
+          .moveDeal(deal, stage('DEMO'));
+
+      final after = container.read(dealBoardProvider).value!;
+      expect(after.column('DEMO').cards.single.steps, isNull);
+    });
+
     test('a close sends the day it closed and the card takes it', () async {
       final board = await container.read(dealBoardProvider.future);
       final deal = board.column('PROSPECTING').cards.first.deal;
@@ -274,5 +330,12 @@ void main() {
   test('a card from a payload without can_move cannot move', () {
     final card = DealBoardCard.fromJson({'id': 'x', 'name': 'x'});
     expect(card.canMove, isFalse);
+    expect(card.steps, isNull);
+  });
+
+  test('the steps read as words', () {
+    expect(const DealCardSteps(done: 1, total: 3).label, '1 of 3 steps');
+    expect(const DealCardSteps(done: 0, total: 1).label, '0 of 1 step');
+    expect(const DealCardSteps(done: 2, total: 2).label, '2 of 2 steps');
   });
 }
