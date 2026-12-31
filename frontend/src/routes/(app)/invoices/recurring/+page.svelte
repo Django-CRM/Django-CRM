@@ -20,7 +20,7 @@
   import { enhance } from '#lib/enhance.js';
   import { scheduleLanes } from '#lib/v2/lanes.js';
   import { todayIn } from '#lib/v2/dates.js';
-  import { money, count, shortDate, daysSince } from '#lib/v2/format.js';
+  import { money, count, shortDate, daysSince, plural } from '#lib/v2/format.js';
   import { RECURRING_FREQUENCY_LABEL, PAYMENT_TERMS_LABEL } from '#lib/v2/enums.js';
   import { CalendarClock, Hand, Pause, Play, Plus, RefreshCw, Table2 } from '@lucide/svelte';
   import type { PageData, PageProps } from './$types';
@@ -34,7 +34,7 @@
 
   const frequency = (s: { frequency: string; custom_days: number | null }) =>
     s.frequency === 'CUSTOM'
-      ? `Every ${s.custom_days} days`
+      ? `Every ${plural(s.custom_days, 'day', `${s.custom_days} days`)}`
       : RECURRING_FREQUENCY_LABEL[s.frequency];
 
   /** Next run, or why there isn't one. A paused schedule has no next run. */

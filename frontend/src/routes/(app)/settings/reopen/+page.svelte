@@ -17,7 +17,7 @@
   import Pill from '#lib/v2/components/Pill.svelte';
   import StatCard from '#lib/v2/components/StatCard.svelte';
   import SettingsFormPanel from '#lib/v2/components/SettingsFormPanel.svelte';
-  import { count } from '#lib/v2/format.js';
+  import { count, plural } from '#lib/v2/format.js';
   import { REOPEN_TO_STATUSES } from '#lib/v2/enums.js';
   import { RotateCcw, MailX } from '@lucide/svelte';
   import type { PageProps } from './$types';
@@ -33,7 +33,7 @@
   {#snippet crumb()}<SettingsCrumb />{/snippet}
   {#snippet sub()}
     {p.is_enabled
-      ? `Replies within ${p.reopen_window_days} days bring a closed ticket back`
+      ? `Replies within ${p.reopen_window_days} ${plural(p.reopen_window_days, 'day', 'days')} bring a closed ticket back`
       : 'Closed tickets stay closed'}
   {/snippet}
   {#snippet actions()}
@@ -163,7 +163,8 @@
               </span>
             </div>
             <span class="v2-num" style="font-size:var(--v2-text-md)">
-              {p.reopen_window_days} days
+              {p.reopen_window_days}
+              {plural(p.reopen_window_days, 'day', 'days')}
             </span>
           </div>
           <div class="v2-setting">
@@ -247,8 +248,9 @@
                   style="font-size:var(--v2-text-sm);margin:5px 0 0;line-height:1.5"
                 >
                   They landed on tickets closed more than
-                  <span class="v2-num">{p.reopen_window_days}</span> days earlier, so no ticket came back
-                  and nobody was told. Those customers are still waiting.
+                  <span class="v2-num">{p.reopen_window_days}</span>
+                  {plural(p.reopen_window_days, 'day', 'days')} earlier, so no ticket came back and nobody
+                  was told. Those customers are still waiting.
                 </p>
               </div>
             </div>

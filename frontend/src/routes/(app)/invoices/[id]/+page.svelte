@@ -6,7 +6,7 @@
   import Pill from '#lib/v2/components/Pill.svelte';
   import CustomFieldsCard from '#lib/v2/components/CustomFieldsCard.svelte';
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
-  import { money, longDate, relativeDays, daysSince } from '#lib/v2/format.js';
+  import { money, longDate, relativeDays, daysSince, plural } from '#lib/v2/format.js';
   import { INVOICE_STATUS_TONE, invoiceStatusLabel } from '#lib/v2/enums.js';
   import { enhance } from '#lib/enhance.js';
   import { ChevronRight } from '@lucide/svelte';
@@ -90,7 +90,7 @@
         {#if invoice.is_overdue}
           <div style="margin-bottom:20px">
             <NextAction
-              label="{daysLate} days past due"
+              label="{daysLate} {plural(daysLate, 'day', 'days')} past due"
               text={invoice.reminder_count
                 ? `${invoice.reminder_count} reminder${invoice.reminder_count === 1 ? '' : 's'} sent${
                     invoice.last_reminder_sent
