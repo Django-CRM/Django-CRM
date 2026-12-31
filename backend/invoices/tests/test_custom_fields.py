@@ -82,7 +82,7 @@ def cf_invoice_secondary(org_a, cf_account):
 
 @pytest.mark.django_db
 class TestInvoiceCreateWithCustomFields:
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_create_with_valid_dropdown_value(
         self, _history, admin_client, org_a, cf_account, cf_contact
     ):
@@ -102,7 +102,7 @@ class TestInvoiceCreateWithCustomFields:
         inv = Invoice.objects.get(invoice_title="Rush Invoice", org=org_a)
         assert inv.custom_fields == {"billing_priority": "rush"}
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_create_rejects_invalid_dropdown_value(
         self, _history, admin_client, org_a, cf_account, cf_contact
     ):
@@ -123,7 +123,7 @@ class TestInvoiceCreateWithCustomFields:
         assert "custom_fields" in body["errors"]
         assert "billing_priority" in body["errors"]["custom_fields"]
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_create_drops_unknown_keys(
         self, _history, admin_client, org_a, cf_account, cf_contact
     ):
@@ -146,7 +146,7 @@ class TestInvoiceCreateWithCustomFields:
         inv = Invoice.objects.get(invoice_title="Unknown CF Invoice", org=org_a)
         assert inv.custom_fields == {"billing_priority": "standard"}
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_create_required_missing_returns_400(
         self, _history, admin_client, org_a, cf_account, cf_contact
     ):
@@ -167,7 +167,7 @@ class TestInvoiceCreateWithCustomFields:
 
 @pytest.mark.django_db
 class TestInvoiceUpdateWithCustomFields:
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_put_partial_merges_with_existing(
         self, _history, admin_client, cf_invoice, org_a
     ):
@@ -193,7 +193,7 @@ class TestInvoiceUpdateWithCustomFields:
             "po_reference": "PO-9000",
         }
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_put_invalid_returns_400(self, _history, admin_client, cf_invoice, org_a):
         _make_priority_def(org_a)
         response = admin_client.put(
@@ -203,7 +203,7 @@ class TestInvoiceUpdateWithCustomFields:
         )
         assert response.status_code == 400
 
-    @patch("invoices.api_views.create_invoice_history.delay")
+    @patch("invoices.tasks.create_invoice_history.delay")
     def test_put_without_custom_fields_preserves_existing(
         self, _history, admin_client, cf_invoice, org_a
     ):

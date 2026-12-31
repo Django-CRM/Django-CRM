@@ -19,7 +19,7 @@ from cases.time_reports import hours
 from common.models import Profile
 from common.modules import module_is_available, org_of
 from common.org_time import org_timezone
-from invoices.api_views import _first_visible_contact
+from invoices.api_views.billing import _first_visible_contact
 from invoices.models import Invoice, InvoiceLineItem
 from projects.burn import unbilled_entries
 from projects.models import Project

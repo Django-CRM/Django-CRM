@@ -1,7 +1,7 @@
 # Invoices and estimates
 
 Authenticated routes in `backend/invoices/api_urls.py`, all mounted under `/api/invoices/...`. **The
-DRF views live in `backend/invoices/api_views.py`, not `views.py`**, which is a legacy,
+DRF views live in the `backend/invoices/api_views/` package, not `views.py`**, which is a legacy,
 non-API module in this app. Anonymous client-portal routes are in
 `backend/invoices/public_urls.py`, served by `backend/invoices/public_views.py`, mounted at
 `/api/public/...`. Authorization for every authenticated invoice/estimate/recurring-invoice endpoint
@@ -44,7 +44,7 @@ of why this codebase keeps insisting a permission check be provably tested in bo
 
 ## Invoices
 
-`GET /api/invoices/` (`InvoiceListView.get`, `invoices/api_views.py:176-194`) hand-builds a response
+`GET /api/invoices/` (`InvoiceListView.get`, `invoices/api_views/invoices.py`) hand-builds a response
 with the same `count`/`next`/`previous`/`results` key names DRF's `get_paginated_response()` would
 produce, plus a `totals` block computed over every invoice the caller can see (not just the page or the
 current filter). This is the hand-rolled shape, not the DRF-generated one,
@@ -250,9 +250,9 @@ Existing rows are deleted and recreated (`InvoiceCreateSerializer.update`, `:731
 entirely leaves existing line items untouched.
 
 **Standalone, via `POST /api/invoices/{invoice_id}/line-items/`**
-(`InvoiceLineItemListView.post`, `invoices/api_views.py:653-679`) and
+(`InvoiceLineItemListView.post`, `invoices/api_views/line_items.py`) and
 **`PUT`/`DELETE /api/invoices/{invoice_id}/line-items/{id}/`**
-(`InvoiceLineItemDetailView`, `:682-751`). Both route through `InvoiceLineItemCreateSerializer`
+(`InvoiceLineItemDetailView`, same file). Both route through `InvoiceLineItemCreateSerializer`
 directly, with no wrapping parent-serializer `validate()`, and **neither has an application-code check
 that `product` belongs to the caller's org**: `InvoiceLineItemCreateSerializer` declares no `product`
 field of its own (`invoices/serializer.py:288-304`), so DRF derives a plain

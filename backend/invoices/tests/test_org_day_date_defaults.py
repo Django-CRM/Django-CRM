@@ -59,7 +59,7 @@ def contact(org_a):
 
 @pytest.fixture(autouse=True)
 def no_history():
-    with patch("invoices.api_views.create_invoice_history.delay"):
+    with patch("invoices.tasks.create_invoice_history.delay"):
         yield
 
 

@@ -92,7 +92,7 @@ def assigned_invoice(foreign_invoice, user_profile):
 class TestReportedEndpointsRejectNonOwner:
     """The endpoints named in issue #698 must enforce object-level access."""
 
-    @patch("invoices.api_views.send_invoice_to_client.delay")
+    @patch("invoices.tasks.send_invoice_to_client.delay")
     def test_send_denied_for_non_owner(self, mock_send, user_client, foreign_invoice):
         response = user_client.post(f"/api/invoices/{foreign_invoice.id}/send/")
         assert response.status_code == 404
@@ -259,7 +259,7 @@ class TestAuthorizedUsersStillAllowed:
         assert response.status_code == 200
         assert Payment.objects.filter(invoice=own_invoice).count() == 1
 
-    @patch("invoices.api_views.send_invoice_to_client.delay")
+    @patch("invoices.tasks.send_invoice_to_client.delay")
     def test_assignee_can_send(self, mock_send, user_client, assigned_invoice):
         response = user_client.post(f"/api/invoices/{assigned_invoice.id}/send/")
         assert response.status_code == 200
@@ -417,7 +417,7 @@ class TestPaymentAmountValidation:
 class TestSendLifecycle:
     """Send must be restricted to invoices in a sendable state."""
 
-    @patch("invoices.api_views.send_invoice_to_client.delay")
+    @patch("invoices.tasks.send_invoice_to_client.delay")
     def test_cannot_send_cancelled_invoice(self, mock_send, user_client, own_invoice):
         own_invoice.status = "Cancelled"
         own_invoice.save(update_fields=["status"])
@@ -428,7 +428,7 @@ class TestSendLifecycle:
         own_invoice.refresh_from_db()
         assert own_invoice.is_email_sent is False
 
-    @patch("invoices.api_views.send_invoice_to_client.delay")
+    @patch("invoices.tasks.send_invoice_to_client.delay")
     def test_cannot_send_paid_invoice(self, mock_send, user_client, own_invoice):
         Payment.objects.create(
             invoice=own_invoice,
@@ -444,7 +444,7 @@ class TestSendLifecycle:
         assert response.status_code == 400
         mock_send.assert_not_called()
 
-    @patch("invoices.api_views.send_invoice_to_client.delay")
+    @patch("invoices.tasks.send_invoice_to_client.delay")
     def test_can_send_draft_invoice(self, mock_send, user_client, own_invoice):
         assert own_invoice.status == "Draft"
         response = user_client.post(f"/api/invoices/{own_invoice.id}/send/")
@@ -453,7 +453,7 @@ class TestSendLifecycle:
         assert own_invoice.status == "Sent"
         mock_send.assert_called_once()
 
-    @patch("invoices.api_views.send_invoice_to_client.delay")
+    @patch("invoices.tasks.send_invoice_to_client.delay")
     def test_can_resend_already_sent_invoice(self, mock_send, user_client, own_invoice):
         """Re-sending an unpaid, uncancelled invoice is a legitimate reminder."""
         own_invoice.status = "Sent"

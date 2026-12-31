@@ -31,6 +31,7 @@ If two pull requests arrive for the same issue, we review the one from the perso
 - Search the [existing issues](https://github.com/django-crm/Django-CRM/issues) before opening a new one.
 - Found a vulnerability? Report it privately as [SECURITY.md](SECURITY.md) describes, not in an issue.
 - Keep pull requests focused. Unrelated changes are easier to review when submitted separately.
+- Keep new files under about 500 lines, split by topic. See [Code style](docs/contributing/code-style.md#file-size).
 - Stuck? Ask on the issue, or in [Discussions](https://github.com/django-crm/Django-CRM/discussions/categories/q-a). Questions are welcome.
 
 ## Development Setup
