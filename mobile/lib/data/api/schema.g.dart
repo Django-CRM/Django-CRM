@@ -1646,13 +1646,19 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'DELETE': <String>{},
   },
   '/api/opportunities/pipelines/{id}/stages/': {
-    'POST': <String>{'expected_days', 'kind', 'label', 'warning_days'},
+    'POST': <String>{'expected_days', 'kind', 'label', 'steps', 'warning_days'},
   },
   '/api/opportunities/pipelines/{id}/stages/reorder/': {
     'POST': <String>{'stage_ids'},
   },
   '/api/opportunities/stages/{id}/': {
-    'PATCH': <String>{'expected_days', 'kind', 'label', 'warning_days'},
+    'PATCH': <String>{
+      'expected_days',
+      'kind',
+      'label',
+      'steps',
+      'warning_days',
+    },
     'DELETE': <String>{},
   },
   '/api/opportunities/{id}/': {
@@ -1708,6 +1714,9 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'column_id',
       'kanban_order',
     },
+  },
+  '/api/opportunities/{id}/steps/{step_id}/': {
+    'PUT': <String>{'done'},
   },
   '/api/opportunities/{opportunity_id}/line-items/': {
     'GET': <String>{},
@@ -8814,6 +8823,7 @@ class DealStage {
     this.kind,
     this.expectedDays,
     this.warningDays,
+    this.steps,
   });
 
   factory DealStage.fromJson(Map<String, dynamic> json) => DealStage(
@@ -8825,6 +8835,7 @@ class DealStage {
     kind: _string(json['kind']),
     expectedDays: _int(json['expected_days']),
     warningDays: _int(json['warning_days']),
+    steps: _list(json['steps'], (v) => _object(v, StageStep.fromJson)),
   );
 
   /// The object as received, for handing it to its own model.
@@ -8836,6 +8847,49 @@ class DealStage {
   final String? kind;
   final int? expectedDays;
   final int? warningDays;
+  final List<StageStep>? steps;
+}
+
+class DealStep {
+  const DealStep(
+    this.json, {
+    this.id,
+    this.label,
+    this.done,
+    this.doneBy,
+    this.doneAt,
+  });
+
+  factory DealStep.fromJson(Map<String, dynamic> json) => DealStep(
+    json,
+    id: _string(json['id']),
+    label: _string(json['label']),
+    done: _bool(json['done']),
+    doneBy: _string(json['done_by']),
+    doneAt: _string(json['done_at']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? label;
+  final bool? done;
+  final String? doneBy;
+  final String? doneAt;
+}
+
+class DealStepsResponse {
+  const DealStepsResponse(this.json, {this.steps});
+
+  factory DealStepsResponse.fromJson(Map<String, dynamic> json) =>
+      DealStepsResponse(
+        json,
+        steps: _list(json['steps'], (v) => _object(v, DealStep.fromJson)),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<DealStep>? steps;
 }
 
 class DeletedRecord {
@@ -14921,6 +14975,7 @@ class OpportunityDetailResponse {
     this.usersMention,
     this.customFieldDefinitions,
     this.canDelete,
+    this.steps,
   });
 
   factory OpportunityDetailResponse.fromJson(Map<String, dynamic> json) =>
@@ -14950,6 +15005,7 @@ class OpportunityDetailResponse {
           (v) => _object(v, CustomFieldDefinition.fromJson),
         ),
         canDelete: _bool(json['can_delete']),
+        steps: _list(json['steps'], (v) => _object(v, DealStep.fromJson)),
       );
 
   /// The object as received, for handing it to its own model.
@@ -14966,6 +15022,7 @@ class OpportunityDetailResponse {
   final List<OpportunityMentionUser>? usersMention;
   final List<CustomFieldDefinition>? customFieldDefinitions;
   final bool? canDelete;
+  final List<DealStep>? steps;
 }
 
 class OpportunityKanbanCard {
@@ -20464,6 +20521,18 @@ class StageAgingConfigUpdateResponse {
   final bool? error;
   final String? message;
   final List<StageAgingConfig>? configs;
+}
+
+class StageStep {
+  const StageStep(this.json, {this.id, this.label});
+
+  factory StageStep.fromJson(Map<String, dynamic> json) =>
+      StageStep(json, id: _string(json['id']), label: _string(json['label']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? label;
 }
 
 class StatementAccount {

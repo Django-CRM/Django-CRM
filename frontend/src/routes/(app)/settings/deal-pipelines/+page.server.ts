@@ -7,7 +7,8 @@ import {
   createStage,
   updateStage,
   deleteStage,
-  moveStage
+  moveStage,
+  type StageValues
 } from '#lib/server/v2/deal-pipelines.js';
 import { readableError } from '#lib/server/v2/form-errors.js';
 import { apiStatus } from '#lib/api-errors.js';
@@ -22,12 +23,29 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
   return getDealPipelines({ cookies }, url.searchParams.get('pipeline'));
 };
 
-function readStage(form: FormData) {
+/** The steps the form holds, blank ones dropped, or null when it had none to show. */
+function readSteps(form: FormData): StageValues['steps'] {
+  const text = form.get('steps')?.toString();
+  if (text === undefined) return null;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (!Array.isArray(parsed)) return null;
+    const rows = parsed as ({ id?: unknown; label?: unknown } | null)[];
+    return rows
+      .map((row) => ({ id: String(row?.id ?? ''), label: String(row?.label ?? '').trim() }))
+      .filter((row) => row.label);
+  } catch {
+    return null;
+  }
+}
+
+function readStage(form: FormData): StageValues {
   return {
     label: form.get('label')?.toString().trim() ?? '',
     kind: form.get('kind')?.toString() ?? 'open',
     expectedDays: form.get('expected_days')?.toString().trim() ?? '',
-    warningDays: form.get('warning_days')?.toString().trim() ?? ''
+    warningDays: form.get('warning_days')?.toString().trim() ?? '',
+    steps: readSteps(form)
   };
 }
 
@@ -43,6 +61,8 @@ function stageProblem(values: ReturnType<typeof readStage>): string | null {
       return 'Days are a whole number from 1 to 3650, or blank.';
     }
   }
+  const labels = (values.steps ?? []).map((s) => s.label.toLowerCase());
+  if (new Set(labels).size !== labels.length) return 'Two steps have the same name.';
   return null;
 }
 

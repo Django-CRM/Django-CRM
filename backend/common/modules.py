@@ -152,7 +152,13 @@ _LEADS = (
     "LeadIntakeEvent",
     "AdSpend",
 )
-_DEALS = ("DealPipeline", "DealStage", "Opportunity", "OpportunityLineItem")
+_DEALS = (
+    "DealPipeline",
+    "DealStage",
+    "DealStepDone",
+    "Opportunity",
+    "OpportunityLineItem",
+)
 _TASKS = (
     "Board",
     "BoardMember",

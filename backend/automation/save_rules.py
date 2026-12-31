@@ -73,7 +73,8 @@ def messages(errors):
     return list(dict.fromkeys(found))
 
 
-def _enforced():
+def enforced():
+    """Whether this save is one a person or an automation rule is making."""
     if _off.get():
         return False
     from automation.engine import current_chain
@@ -137,7 +138,7 @@ def _tidy(record, names):
 def broken(record) -> dict:
     """`{field: [message]}` for the rules saving `record` now would break."""
     key = _keys.get(type(record))
-    if key is None or not record.org_id or not _enforced():
+    if key is None or not record.org_id or not enforced():
         return {}
     rules, adapter = _loaded(record.org_id, key)
     if not rules:

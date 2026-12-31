@@ -288,7 +288,8 @@ export function toPipeline(pipeline: Schemas['DealPipeline']) {
       order: stage.order,
       kind: stage.kind,
       expected_days: stage.expected_days ?? null,
-      warning_days: stage.warning_days ?? null
+      warning_days: stage.warning_days ?? null,
+      steps: (stage.steps ?? []).map((s) => ({ id: s.id ?? '', label: s.label }))
     }))
   };
 }
@@ -383,8 +384,26 @@ export async function getDeal({ cookies }: { cookies: Cookies }, id: string) {
     })),
     // The API's delete rule for this caller (an admin or the deal's creator),
     // so Delete is offered only when it would work.
-    canDelete: Boolean(response.can_delete)
+    canDelete: Boolean(response.can_delete),
+    // What has to be done in the stage it is in before it moves on.
+    steps: response.steps ?? []
   };
+}
+
+/**
+ * Tick one step of the stage a deal is in, or take the tick back. Anyone who
+ * may open the deal may; a step of another stage answers 404.
+ */
+export async function setStageStep(
+  { cookies }: { cookies: Cookies },
+  id: string,
+  { step, done }: { step: string; done: boolean }
+): Promise<Schemas['DealStepsResponse']> {
+  return await apiRequest(
+    `/opportunities/${id}/steps/${step}/`,
+    { method: 'PUT', body: { done } },
+    { cookies }
+  );
 }
 
 /**

@@ -51,6 +51,8 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
   List<CustomFieldDefinition> _customFieldDefinitions = const [];
   bool _isLoading = true;
   bool _isUpdatingStage = false;
+  List<DealStep> _steps = const [];
+  bool _isSavingStep = false;
   bool _isAddingNote = false;
   bool _isUploadingAttachment = false;
   bool _isInvoicing = false;
@@ -98,6 +100,7 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
         if (detail != null) {
           _deal = detail.deal;
           _canDelete = detail.canDelete;
+          _steps = detail.steps;
           _customFieldDefinitions = detail.customFieldDefinitions;
         } else if (isInitialLoad) {
           _notFound = notFound;
@@ -465,6 +468,24 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
             ),
           ],
           const SizedBox(height: 16),
+
+          if (_steps.isNotEmpty) ...[
+            _buildCard(
+              title: 'Steps in ${deal.stageLabel}',
+              action: Text(
+                '${_steps.where((s) => s.done).length} of ${_steps.length}',
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              // The card's own color would hide the press ripple.
+              child: Material(
+                type: MaterialType.transparency,
+                child: _buildSteps(),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
 
           // Probability bar. Gives stage-aware copy below the percentage.
           _buildCard(
@@ -1357,6 +1378,56 @@ class _DealDetailScreenState extends ConsumerState<DealDetailScreen>
   void _createEstimate() {
     if (_deal == null) return;
     context.push(AppRoutes.estimateNew, extra: _deal);
+  }
+
+  Widget _buildSteps() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final step in _steps)
+          CheckboxListTile(
+            value: step.done,
+            onChanged: _isSavingStep ? null : (_) => _toggleStep(step),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            title: Text(step.label, style: AppTypography.body),
+            subtitle: step.doneAt == null
+                ? null
+                : Text(
+                    [
+                      if (step.doneBy.isNotEmpty) step.doneBy,
+                      _formatDate(step.doneAt!),
+                    ].join(', '),
+                    style: AppTypography.caption.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+          ),
+        if (_steps.any((s) => !s.done))
+          Text(
+            'Finish these before the deal moves on.',
+            style: AppTypography.caption.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _toggleStep(DealStep step) async {
+    setState(() => _isSavingStep = true);
+    final result = await ref
+        .read(dealsProvider.notifier)
+        .setStep(widget.dealId, step.id, done: !step.done);
+    if (!mounted) return;
+    setState(() {
+      _isSavingStep = false;
+      _steps = result.steps ?? _steps;
+    });
+    if (result.error case final error?) {
+      _snack(error, danger: true);
+      await _fetchDeal();
+    }
   }
 
   void _navigateToEdit() async {

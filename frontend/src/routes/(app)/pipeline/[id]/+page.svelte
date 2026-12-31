@@ -3,6 +3,7 @@
   import { enhance } from '#lib/enhance.js';
   import RecordHistory from '#lib/v2/components/RecordHistory.svelte';
   import NextSteps from '#lib/v2/components/NextSteps.svelte';
+  import StageSteps from '#lib/v2/components/StageSteps.svelte';
   import StagePath from '#lib/v2/components/StagePath.svelte';
   import StatCard from '#lib/v2/components/StatCard.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
@@ -152,6 +153,9 @@
 
     <div class="v2-scroll">
       <div class="v2-pad" style="padding-top:14px;padding-bottom:32px">
+        {#if data.steps.length}
+          <StageSteps steps={data.steps} stage={deal.stage_label} error={form?.stepError ?? null} />
+        {/if}
         {#if isOn(data.modules, 'tasks')}
           <NextSteps
             tasks={data.tasks}

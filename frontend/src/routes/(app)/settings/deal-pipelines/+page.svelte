@@ -25,6 +25,7 @@
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import { count, plural } from '#lib/v2/format.js';
+  import StageStepsField from '#lib/v2/components/StageStepsField.svelte';
   import { ArrowDown, ArrowUp, Plus } from '@lucide/svelte';
   import type { PageData, PageProps } from './$types';
 
@@ -280,6 +281,7 @@
                 />
                 <p class="v2-hint">Optional. An earlier Past expected, before the rotting day.</p>
               </div>
+              <StageStepsField steps={current === 'new' ? [] : current.steps} />
             {/if}
           {/snippet}
         </SettingsFormPanel>
@@ -304,6 +306,7 @@
               <th>Stage</th>
               <th>Kind</th>
               <th>Rots</th>
+              <th>Steps to finish</th>
               {#if data.can_edit}<th></th>{/if}
             </tr>
           </thead>
@@ -315,6 +318,11 @@
                   <Pill tone={KIND_TONE[s.kind] ?? 'slate'}>{KIND_LABEL[s.kind]}</Pill>
                 </td>
                 <td data-m="meta">{rotting(s)}</td>
+                <td data-m="meta">
+                  {s.steps.length
+                    ? `${s.steps.length} ${plural(s.steps.length, 'step', 'steps')}`
+                    : ''}
+                </td>
                 {#if data.can_edit}
                   <td class="dp-actions-cell">
                     <div class="dp-actions">

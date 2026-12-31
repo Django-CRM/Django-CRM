@@ -263,6 +263,7 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/opportunities/stages/{id}/` | DELETE, PATCH |
 | `/api/opportunities/{id}/` | DELETE, GET, PATCH, POST, PUT |
 | `/api/opportunities/{id}/move/` | PATCH |
+| `/api/opportunities/{id}/steps/{step_id}/` | PUT |
 | `/api/opportunities/{opportunity_id}/line-items/` | GET, POST |
 | `/api/opportunities/{opportunity_id}/line-items/{line_item_id}/` | DELETE, GET, PUT |
 | `/api/org/` | GET, POST |

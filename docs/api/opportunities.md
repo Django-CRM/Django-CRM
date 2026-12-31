@@ -153,15 +153,20 @@ another org is a `404`. All live in `opportunity/views/pipeline_views.py`.
 | `/api/opportunities/pipelines/` | GET | | `{"pipelines": [pipeline, ...]}`, default first |
 | `/api/opportunities/pipelines/` | POST | `{"name"}` | `201`, the pipeline, seeded with the six default stages |
 | `/api/opportunities/pipelines/{id}/` | GET, PATCH, DELETE | PATCH `{"name"}` | DELETE is `204`, or `400` for the default pipeline or while any deal is in it |
-| `/api/opportunities/pipelines/{id}/stages/` | POST | `{"label", "kind", "expected_days"?, "warning_days"?}` | `201`, the whole pipeline; the stage is appended last |
+| `/api/opportunities/pipelines/{id}/stages/` | POST | `{"label", "kind", "expected_days"?, "warning_days"?, "steps"?}` | `201`, the whole pipeline; the stage is appended last |
 | `/api/opportunities/pipelines/{id}/stages/reorder/` | POST | `{"stage_ids": [...]}` | the pipeline; `400` unless the list is every stage of the pipeline exactly once |
 | `/api/opportunities/stages/{id}/` | PATCH, DELETE | PATCH any of the POST fields | PATCH answers the pipeline; DELETE is `204` |
 
 A pipeline is `{"id", "name", "is_default", "stages": [{"id", "code", "label", "order", "kind",
-"expected_days", "warning_days"}]}`. Every pipeline keeps at least one open, one won and one lost
+"expected_days", "warning_days", "steps": [{"id", "label"}]}]}`. Every pipeline keeps at least one open, one won and one lost
 stage: deleting, or changing the kind of, its last stage of a kind is a `400`. So is deleting a stage
 or changing its kind while deals are in it, a label another stage of the pipeline already has, and
 days outside 1 to 3650.
+
+`steps` is what must be done before a deal moves on, in order: up to 20, each with its own `label` of
+up to 200 characters. A list replaces the one there, and leaving it out changes nothing. Send a
+step's `id` back to keep it along with its ticks; one without an `id` is new. Won and lost stages
+have none.
 
 `GET /api/opportunities/aging-config/` and `PUT` predate pipelines and still work: they read and write
 the rotting days of the default pipeline's open stages, keyed by `stage` code.
@@ -207,6 +212,17 @@ into a won or lost stage stamps `closed_by` (and `closed_on` if the deal had non
 with such a move to say which day the deal closed; with an open stage it is a `400`. Dragging a closed
 deal back to an open stage clears `closed_by`. Dragging into a won stage without an amount is a
 `400`.
+
+### Steps
+
+`GET /api/opportunities/{id}/` returns the steps of the stage the deal is in as `steps`, each
+`{"id", "label", "done", "done_by", "done_at"}`. `PUT /api/opportunities/{id}/steps/{step_id}/` with
+`{"done": true}` or `{"done": false}` ticks one or takes the tick back and answers `{"steps": [...]}`.
+Whoever may open the deal may tick it; a step of another stage is a `404`.
+
+Moving a deal forward with steps left is a `400` with `code` `validation_rule`, the sentence in
+`message` and under `errors.stage`. What counts as forward is in
+[Steps to finish](../features/pipeline.md#steps-to-finish).
 
 ### Forecast
 

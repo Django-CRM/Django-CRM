@@ -72,27 +72,34 @@ export async function deletePipeline({ cookies }: { cookies: Cookies }, id: stri
   return await apiRequest(`/opportunities/pipelines/${id}/`, { method: 'DELETE' }, { cookies });
 }
 
+export interface StageValues {
+  label: string;
+  kind: string;
+  expectedDays: string;
+  warningDays: string;
+  /** Null when the form did not show them, which leaves them as they are. */
+  steps: { id: string; label: string }[] | null;
+}
+
 /**
  * The stage fields this page edits, as the serializer wants them. Blank
- * rotting days go as `null`: the stage never rots. The server clears both for
- * a won or lost stage, which does not age.
+ * rotting days go as `null`: the stage never rots. The server clears both, and
+ * the steps, for a won or lost stage.
  */
 function stageBody({
   label,
   kind,
   expectedDays,
-  warningDays
-}: {
-  label: string;
-  kind: string;
-  expectedDays: string;
-  warningDays: string;
-}): FormBody<Schemas['DealStageRequest']> {
+  warningDays,
+  steps
+}: StageValues): FormBody<Schemas['DealStageRequest']> {
   return {
     label,
     kind,
     expected_days: expectedDays === '' ? null : Number(expectedDays),
-    warning_days: warningDays === '' ? null : Number(warningDays)
+    warning_days: warningDays === '' ? null : Number(warningDays),
+    // An id keeps the ticks deals already have on that step.
+    ...(steps && { steps: steps.map((s) => (s.id ? s : { label: s.label })) })
   };
 }
 
@@ -104,7 +111,7 @@ function stageBody({
 export async function createStage(
   { cookies }: { cookies: Cookies },
   pipelineId: string,
-  values: { label: string; kind: string; expectedDays: string; warningDays: string }
+  values: StageValues
 ): Promise<Schemas['DealPipeline']> {
   return await apiRequest(
     `/opportunities/pipelines/${pipelineId}/stages/`,
@@ -122,7 +129,7 @@ export async function createStage(
 export async function updateStage(
   { cookies }: { cookies: Cookies },
   id: string,
-  values: { label: string; kind: string; expectedDays: string; warningDays: string }
+  values: StageValues
 ): Promise<Schemas['DealPipeline']> {
   return await apiRequest(
     `/opportunities/stages/${id}/`,

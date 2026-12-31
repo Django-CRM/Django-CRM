@@ -377,6 +377,10 @@ class ApiConfig {
   static String opportunityMove(String id) =>
       '$apiBaseUrl/opportunities/$id/move/';
 
+  /// One step of the stage a deal is in: PUT `{"done": bool}`.
+  static String opportunityStep(String id, String step) =>
+      '$apiBaseUrl/opportunities/$id/steps/$step/';
+
   /// Every deal pipeline of the org with its stages, under `pipelines`,
   /// default first. Any member reads; POST (`name`) creates one seeded with
   /// the six default stages, admin only.

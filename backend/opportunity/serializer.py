@@ -1,3 +1,4 @@
+import uuid
 from decimal import Decimal
 
 from django.db.models import Sum
@@ -693,6 +694,25 @@ class OpportunityCommentEditSwaggerSerializer(serializers.Serializer):
     comment = serializers.CharField()
 
 
+class StageStepSerializer(serializers.Serializer):
+    """A step of a stage. Send its `id` back to keep it, with its ticks; a step
+    sent without one is new."""
+
+    id = serializers.UUIDField(required=False)
+    label = serializers.CharField(max_length=200)
+
+
+class DealStepSerializer(serializers.Serializer):
+    """A step of the stage a deal is in, and whether it is done there."""
+
+    id = serializers.UUIDField()
+    label = serializers.CharField()
+    done = serializers.BooleanField()
+    # Blank when it is not done, or whoever did it has left.
+    done_by = serializers.CharField(allow_blank=True)
+    done_at = serializers.DateTimeField(allow_null=True)
+
+
 class DealStageSerializer(serializers.ModelSerializer):
     """One stage of a deal pipeline, read and written by the admin settings.
 
@@ -709,6 +729,11 @@ class DealStageSerializer(serializers.ModelSerializer):
     warning_days = serializers.IntegerField(
         min_value=1, max_value=3650, required=False, allow_null=True
     )
+    # What must be done before a deal moves on, in order. A list replaces the
+    # one there.
+    steps = serializers.ListField(
+        child=StageStepSerializer(), max_length=20, required=False
+    )
 
     class Meta:
         model = DealStage
@@ -720,8 +745,25 @@ class DealStageSerializer(serializers.ModelSerializer):
             "kind",
             "expected_days",
             "warning_days",
+            "steps",
         )
         read_only_fields = ("id", "code", "order")
+
+    def validate_steps(self, steps):
+        kept = {step["id"] for step in getattr(self.instance, "steps", [])}
+        tidy = []
+        for step in steps:
+            pk = str(step.get("id", ""))
+            # Only this stage's own ids are kept, each once: any other could
+            # carry another step's ticks.
+            if pk not in kept:
+                pk = str(uuid.uuid4())
+            kept.discard(pk)
+            tidy.append({"id": pk, "label": step["label"]})
+        labels = {step["label"].casefold() for step in tidy}
+        if len(labels) != len(tidy):
+            raise serializers.ValidationError("Two steps have the same name.")
+        return tidy
 
     def validate_label(self, value):
         value = value.strip()
@@ -745,6 +787,8 @@ class DealStageSerializer(serializers.ModelSerializer):
             # would be a setting that does nothing.
             data["expected_days"] = None
             data["warning_days"] = None
+            # And nothing comes after it for steps to hold up.
+            data["steps"] = []
         return data
 
 

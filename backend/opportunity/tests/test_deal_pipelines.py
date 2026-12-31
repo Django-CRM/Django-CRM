@@ -824,7 +824,9 @@ class TestMigration:
             org = Org.objects.get(pk=org.pk)
             pipeline = DealPipeline.objects.get(org=org)
             assert pipeline.is_default
-            stages = {s.code: s for s in pipeline.stages.all()}
+            # The schema stops at 0021, so read only columns it already has.
+            rows = pipeline.stages.only("code", "kind", "expected_days", "warning_days")
+            stages = {s.code: s for s in rows}
             assert list(stages) == [
                 "PROSPECTING",
                 "QUALIFICATION",
@@ -907,14 +909,15 @@ class TestMigration:
         try:
             self._migrate("0021_pipeline_required_drop_stage_aging")
 
-            stage = DealStage.objects.get(org=org, code="QUALIFICATION")
+            stage = DealStage.objects.only("expected_days").get(
+                org=org, code="QUALIFICATION"
+            )
             assert stage.expected_days == 1
         finally:
             call_command("migrate", verbosity=0)
             Org.objects.filter(pk=org.pk).delete()
 
     def test_reverse_writes_the_aging_back(self):
-        self._migrate("0021_pipeline_required_drop_stage_aging")
         org = Org.objects.create(name="Round Trip")
         from common.testing import set_rls_context
 

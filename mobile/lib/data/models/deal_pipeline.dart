@@ -94,6 +94,14 @@ Color dealStageColor(String kind, int openIndex) {
   return _openPalette[openIndex % _openPalette.length];
 }
 
+/// One step of a stage as an admin sets it. The id is empty until it is saved.
+typedef DealStageStep = ({String id, String label});
+
+/// The most steps a stage may have, and the longest a step may be, both the
+/// server's.
+const int dealStageStepsMax = 20;
+const int dealStageStepMax = 200;
+
 /// One stage of a deal pipeline.
 class DealPipelineStage {
   const DealPipelineStage({
@@ -104,6 +112,7 @@ class DealPipelineStage {
     this.kind = dealStageOpen,
     this.expectedDays,
     this.warningDays,
+    this.steps = const [],
   });
 
   final String id;
@@ -119,6 +128,10 @@ class DealPipelineStage {
   /// An earlier day to show "Past expected", when sooner than
   /// [expectedDays]. Null for none.
   final int? warningDays;
+
+  /// What has to be ticked off on a deal before it moves on, in order. Always
+  /// empty for won and lost.
+  final List<DealStageStep> steps;
 
   bool get isOpen => kind == dealStageOpen;
   bool get isWon => kind == dealStageWon;
@@ -150,6 +163,10 @@ class DealPipelineStage {
       kind: w.kind ?? legacyDealStageKind(code),
       expectedDays: w.expectedDays,
       warningDays: w.warningDays,
+      steps: [
+        for (final s in w.steps ?? const <api.StageStep>[])
+          (id: s.id ?? '', label: s.label ?? ''),
+      ],
     );
   }
 }
@@ -289,6 +306,7 @@ String? dealStageDraftProblem({
   required String kind,
   required String expectedDays,
   required String warningDays,
+  List<DealStageStep> steps = const [],
 }) {
   final trimmed = label.trim();
   if (trimmed.isEmpty) return 'Give the stage a name.';
@@ -304,18 +322,24 @@ String? dealStageDraftProblem({
           '$dealStageDaysMax.';
     }
   }
+  final names = [for (final s in _filled(steps)) s.label.toLowerCase()];
+  if (names.toSet().length != names.length) {
+    return 'Two steps have the same name.';
+  }
   return null;
 }
 
 /// The body for adding or editing a stage. No `code` (derived server-side and
 /// fixed) and no `order` (the reorder endpoint's job). The day counts are
 /// always present, since null is how "never ages" is sent, and a closed stage
-/// sends null for both.
+/// sends null for both. A step keeps its id, and with it the ticks deals
+/// already have; a new one has none to send, and an empty row is dropped.
 Map<String, dynamic> dealStagePayload({
   required String label,
   required String kind,
   required String expectedDays,
   required String warningDays,
+  List<DealStageStep> steps = const [],
 }) {
   final open = kind == dealStageOpen;
   return {
@@ -323,8 +347,17 @@ Map<String, dynamic> dealStagePayload({
     'kind': kind,
     'expected_days': open ? int.tryParse(expectedDays.trim()) : null,
     'warning_days': open ? int.tryParse(warningDays.trim()) : null,
+    if (open)
+      'steps': [
+        for (final s in _filled(steps))
+          {if (s.id.isNotEmpty) 'id': s.id, 'label': s.label},
+      ],
   };
 }
+
+Iterable<DealStageStep> _filled(List<DealStageStep> steps) => steps
+    .map((s) => (id: s.id, label: s.label.trim()))
+    .where((s) => s.label.isNotEmpty);
 
 /// What a deal in a stage of [kind] still needs before it can be saved, as
 /// `(field, sentence)`, or null when nothing. Mirrors the server: a won deal

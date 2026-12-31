@@ -290,8 +290,21 @@ void main() {
           'kind': 'open',
           'expected_days': 14,
           'warning_days': null,
+          'steps': <Object>[],
         },
       );
+    });
+
+    test('two steps of one name are refused, on an open stage only', () {
+      String? problem(String kind) => dealStageDraftProblem(
+        label: 'Demo',
+        kind: kind,
+        expectedDays: '',
+        warningDays: '',
+        steps: const [(id: 'a', label: 'Call'), (id: '', label: ' call ')],
+      );
+      expect(problem(dealStageOpen), 'Two steps have the same name.');
+      expect(problem(dealStageLost), isNull);
     });
   });
 

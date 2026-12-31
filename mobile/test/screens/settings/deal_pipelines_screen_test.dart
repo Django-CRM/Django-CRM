@@ -25,7 +25,9 @@ const _pipelines = '''
    "is_default": true,
    "stages": [
      {"id": "s1", "code": "PROSPECTING", "label": "Prospecting", "order": 0,
-      "kind": "open", "expected_days": 14, "warning_days": 10},
+      "kind": "open", "expected_days": 14, "warning_days": 10,
+      "steps": [{"id": "a", "label": "Budget confirmed"},
+                {"id": "b", "label": "Demo given"}]},
      {"id": "s2", "code": "DEMO_BOOKED_AND_WAITING_ON_PROCUREMENT",
       "label": "Demo booked and waiting on procurement sign-off", "order": 1,
       "kind": "open", "expected_days": null, "warning_days": null},
@@ -264,7 +266,9 @@ void main() {
             findsOneWidget,
           );
           expect(
-            find.text('Open. Past expected at 10 days, stalled at 21.'),
+            find.text(
+              'Open. Past expected at 10 days, stalled at 21. 2 steps to finish.',
+            ),
             findsOneWidget,
           );
           expect(find.text('Open. Never ages.'), findsOneWidget);
@@ -344,6 +348,8 @@ void main() {
       expect(find.text('Edit stage'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField).at(1), '20');
+      await tester.ensureVisible(find.text('Save'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
@@ -353,7 +359,44 @@ void main() {
         'kind': 'open',
         'expected_days': 20,
         'warning_days': 10,
+        'steps': [
+          {'id': 'a', 'label': 'Budget confirmed'},
+          {'id': 'b', 'label': 'Demo given'},
+        ],
       });
+    });
+
+    testWidgets('steps are added, moved and removed', (tester) async {
+      client.replies['PATCH /api/opportunities/stages/s1/'] = (200, '{}');
+      await pumpDetail(tester, isAdmin: true, textScale: 1.3);
+      expect(find.textContaining('2 steps to finish.'), findsOneWidget);
+
+      Future<void> press(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await press(find.text('Prospecting'));
+      await press(find.byTooltip('Change step 1'));
+      await press(find.text('Remove'));
+      await press(find.text('Add step'));
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Step 2'),
+        ' Contract read ',
+      );
+      await press(find.byTooltip('Change step 2'));
+      await press(find.text('Move up'));
+      // An empty row is not a step.
+      await press(find.text('Add step'));
+      expect(tester.takeException(), isNull);
+      await press(find.text('Save'));
+
+      expect(client.lastWriteBody()['steps'], [
+        {'label': 'Contract read'},
+        {'id': 'b', 'label': 'Demo given'},
+      ]);
     });
 
     testWidgets('a closed stage offers no days and sends none', (tester) async {
@@ -411,6 +454,7 @@ void main() {
         'kind': 'open',
         'expected_days': null,
         'warning_days': null,
+        'steps': <Object>[],
       });
       expect(
         find.text('This pipeline already has a stage with this name.'),
