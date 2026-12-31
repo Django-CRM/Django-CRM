@@ -116,7 +116,7 @@ class OpportunityKanbanView(APIView):
             deal_list_queryset(request.profile, request.query_params)
             .filter(pipeline=pipeline)
             .select_related("account")
-            .prefetch_related("assigned_to", "tags", "line_items")
+            .prefetch_related("assigned_to", "tags", "line_items", "steps_done")
         )
 
         # The org's stages read once and handed to every card, so no card

@@ -15423,6 +15423,8 @@ class OpportunityKanbanCard {
     this.stageChangedAt,
     this.nextActivity,
     this.canMove,
+    this.stepsDone,
+    this.stepsTotal,
     this.createdAt,
     this.updatedAt,
   });
@@ -15457,6 +15459,8 @@ class OpportunityKanbanCard {
         stageChangedAt: _string(json['stage_changed_at']),
         nextActivity: _object(json['next_activity'], NextActivity.fromJson),
         canMove: _bool(json['can_move']),
+        stepsDone: _int(json['steps_done']),
+        stepsTotal: _int(json['steps_total']),
         createdAt: _string(json['created_at']),
         updatedAt: _string(json['updated_at']),
       );
@@ -15484,6 +15488,8 @@ class OpportunityKanbanCard {
   final String? stageChangedAt;
   final NextActivity? nextActivity;
   final bool? canMove;
+  final int? stepsDone;
+  final int? stepsTotal;
   final String? createdAt;
   final String? updatedAt;
 }

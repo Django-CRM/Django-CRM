@@ -14083,6 +14083,8 @@ export interface components {
              *     card.
              */
             readonly can_move: boolean;
+            readonly steps_done: number;
+            readonly steps_total: number;
             /** Format: date-time */
             readonly created_at: string;
             /**

@@ -695,7 +695,7 @@ class _FakeDealsNotifier extends DealsNotifier {
   }
 
   @override
-  Future<({String? error, bool success})> updateDealStage(
+  Future<({String? error, bool success, DealCardSteps? steps})> updateDealStage(
     String id,
     DealPipelineStage stage, {
     DateTime? closedOn,
@@ -703,9 +703,9 @@ class _FakeDealsNotifier extends DealsNotifier {
     stageUpdates.add((id, stage.code));
     closedOns.add(closedOn);
     if (updateError != null) {
-      return (success: false, error: updateError);
+      return (success: false, error: updateError, steps: null);
     }
-    return (success: true, error: null);
+    return (success: true, error: null, steps: null);
   }
 
   @override

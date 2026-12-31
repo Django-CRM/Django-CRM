@@ -113,6 +113,7 @@ class KanbanColumn extends StatelessWidget {
                           itemCount: cards.length,
                           itemBuilder: (context, index) {
                             final deal = cards[index].deal;
+                            final steps = cards[index].steps;
                             final selected = selectedIds.contains(deal.id);
                             // A deal this viewer may not move is a plain
                             // card: no drag, and so no way into a move.
@@ -121,6 +122,7 @@ class KanbanColumn extends StatelessWidget {
                                 deal: deal,
                                 onTap: () => onDealTap(deal),
                                 isSelected: selected,
+                                steps: steps,
                               );
                             }
                             return LongPressDraggable<Deal>(
@@ -130,12 +132,16 @@ class KanbanColumn extends StatelessWidget {
                                 borderRadius: AppLayout.borderRadiusLg,
                                 child: SizedBox(
                                   width: width - 24,
-                                  child: DealCard(deal: deal, isDragging: true),
+                                  child: DealCard(
+                                    deal: deal,
+                                    isDragging: true,
+                                    steps: steps,
+                                  ),
                                 ),
                               ),
                               childWhenDragging: Opacity(
                                 opacity: 0.3,
-                                child: DealCard(deal: deal),
+                                child: DealCard(deal: deal, steps: steps),
                               ),
                               onDragStarted: selected
                                   ? null
@@ -151,6 +157,7 @@ class KanbanColumn extends StatelessWidget {
                                 deal: deal,
                                 onTap: () => onDealTap(deal),
                                 isSelected: selected,
+                                steps: steps,
                               ),
                             );
                           },

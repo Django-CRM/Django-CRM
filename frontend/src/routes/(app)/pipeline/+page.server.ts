@@ -9,6 +9,7 @@ import {
 } from '#lib/server/v2/deals.js';
 import { readableError } from '#lib/server/v2/form-errors.js';
 import { apiStatus } from '#lib/api-errors.js';
+import { cardSteps } from '#lib/v2/deal-steps.js';
 import { dealListQuery } from '#lib/server/v2/list-queries.js';
 import { getOrgPeopleAndTeams, resolveMe } from '#lib/server/v2/org-people.js';
 import { getTags } from '#lib/server/v2/tags.js';
@@ -143,8 +144,9 @@ export const actions = {
     const belowId = String(form.get('below_id') || '');
     if (!id || !columnId) return fail(400, { error: 'Missing card or column.' });
     try {
-      await moveDeal({ cookies }, id, { columnId, aboveId, belowId });
-      return { success: true };
+      const moved = await moveDeal({ cookies }, id, { columnId, aboveId, belowId });
+      // The card's steps are those of the stage it landed in.
+      return { success: true, steps: cardSteps(moved.opportunity) };
     } catch (err) {
       const status = apiStatus(err) === 404 ? 404 : 400;
       return fail(status, { error: readableError(err, 'Could not move the deal.') });

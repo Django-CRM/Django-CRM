@@ -109,6 +109,31 @@ describe('pipelines', () => {
     ]);
   });
 
+  it("carries each card's steps, and none for a stage without them", async () => {
+    apiRequest.mockResolvedValue({
+      pipeline: { id: 'p-1', name: 'Sales', is_default: true },
+      columns: [
+        {
+          id: 'TALKING',
+          name: 'Talking',
+          kind: 'open',
+          item_count: 2,
+          items: [
+            { id: 'd-1', steps_done: 1, steps_total: 3 },
+            { id: 'd-2', steps_done: 0, steps_total: 0 }
+          ]
+        }
+      ]
+    });
+
+    const { lanes } = await listBoard(event);
+
+    expect(lanes[0].rows.map((r: any) => [r.id, r.steps])).toEqual([
+      ['d-1', { done: 1, total: 3 }],
+      ['d-2', null]
+    ]);
+  });
+
   it("carries each deal's pipeline, stage label and kind through to the rows", async () => {
     apiRequest.mockResolvedValue({
       opportunities: [
