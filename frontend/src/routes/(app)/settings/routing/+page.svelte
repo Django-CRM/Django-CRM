@@ -281,6 +281,24 @@
                 </p>
               {/if}
             </div>
+
+            <div class="v2-field">
+              <label for="r-limit">Most open tickets each</label>
+              <input
+                id="r-limit"
+                class="v2-input"
+                type="number"
+                name="max_open_tickets"
+                min="1"
+                max="1000"
+                placeholder="No limit"
+                value={current === 'new' ? null : current.max_open_tickets}
+              />
+              <p class="v2-hint">
+                Somebody with this many open tickets is passed over. When everyone is, the ticket
+                stays unassigned.
+              </p>
+            </div>
           {/if}
 
           <div class="v2-field">
@@ -471,6 +489,11 @@
               {count(r.matched_last_30d)}
             </span>
             <span class="v2-sub" style="font-size:var(--v2-text-xs)">matched, 30d</span>
+            {#if r.max_open_tickets && r.strategy !== 'by_team'}
+              <span class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:4px">
+                up to {r.max_open_tickets} open each
+              </span>
+            {/if}
             {#if !r.stop_processing && r.is_active}
               <span class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:4px">
                 falls through

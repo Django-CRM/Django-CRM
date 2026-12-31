@@ -223,6 +223,16 @@ describe('createRoutingRule', () => {
     expect(apiRequest.mock.calls[0][1].body.target_team_id).toBeNull();
   });
 
+  it.each([
+    ['', null],
+    ['5', '5'],
+    [undefined, undefined]
+  ])('sends max_open_tickets %j as %j', async (given, sent) => {
+    apiRequest.mockResolvedValue({});
+    await createRoutingRule(event, { ...base, max_open_tickets: given });
+    expect(apiRequest.mock.calls[0][1].body.max_open_tickets).toBe(sent);
+  });
+
   it('filters falsy entries out of target_assignee_ids', async () => {
     apiRequest.mockResolvedValue({});
     await createRoutingRule(event, {

@@ -11,11 +11,13 @@ import '../../data/models/interaction.dart';
 import '../../data/models/lead_source.dart';
 import '../../providers/contacts_provider.dart';
 import '../../providers/duplicates_provider.dart';
+import '../../providers/email_templates_provider.dart';
 import '../../providers/interactions_provider.dart';
 import '../../providers/lead_sources_provider.dart';
 import '../../routes/app_router.dart';
 import '../../services/after_tap.dart';
 import '../../services/campaign_text.dart';
+import '../../widgets/email/choose_email.dart';
 import '../../widgets/common/record_buttons.dart';
 import '../../widgets/common/personal_data_export.dart';
 import '../../widgets/common/record_history.dart';
@@ -128,6 +130,8 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen>
 
   @override
   Widget build(BuildContext context) {
+    // Asked for now, so Email does not wait when it is pressed.
+    ref.listen(filledTemplatesProvider(_emailPerson), (_, _) {});
     final contact = _contact;
     return Scaffold(
       backgroundColor: AppColors.surfaceDim,
@@ -245,6 +249,8 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen>
     );
   }
 
+  EmailPerson get _emailPerson => (kind: 'contact', id: widget.contactId);
+
   /// Call, Email, Message and WhatsApp. Call stays visible but off for
   /// someone who asked not to be phoned, as on the web.
   Widget _reach(Contact contact) {
@@ -279,8 +285,15 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen>
             icon: LucideIcons.mail,
             label: 'Email',
             enabled: email.isNotEmpty,
-            onTap: () =>
-                open(Uri(scheme: 'mailto', path: email), InteractionKind.email),
+            onTap: () async {
+              final uri = await chooseEmail(
+                context,
+                ref,
+                person: _emailPerson,
+                email: email,
+              );
+              if (uri != null && mounted) open(uri, InteractionKind.email);
+            },
           ),
           RoundActionButton(
             icon: LucideIcons.messageSquare,

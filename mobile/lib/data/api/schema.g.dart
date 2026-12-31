@@ -524,6 +524,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'POST': <String>{
       'conditions',
       'is_active',
+      'max_open_tickets',
       'name',
       'priority_order',
       'stop_processing',
@@ -537,6 +538,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'PUT': <String>{
       'conditions',
       'is_active',
+      'max_open_tickets',
       'name',
       'priority_order',
       'stop_processing',
@@ -828,6 +830,14 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'DELETE': <String>{},
   },
   '/api/documents/{id}/download/': {'GET': <String>{}},
+  '/api/email-templates/': {
+    'GET': <String>{},
+    'POST': <String>{'body', 'name', 'shared', 'subject'},
+  },
+  '/api/email-templates/{id}/': {
+    'PATCH': <String>{'body', 'name', 'shared', 'subject'},
+    'DELETE': <String>{},
+  },
   '/api/interactions/': {
     'GET': <String>{},
     'POST': <String>{
@@ -9441,6 +9451,91 @@ class EmailMessage {
   final String? createdAt;
 }
 
+class EmailTemplate {
+  const EmailTemplate(
+    this.json, {
+    this.id,
+    this.name,
+    this.subject,
+    this.body,
+    this.shared,
+    this.canEdit,
+    this.filled,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory EmailTemplate.fromJson(Map<String, dynamic> json) => EmailTemplate(
+    json,
+    id: _string(json['id']),
+    name: _string(json['name']),
+    subject: _string(json['subject']),
+    body: _string(json['body']),
+    shared: _bool(json['shared']),
+    canEdit: _bool(json['can_edit']),
+    filled: _object(json['filled'], FilledEmail.fromJson),
+    createdAt: _string(json['created_at']),
+    updatedAt: _string(json['updated_at']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? name;
+  final String? subject;
+  final String? body;
+  final bool? shared;
+  final bool? canEdit;
+  final FilledEmail? filled;
+  final String? createdAt;
+  final String? updatedAt;
+}
+
+class EmailTemplateField {
+  const EmailTemplateField(this.json, {this.token, this.resolves});
+
+  factory EmailTemplateField.fromJson(Map<String, dynamic> json) =>
+      EmailTemplateField(
+        json,
+        token: _string(json['token']),
+        resolves: _string(json['resolves']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? token;
+  final String? resolves;
+}
+
+class EmailTemplateListResponse {
+  const EmailTemplateListResponse(
+    this.json, {
+    this.results,
+    this.fields,
+    this.canShare,
+  });
+
+  factory EmailTemplateListResponse.fromJson(Map<String, dynamic> json) =>
+      EmailTemplateListResponse(
+        json,
+        results: _list(
+          json['results'],
+          (v) => _object(v, EmailTemplate.fromJson),
+        ),
+        fields: _list(
+          json['fields'],
+          (v) => _object(v, EmailTemplateField.fromJson),
+        ),
+        canShare: _bool(json['can_share']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<EmailTemplate>? results;
+  final List<EmailTemplateField>? fields;
+  final bool? canShare;
+}
+
 class EscalationBreachCounts {
   const EscalationBreachCounts(
     this.json, {
@@ -10357,6 +10452,31 @@ class EstimateStandingRule {
   final String? name;
   final String? state;
   final String? reason;
+}
+
+class FilledEmail {
+  const FilledEmail(
+    this.json, {
+    this.to,
+    this.subject,
+    this.body,
+    this.missing,
+  });
+
+  factory FilledEmail.fromJson(Map<String, dynamic> json) => FilledEmail(
+    json,
+    to: _string(json['to']),
+    subject: _string(json['subject']),
+    body: _string(json['body']),
+    missing: _list(json['missing'], _string),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? to;
+  final String? subject;
+  final String? body;
+  final List<String>? missing;
 }
 
 class Forecast {
@@ -19189,6 +19309,7 @@ class RoutingRule {
     this.isActive,
     this.conditions,
     this.strategy,
+    this.maxOpenTickets,
     this.stopProcessing,
     this.targetAssignees,
     this.targetTeam,
@@ -19204,6 +19325,7 @@ class RoutingRule {
     isActive: _bool(json['is_active']),
     conditions: _list(json['conditions'], _json),
     strategy: _string(json['strategy']),
+    maxOpenTickets: _int(json['max_open_tickets']),
     stopProcessing: _bool(json['stop_processing']),
     targetAssignees: _list(
       json['target_assignees'],
@@ -19222,6 +19344,7 @@ class RoutingRule {
   final bool? isActive;
   final List<Map<String, dynamic>>? conditions;
   final String? strategy;
+  final int? maxOpenTickets;
   final bool? stopProcessing;
   final List<Profile>? targetAssignees;
   final Teams? targetTeam;
@@ -19273,6 +19396,7 @@ class RoutingRuleListRow {
     this.isActive,
     this.conditions,
     this.strategy,
+    this.maxOpenTickets,
     this.stopProcessing,
     this.targetAssignees,
     this.targetTeam,
@@ -19291,6 +19415,7 @@ class RoutingRuleListRow {
         isActive: _bool(json['is_active']),
         conditions: _list(json['conditions'], _json),
         strategy: _string(json['strategy']),
+        maxOpenTickets: _int(json['max_open_tickets']),
         stopProcessing: _bool(json['stop_processing']),
         targetAssignees: _list(
           json['target_assignees'],
@@ -19311,6 +19436,7 @@ class RoutingRuleListRow {
   final bool? isActive;
   final List<Map<String, dynamic>>? conditions;
   final String? strategy;
+  final int? maxOpenTickets;
   final bool? stopProcessing;
   final List<Profile>? targetAssignees;
   final Teams? targetTeam;

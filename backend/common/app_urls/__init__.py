@@ -33,6 +33,10 @@ urlpatterns = [
         include("business_hours.urls", namespace="api_business_hours"),
     ),
     path("macros/", include("macros.urls", namespace="api_macros")),
+    path(
+        "email-templates/",
+        include("email_templates.urls", namespace="api_email_templates"),
+    ),
     # Web form management (issue #634). The public submit and embed routes are
     # NOT here: they are anonymous and mounted at /api/public/forms/ in
     # crm/urls.py, outside this authenticated tree.

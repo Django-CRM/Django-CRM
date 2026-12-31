@@ -87,6 +87,7 @@ INSTALLED_APPS = [
     "orders",
     "business_hours",
     "macros",
+    "email_templates",
     "webforms",
     "webhooks",
     "automation",

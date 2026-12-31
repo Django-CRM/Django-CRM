@@ -19,7 +19,8 @@ Activity heading). It takes:
 
 On a lead or a contact, **Call** and **WhatsApp** in the header open the form already set to that
 kind, as well as dialling or opening WhatsApp. **WhatsApp** links to `https://wa.me/<number>` and
-appears only when the phone number could be read in international form (`phone_e164`).
+appears only when the phone number could be read in international form (`phone_e164`). **Email**
+opens a blank email or one of your [email templates](email-templates.md), then the form.
 
 The timeline lists interactions beside notes, files and the record's creation, newest first, with
 a filter for Conversations, Notes and Files once there are two of them. An enquiry that arrived

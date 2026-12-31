@@ -93,4 +93,14 @@ describe('nextInRotation', () => {
     rotationPool(r);
     expect(assignees.map((p) => p.name)).toEqual(['Cai', 'Ada']);
   });
+
+  it('says nothing when a limit may pass over whoever is next', () => {
+    const rule = {
+      strategy: 'round_robin',
+      max_open_tickets: 5,
+      target_assignees: [{ id: 'a', is_active: true }]
+    };
+    expect(nextInRotation(rule)).toBeNull();
+    expect(nextInRotation({ ...rule, max_open_tickets: null })?.id).toBe('a');
+  });
 });

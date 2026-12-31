@@ -72,6 +72,12 @@ class SettingsHubScreen extends StatelessWidget {
               },
             ),
             MenuRow(
+              icon: LucideIcons.mail,
+              label: 'Email templates',
+              description: 'Emails you send often, filled in for each person',
+              onTap: () => context.push(AppRoutes.settingsEmailTemplates),
+            ),
+            MenuRow(
               icon: LucideIcons.tags,
               label: 'Tags',
               description: 'The labels shared across every record type',

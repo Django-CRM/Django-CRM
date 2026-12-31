@@ -12,6 +12,7 @@ import '../../data/models/lead_board.dart' show LeadStageRef;
 import '../../data/models/scoring_rule.dart' show pointsText;
 import '../../providers/auth_provider.dart';
 import '../../providers/duplicates_provider.dart';
+import '../../providers/email_templates_provider.dart';
 import '../../providers/interactions_provider.dart';
 import '../../providers/lead_sources_provider.dart';
 import '../../providers/leads_provider.dart';
@@ -23,6 +24,7 @@ import '../../services/attachment_upload.dart';
 import '../../services/org_date.dart';
 import '../../services/campaign_text.dart';
 import '../../services/money_format.dart';
+import '../../widgets/email/choose_email.dart';
 import '../../widgets/common/record_buttons.dart';
 import '../../widgets/common/personal_data_export.dart';
 import '../../widgets/common/record_history.dart';
@@ -128,6 +130,8 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
 
   @override
   Widget build(BuildContext context) {
+    // Asked for now, so Email does not wait when it is pressed.
+    ref.listen(filledTemplatesProvider(_emailPerson), (_, _) {});
     // Loading state
     if (_isLoading) {
       return Scaffold(
@@ -1944,10 +1948,19 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
     );
   }
 
+  EmailPerson get _emailPerson => (kind: 'lead', id: widget.leadId);
+
   Future<void> _launchEmail(String email) async {
     if (email.trim().isEmpty) return;
+    final uri = await chooseEmail(
+      context,
+      ref,
+      person: _emailPerson,
+      email: email,
+    );
+    if (uri == null || !mounted) return;
     await launchAndOfferLog(
-      Uri(scheme: 'mailto', path: email),
+      uri,
       kind: InteractionKind.email,
       target: _target,
       personName: _personName,

@@ -383,6 +383,11 @@ class _RuleRow extends StatelessWidget {
                         label: 'Stops here',
                         color: AppColors.gray500,
                       ),
+                    if (rule.maxOpenTickets != null && !rule.routesToTeam)
+                      StatusBadge(
+                        label: 'Up to ${rule.maxOpenTickets} open each',
+                        color: AppColors.gray500,
+                      ),
                     StatusBadge(
                       label: '${rule.matchedLast30d} in 30 days',
                       color: AppColors.gray500,

@@ -997,6 +997,9 @@ class EmailMessage(BaseModel):
         return f"EmailMessage({self.message_id}, case={self.case_id})"
 
 
+MAX_OPEN_TICKETS = 1000
+
+
 class RoutingRule(BaseModel):
     """Per-org auto-assignment rule for newly created Cases.
 
@@ -1042,6 +1045,13 @@ class RoutingRule(BaseModel):
         blank=True,
         null=True,
         related_name="routing_rules",
+    )
+    max_open_tickets = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(MAX_OPEN_TICKETS)],
+        help_text="Skip an assignee who already has this many open tickets. "
+        "Blank means no limit.",
     )
     stop_processing = models.BooleanField(
         default=True,

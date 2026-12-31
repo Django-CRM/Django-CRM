@@ -321,6 +321,13 @@ export function hubGroups(data: HubData): {
             ]
           : []),
         {
+          href: '/settings/email-templates',
+          title: 'Email templates',
+          body: 'Emails you send often, filled in for each lead or contact.',
+          value: null,
+          warn: false
+        },
+        {
           href: '/settings/tags',
           title: 'Tags',
           body: `Labels shared across ${wordsOn(data.modules, [

@@ -52,6 +52,7 @@ def _rule(org, name, **kwargs):
             strategy=kwargs.pop("strategy", "direct"),
             stop_processing=kwargs.pop("stop_processing", True),
             target_team=kwargs.pop("target_team", None),
+            max_open_tickets=kwargs.pop("max_open_tickets", None),
         )
     if assignees:
         rule.target_assignees.set(assignees)
@@ -964,3 +965,82 @@ def test_reads_one_routing_rule(admin_client, org_a):
     res = admin_client.get(f"{RULES_URL}{rule.id}/")
     assert res.status_code == 200
     assert res.json()["id"] == str(rule.id)
+
+
+# ---------------------------------------------------------------------------
+# max_open_tickets: whoever is at the limit is passed over.
+# ---------------------------------------------------------------------------
+
+
+def _give_open_tickets(org, profile, number):
+    for n in range(number):
+        case = _case(org, name=f"open-{profile.pk}-{n}")
+        case.assigned_to.set([profile])
+
+
+def _assignees(case):
+    return set(case.assigned_to.values_list("id", flat=True))
+
+
+@pytest.mark.django_db
+class TestOpenTicketLimit:
+    def _two(self, org, strategy, limit):
+        people = sorted(
+            (_profile(org, "cap1@a.com"), _profile(org, "cap2@a.com")),
+            key=lambda p: p.id.hex,
+        )
+        _give_open_tickets(org, people[0], 2)
+        rule = _rule(
+            org,
+            "Limited",
+            strategy=strategy,
+            target_assignees=people,
+            max_open_tickets=limit,
+        )
+        return rule, *people
+
+    @pytest.mark.parametrize("strategy", ["round_robin", "least_busy"])
+    def test_a_full_person_is_passed_over(self, org_a, strategy):
+        _, _, free = self._two(org_a, strategy, 2)
+        assert _assignees(_case(org_a, name="a")) == {free.id}
+        assert _assignees(_case(org_a, name="b")) == {free.id}
+
+    def test_below_the_limit_nobody_is_passed_over(self, org_a):
+        _, first, second = self._two(org_a, "round_robin", 3)
+        assert _assignees(_case(org_a, name="a")) == {first.id}
+        assert _assignees(_case(org_a, name="b")) == {second.id}
+
+    @pytest.mark.parametrize("strategy", ["round_robin", "least_busy", "direct"])
+    def test_everyone_full_leaves_the_ticket_unassigned(self, org_a, strategy):
+        rule, _, _ = self._two(org_a, strategy, 1)
+        _give_open_tickets(org_a, rule.target_assignees.order_by("id").last(), 1)
+        case = _case(org_a, name="nobody")
+        assert _assignees(case) == set()
+        routed = Activity.objects.get(entity_id=case.pk, action="ROUTED")
+        assert routed.metadata["reason"] == "all_full"
+
+    def test_closed_tickets_do_not_count(self, org_a):
+        _, first, _ = self._two(org_a, "round_robin", 2)
+        first.case_assigned_users.update(status="Closed")
+        assert _assignees(_case(org_a, name="a")) == {first.id}
+
+    def test_a_preview_skips_the_same_person(self, org_a):
+        from cases.routing import evaluate
+
+        _, _, free = self._two(org_a, "round_robin", 2)
+        decision = evaluate(
+            Case(org=org_a, name="p", priority="High", status="New"), dry_run=True
+        )
+        assert decision.assigned_profile_ids == [str(free.id)]
+
+    @pytest.mark.parametrize("limit,code", [(5, 200), (None, 200), (0, 400)])
+    def test_the_api_sets_and_clears_it(self, admin_client, org_a, limit, code):
+        rule, _, _ = self._two(org_a, "round_robin", 2)
+        answer = admin_client.put(
+            f"/api/cases/routing-rules/{rule.id}/",
+            {"max_open_tickets": limit},
+            format="json",
+        )
+        assert answer.status_code == code, answer.content
+        rule.refresh_from_db()
+        assert rule.max_open_tickets == (limit if code == 200 else 2)

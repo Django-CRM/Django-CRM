@@ -54,6 +54,7 @@ import '../screens/tasks/tasks_list_screen.dart';
 import '../screens/tasks/task_detail_screen.dart';
 import '../screens/tasks/task_form_screen.dart';
 import '../screens/settings/custom_fields_screen.dart';
+import '../screens/settings/email_templates_screen.dart';
 import '../screens/settings/macros_screen.dart';
 import '../screens/settings/object_settings_screen.dart';
 import '../screens/settings/objects_settings_screen.dart';
@@ -748,6 +749,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           path: AppRoutes.settingsMacros,
           child: const MacrosScreen(),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.settingsEmailTemplates,
+        name: 'settingsEmailTemplates',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const EmailTemplatesScreen(),
       ),
       GoRoute(
         path: AppRoutes.settingsTags,

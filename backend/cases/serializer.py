@@ -1208,6 +1208,7 @@ class RoutingRuleSerializer(serializers.ModelSerializer):
             "is_active",
             "conditions",
             "strategy",
+            "max_open_tickets",
             "stop_processing",
             "target_assignees",
             "target_team",

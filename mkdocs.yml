@@ -64,6 +64,7 @@ nav:
       - Private apps: features/private-apps.md
       - Pipeline: features/pipeline.md
       - Contacts and Accounts: features/contacts-and-accounts.md
+      - Email templates: features/email-templates.md
       - Goals: features/goals.md
       - Saved views: features/saved-views.md
       - Reports: features/reports.md
@@ -114,6 +115,7 @@ nav:
       - Personal data: api/personal-data.md
       - Accounts: api/accounts.md
       - Contacts: api/contacts.md
+      - Email templates: api/email-templates.md
       - Opportunities: api/opportunities.md
       - Cases: api/cases.md
       - Macros: api/macros.md
