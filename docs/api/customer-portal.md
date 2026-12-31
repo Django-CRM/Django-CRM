@@ -84,7 +84,8 @@ deactivated, org not found):
 
 ## Using the session token
 
-Send it as `Authorization: Bearer <access_token>`. It is valid for **24 hours**.
+Send it as `Authorization: Bearer <access_token>`. It is valid for **24 hours**,
+or until the contact's email changes.
 
 **There is no refresh token.** When it expires the customer requests another code. That is a
 low-friction action for a surface visited a few times per ticket, and it keeps token rotation,

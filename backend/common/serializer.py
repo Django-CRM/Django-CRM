@@ -943,16 +943,25 @@ class CreateProfileSerializer(serializers.ModelSerializer):
         """
         if self._can_grant_privileges or self.instance is None:
             return attrs
-        submitted = self.initial_data if isinstance(self.initial_data, dict) else {}
         errors = {
             name: ["Only an admin can change this, and never on themselves."]
-            for name in self.PRIVILEGED_FIELDS
-            if name in submitted
-            and not self._unchanged(submitted[name], getattr(self.instance, name))
+            for name in self.access_changes(self.initial_data, self.instance)
         }
         if errors:
             raise serializers.ValidationError(errors)
         return attrs
+
+    @classmethod
+    def access_changes(cls, submitted, profile):
+        """The privileged fields ``submitted`` would change on ``profile``."""
+        if not isinstance(submitted, dict):
+            return []
+        return [
+            name
+            for name in cls.PRIVILEGED_FIELDS
+            if name in submitted
+            and not cls._unchanged(submitted[name], getattr(profile, name))
+        ]
 
     @staticmethod
     def _unchanged(submitted, current):

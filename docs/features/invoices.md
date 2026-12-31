@@ -54,7 +54,10 @@ the invoice stays as it is until there is somebody to send it to.
   `/api/invoices/recurring/<id>/toggle/`.
 - **Estimates and Recurring Invoices guide**: See the [detailed guide](estimates-and-recurring-invoices.md) for estimate workflows, customer acceptance, invoice conversion, and recurring invoice schedules.
 - **Products** (`/invoices/products/`): Reusable catalog items for line items.
-- **Templates** (`/invoices/templates/`): Reusable invoice layouts and editor settings.
+- **Templates** (`/invoices/templates/`): Reusable invoice layouts and editor settings. A template's own
+  HTML and its CSS may each be up to 200,000 characters. Its PDF is made in a separate process with
+  15 seconds and 1 GB of memory; one that needs more is refused with `503` until the template is edited,
+  or for 10 minutes. Each server worker makes one such PDF at a time.
 - **Reports & Statements** (`/invoices/reports/`): Dashboard summary, revenue report, accounts
   receivable aging report, and per-account statements (including PDF).
 

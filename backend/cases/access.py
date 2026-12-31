@@ -38,6 +38,7 @@ from cases.models import Case
 # nothing about cases needs to be imported; this name stays so those four
 # imports keep working and so the cases access rules still read in one place.
 from common.permissions import is_org_admin, is_theirs, reach  # noqa: F401
+from common.token_access import token_may_read
 
 _DENIED = "You do not have Permission to perform this action"
 
@@ -61,6 +62,24 @@ def visible_cases_qs(profile):
         | Q(assigned_to__in=people.profiles)
         | Q(watchers=profile)
     ).distinct()
+
+
+def portal_email_refusal(profile, contact):
+    """Why ``profile`` may not decide which email ``contact`` signs in to the
+    customer portal with, or None.
+
+    That address opens every ticket of the contact, so choosing it takes access
+    to all of them, and a token that may read tickets.
+    """
+    tickets = Case.objects.filter(org=profile.org, contacts=contact)
+    if token_may_read("cases"):
+        tickets = tickets.exclude(pk__in=visible_cases_qs(profile).values("pk"))
+    if not tickets.exists():
+        return None
+    return (
+        "This contact has tickets you can't open, and their email signs in to the "
+        "customer portal. Ask an admin to make this change."
+    )
 
 
 def writable_cases_qs(profile):

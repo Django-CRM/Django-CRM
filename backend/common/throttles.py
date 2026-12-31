@@ -80,8 +80,8 @@ class PortalLoginOrgThrottle(SimpleRateThrottle):
 
 class ImportThrottle(UserRateThrottle):
     """Spreadsheet imports parse an upload and write up to a whole file of rows,
-    so they are metered per signed-in user, one bucket across the contact and
-    lead preview and commit views and both of their modes."""
+    so they are metered per signed-in user, one bucket across the contact, lead
+    and ticket preview and commit views and all of their modes."""
 
     scope = "csv_import"
 

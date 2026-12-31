@@ -21,8 +21,8 @@ An admin does two things:
 2. On the same page, under **Teams**, press **New team** or **Edit** and tick the manager and the
    people they lead. A manager in no team works like a member.
 
-Joining a team also adds a person to the records that team is already on, and leaving it takes them
-off.
+Joining a team also adds a person to the records that team is already on, and leaving it, or
+deleting the team, takes them off.
 
 Nobody is a manager until an admin says so, and nobody can change their own role.
 

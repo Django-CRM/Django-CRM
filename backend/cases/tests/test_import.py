@@ -525,3 +525,35 @@ class TestArchivedTag:
         assert response.status_code == 200, response.json()
         tag = Case.objects.get().tags.get()
         assert (tag.org_id, tag.is_active) == (org_a.id, True)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("column", ["contact_emails", "assigned_emails"])
+def test_a_huge_email_cell_is_refused_quickly(admin_client, column):
+    import time
+
+    started = time.monotonic()
+    response = admin_client.post(
+        "/api/cases/import/preview/",
+        {
+            "file": _csv(
+                ["name", "status", "priority", column],
+                [["x", "New", "High", "a@" + "." * 60_000 + "@"]],
+            )
+        },
+        format="multipart",
+    )
+    assert time.monotonic() - started < 3
+    assert response.status_code == 200
+    assert response.json()["errors"][0]["field"] == column
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("step", ["preview", "commit"])
+def test_ticket_imports_share_the_import_rate_limit(step):
+    from django.urls import resolve
+
+    from common.throttles import ImportThrottle
+
+    view = resolve(f"/api/cases/import/{step}/").func.view_class
+    assert view.throttle_classes == (ImportThrottle,)

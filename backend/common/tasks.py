@@ -325,6 +325,26 @@ def _uuid_strings(values):
     return ids
 
 
+def take_off_team_records(team, leaving):
+    """Take ``leaving``, who are no longer in ``team``, off its records, except a
+    record where one of its teams still includes them."""
+    teams_of = {
+        profile.id: set(
+            profile.user_teams.filter(org_id=team.org_id).values_list("id", flat=True)
+        )
+        for profile in leaving
+    }
+    for record, manager, on_record in _team_records(team):
+        record_teams = {other.id for other in record.teams.all()}
+        drop = [
+            profile
+            for profile in leaving
+            if profile.id in on_record and not teams_of[profile.id] & record_teams
+        ]
+        if drop:
+            manager.remove(*drop)
+
+
 @shared_task
 def remove_users(removed_users_list, team_id, org_id=None):
     """Take the people who left a team, active or not, off the team's records,
@@ -338,23 +358,7 @@ def remove_users(removed_users_list, team_id, org_id=None):
         if team is None or not ids:
             return
         leaving = list(Profile.objects.filter(id__in=ids, org_id=team.org_id))
-        teams_of = {
-            profile.id: set(
-                profile.user_teams.filter(org_id=team.org_id).values_list(
-                    "id", flat=True
-                )
-            )
-            for profile in leaving
-        }
-        for record, manager, on_record in _team_records(team):
-            record_teams = {other.id for other in record.teams.all()}
-            drop = [
-                profile
-                for profile in leaving
-                if profile.id in on_record and not teams_of[profile.id] & record_teams
-            ]
-            if drop:
-                manager.remove(*drop)
+        take_off_team_records(team, leaving)
     finally:
         clear_rls_context()
 

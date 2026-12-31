@@ -62,8 +62,8 @@ class DuplicateSpec:
         raise NotImplementedError
 
     @staticmethod
-    def merge_refusal(record):
-        """Why ``record`` cannot take part in a merge, or None."""
+    def merge_refusal(profile, record):
+        """Why ``record`` cannot take part in a merge by ``profile``, or None."""
         return None
 
 
@@ -174,7 +174,7 @@ class RecordDuplicatesView(APIView):
         visible = self.spec.visible(profile)
         record = get_object_or_404(visible, pk=pk)
         found = []
-        if self.spec.merge_refusal(record) is None:
+        if self.spec.merge_refusal(request.profile, record) is None:
             found = find_duplicates(
                 visible,
                 self.spec.criteria_of(record),
@@ -248,7 +248,9 @@ class MergeView(APIView):
                     },
                     status=status.HTTP_403_FORBIDDEN,
                 )
-            refusal = spec.merge_refusal(keeper) or spec.merge_refusal(loser)
+            refusal = spec.merge_refusal(profile, keeper) or spec.merge_refusal(
+                profile, loser
+            )
             if refusal:
                 return Response(
                     {"error": True, "errors": {"merge_id": [refusal]}},

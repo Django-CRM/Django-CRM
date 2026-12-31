@@ -2776,7 +2776,7 @@ class TestSafePdfUrlFetcher:
     """
 
     def _fetcher(self):
-        from invoices.pdf import SafePdfURLFetcher
+        from invoices.pdf_render import SafePdfURLFetcher
 
         return SafePdfURLFetcher()
 
@@ -2884,10 +2884,18 @@ class TestPdfRenderWiring:
     so that regression can't come back silently.
     """
 
+    @staticmethod
+    def _render_here(html_content, css_content, template):
+        """The separate process's render, where a patch can reach it."""
+        from invoices.pdf_render import render_pdf
+
+        return render_pdf(html_content, css_content)
+
     def test_invoice_render_wires_safe_fetcher_into_html_and_css(
         self, org_a, account_for_invoice
     ):
         from invoices import pdf
+        from invoices.pdf_render import SafePdfURLFetcher
 
         tpl = InvoiceTemplate.objects.create(
             name="Malicious",
@@ -2915,10 +2923,14 @@ class TestPdfRenderWiring:
             def __init__(self, **kwargs):
                 captured["css"] = kwargs
 
-        with patch("invoices.pdf.HTML", FakeHTML), patch("invoices.pdf.CSS", FakeCSS):
+        with (
+            patch("invoices.pdf_render.HTML", FakeHTML),
+            patch("invoices.pdf_render.CSS", FakeCSS),
+            patch.object(pdf, "_render_apart", self._render_here),
+        ):
             pdf.generate_invoice_pdf(inv)
 
-        assert isinstance(captured["html"].get("url_fetcher"), pdf.SafePdfURLFetcher)
+        assert isinstance(captured["html"].get("url_fetcher"), SafePdfURLFetcher)
         assert captured["css"].get("url_fetcher") is captured["html"]["url_fetcher"]
 
     def test_real_render_fetches_allowed_and_skips_blocked(
@@ -2959,7 +2971,10 @@ class TestPdfRenderWiring:
             fetched.append(url)
             return real_fetch(self, url, headers)
 
-        with patch("weasyprint.urls.URLFetcher.fetch", spy):
+        with (
+            patch("weasyprint.urls.URLFetcher.fetch", spy),
+            patch.object(pdf, "_render_apart", self._render_here),
+        ):
             out = pdf.generate_invoice_pdf(inv)
 
         assert out.startswith(b"%PDF-")

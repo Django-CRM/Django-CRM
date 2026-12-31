@@ -82,7 +82,7 @@ your contacts"), is shown after a workspace is created, and the home page shows 
 while the workspace is empty. `GET /api/dashboard/` and `GET /api/dashboard/today/` carry
 `empty_workspace` and `can_import` for that.
 
-All four endpoints share a per-user rate limit, scope `csv_import`, set with the `IMPORT_THROTTLE`
+All four endpoints, and the ticket import's two, share a per-user rate limit, scope `csv_import`, set with the `IMPORT_THROTTLE`
 environment variable (default `30/minute`). The frontend must also accept a 5 MB body, which means
 `BODY_SIZE_LIMIT=6M` on the web server (see
 [Environment variables](../reference/environment-variables.md#imports)).

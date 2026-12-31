@@ -10976,7 +10976,7 @@ export interface components {
             readonly account: components["schemas"]["AccountPicker"] | null;
             readonly contact: components["schemas"]["ContactPicker"] | null;
             readonly opportunity: components["schemas"]["OpportunityMinimal"] | null;
-            readonly converted_to_invoice: components["schemas"]["InvoiceList"] | null;
+            readonly converted_to_invoice: components["schemas"]["EstimateInvoiceRef"] | null;
             /** Format: uuid */
             readonly project: string | null;
             /** Format: uuid */
@@ -10986,7 +10986,7 @@ export interface components {
             readonly assigned_to: components["schemas"]["Profile"][];
             readonly teams: components["schemas"]["Teams"][];
             readonly is_expired: boolean;
-            readonly public_url: string;
+            readonly public_url: string | null;
             /** Format: date-time */
             readonly created_at: string;
             /**
@@ -11051,7 +11051,6 @@ export interface components {
             /** Start a project when accepted */
             start_project: boolean;
             project_billing_type: components["schemas"]["ProjectBillingTypeEnum"];
-            public_token: string;
             public_link_enabled: boolean;
             notes: string;
             /** Terms & Conditions */
@@ -11212,6 +11211,11 @@ export interface components {
         EstimateDetail: {
             estimate: components["schemas"]["Estimate"];
             custom_field_definitions: components["schemas"]["CustomFieldDefinition"][];
+        };
+        EstimateInvoiceRef: {
+            /** Format: uuid */
+            id: string;
+            invoice_number: string;
         };
         /** @description Serializer for Estimate Line Items */
         EstimateLineItem: {

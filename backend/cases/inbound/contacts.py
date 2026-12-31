@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
+from common.email_match import with_email
 from common.utils import split_full_name
 from contacts.models import Contact
 
@@ -34,13 +35,11 @@ def resolve_contact(parsed: ParsedEmail, org) -> Optional[Contact]:
     if not parsed.from_address:
         return None
 
-    existing = (
-        Contact.objects.filter(org=org, email__iexact=parsed.from_address)
-        .order_by("-created_at")
-        .first()
+    existing = with_email(
+        Contact.objects.filter(org=org).order_by("-created_at"), parsed.from_address
     )
     if existing:
-        return existing
+        return existing[0]
 
     first, last = _split_display_name(parsed.from_display_name, parsed.from_address)
     return Contact.objects.create(

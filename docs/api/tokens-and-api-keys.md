@@ -98,6 +98,12 @@ The reason is that both chains defeat revocation. A token that can mint another 
 revoked, since revoking it leaves whatever it already created working. A token that can read the org
 API key upgrades itself into a permanent org-wide credential that outlives its own revocation.
 
+From django-crm 1.69.1 a token cannot decide who has access either. It is answered `403`, whatever its
+scopes, on adding a member (`POST /api/users/`), on changing a member's role, `has_sales_access` or
+`has_marketing_access` (`PUT` and `PATCH /api/user/{id}/`; sending the stored value back is fine) and on
+switching a member back on (`POST /api/user/{id}/status/`). It may still edit a member's details and
+switch a member off.
+
 An installed Django app that serves its own root under `/api/` extends both lists from its
 `AppConfig.ready()` (1.43.0): `common.scopes.register_resource(name)` makes `name` a scope
 resource a token can be created with, and `common.scopes.register_credential_path(prefix)` adds a

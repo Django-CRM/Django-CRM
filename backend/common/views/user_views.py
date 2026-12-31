@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from cases.models import Case
 from cases.serializer import CaseSerializer, parent_access_context
 from common import swagger_params
+from common.email_match import with_email
 from common.models import Comment, PersonalAccessToken, Profile, Teams, User
 from common.module_deletes import delete_refusal
 from common.modules import KEYS, MODEL_MODULES, may_show_module, only_available
@@ -29,7 +30,12 @@ from common.serializer import (
     UserUpdateStatusSwaggerSerializer,
 )
 from common.tasks import send_email_user_delete
-from common.token_access import only_token_readable, token_may_read
+from common.token_access import (
+    from_token,
+    only_token_readable,
+    refuse_token,
+    token_may_read,
+)
 from common.utils import COUNTRIES, ROLES
 from contacts.models import Contact
 from contacts.serializer import ContactSerializer
@@ -45,6 +51,20 @@ STATUS_FILTER = {
     "in active": False,
     "inactive": False,
 }
+
+
+# Access a token handed out would outlive the token; see `common.scopes`.
+_TOKEN_ACCESS = (
+    "API tokens cannot add members or change what a member may access. "
+    "Sign in to do that."
+)
+
+
+def _refuse_access_change(params, profile):
+    """Refuse a token that changes a member's role or access flags. Sending the
+    stored value back is not a change."""
+    if from_token() and CreateProfileSerializer.access_changes(params, profile):
+        refuse_token(_TOKEN_ACCESS)
 
 
 def _valid_token_counts_by_profile(org):
@@ -150,6 +170,7 @@ class UsersListView(APIView, CappedLimitOffsetPagination):
                 {"error": True, "errors": "Permission Denied"},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        refuse_token(_TOKEN_ACCESS)
         params = request.data
         if params:
             user_serializer = CreateUserSerializer(data=params, org=request.profile.org)
@@ -185,7 +206,7 @@ class UsersListView(APIView, CappedLimitOffsetPagination):
                         address_obj = address_serializer.save(org=request.profile.org)
 
                     email = user_serializer.validated_data["email"]
-                    user = User.objects.filter(email__iexact=email).first()
+                    user = next(iter(with_email(User.objects.all(), email)), None)
                     if user is None:
                         user = user_serializer.save(is_active=True)
                     # An existing account is reused as-is: the inviting admin
@@ -465,6 +486,7 @@ class UserDetailView(APIView):
                 {"error": True, "errors": "User company doesnot match with header...."},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        _refuse_access_change(params, profile)
         serializer = CreateUserSerializer(
             data=params,
             instance=profile.user,
@@ -546,6 +568,7 @@ class UserDetailView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        _refuse_access_change(params, profile)
         serializer = CreateUserSerializer(
             data=params,
             instance=profile.user,
@@ -666,6 +689,8 @@ class UserStatusView(APIView):
         if params.get("status"):
             user_status = params.get("status")
             if user_status == "Active":
+                if not profile.is_active:
+                    refuse_token(_TOKEN_ACCESS)
                 profile.is_active = True
             elif user_status == "Inactive":
                 # Deactivating a profile is the one remaining way to strand an

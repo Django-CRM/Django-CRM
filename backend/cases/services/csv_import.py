@@ -35,6 +35,7 @@ from cases.models import Case
 from cases.signals import route_after_relations
 from cases.workflow import DUPLICATE_BY_MERGE_ONLY
 from common.alerts import quiet
+from common.email_match import looks_like_email
 from common.models import Profile, Tags, Teams
 from common.utils import CASE_TYPE, PRIORITY_CHOICE, STATUS_CHOICE
 from contacts.access import replace_visible_contacts, visible_contacts_qs
@@ -55,7 +56,6 @@ KNOWN_HEADERS = REQUIRED_HEADERS + OPTIONAL_HEADERS
 MAX_ROWS = 5000
 NAME_MAX_LEN = 64
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 @dataclass
@@ -450,7 +450,7 @@ def _validate_and_build(
 
     contact_ids: list[str] = []
     for email in _split_multi(record.get("contact_emails", "")):
-        if not EMAIL_RE.match(email):
+        if not looks_like_email(email):
             errors.append(
                 RowError(idx, "contact_emails", f"'{email}' is not a valid email")
             )
@@ -469,7 +469,7 @@ def _validate_and_build(
 
     assigned_ids: list[str] = []
     for email in _split_multi(record.get("assigned_emails", "")):
-        if not EMAIL_RE.match(email):
+        if not looks_like_email(email):
             errors.append(
                 RowError(idx, "assigned_emails", f"'{email}' is not a valid email")
             )

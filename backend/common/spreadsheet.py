@@ -12,11 +12,21 @@ import zipfile
 from dataclasses import dataclass
 
 import openpyxl
+from openpyxl.xml.constants import ARC_STYLE
+from openpyxl.xml.functions import fromstring
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_XLSX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
 MAX_XLSX_ENTRIES = 1000
 MAX_COLUMNS = 1000
+
+# Excel's own limits on a number format and on the styles in one workbook, and
+# far more square brackets than its colors, conditions and locales need. The
+# reader runs a pattern over the format of every style, and the pattern's cost
+# grows with the square of the brackets.
+_MAX_FORMAT_LENGTH = 255
+_MAX_FORMAT_BRACKETS = 20
+_MAX_CELL_STYLES = 65_490
 
 # A sheet's declared size (its <dimension> element) is not trusted: it can
 # claim a million rows and 16,384 columns while holding one cell, and the
@@ -182,10 +192,30 @@ def _check_zip(data: bytes) -> None:
         raise SpreadsheetError(_XLSX_TOO_LARGE)
 
 
+def _check_styles(data: bytes) -> None:
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        try:
+            styles = fromstring(zf.read(ARC_STYLE))
+        except KeyError:
+            return
+    cell_styles = 0
+    for element in styles.iter():
+        name = str(element.tag).rpartition("}")[2]
+        if name == "xf":
+            cell_styles += 1
+        elif name == "numFmt":
+            code = element.get("formatCode") or ""
+            if len(code) > _MAX_FORMAT_LENGTH or code.count("[") > _MAX_FORMAT_BRACKETS:
+                raise SpreadsheetError(_XLSX_UNREADABLE)
+    if cell_styles > _MAX_CELL_STYLES:
+        raise SpreadsheetError(_XLSX_TOO_LARGE)
+
+
 def _read_xlsx(data: bytes, max_rows: int) -> Table:
     _check_zip(data)
     wb = None
     try:
+        _check_styles(data)
         wb = openpyxl.load_workbook(
             io.BytesIO(data), read_only=True, data_only=True, keep_links=False
         )

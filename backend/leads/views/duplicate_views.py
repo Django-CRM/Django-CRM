@@ -49,7 +49,7 @@ class LeadDuplicates(DuplicateSpec):
         }
 
     @staticmethod
-    def merge_refusal(record):
+    def merge_refusal(profile, record):
         # A converted lead already became an account, a contact and a deal.
         # Merging into it would park open work on a record nobody lists;
         # merging it away would delete the lead those three came from.

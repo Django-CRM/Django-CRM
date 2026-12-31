@@ -15,7 +15,7 @@ from common.serializer import (
     TeamsSerializer,
     UserSerializer,
 )
-from common.token_access import token_may_read
+from common.token_access import token_may_read, token_may_write
 from common.utils import validate_upload_size
 from contacts.access import visible_contacts_qs
 from contacts.models import Contact
@@ -270,6 +270,9 @@ def _validate_hex_color(value):
     return value
 
 
+TEMPLATE_MAX_LENGTH = 200_000
+
+
 class InvoiceTemplateCreateSerializer(serializers.ModelSerializer):
     """Serializer for creating/updating Invoice Templates"""
 
@@ -287,6 +290,10 @@ class InvoiceTemplateCreateSerializer(serializers.ModelSerializer):
             "footer_text",
             "is_default",
         )
+        extra_kwargs = {
+            "template_html": {"max_length": TEMPLATE_MAX_LENGTH},
+            "template_css": {"max_length": TEMPLATE_MAX_LENGTH},
+        }
 
     def validate_primary_color(self, value):
         return _validate_hex_color(value)
@@ -1339,6 +1346,11 @@ class EstimateListSerializer(serializers.ModelSerializer):
         return self.context.get("approvals", {}).get(obj.pk)
 
 
+class EstimateInvoiceRefSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    invoice_number = serializers.CharField()
+
+
 class EstimateSerializer(serializers.ModelSerializer):
     """Full Estimate serializer"""
 
@@ -1348,7 +1360,8 @@ class EstimateSerializer(serializers.ModelSerializer):
     # The name only: mobile reads it, the web reads `contact_name` from lists.
     contact = ContactPickerSerializer(read_only=True, allow_null=True)
     opportunity = OpportunityMinimalSerializer(read_only=True, allow_null=True)
-    converted_to_invoice = InvoiceListSerializer(read_only=True, allow_null=True)
+    # Named only, as in the list: seeing an estimate is not access to its invoice.
+    converted_to_invoice = EstimateInvoiceRefSerializer(read_only=True, allow_null=True)
     project = serializers.PrimaryKeyRelatedField(read_only=True, allow_null=True)
     deposit_invoice = serializers.PrimaryKeyRelatedField(
         read_only=True, allow_null=True
@@ -1358,11 +1371,17 @@ class EstimateSerializer(serializers.ModelSerializer):
     assigned_to = ProfileSerializer(read_only=True, many=True)
     teams = TeamsSerializer(read_only=True, many=True)
     is_expired = serializers.BooleanField(read_only=True)
-    public_url = serializers.CharField(read_only=True)
+    public_url = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_public_url(self, obj):
+        """The client's link. It accepts or declines the estimate without
+        signing in, so a token that may not write invoices gets null."""
+        return obj.public_url if token_may_write("invoices") else None
 
     class Meta:
         model = Estimate
-        fields = "__all__"
+        exclude = ("public_token",)
 
 
 class EstimateCreateSerializer(serializers.ModelSerializer):
