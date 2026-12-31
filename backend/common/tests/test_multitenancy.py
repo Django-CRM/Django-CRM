@@ -9,7 +9,9 @@ Run with: pytest common/tests/test_multitenancy.py -v
 
 from unittest.mock import MagicMock
 
+import pytest
 from django.core.exceptions import ValidationError
+from django.db import ProgrammingError, connection, transaction
 from django.test import RequestFactory, TestCase
 from rest_framework.test import APIClient
 
@@ -17,6 +19,7 @@ from accounts.models import Account
 from common.middleware.get_company import GetProfileAndOrg
 from common.models import Attachments, Comment, Org, Profile, Teams, User
 from common.serializer import OrgAwareRefreshToken
+from common.testing import clear_rls_context, rls_org, set_rls_context
 from leads.models import Lead
 
 
@@ -339,193 +342,49 @@ class TestNullOrgPrevention(MultiTenancyBaseTestCase):
             comment.save()
 
 
+@pytest.mark.postgres_only
 class TestRLSIntegration(MultiTenancyBaseTestCase):
+    """The database's own isolation, under a role the policies bind.
+
+    Raw SQL on purpose: no ORM filter may stand between these reads and RLS.
     """
-    Test Row-Level Security at the database level.
-
-    These tests verify that PostgreSQL RLS policies properly isolate
-    data between organizations. They require:
-    - PostgreSQL database
-    - Non-superuser database connection (superusers bypass RLS)
-    - RLS migrations applied
-    """
-
-    @classmethod
-    def setUpClass(cls):
-        """Check if RLS testing is possible."""
-        super().setUpClass()
-        from django.db import connection
-
-        # Check if using PostgreSQL
-        cls.is_postgres = connection.vendor == "postgresql"
-
-        if cls.is_postgres:
-            # Check if database user is a superuser (which bypasses RLS)
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    "SELECT usesuper FROM pg_user WHERE usename = current_user"
-                )
-                result = cursor.fetchone()
-                cls.is_superuser = result[0] if result else True
 
     def setUp(self):
         super().setUp()
+        self.addCleanup(clear_rls_context)
+        with rls_org(self.org_a):
+            self.lead_a = Lead.objects.create(first_name="A", org=self.org_a)
+        with rls_org(self.org_b):
+            self.lead_b = Lead.objects.create(first_name="B", org=self.org_b)
 
-        # Create test data in each org
-        self.lead_a = Lead.objects.create(
-            first_name="Lead", last_name="OrgA", email="lead_a@test.com", org=self.org_a
-        )
-        self.lead_b = Lead.objects.create(
-            first_name="Lead", last_name="OrgB", email="lead_b@test.com", org=self.org_b
-        )
-
-        self.account_a = Account.objects.create(
-            name="Account A", email="account_a@test.com", org=self.org_a
-        )
-        self.account_b = Account.objects.create(
-            name="Account B", email="account_b@test.com", org=self.org_b
-        )
+    def _visible_leads(self):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT id FROM lead")
+            return [row[0] for row in cursor.fetchall()]
 
     def test_empty_context_returns_no_rows(self):
-        """With empty RLS context, queries should return zero rows (fail-safe)."""
-        if not self.is_postgres:
-            self.skipTest("RLS requires PostgreSQL")
-
-        if self.is_superuser:
-            self.skipTest(
-                "RLS is bypassed for superusers - use non-superuser for testing"
-            )
-
-        from django.db import connection
-
-        with connection.cursor() as cursor:
-            # Clear the org context (empty string means no context)
-            cursor.execute("SELECT set_config('app.current_org', '', true)")
-
-            # Query should return no rows due to NULLIF fail-safe
-            cursor.execute("SELECT COUNT(*) FROM lead")
-            count = cursor.fetchone()[0]
-
-            self.assertEqual(count, 0, "Empty context should return zero rows")
+        clear_rls_context()
+        self.assertEqual(self._visible_leads(), [])
 
     def test_rls_isolates_between_orgs(self):
-        """RLS should isolate data between organizations."""
-        if not self.is_postgres:
-            self.skipTest("RLS requires PostgreSQL")
-
-        if self.is_superuser:
-            self.skipTest(
-                "RLS is bypassed for superusers - use non-superuser for testing"
-            )
-
-        from django.db import connection
-
-        with connection.cursor() as cursor:
-            # Set context to org_a
-            cursor.execute(
-                "SELECT set_config('app.current_org', %s, true)", [str(self.org_a.id)]
-            )
-
-            # Should only see org_a's lead
-            cursor.execute("SELECT id, first_name FROM lead")
-            leads = cursor.fetchall()
-
-            self.assertEqual(len(leads), 1, "Should only see one lead")
-            self.assertEqual(str(leads[0][0]), str(self.lead_a.id))
-
-            # Now switch to org_b
-            cursor.execute(
-                "SELECT set_config('app.current_org', %s, true)", [str(self.org_b.id)]
-            )
-
-            cursor.execute("SELECT id, first_name FROM lead")
-            leads = cursor.fetchall()
-
-            self.assertEqual(len(leads), 1, "Should only see one lead")
-            self.assertEqual(str(leads[0][0]), str(self.lead_b.id))
+        set_rls_context(self.org_a)
+        self.assertEqual(self._visible_leads(), [self.lead_a.id])
+        set_rls_context(self.org_b)
+        self.assertEqual(self._visible_leads(), [self.lead_b.id])
 
     def test_rls_prevents_insert_to_wrong_org(self):
-        """RLS should prevent inserting records with wrong org_id."""
-        if not self.is_postgres:
-            self.skipTest("RLS requires PostgreSQL")
-
-        if self.is_superuser:
-            self.skipTest(
-                "RLS is bypassed for superusers - use non-superuser for testing"
-            )
-
-        import uuid
-
-        from django.db import connection
-
-        with connection.cursor() as cursor:
-            # Set context to org_a
-            cursor.execute(
-                "SELECT set_config('app.current_org', %s, true)", [str(self.org_a.id)]
-            )
-
-            # Try to insert lead with org_b's ID (should fail due to WITH CHECK)
-            new_id = uuid.uuid4()
-            try:
-                cursor.execute(
-                    """
-                    INSERT INTO lead (id, first_name, last_name, email, org_id, created_at, updated_at)
-                    VALUES (%s, 'Test', 'Wrong Org', 'wrong@test.com', %s, NOW(), NOW())
-                """,
-                    [str(new_id), str(self.org_b.id)],
-                )
-                self.fail("Should not be able to insert record with wrong org_id")
-            except Exception:
-                # Expected - RLS should prevent this insert
-                pass
+        set_rls_context(self.org_a)
+        with self.assertRaisesMessage(ProgrammingError, "row-level security"):
+            with transaction.atomic():
+                Lead.objects.create(first_name="Wrong", org=self.org_b)
+        Lead.objects.create(first_name="Right", org=self.org_a)
 
     def test_celery_task_rls_context(self):
-        """Celery tasks should be able to set RLS context."""
-        if not self.is_postgres:
-            self.skipTest("RLS requires PostgreSQL")
+        from common.tasks import set_rls_context as task_context
 
-        if self.is_superuser:
-            self.skipTest(
-                "RLS is bypassed for superusers - use non-superuser for testing"
-            )
-
-        from django.db import connection
-
-        from common.tasks import set_rls_context
-
-        # Simulate Celery task setting RLS context
-        set_rls_context(str(self.org_a.id))
-
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT current_setting('app.current_org', true)")
-            context = cursor.fetchone()[0]
-
-            self.assertEqual(context, str(self.org_a.id))
-
-    def test_rls_status_check(self):
-        """Verify RLS is enabled on key tables."""
-        if not self.is_postgres:
-            self.skipTest("RLS requires PostgreSQL")
-
-        from django.db import connection
-
-        with connection.cursor() as cursor:
-            for table in ["lead", "accounts", "contacts"]:
-                cursor.execute(
-                    """
-                    SELECT relrowsecurity, relforcerowsecurity
-                    FROM pg_class
-                    WHERE relname = %s AND relnamespace = 'public'::regnamespace
-                """,
-                    [table],
-                )
-                result = cursor.fetchone()
-
-                if result:
-                    rls_enabled, rls_forced = result
-                    # Just check that RLS is enabled
-                    if not rls_enabled:
-                        self.fail(f"RLS not enabled on {table}")
+        clear_rls_context()
+        task_context(str(self.org_a.id))
+        self.assertEqual(self._visible_leads(), [self.lead_a.id])
 
 
 class TestPermissionClasses(MultiTenancyBaseTestCase):

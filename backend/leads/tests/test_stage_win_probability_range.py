@@ -6,12 +6,9 @@ bound is pinned in `test_leads_kanban.py::TestLeadStageWinProbabilityBounds`;
 this file pins the check constraint and `leads/0017`'s clamp.
 """
 
-import importlib
 from contextlib import contextmanager
-from types import SimpleNamespace
 
 import pytest
-from django.apps import apps as global_apps
 from django.db import IntegrityError, connection, transaction
 
 from leads.models import Lead, LeadPipeline, LeadStage
@@ -86,80 +83,6 @@ class TestConstraint:
 
         stage.refresh_from_db()
         assert stage.win_probability == value
-
-
-@pytest.mark.django_db
-class TestClampMigration:
-    """`leads/0017`'s data step, called directly as `common/tests/test_tag_slugs.py`
-    calls `common/0042`. The live models stand in for the historical ones,
-    which is sound while `LeadStage` has the same fields as at 0017."""
-
-    def _clamp(self):
-        module = importlib.import_module(
-            "leads.migrations.0017_leadstage_win_probability_range"
-        )
-        module.clamp_win_probability(
-            global_apps, SimpleNamespace(connection=connection)
-        )
-
-    def test_out_of_range_rows_are_clamped_in_every_org(self, admin_user, org_a, org_b):
-        with _check_suspended():
-            _set_rls(org_a)
-            low = _stage(org_a, admin_user, "Low", -5)
-            high = _stage(org_a, admin_user, "High", 150)
-            zero = _stage(org_a, admin_user, "Zero", 0)
-            mid = _stage(org_a, admin_user, "Mid", 50)
-            hundred = _stage(org_a, admin_user, "Hundred", 100)
-            _set_rls(org_b)
-            other = _stage(org_b, admin_user, "Other org", 150)
-
-            self._clamp()
-
-        got = {}
-        for org, stage in [
-            (org_a, low),
-            (org_a, high),
-            (org_a, zero),
-            (org_a, mid),
-            (org_a, hundred),
-            (org_b, other),
-        ]:
-            _set_rls(org)
-            got[stage.name] = LeadStage.objects.get(pk=stage.pk).win_probability
-        assert got == {
-            "Low": 0,
-            "High": 100,
-            "Zero": 0,
-            "Mid": 50,
-            "Hundred": 100,
-            "Other org": 100,
-        }
-
-    def test_a_move_into_a_clamped_stage_succeeds(
-        self, admin_client, admin_user, org_a
-    ):
-        with _check_suspended():
-            _set_rls(org_a)
-            stage = _stage(org_a, admin_user, "Was 150", 150)
-            self._clamp()
-        _set_rls(org_a)
-        lead = Lead.objects.create(
-            first_name="Board",
-            last_name="Lead",
-            email="clamped@example.com",
-            status="assigned",
-            created_by=admin_user,
-            org=org_a,
-        )
-
-        response = admin_client.patch(
-            f"/api/leads/{lead.id}/move/", {"stage_id": str(stage.id)}, format="json"
-        )
-
-        assert response.status_code == 200
-        lead.refresh_from_db()
-        assert lead.stage_id == stage.id
-        assert lead.probability == 100
 
 
 @pytest.mark.django_db

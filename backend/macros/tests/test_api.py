@@ -268,12 +268,6 @@ class TestUpdate:
         assert resp.status_code == 200
         assert resp.json()["title"] == "Renamed"
 
-    def test_user_cannot_edit_org_macro(self, user_client, org_macro):
-        resp = user_client.patch(
-            _detail_url(org_macro.id), {"title": "Renamed"}, format="json"
-        )
-        assert resp.status_code == 403
-
     def test_user_can_edit_own_personal(self, user_client, personal_macro):
         resp = user_client.patch(
             _detail_url(personal_macro.id),

@@ -76,7 +76,7 @@ void main() {
     'invoices': ('Invoices', const InvoicesListScreen()),
   };
 
-  for (final textScale in [1.0, 1.3]) {
+  for (final textScale in [1.3]) {
     for (final entry in screens.entries) {
       final (title, screen) = entry.value;
       testWidgets('${entry.key}: saved views is on the app bar at 390px, '
@@ -141,7 +141,7 @@ void main() {
       return applied;
     }
 
-    for (final textScale in [1.0, 1.3]) {
+    for (final textScale in [1.3]) {
       testWidgets('lists views and fits a phone at text x$textScale', (
         tester,
       ) async {

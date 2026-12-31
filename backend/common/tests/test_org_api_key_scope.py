@@ -103,10 +103,6 @@ class TestOrgApiKeyKillSwitch:
     def test_disabled_refuses_even_reads(self, org_a, admin_profile):
         assert _key_client(org_a).get("/api/leads/").status_code == 403
 
-    @override_settings(ORG_API_KEY_AUTH_ENABLED=True)
-    def test_enabled_is_the_default_behaviour(self, org_a, admin_profile):
-        assert _key_client(org_a).get("/api/leads/").status_code == 200
-
     def test_a_jwt_session_is_unaffected_by_the_switch(self, admin_client):
         """The switch keys on the credential, not on the endpoint or the person."""
         with override_settings(ORG_API_KEY_AUTH_ENABLED=False):

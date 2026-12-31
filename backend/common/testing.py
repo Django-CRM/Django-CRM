@@ -381,11 +381,16 @@ def django_db_modify_db_settings(
     Building it takes about a minute and every worker needs one. The first
     worker here builds it as usual and keeps a copy; the rest start from that
     copy, where Django's own `migrate` then finds nothing left to apply.
+
+    With `TEST_DATABASE_COPY=ready` the copy is already there (CI restores it
+    from a dump), and no worker builds it.
     """
     if not hasattr(request.config, "workerinput"):
         return
     shared = tmp_path_factory.getbasetemp().parent
     copy = shared / "test-database"
+    if os.environ.get("TEST_DATABASE_COPY") == "ready":
+        copy.touch()
     creation = connection.creation
     build, create_empty = creation.create_test_db, creation._create_test_db
 

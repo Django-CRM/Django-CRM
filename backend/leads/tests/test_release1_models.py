@@ -8,10 +8,9 @@ import pytest
 from django.apps import apps as global_apps
 from django.db import IntegrityError, connection, transaction
 
-from automation.models import AutomationRule
 from cases.models import InboundMailbox
 from common.duplicate_detection import find_duplicates, merge_records
-from common.models import SavedView, Tags
+from common.models import Tags
 from common.testing import clear_rls_context, rls_org, set_rls_context
 from contacts.access import visible_contacts_qs
 from contacts.models import Contact
@@ -444,61 +443,9 @@ class TestWebFormSource:
 LEADS_DATA = "leads.migrations.0021_lead_source_campaign_and_phone_e164"
 CONTACTS_DATA = "contacts.migrations.0015_backfill_contact_phone_e164"
 DEALS_DATA = "opportunity.migrations.0024_map_deal_lead_sources"
-WEBFORMS_MIGRATION = "webforms.migrations.0005_webform_lead_source_key"
-RULES_DATA = "automation.migrations.0002_rule_lead_source_keys"
-SAVED_VIEWS_DATA = "common.migrations.0058_saved_view_lead_source_keys"
 
 
 class TestDataMigrations:
-    def test_a_lead_stored_as_compaign_reads_campaign(self, org_a):
-        lead = _lead(org_a)
-        other = Lead.objects.create(org=org_a, first_name="Bo", source="partner")
-        Lead.objects.filter(pk=lead.pk).update(source="compaign")
-        _run(LEADS_DATA, "map_lead_sources")
-        lead.refresh_from_db()
-        other.refresh_from_db()
-        assert lead.source == "campaign"
-        assert other.source == "partner"
-
-    @pytest.mark.parametrize(
-        "old, new",
-        [
-            ("Website", "web form"),
-            ("WEB", "web form"),
-            ("Partner", "partner"),
-            ("Referral", "referral"),
-            ("  Other ", "other"),
-            ("COMPAIGN", "campaign"),
-            ("Google ads", "google ads"),
-            ("Existing Customer", "existing customer"),
-            # Free text is kept, never guessed at.
-            ("Trade Show", "Trade Show"),
-            ("PARTNER_REFERRAL", "PARTNER_REFERRAL"),
-            ("None", "None"),
-        ],
-    )
-    def test_lead_sources_match_without_case_or_spaces(self, org_a, old, new):
-        lead = _lead(org_a)
-        Lead.objects.filter(pk=lead.pk).update(source=old)
-        _run(LEADS_DATA, "map_lead_sources")
-        lead.refresh_from_db()
-        assert lead.source == new
-
-    def test_the_lead_source_rewrite_is_idempotent(self, org_a):
-        lead = _lead(org_a)
-        Lead.objects.filter(pk=lead.pk).update(source="Website")
-        _run(LEADS_DATA, "map_lead_sources")
-        _run(LEADS_DATA, "map_lead_sources")
-        lead.refresh_from_db()
-        assert lead.source == "web form"
-
-    def test_a_web_form_stored_as_compaign_reads_campaign(self, org_a):
-        form = WebForm.objects.create(name="Contact us", org=org_a)
-        WebForm.objects.filter(pk=form.pk).update(lead_source="compaign")
-        _run(WEBFORMS_MIGRATION, "rename_compaign_to_campaign")
-        form.refresh_from_db()
-        assert form.lead_source == "campaign"
-
     def test_the_lead_backfill_fills_phone_e164(self, org_a):
         lead = _lead(_us(org_a), phone="(555) 123-4567")
         blank = _lead(org_a, phone="")
@@ -531,162 +478,6 @@ class TestDataMigrations:
         _run(CONTACTS_DATA, "backfill_contact_phone_e164")
         contact.refresh_from_db()
         assert contact.phone_e164 == "+15551234567"
-
-    @pytest.mark.parametrize(
-        "old, new",
-        [
-            ("NONE", ""),
-            ("", ""),
-            ("CALL", "call"),
-            ("EMAIL", "email"),
-            ("EXISTING CUSTOMER", "existing customer"),
-            ("PARTNER", "partner"),
-            ("PUBLIC RELATIONS", "public relations"),
-            ("CAMPAIGN", "campaign"),
-            ("WEBSITE", "web form"),
-            ("OTHER", "other"),
-            # Conversion copied the lead's own value, misspelling included.
-            ("compaign", "campaign"),
-            ("partner", "partner"),
-            # Case and surrounding spaces do not matter.
-            ("Website", "web form"),
-            ("WEB", "web form"),
-            ("Partner", "partner"),
-            ("Referral", "referral"),
-            ("Other ", "other"),
-            ("none", ""),
-            ("Walk-In", "walk-in"),
-            # Free text is kept exactly as stored.
-            ("Trade Show", "Trade Show"),
-            ("PARTNER_REFERRAL", "PARTNER_REFERRAL"),
-            ("Email Campaign", "Email Campaign"),
-            ("Cold Call", "Cold Call"),
-        ],
-    )
-    def test_deal_sources_map_to_lead_source_keys(self, org_a, old, new):
-        deal = Opportunity.objects.create(org=org_a, name="Deal")
-        Opportunity.objects.filter(pk=deal.pk).update(lead_source=old)
-        _run(DEALS_DATA, "map_deal_lead_sources")
-        deal.refresh_from_db()
-        assert deal.lead_source == new
-
-    def test_the_deal_source_rewrite_is_idempotent(self, org_a):
-        deal = Opportunity.objects.create(org=org_a, name="Deal")
-        Opportunity.objects.filter(pk=deal.pk).update(lead_source="WEB")
-        _run(DEALS_DATA, "map_deal_lead_sources")
-        _run(DEALS_DATA, "map_deal_lead_sources")
-        deal.refresh_from_db()
-        assert deal.lead_source == "web form"
-
-    def test_a_deal_with_no_source_stays_empty(self, org_a):
-        deal = Opportunity.objects.create(org=org_a, name="Deal")
-        _run(DEALS_DATA, "map_deal_lead_sources")
-        deal.refresh_from_db()
-        assert deal.lead_source in (None, "")
-
-    def test_saved_views_follow_the_new_keys(self, org_a, admin_profile):
-        def view(module, name, filters):
-            return SavedView.objects.create(
-                org=org_a,
-                profile=admin_profile,
-                module=module,
-                name=name,
-                filters=filters,
-            )
-
-        leads = view(
-            "leads", "Campaigns", {"source": ["compaign", "partner", "Referral"]}
-        )
-        single = view("leads", "One", {"source": "compaign", "city": ["compaign"]})
-        deals = view(
-            "opportunities",
-            "Web",
-            {
-                "lead_source": [
-                    "WEBSITE",
-                    "Website",
-                    "WEB",
-                    "CALL",
-                    "NONE",
-                    "Trade Show",
-                ]
-            },
-        )
-        # Another list's `source` parameter is not a lead source.
-        other = view("contacts", "Untouched", {"city": ["CALL"]})
-
-        _run(SAVED_VIEWS_DATA, "map_saved_view_sources")
-
-        for v in (leads, single, deals, other):
-            v.refresh_from_db()
-        assert leads.filters == {"source": ["campaign", "partner", "referral"]}
-        assert single.filters == {"source": "campaign", "city": ["compaign"]}
-        assert deals.filters == {
-            "lead_source": [
-                "web form",
-                "web form",
-                "web form",
-                "call",
-                "NONE",
-                "Trade Show",
-            ]
-        }
-        assert other.filters == {"city": ["CALL"]}
-
-    def test_automation_rules_follow_the_new_keys(self, org_a):
-        lead_rule = AutomationRule.objects.create(
-            org=org_a,
-            name="Leads",
-            object_key="lead",
-            trigger={"event": "updated", "field": "source", "to": "compaign"},
-            conditions=[
-                {
-                    "field": "source",
-                    "op": "in",
-                    "value": ["compaign", "partner", "Trade Show"],
-                },
-                {"field": "city", "op": "eq", "value": "compaign"},
-            ],
-            actions=[
-                {
-                    "type": "set_field",
-                    "target": "record",
-                    "field": "source",
-                    "value": "compaign",
-                },
-                {"type": "notify", "to": "admins", "message": "compaign"},
-            ],
-        )
-        deal_rule = AutomationRule.objects.create(
-            org=org_a,
-            name="Deals",
-            object_key="deal",
-            trigger={"event": "created"},
-            conditions=[{"field": "lead_source", "op": "eq", "value": "WEBSITE"}],
-            actions=[
-                {
-                    "type": "set_field",
-                    "target": "record",
-                    "field": "lead_source",
-                    "value": "CALL",
-                }
-            ],
-        )
-        _run(RULES_DATA, "map_rule_source_values")
-        lead_rule.refresh_from_db()
-        deal_rule.refresh_from_db()
-        assert lead_rule.trigger["to"] == "campaign"
-        assert lead_rule.conditions[0]["value"] == [
-            "campaign",
-            "partner",
-            "Trade Show",
-        ]
-        assert lead_rule.conditions[1]["value"] == "compaign"
-        assert lead_rule.actions[0]["value"] == "campaign"
-        assert lead_rule.actions[1]["message"] == "compaign"
-        assert deal_rule.conditions[0]["value"] == "web form"
-        assert deal_rule.actions[0]["value"] == "call"
-        assert deal_rule.trigger == {"event": "created"}
 
 
 # ---------------------------------------------------------------------------

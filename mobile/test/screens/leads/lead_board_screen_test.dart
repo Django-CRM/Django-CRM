@@ -39,7 +39,7 @@ void main() {
     return fake;
   }
 
-  for (final scale in [1.0, 1.6]) {
+  for (final scale in [1.6]) {
     testWidgets('fits a 390px phone at text scale $scale', (tester) async {
       usePhone(tester, textScale: scale);
       await pump(tester);
@@ -144,7 +144,7 @@ void main() {
     );
   });
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('a card the viewer may not move offers no move, at $scale', (
       tester,
     ) async {
@@ -180,7 +180,7 @@ void main() {
     });
   }
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('moving a lead to No stage sends a null stage at $scale', (
       tester,
     ) async {

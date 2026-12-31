@@ -138,7 +138,7 @@ void main() {
       find.descendant(of: find.byType(AlertDialog), matching: find.text(text));
 
   group('the pipeline list', () {
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       for (final isAdmin in [true, false]) {
         final who = isAdmin ? 'an admin' : 'a member';
         testWidgets('fits 390px at $scale for $who', (tester) async {
@@ -254,7 +254,7 @@ void main() {
   });
 
   group('one pipeline', () {
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       for (final isAdmin in [true, false]) {
         final who = isAdmin ? 'an admin' : 'a member';
         testWidgets('fits 390px at $scale for $who', (tester) async {

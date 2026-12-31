@@ -33,7 +33,7 @@ Two versions in this repo are deliberately not part of it:
 
 | Job | What it proves |
 | --- | --- |
-| `ci-passed` | `tests.yml` passed on exactly these files: both databases, the RLS pass, the web checks and the migration check. It does not run the suite again. It accepts the run of the branch that was merged when the files are identical, otherwise waits for the run on the merge commit, and stops the release if that failed. |
+| `ci-passed` | `tests.yml` passed on exactly these files: the backend suite, the RLS pass, the web checks and the migration check. It does not run the suite again. It accepts the run of the branch that was merged when the files are identical, otherwise waits for the run on the merge commit, and stops the release if that failed. |
 | `build` | The tag matches the packaged version. The wheel and sdist build, the README renders on PyPI, and the wheel starts Django and resolves its templates **from a clean environment outside the source tree**. |
 | `publish` | Uploads to PyPI over OIDC. Tag refs only. |
 | `frontend-image`, `backend-image` | Build and push the GHCR images. Tag refs only, and gated on `publish`. |

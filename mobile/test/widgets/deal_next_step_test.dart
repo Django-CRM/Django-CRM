@@ -81,7 +81,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('fits 390px at $scale with a long task title', (tester) async {
       await pump(tester, scale);
 

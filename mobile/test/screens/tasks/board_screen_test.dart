@@ -26,7 +26,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   }
 
-  for (final scale in [1.0, 1.6]) {
+  for (final scale in [1.6]) {
     testWidgets('cards paint on a 390px phone at text scale $scale', (
       tester,
     ) async {

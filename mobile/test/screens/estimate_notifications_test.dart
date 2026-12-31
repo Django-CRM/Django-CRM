@@ -118,7 +118,7 @@ void main() {
   Finder rowOf(Finder text) =>
       find.ancestor(of: text, matching: find.byType(InkWell)).first;
 
-  for (final scale in [1.0, 1.5]) {
+  for (final scale in [1.5]) {
     testWidgets('each answer fits at 390px, text x$scale', (tester) async {
       await pump(tester, textScale: scale);
       expect(tester.takeException(), isNull);

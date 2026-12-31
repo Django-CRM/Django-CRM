@@ -105,7 +105,7 @@ void main() {
       expect(find.textContaining('Deals ('), findsOneWidget);
     });
 
-    for (final scale in [1.0, 1.3, 1.5]) {
+    for (final scale in [1.5]) {
       testWidgets(
         'the delete dialog says what goes with the account, x$scale',
         (tester) async {

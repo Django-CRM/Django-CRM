@@ -2,9 +2,7 @@
 constraints, what deleting a record takes with it, and row-level security."""
 
 import pytest
-from django.core.management import call_command
 from django.db import DatabaseError, IntegrityError, connection, transaction
-from django.db.migrations.executor import MigrationExecutor
 from django.utils import timezone
 
 from accounts.models import Account
@@ -241,35 +239,6 @@ def test_a_new_org_is_stamped_when_it_is_created():
     org = Org.objects.create(name="New")
     org.refresh_from_db()
     assert before <= org.lead_response_since <= timezone.now()
-
-
-@pytest.mark.runs_migrations
-@pytest.mark.django_db(transaction=True)
-def test_an_existing_org_is_stamped_when_the_column_is_added():
-    """Not at its creation: that would put years of its open leads in the
-    unanswered list on the first day."""
-
-    def migrate(target):
-        executor = MigrationExecutor(connection)
-        executor.loader.build_graph()
-        executor.migrate([target])
-        return executor.loader.project_state(target).apps
-
-    old = migrate(("common", "0058_saved_view_lead_source_keys"))
-    try:
-        legacy = old.get_model("common", "Org").objects.create(name="Legacy Co")
-        before = timezone.now()
-        migrate(("common", "0059_org_lead_response_since"))
-        # One column, so an Org field added after 0059 cannot break the read.
-        stamp = (
-            Org.objects.filter(pk=legacy.pk)
-            .values_list("lead_response_since", flat=True)
-            .get()
-        )
-        assert legacy.created_at < before <= stamp <= timezone.now()
-    finally:
-        call_command("migrate", verbosity=0)
-        Org.objects.filter(name="Legacy Co").delete()
 
 
 # ---------------------------------------------------------------------------

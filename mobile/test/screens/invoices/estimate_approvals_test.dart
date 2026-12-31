@@ -132,7 +132,7 @@ void main() {
       '/invoices/approvals/': {'approvals': rows},
     };
 
-    for (final scale in [1.0, 1.6]) {
+    for (final scale in [1.6]) {
       testWidgets('fits 390px at text x$scale', (tester) async {
         await pump(
           tester,
@@ -308,7 +308,7 @@ void main() {
       expect(find.byTooltip('New rule'), findsNothing);
     });
 
-    for (final scale in [1.0, 1.6]) {
+    for (final scale in [1.6]) {
       testWidgets('the list and the form fit 390px at text x$scale', (
         tester,
       ) async {

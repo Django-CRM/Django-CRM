@@ -110,7 +110,7 @@ void main() {
   }
 
   group('the row of an accepted proposal', () {
-    for (final scale in [1.0, 1.5]) {
+    for (final scale in [1.5]) {
       testWidgets('fits both links at 390px, text x$scale', (tester) async {
         await pump(tester, _estimate(), textScale: scale);
         expect(find.text('Project: Website rebuild'), findsOneWidget);

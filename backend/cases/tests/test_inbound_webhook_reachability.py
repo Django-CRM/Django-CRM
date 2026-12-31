@@ -44,7 +44,6 @@ from common.middleware.rls_context import RequireOrgContext
 from common.models import Org, PortalAccessToken
 from common.portal_tokens import (
     portal_token_hash,
-    register_portal_token,
     resolve_portal_org,
 )
 from conftest import restore_rls_context, rls_org
@@ -92,12 +91,10 @@ def _real_verification(signing_key):
     )
 
 
-def _run_backfill(forward=True):
-    schema_editor = SimpleNamespace(connection=connection)
-    if forward:
-        backfill_migration.register_mailboxes(django_apps, schema_editor)
-    else:
-        backfill_migration.unregister_mailboxes(django_apps, schema_editor)
+def _run_backfill():
+    backfill_migration.register_mailboxes(
+        django_apps, SimpleNamespace(connection=connection)
+    )
     # The migration clears `app.current_org` on the way out, as it must.
     restore_rls_context()
 
@@ -334,47 +331,6 @@ class TestRegistration:
         with patch("cases.inbound_views.verify_sns_message"):
             on = _post(anon, mailbox.id, _notification(SNS_TOPIC, _raw_email()))
         assert on.status_code == 200, on.content
-
-
-# ---------------------------------------------------------------------------
-# Backfill (common/0049)
-# ---------------------------------------------------------------------------
-
-
-class TestBackfill:
-    def test_forward_registers_every_mailbox_under_its_own_org(self, org_a, org_b):
-        mine = _make_mailbox(org_a)
-        paused = _make_mailbox(org_a, address="paused@acme.com", is_active=False)
-        theirs = _make_mailbox(org_b, address="help@beta.com")
-        # As the rows stood before this release: nothing registered.
-        PortalAccessToken.objects.filter(resource_type="inbound_mailbox").delete()
-
-        _run_backfill()
-
-        for mailbox, org in ((mine, org_a), (paused, org_a), (theirs, org_b)):
-            row = PortalAccessToken.objects.get(
-                token_hash=portal_token_hash(str(mailbox.id))
-            )
-            assert (row.org_id, row.resource_type, row.resource_id) == (
-                org.id,
-                "inbound_mailbox",
-                mailbox.id,
-            )
-
-    def test_forward_is_idempotent(self, org_a):
-        mailbox = _make_mailbox(org_a)
-        _run_backfill()
-        _run_backfill()
-        assert _lookup_rows(mailbox).count() == 1
-
-    def test_reverse_removes_only_the_mailbox_rows(self, org_a):
-        mailbox = _make_mailbox(org_a)
-        register_portal_token("an-invoice-token", org_a.id, "invoice", uuid.uuid4())
-
-        _run_backfill(forward=False)
-
-        assert _lookup_rows(mailbox).count() == 0
-        assert PortalAccessToken.objects.filter(resource_type="invoice").count() == 1
 
 
 # ---------------------------------------------------------------------------

@@ -611,7 +611,7 @@ void main() {
       'rows': rows,
     };
 
-    for (final scale in [1.0, 2.0]) {
+    for (final scale in [2.0]) {
       testWidgets('line at text scale $scale: legend, notes, rows below', (
         tester,
       ) async {

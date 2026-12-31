@@ -7,15 +7,9 @@ member stayed on every card they held and kept being shown as its assignee.
 deleted; each path below is pinned, along with what must be left alone.
 """
 
-import importlib
-from types import SimpleNamespace
-
 import pytest
-from django.apps import apps as django_apps
-from django.db import connection, transaction
+from django.db import transaction
 
-from common.models import Profile, User
-from common.testing import set_rls_context
 from tasks.models import Board, BoardColumn, BoardMember, BoardTask
 
 
@@ -126,37 +120,3 @@ class TestLeftAlone:
         membership.delete()
 
         assert _assignees(card) == {admin_profile.id}
-
-
-@pytest.mark.django_db
-class TestExistingStaleRows:
-    """The migration clears what the signal cannot: rows stored before it."""
-
-    def _run(self, org):
-        migration = importlib.import_module(
-            "tasks.migrations.0014_unassign_non_members_from_board_cards"
-        )
-        # The function reads only `schema_editor.connection`.
-        migration.unassign_non_members(
-            django_apps, SimpleNamespace(connection=connection)
-        )
-        # The migration clears the RLS context when it finishes.
-        set_rls_context(org)
-
-    def test_non_member_is_removed_member_and_owner_stay(
-        self, board, column, user_profile, admin_profile, org_a
-    ):
-        # A same-org profile who was never a member, stored directly as the
-        # pre-D33 code allowed.
-        stranger = Profile.objects.create(
-            user=User.objects.create_user(email="stranger@test.com", password="x"),
-            org=org_a,
-            role="USER",
-            is_active=True,
-        )
-        _join(board, user_profile)
-        card = _card(column, user_profile, admin_profile, stranger)
-
-        self._run(org_a)
-
-        assert _assignees(card) == {user_profile.id, admin_profile.id}

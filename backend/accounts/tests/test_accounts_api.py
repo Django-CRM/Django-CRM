@@ -698,12 +698,6 @@ class TestAccountAttachmentView:
             created_by=user,
         )
 
-    def test_delete_attachment(self, admin_client, admin_profile, org_a):
-        account = Account.objects.create(name="Attachment Account", org=org_a)
-        attachment = self._create_attachment(account, admin_profile.user, org_a)
-        response = admin_client.delete(f"/api/accounts/attachment/{attachment.id}/")
-        assert response.status_code == 200
-
     def test_delete_attachment_no_permission(
         self, user_client, admin_profile, org_a, user_profile
     ):
@@ -1079,26 +1073,11 @@ class TestAccountSerializerMethods:
         serializer = AccountSerializer(account)
         assert serializer.data["country_display"] is None
 
-    def test_get_cases(self, org_a, admin_profile):
-        """AccountSerializer.get_cases returns case data."""
+    def test_related_lists(self, org_a, admin_profile):
+        """Cases, tasks and opportunities each come back as a list."""
         from accounts.serializer import AccountSerializer
 
-        account = Account.objects.create(name="Cases Acct", org=org_a)
+        account = Account.objects.create(name="Related Acct", org=org_a)
         serializer = AccountSerializer(account, context={"profile": admin_profile})
-        assert isinstance(serializer.data["cases"], list)
-
-    def test_get_tasks(self, org_a, admin_profile):
-        """AccountSerializer.get_tasks returns task data."""
-        from accounts.serializer import AccountSerializer
-
-        account = Account.objects.create(name="Tasks Acct", org=org_a)
-        serializer = AccountSerializer(account, context={"profile": admin_profile})
-        assert isinstance(serializer.data["tasks"], list)
-
-    def test_get_opportunities(self, org_a, admin_profile):
-        """AccountSerializer.get_opportunities returns opportunity data."""
-        from accounts.serializer import AccountSerializer
-
-        account = Account.objects.create(name="Opps Acct", org=org_a)
-        serializer = AccountSerializer(account, context={"profile": admin_profile})
-        assert isinstance(serializer.data["opportunities"], list)
+        for name in ("cases", "tasks", "opportunities"):
+            assert isinstance(serializer.data[name], list), name

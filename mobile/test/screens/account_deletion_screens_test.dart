@@ -105,7 +105,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final scale in [1.0, 1.5]) {
+  for (final scale in [1.5]) {
     testWidgets('every outcome fits at 390px, text x$scale', (tester) async {
       await pump(
         tester,

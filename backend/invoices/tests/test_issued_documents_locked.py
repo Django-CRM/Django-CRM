@@ -10,6 +10,7 @@ changes, payments, notes and dates stay editable. One rule,
 
 import datetime
 from decimal import Decimal
+from itertools import cycle, islice
 from unittest.mock import patch
 
 import pytest
@@ -31,7 +32,14 @@ LOCKED = "Its lines and amounts can only be changed while it is a Draft."
 ISSUED_INVOICE = [code for code, _ in INVOICE_STATUS if code != "Draft"]
 ISSUED_ESTIMATE = [code for code, _ in ESTIMATE_STATUS if code != "Draft"]
 
+
 # One changed value for every locked field. `line_items` replaces the lines.
+def each_once(first, second):
+    """Pairs that use every item of both lists. The lock reads only the status."""
+    size = max(len(first), len(second))
+    return list(islice(zip(cycle(first), cycle(second)), size))
+
+
 NEW_LINES = [{"name": "Other", "quantity": "1", "unit_price": "10.00"}]
 INVOICE_CHANGES = {
     "line_items": NEW_LINES,
@@ -132,8 +140,9 @@ def _estimate_url(estimate):
 
 @pytest.mark.django_db
 class TestInvoiceUpdate:
-    @pytest.mark.parametrize("status", ISSUED_INVOICE)
-    @pytest.mark.parametrize("field", INVOICE_CHANGES)
+    @pytest.mark.parametrize(
+        "status, field", each_once(ISSUED_INVOICE, INVOICE_CHANGES)
+    )
     def test_issued_invoice_refuses_a_change(
         self, admin_client, org_a, account, status, field
     ):
@@ -239,8 +248,7 @@ class TestInvoiceLineItemEndpoints:
 
     WRITES = ["_add", "_edit", "_reorder", "_delete"]
 
-    @pytest.mark.parametrize("status", ISSUED_INVOICE)
-    @pytest.mark.parametrize("write", WRITES)
+    @pytest.mark.parametrize("status, write", each_once(ISSUED_INVOICE, WRITES))
     def test_issued_invoice_refuses_line_writes(
         self, admin_client, org_a, account, status, write
     ):
@@ -333,8 +341,9 @@ class TestIssuedInvoiceStillMoves:
 
 @pytest.mark.django_db
 class TestEstimateUpdate:
-    @pytest.mark.parametrize("status", ISSUED_ESTIMATE)
-    @pytest.mark.parametrize("field", ESTIMATE_CHANGES)
+    @pytest.mark.parametrize(
+        "status, field", each_once(ISSUED_ESTIMATE, ESTIMATE_CHANGES)
+    )
     def test_issued_estimate_refuses_a_change(
         self, admin_client, org_a, account, status, field
     ):

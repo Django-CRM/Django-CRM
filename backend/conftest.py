@@ -18,6 +18,7 @@ whole time.
 from pathlib import Path
 
 import pytest
+from django.db import connection
 from pytest_django.plugin import blocking_manager_key
 
 from common.testing import (  # noqa: F401
@@ -61,20 +62,20 @@ def pytest_addoption(parser):
     )
 
 
-def pytest_collection_modifyitems(config, items):
-    """Give each part of a split run its share of the tests that migrate back
-    and forth. Each takes about a minute, and they sit side by side."""
-    slow = [i for i in items if i.get_closest_marker("runs_migrations")]
-    parts = config.getoption("splits", None) or 1
-    if parts == 1 or not slow:
-        return
-    part = len(items) // parts
-    places = sorted(
-        (n % parts) * part + 2 + (n // parts) * (part // 2) for n in range(len(slow))
-    )
-    items[:] = [i for i in items if i not in slow]
-    for place, item in zip(places, slow, strict=True):
-        items.insert(place, item)
+@pytest.fixture(scope="session")
+def django_db_use_migrations(django_db_use_migrations):
+    """SQLite gets its tables straight from the models: replaying every
+    migration takes about a minute, and none of them shapes a SQLite run.
+    PostgreSQL replays them, since they create the RLS policies."""
+    return django_db_use_migrations and connection.vendor == "postgresql"
+
+
+def pytest_collection_modifyitems(items):
+    if connection.vendor != "postgresql":
+        skip = pytest.mark.skip(reason="needs PostgreSQL")
+        for item in items:
+            if item.get_closest_marker("postgres_only"):
+                item.add_marker(skip)
 
 
 @pytest.hookimpl(optionalhook=True)

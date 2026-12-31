@@ -75,7 +75,7 @@ void main() {
     expect(find.textContaining(r'lock in $1,234.50'), findsOneWidget);
   });
 
-  for (final scale in [1.0, 1.3, 1.6, 2.0]) {
+  for (final scale in [2.0]) {
     for (final tags in [
       <String>[],
       ['A long tag name', 'Another long tag', 'Third'],

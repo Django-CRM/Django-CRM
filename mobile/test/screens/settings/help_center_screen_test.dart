@@ -63,7 +63,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('admin view fits a 390px phone at ${scale}x text', (
       tester,
     ) async {

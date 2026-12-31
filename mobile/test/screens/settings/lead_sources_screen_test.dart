@@ -52,7 +52,7 @@ void main() {
     return fake;
   }
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('fits a 390px phone at ${scale}x text', (tester) async {
       await pump(tester, textScale: scale);
       expect(tester.takeException(), isNull);

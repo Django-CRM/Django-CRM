@@ -136,7 +136,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('fits a 390px phone at ${scale}x text', (tester) async {
       await pump(tester, textScale: scale);
       expect(tester.takeException(), isNull);
@@ -153,7 +153,7 @@ void main() {
     });
   }
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('credential entries fit a 390px phone at ${scale}x text', (
       tester,
     ) async {

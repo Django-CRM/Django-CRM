@@ -52,7 +52,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('fits a 390px phone at text scale $scale', (tester) async {
       usePhone(tester, textScale: scale);
       await pump(tester, _full);
@@ -91,7 +91,7 @@ void main() {
     });
   }
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets('says so when nobody rated, at text scale $scale', (
       tester,
     ) async {

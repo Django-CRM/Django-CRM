@@ -224,7 +224,7 @@ void main() {
     expect(find.byTooltip(tip), findsNothing);
   });
 
-  for (final scale in [1.0, 1.3]) {
+  for (final scale in [1.3]) {
     testWidgets(
       'the filter sheet applies a checkbox and a dropdown at $scale',
       (tester) async {

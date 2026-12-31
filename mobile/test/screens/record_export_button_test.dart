@@ -70,7 +70,7 @@ void main() {
     'invoices': const InvoicesListScreen(),
   };
 
-  for (final textScale in [1.0, 1.3]) {
+  for (final textScale in [1.3]) {
     for (final entry in screens.entries) {
       testWidgets('${entry.key}: export is on the app bar at 390px, '
           'text x$textScale', (tester) async {

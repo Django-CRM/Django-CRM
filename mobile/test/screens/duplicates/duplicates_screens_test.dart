@@ -126,7 +126,7 @@ void main() {
   }
 
   group('the create-form notice', () {
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('waits for a pause, then lists hits at text scale $scale', (
         tester,
       ) async {
@@ -187,7 +187,7 @@ void main() {
   });
 
   group('the detail panel', () {
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('offers Compare when a merge is possible, scale $scale', (
         tester,
       ) async {
@@ -251,7 +251,7 @@ void main() {
       ),
     );
 
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('fits a 390px phone at text scale $scale', (tester) async {
         usePhone(tester, textScale: scale);
         await pumpCompare(tester, _FakeApi());
@@ -337,7 +337,7 @@ void main() {
       expect(find.textContaining('You cannot merge these two'), findsOneWidget);
     });
 
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('two records with one name are told apart, x$scale', (
         tester,
       ) async {

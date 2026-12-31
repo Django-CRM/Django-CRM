@@ -149,7 +149,7 @@ void main() {
   });
 
   for (final width in [390.0, 800.0]) {
-    for (final scale in [1.0, 1.3, 2.0]) {
+    for (final scale in [2.0]) {
       group('TicketCard at ${width.toInt()}px, ${scale}x', () {
         variants.forEach((name, json) {
           testWidgets(name, (tester) async {

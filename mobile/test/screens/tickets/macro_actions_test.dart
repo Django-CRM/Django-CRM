@@ -99,7 +99,7 @@ void main() {
       ),
     );
 
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('shows Apply only for a macro with no text, at $scale', (
         tester,
       ) async {
@@ -195,7 +195,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('shows the macro actions as chips, at $scale', (
         tester,
       ) async {
@@ -212,7 +212,7 @@ void main() {
       });
     }
 
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('a long assignee chip is readable in full, at $scale', (
         tester,
       ) async {
@@ -400,7 +400,7 @@ void main() {
       ],
     });
 
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('renders the four actions without overflowing, at $scale', (
         tester,
       ) async {

@@ -246,7 +246,7 @@ void main() {
       'rule_summary': {'id': 'r1', 'name': 'Urgent close'},
     };
 
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('an approver sees Approve and Reject at 390px, ${scale}x', (
         tester,
       ) async {

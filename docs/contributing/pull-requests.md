@@ -34,10 +34,10 @@ screenshots for any visible UI change.
 `master`, when `backend/`, `frontend/`, `docs/`, the Docker files or the workflow itself changed. In
 your fork, a push runs it there if you have enabled Actions; the pull request runs it here.
 
-**`backend-tests`** and **`backend-tests-postgres`** run the backend suite on SQLite and on
-PostgreSQL, each split across four machines, so one failing test shows as one failing part.
+**`backend-tests`** runs the backend suite on PostgreSQL, split across four machines, so one failing
+test shows as one failing part.
 **`backend-tests-rls`** runs the tenant isolation tests, and **`backend-coverage`** combines the
-SQLite parts. See [Testing](testing.md#what-ci-runs) for what each covers.
+four parts. See [Testing](testing.md#what-ci-runs) for what each covers.
 
 **`backend-lint`** runs ruff and `makemigrations --check --dry-run`. **A model change without a
 matching migration fails it**: generate and commit the migration

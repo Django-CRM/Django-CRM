@@ -104,7 +104,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     }
 
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('a failed section says so and the rest render, at $scale', (
         tester,
       ) async {

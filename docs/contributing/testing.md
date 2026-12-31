@@ -78,7 +78,7 @@ included, is invisible to this default suite; only the explicit `Model.objects.f
 application code is being tested. See [Multi-tenancy and RLS](../architecture/multi-tenancy-and-rls.md#the-two-layer-contract)
 for why that ORM filter has to be correct on its own merits, independent of RLS.
 
-The `postgres_only` tests close part of that gap. Under SQLite nearly all of them skip, so a green
+The `postgres_only` tests close part of that gap. Under SQLite they all skip, so a green
 default run tells you nothing about them. Run them for real with `crm.test_settings_postgres`,
 which changes only the database and reads the same `DB*` variables as the application:
 
@@ -112,7 +112,7 @@ conform, so a new endpoint ships with its response described.
 Two things to know:
 
 - **Only exercised operations are checked, and CI makes sure that is all of them.** It adds up what
-  its four SQLite parts checked, and fails with a list of every JSON success reply in the schema that
+  its four parts checked, and fails with a list of every JSON success reply in the schema that
   no test response was checked against. Locally, in one run: `uv run pytest --no-cov --contract-coverage`.
 - **Every field of a model serializer's response is required**, since a `ModelSerializer` always
   sends every field. The `AutoSchema` subclass in `backend/common/custom_openapi.py` marks them so.
@@ -122,22 +122,34 @@ Two things to know:
 
 ## What CI runs
 
-`.github/workflows/tests.yml` runs the backend suite three ways:
+`.github/workflows/tests.yml` runs the backend suite on PostgreSQL only, the database every deployment
+uses, in two parts:
 
-1. **SQLite**, the fast run that produces coverage:
-   ```bash
-   uv run pytest -n auto -m "not postgres_only" --tb=short -v --splits 4 --group <1 to 4>
-   ```
-2. **PostgreSQL as the superuser**: the whole suite minus `postgres_only`, for what SQLite cannot
-   see (declared string lengths, constraints, real type coercion). RLS is inert under a superuser,
-   so this run proves nothing about isolation.
-3. **PostgreSQL as `crm_ci`**, a `NOSUPERUSER NOBYPASSRLS` role, running only the `postgres_only`
-   tests. This is the run that tests tenant isolation.
+1. **As the superuser**: the whole suite minus `postgres_only`, with coverage. `pytest-split` divides
+   it between four machines, and `backend-coverage` combines the parts to judge coverage and contract
+   coverage. RLS is inert under a superuser, so this run proves nothing about isolation.
+2. **As `crm_ci`**, a `NOSUPERUSER NOBYPASSRLS` role, running only the `postgres_only` tests. This is
+   the run that tests tenant isolation. It is separate because the shared fixtures insert rows with no
+   `app.current_org` set, which a policy-bound role refuses.
 
-Runs 1 and 2 are each split into four parts by `pytest-split`, on four machines at once. The
-`backend-coverage` job then combines the parts to judge coverage and contract coverage, and
-`backend-lint` runs ruff and the migration check (`makemigrations --check --dry-run`).
+SQLite is for quick local runs. It creates the tables straight from the models and skips
+`postgres_only` tests, so run a change that touches SQL, constraints or RLS on PostgreSQL too.
 
-Run 3 is separate because the shared fixtures insert rows with no `app.current_org` set, which a
-policy-bound role refuses. The migration check fails the build when a model change is missing its
+Replaying every migration takes about a minute, so CI does it once: `backend/scripts/restore_test_database.sh`
+keeps a dump of the migrated database in the Actions cache, and jobs restore it in a second or two. The
+cache key covers the migrations, `common/rls` and `uv.lock`, so changing any of them builds a new one.
+
+Trim as you go. When you change a feature, merge or remove tests of it that repeat each other, in the
+same pull request. If one function checks every field, use each field and each bad value once rather
+than every combination. Keep every case that covers who may see or change a record, tenant isolation,
+or a bug that really happened.
+
+Do not test what Django or Flutter already guarantees, such as a default value or a table name. On the
+phone, check a layout at the largest text size it must fit, since smaller text needs less room.
+
+Do not test an old data migration by migrating backwards and forwards. It takes up to a minute per
+test, and a released migration never changes. Check it by hand while writing it, and put logic worth
+keeping in a function with its own test.
+
+`backend-lint` runs ruff and the migration check (`makemigrations --check --dry-run`). The migration check fails the build when a model change is missing its
 migration; see [Pull requests](pull-requests.md#what-ci-runs) for what that means for your workflow.

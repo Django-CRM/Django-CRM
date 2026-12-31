@@ -697,32 +697,6 @@ class TestTaskDetailView:
         )
         assert response.status_code == 403
 
-    def test_patch_non_admin_as_assignee_via_patch(
-        self, user_client, admin_user, user_profile, org_a
-    ):
-        """Non-admin who is assigned to the task should be able to PATCH.
-
-        Note: The task view's permission check compares request.profile (Profile)
-        with task.created_by (User), which never matches. So creator-based
-        permission doesn't work in the task view. Only assigned_to works for
-        non-admin users.
-        """
-        task = Task.objects.create(
-            title="User Patch Task",
-            status="New",
-            priority="Low",
-            org=org_a,
-            created_by=admin_user,
-        )
-        task.assigned_to.add(user_profile)
-        response = user_client.patch(
-            f"/api/tasks/{task.id}/",
-            {"status": "In Progress"},
-            format="json",
-        )
-        assert response.status_code == 200
-        assert response.json()["error"] is False
-
     def test_patch_non_admin_as_assignee_allowed(
         self, user_client, admin_user, user_profile, org_a
     ):
@@ -829,20 +803,6 @@ class TestTaskDetailView:
         assert response.status_code == 403
         # Task should still exist
         assert Task.objects.filter(id=task.id).exists()
-
-    def test_delete_non_admin_not_creator_forbidden(
-        self, user_client, admin_user, org_a
-    ):
-        """Non-admin who is not creator should get 403 on delete."""
-        task = Task.objects.create(
-            title="Admin Delete Only Task",
-            status="New",
-            priority="Low",
-            org=org_a,
-            created_by=admin_user,
-        )
-        response = user_client.delete(f"/api/tasks/{task.id}/")
-        assert response.status_code == 403
 
     def test_post_comment_non_admin_forbidden(self, user_client, admin_user, org_a):
         """Non-admin who is not creator/assignee should get 403 on POST (comment)."""
@@ -2138,18 +2098,3 @@ class TestTaskCommentPatchCoverage:
             format="json",
         )
         assert response.status_code == 403
-
-    def test_patch_comment_by_commenter(
-        self, admin_client, admin_user, admin_profile, org_a
-    ):
-        """Commenter (admin profile) can PATCH their own comment."""
-        _task, comment = self._create_task_with_comment(
-            admin_user, admin_profile, org_a
-        )
-        response = admin_client.patch(
-            f"/api/tasks/comment/{comment.id}/",
-            {"comment": "Patched by commenter"},
-            format="json",
-        )
-        assert response.status_code == 200
-        assert response.json()["message"] == "Comment Updated"

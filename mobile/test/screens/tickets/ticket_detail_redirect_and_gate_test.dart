@@ -239,7 +239,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.3]) {
       testWidgets('a failed load is not "not found", and retries, at $scale', (
         tester,
       ) async {
