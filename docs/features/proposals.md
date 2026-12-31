@@ -2,7 +2,7 @@
 
 An estimate becomes a proposal by carrying three optional things: an introduction above its
 lines, a deposit asked for on acceptance, and a project to start when the client accepts. The
-client accepts on the public estimate page, as before, by typing a name and an email; the server
+client accepts on the public estimate page by entering a name and an email and signing; the server
 then starts the project, drafts the deposit invoice, links both to the estimate and tells the
 estimate's people. Nothing is sent to the client automatically.
 

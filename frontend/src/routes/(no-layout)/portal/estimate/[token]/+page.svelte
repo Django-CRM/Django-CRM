@@ -20,13 +20,15 @@
    * 2. WHO ACCEPTED. The acceptor's name and email are required and recorded
    *    (with the request IP and user-agent), acceptance authorises an
    *    invoice, and the record of who gave it is now more than "whoever held
-   *    the link".
+   *    the link". They sign as well, by drawing or by typed name.
    */
   import { enhance } from '#lib/enhance.js';
   import PortalShell from '#lib/v2/components/PortalShell.svelte';
   import PortalLineItems from '#lib/v2/components/PortalLineItems.svelte';
   import { money, longDate } from '#lib/v2/format.js';
   import { DEPOSIT_FOLLOWS, depositOffer } from '#lib/v2/estimates.js';
+  import SignatureField from '#lib/v2/components/SignatureField.svelte';
+  import { SIGNATURE_HEIGHT, SIGNATURE_WIDTH, strokesPath } from '#lib/v2/signature.js';
   import { Download, CheckCircle2, XCircle, AlertTriangle } from '@lucide/svelte';
   import type { PageProps, SubmitFunction } from './$types';
 
@@ -55,6 +57,7 @@
   let submitting = $state(false);
   let acceptedByName = $state('');
   let acceptedByEmail = $state('');
+  let signed = $state(false);
 
   let addr = $derived(est.client_address || {});
   let addressLines = $derived(
@@ -141,6 +144,25 @@
               {money(est.total_amount, est.currency)}.
               {#if est.deposit}{DEPOSIT_FOLLOWS}{/if}
             </p>
+            {#if est.acceptance}
+              {@const a = est.acceptance}
+              {#if a.signature_kind === 'drawn'}
+                <svg
+                  class="signature"
+                  role="img"
+                  aria-label="Signature of {a.name}"
+                  viewBox="0 0 {SIGNATURE_WIDTH} {SIGNATURE_HEIGHT}"
+                >
+                  <path d={strokesPath(a.signature_strokes)} />
+                </svg>
+              {:else if a.signature_kind === 'typed'}
+                <div class="signature-typed">{a.name}</div>
+              {/if}
+              <p>
+                {a.signature_kind ? 'Signed' : 'Accepted'} by {a.name} on {longDate(a.accepted_at)}.
+                {#if a.signature_kind}The PDF above is your signed copy.{/if}
+              </p>
+            {/if}
           {:else}
             <p>
               {est.org.name} has been notified. If you declined by mistake, reply to the email this link
@@ -208,13 +230,14 @@
                 required
               />
             </label>
+            <SignatureField name={acceptedByName} bind:ready={signed} />
             <p class="field-note">
-              Recorded with your acceptance: {est.org.name} keeps this as the record of who authorised
-              the invoice.
+              By signing, you accept this estimate and its terms. {est.org.name} keeps your name, email
+              and signature as the record of who authorised the invoice.
             </p>
             <div class="decide-actions">
-              <button class="v2-btn v2-btn-primary" type="submit" disabled={submitting}>
-                {submitting ? 'Accepting…' : 'Yes, accept'}
+              <button class="v2-btn v2-btn-primary" type="submit" disabled={submitting || !signed}>
+                {submitting ? 'Accepting…' : 'Sign and accept'}
               </button>
               <button class="v2-btn" type="button" onclick={() => (confirming = false)}>
                 Go back
@@ -468,6 +491,30 @@
     font-size: 12.5px;
     color: var(--v2-slate);
     line-height: 1.5;
+  }
+
+  .signature {
+    display: block;
+    width: 220px;
+    max-width: 100%;
+    margin-top: 10px;
+    border-bottom: 1px solid var(--v2-line);
+  }
+  .signature path {
+    fill: none;
+    stroke: var(--v2-ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .signature-typed {
+    margin-top: 10px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--v2-line);
+    font-family: 'Segoe Script', 'Brush Script MT', cursive;
+    font-size: 26px;
+    color: var(--v2-ink);
+    overflow-wrap: anywhere;
   }
 
   .block {

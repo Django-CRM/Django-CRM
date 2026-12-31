@@ -4,16 +4,24 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../config/api_config.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/estimate.dart';
 import '../../data/models/estimate_approval.dart';
 import '../../providers/invoice_extras_provider.dart';
 import '../../providers/org_modules_provider.dart';
 import '../../routes/app_router.dart';
+import '../../services/attachment_upload.dart';
 import '../../widgets/common/badge.dart';
 import '../../widgets/common/note_dialog.dart';
 import 'invoice_format.dart';
 import 'invoice_shell.dart';
+
+typedef EstimateDownload =
+    Future<AttachmentDownloadResult> Function({
+      required String url,
+      required String fileName,
+    });
 
 /// Estimates, the quotes worklist.
 ///
@@ -22,7 +30,10 @@ import 'invoice_shell.dart';
 /// number instead of a Convert button. Offering to convert twice is the
 /// mistake the row is shaped to prevent, and the server refuses it anyway.
 class EstimatesListScreen extends ConsumerWidget {
-  const EstimatesListScreen({super.key});
+  const EstimatesListScreen({super.key, this.download = downloadAttachment});
+
+  /// Fetches and saves a file; a test passes its own.
+  final EstimateDownload download;
 
   static const _filters = <EstimateStatus?>[
     null,
@@ -81,8 +92,10 @@ class EstimatesListScreen extends ConsumerWidget {
                   child: ListView.builder(
                     padding: const EdgeInsets.only(bottom: 96),
                     itemCount: estimates.length,
-                    itemBuilder: (context, i) =>
-                        _EstimateCard(estimate: estimates[i]),
+                    itemBuilder: (context, i) => _EstimateCard(
+                      estimate: estimates[i],
+                      download: download,
+                    ),
                   ),
                 );
               },
@@ -95,9 +108,10 @@ class EstimatesListScreen extends ConsumerWidget {
 }
 
 class _EstimateCard extends ConsumerStatefulWidget {
-  const _EstimateCard({required this.estimate});
+  const _EstimateCard({required this.estimate, required this.download});
 
   final Estimate estimate;
+  final EstimateDownload download;
 
   @override
   ConsumerState<_EstimateCard> createState() => _EstimateCardState();
@@ -184,6 +198,20 @@ class _EstimateCardState extends ConsumerState<_EstimateCard> {
       SnackBar(
         content: Text(error ?? 'Asked. You will be told when it is decided.'),
       ),
+    );
+  }
+
+  Future<void> _downloadPdf() async {
+    setState(() => _busy = true);
+    final result = await widget.download(
+      url: ApiConfig.estimatePdf(widget.estimate.id),
+      fileName: 'Estimate_${widget.estimate.estimateNumber}.pdf',
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (result.success) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result.error ?? 'Could not download the PDF.')),
     );
   }
 
@@ -281,6 +309,20 @@ class _EstimateCardState extends ConsumerState<_EstimateCard> {
                 ),
             ],
           ),
+          if (estimate.acceptedByName.isNotEmpty)
+            _RowLink(
+              icon: estimate.isSigned
+                  ? LucideIcons.signature
+                  : LucideIcons.circleCheck,
+              label: [
+                '${estimate.isSigned ? 'Signed' : 'Accepted'} by '
+                    '${estimate.acceptedByName}',
+                if (estimate.acceptedAt != null)
+                  DateFormat('d MMM y').format(estimate.acceptedAt!),
+                'PDF',
+              ].join(' · '),
+              onTap: _busy ? null : _downloadPdf,
+            ),
           if (project != null)
             _RowLink(
               icon: LucideIcons.folderKanban,

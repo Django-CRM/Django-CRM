@@ -9,6 +9,7 @@ import { error, fail } from '@sveltejs/kit';
 import { apiStatus } from '#lib/api-errors.js';
 import * as env from '$app/env/public';
 import { relayHeaders } from '#lib/server/relay.js';
+import { readSignature } from '#lib/v2/signature.js';
 import type { Actions, PageServerLoad } from './$types';
 import type { components } from '#lib/api-schema.js';
 
@@ -68,6 +69,14 @@ export const actions: Actions = {
       });
     }
 
+    const signature = readSignature((formData.get('signature') || '').toString());
+    if (!signature) {
+      return fail(400, {
+        error: 'Please sign to accept this estimate.',
+        values: { name, email }
+      });
+    }
+
     try {
       const response = await fetch(`${API_BASE_URL}/public/estimate/${token}/accept/`, {
         method: 'POST',
@@ -76,7 +85,11 @@ export const actions: Actions = {
           'User-Agent': request.headers.get('user-agent') || '',
           ...relayHeaders({ getClientAddress, request })
         },
-        body: JSON.stringify({ name, email })
+        body: JSON.stringify({
+          name,
+          email,
+          signature
+        } satisfies Schemas['PublicEstimateAcceptRequest'])
       });
 
       if (!response.ok) {

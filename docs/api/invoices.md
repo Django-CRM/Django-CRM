@@ -398,7 +398,9 @@ already expired for an org in `Asia/Kolkata` and still acceptable for an org in 
   authenticated endpoint generates, `include_payments=True`.
 - `GET /api/public/estimate/{token}/` (`PublicEstimateView.get`), same shape, for
   estimates; also stamps `viewed_at` on first view. It carries `introduction` (`""` when none) and
-  `deposit` (`{"percent", "amount", "currency"}`, or `null`), and nothing about projects.
+  `deposit` (`{"percent", "amount", "currency"}`, or `null`), and nothing about projects. Once the
+  client accepts, `acceptance` is `{"name", "accepted_at", "signature_kind", "signature_strokes"}`; it is
+  `null` before.
 - `GET /api/public/estimate/{token}/pdf/` (`PublicEstimatePDFView.get`, `:304-344`).
 - `POST /api/public/estimate/{token}/accept/` (`PublicEstimateAcceptView.post`, `:347-430`). The
   authenticated `status` write does not exist for the anonymous caller, so acceptance is its own
@@ -417,6 +419,10 @@ already expired for an org in `Asia/Kolkata` and still acceptable for an org in 
   estimate's people ([Proposals](../features/proposals.md)). The org of every record it makes comes
   from the token; nothing in the body but `name` and `email` reaches them. Any failure rolls the
   whole accept back and answers `500`, so the client can retry. The answer is unchanged.
+  From django-crm 1.74.0 the body may carry `signature`: `{"kind": "typed"}`, or
+  `{"kind": "drawn", "strokes": [[x, y, x, y, ...], ...]}` with whole numbers in a 600 by 240 box and at
+  most 3,000 points. One that cannot be read is `400` and accepts nothing. Without it the estimate is
+  accepted but not signed (`signature_kind` is `""`).
 - `POST /api/public/estimate/{token}/decline/` (`PublicEstimateDeclineView.post`): same
   `Sent`/`Viewed` precondition, no identity capture, sets `status = "Declined"` and `declined_at`,
   and notifies the estimate's people.
@@ -474,10 +480,14 @@ invoices, `estimate_number` is server-generated on first save in the org's chose
 873-889`) additionally return, but never accept as input: `id`, `subtotal`, `discount_amount`,
 `tax_amount`, `total_amount`, `amount_paid`, `amount_due` (all computed by
 `recalculate_totals()`), `sent_at`/`viewed_at`/`paid_at`/`cancelled_at` (invoice) or
-`sent_at`/`viewed_at`/`accepted_at`/`declined_at`/`accepted_by_*` (estimate), `public_token` (invoice),
+`sent_at`/`viewed_at`/`accepted_at`/`declined_at`/`accepted_by_*`/`signature_*` (estimate), `public_token` (invoice),
 `public_url`, `created_by`, `created_at`, `updated_at`, and, on the estimate only,
 `converted_to_invoice` (see [Estimates](#estimates)), `project` and `deposit_invoice` (see
 [Proposals](#proposals)).
+
+From django-crm 1.74.0 an estimate its client has accepted refuses changes to anything printed on it
+(title, account, contact, client details, dates, `introduction`, `notes`, `terms`) with `400`. A value
+equal to the stored one is not a change.
 
 From django-crm 1.69.1 an estimate's `converted_to_invoice` is `{id, invoice_number}`, as in the list,
 and its `public_token` is no longer returned: use `public_url`. That link accepts or declines the estimate

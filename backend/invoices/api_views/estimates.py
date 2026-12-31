@@ -78,14 +78,18 @@ class EstimateListView(APIView, CappedLimitOffsetPagination):
 
     def get_queryset(self):
         """Every estimate the caller may open, before the query string."""
-        return visible_estimates_qs(self.request.profile).select_related(
-            "account",
-            "contact",
-            "opportunity",
-            "created_by",
-            "converted_to_invoice",
-            "project",
-            "deposit_invoice",
+        return (
+            visible_estimates_qs(self.request.profile)
+            .select_related(
+                "account",
+                "contact",
+                "opportunity",
+                "created_by",
+                "converted_to_invoice",
+                "project",
+                "deposit_invoice",
+            )
+            .defer("signature_strokes")
         )
 
     @extend_schema(
@@ -367,7 +371,8 @@ class EstimateConvertView(APIView):
 
             # Update estimate
             estimate.status = "Accepted"
-            estimate.accepted_at = timezone.now()
+            # The client's own acceptance keeps its date.
+            estimate.accepted_at = estimate.accepted_at or timezone.now()
             estimate.converted_to_invoice = invoice
             estimate.save()
 

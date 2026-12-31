@@ -188,6 +188,18 @@
         <!-- Acceptance Notice -->
         <div class="payment-info">
             <h3>Acceptance</h3>
+            {% if estimate.accepted_by_name %}
+            {% if signature_image %}
+            <img src="{{ signature_image }}" alt="Signature" style="display: block; width: 220px; height: 88px; border-bottom: 1px solid #333;">
+            {% elif estimate.signature_kind %}
+            <p class="signature-typed" style="font-family: cursive, serif; font-style: italic; font-size: 20pt; border-bottom: 1px solid #333; padding: 8px 0;">{{ estimate.accepted_by_name }}</p>
+            {% endif %}
+            <p style="margin-top: 8px;">
+                {% if estimate.signature_kind %}Signed by{% else %}Accepted by{% endif %}
+                <strong>{{ estimate.accepted_by_name }}</strong>
+                on {{ estimate.accepted_at|date:"F d, Y, H:i T" }}
+            </p>
+            {% else %}
             <p style="color: #0369a1; font-size: 9pt;">
                 This estimate is valid {% if estimate.expiry_date %}until {{ estimate.expiry_date|date:"F d, Y" }}{% else %}for 30 days from the date above{% endif %}.
                 To accept this estimate, please contact us or sign below.
@@ -202,6 +214,7 @@
                     <p style="font-size: 8pt; color: #666; margin-top: 5px;">Date</p>
                 </div>
             </div>
+            {% endif %}
         </div>
 
         <!-- Footer -->

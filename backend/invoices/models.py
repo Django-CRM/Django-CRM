@@ -15,6 +15,7 @@ from common.base import AssignableMixin, BaseModel
 from common.models import Org, Profile, Teams
 from common.utils import COUNTRIES, CURRENCY_CODES
 from contacts.models import Contact
+from invoices.signatures import KINDS as SIGNATURE_KINDS
 from opportunity.models import Opportunity
 from projects.models import STARTING_BILLING_TYPES as PROJECT_BILLING_TYPES
 
@@ -1035,6 +1036,13 @@ class Estimate(HasRecipient, AssignableMixin, BaseModel):
     )
     accepted_user_agent = models.TextField(
         _("Accepted User Agent"), blank=True, default=""
+    )
+    # Blank when they accepted without signing. See `invoices.signatures`.
+    signature_kind = models.CharField(
+        _("Signature"), max_length=10, choices=SIGNATURE_KINDS, blank=True, default=""
+    )
+    signature_strokes = models.JSONField(
+        _("Signature Strokes"), blank=True, default=list
     )
 
     # Conversion

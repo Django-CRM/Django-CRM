@@ -18,7 +18,7 @@
   import Pill from '#lib/v2/components/Pill.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import { enhance } from '#lib/enhance.js';
-  import { money, moneyEach, sumByCurrency, count, daysSince } from '#lib/v2/format.js';
+  import { money, moneyEach, sumByCurrency, count, daysSince, longDate } from '#lib/v2/format.js';
   import { isNarrowed } from '#lib/v2/filters.js';
   import { estimateLanes } from '#lib/v2/lanes.js';
   import { ESTIMATE_STATUS_TONE, invoiceStatusLabel } from '#lib/v2/enums.js';
@@ -160,6 +160,16 @@
     </form>
   {:else}
     <span class="v2-muted">{blank}</span>
+  {/if}
+  {#if e.acceptance}
+    <span class="v2-table-secondary deposit">
+      {e.acceptance.signed ? 'Signed' : 'Accepted'} by {e.acceptance.name},
+      {longDate(e.acceptance.at)}
+      ·
+      <a href={resolve(`invoices/estimates/${e.id}/pdf`)} rel="external" style="color:inherit">
+        {e.acceptance.signed ? 'Signed copy' : 'PDF'}
+      </a>
+    </span>
   {/if}
   {#if e.deposit_invoice}
     <span
@@ -394,6 +404,7 @@
   .deposit {
     display: block;
     margin-top: 4px;
+    overflow-wrap: anywhere;
   }
   /* Slate already, so a cancelled deposit is struck through rather than faded below contrast. */
   .deposit.cancelled a {

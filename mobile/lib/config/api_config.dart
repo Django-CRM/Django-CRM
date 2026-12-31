@@ -777,6 +777,10 @@ class ApiConfig {
   /// means the server cannot render PDFs; its message says so.
   static String invoicePdf(String id) => '$apiBaseUrl/invoices/$id/pdf/';
 
+  /// The estimate as a PDF, with the client's signature once they signed it.
+  static String estimatePdf(String id) =>
+      '$apiBaseUrl/invoices/estimates/$id/pdf/';
+
   /// Records a payment. Despite the name it takes a partial `amount`, and
   /// defaults to the whole outstanding balance when none is given. The server
   /// rejects an amount that is zero, negative, or above `amount_due`.

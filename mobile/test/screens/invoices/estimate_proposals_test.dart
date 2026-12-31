@@ -3,6 +3,7 @@ import 'package:bottle_crm/data/models/estimate.dart';
 import 'package:bottle_crm/providers/invoice_extras_provider.dart';
 import 'package:bottle_crm/providers/org_modules_provider.dart';
 import 'package:bottle_crm/screens/invoices/estimates_list_screen.dart';
+import 'package:bottle_crm/services/attachment_upload.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,7 @@ Estimate _estimate({
   String id = 'e1',
   bool project = true,
   String? depositStatus = 'Draft',
+  String signatureKind = '',
 }) => Estimate.fromJson({
   'id': id,
   'estimate_number': 'EST-0007',
@@ -29,6 +31,9 @@ Estimate _estimate({
   'total_amount': '1000.00',
   'currency': 'EUR',
   'converted_to_invoice': null,
+  'accepted_by_name': 'Dana Buyer',
+  'accepted_at': '2026-12-31T06:00:00Z',
+  'signature_kind': signatureKind,
   'project': project ? {'id': _projectId, 'name': 'Website rebuild'} : null,
   'deposit_invoice': depositStatus == null
       ? null
@@ -60,6 +65,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late _FakeEstimates estimates;
+  final downloads = <String>[];
 
   Future<void> pump(
     WidgetTester tester,
@@ -79,7 +85,18 @@ void main() {
       initialLocation: '/start',
       routes: [
         GoRoute(path: '/start', builder: (_, _) => const Text('started')),
-        GoRoute(path: '/here', builder: (_, _) => const EstimatesListScreen()),
+        GoRoute(
+          path: '/here',
+          builder: (_, _) => EstimatesListScreen(
+            download: ({required url, required fileName}) async {
+              downloads.add('$url $fileName');
+              return const AttachmentDownloadResult(
+                success: false,
+                error: 'No PDF today',
+              );
+            },
+          ),
+        ),
         GoRoute(
           path: '/projects/:id',
           builder: (_, s) => Text('project ${s.pathParameters['id']}'),
@@ -118,6 +135,25 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('says who signed it and saves the signed PDF', (tester) async {
+      downloads.clear();
+      await pump(tester, _estimate(signatureKind: 'drawn'));
+
+      await tester.tap(find.text('Signed by Dana Buyer · 31 Dec 2026 · PDF'));
+      await tester.pumpAndSettle();
+
+      expect(downloads.single, endsWith('/e1/pdf/ Estimate_EST-0007.pdf'));
+      expect(find.text('No PDF today'), findsOneWidget);
+    });
+
+    testWidgets('does not call an unsigned acceptance signed', (tester) async {
+      await pump(tester, _estimate());
+      expect(
+        find.text('Accepted by Dana Buyer · 31 Dec 2026 · PDF'),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('opens the project it started', (tester) async {
       await pump(tester, _estimate());

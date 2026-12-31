@@ -11339,6 +11339,9 @@ export interface components {
             /** Accepted From IP */
             accepted_ip: string | null;
             accepted_user_agent: string;
+            /** Signature */
+            signature_kind: components["schemas"]["SignatureKindEnum"] | components["schemas"]["BlankEnum"];
+            signature_strokes: unknown;
             introduction: string;
             /**
              * Deposit (%)
@@ -11621,6 +11624,11 @@ export interface components {
             readonly deposit_invoice: components["schemas"]["DepositInvoice"] | null;
             readonly deposit: components["schemas"]["EstimateDeposit"] | null;
             readonly approval: components["schemas"]["EstimateStanding"] | null;
+            /** Format: date-time */
+            accepted_at: string | null;
+            accepted_by_name: string;
+            /** Signature */
+            signature_kind: components["schemas"]["SignatureKindEnum"] | components["schemas"]["BlankEnum"];
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -12777,6 +12785,12 @@ export interface components {
          * @enum {string}
          */
         KanbanRelatedEntityTypeEnum: "account" | "lead" | "opportunity" | "case";
+        /**
+         * @description * `drawn` - Drawn
+         *     * `typed` - Typed name
+         * @enum {string}
+         */
+        Kind4f6Enum: "drawn" | "typed";
         /**
          * @description * `call` - Call
          *     * `meeting` - Meeting
@@ -16810,11 +16824,20 @@ export interface components {
             expiry_date: string | null;
             client_address: components["schemas"]["PublicEstimateAddress"];
             deposit: components["schemas"]["EstimateDeposit"] | null;
+            acceptance: components["schemas"]["PublicEstimateAcceptance"] | null;
         };
         PublicEstimateAcceptRequest: {
             name: string;
             /** Format: email */
             email: string;
+            signature?: components["schemas"]["SignatureRequest"];
+        };
+        PublicEstimateAcceptance: {
+            name: string;
+            /** Format: date-time */
+            accepted_at: string;
+            signature_kind: components["schemas"]["SignatureKindEnum"] | components["schemas"]["BlankEnum"];
+            signature_strokes: number[][];
         };
         PublicEstimateAddress: {
             line: string;
@@ -17900,6 +17923,17 @@ export interface components {
             has_marketing_access: boolean;
             readonly is_organization_admin: boolean;
             org: components["schemas"]["Organization"];
+        };
+        /**
+         * @description * `drawn` - Drawn
+         *     * `typed` - Typed name
+         * @enum {string}
+         */
+        SignatureKindEnum: "drawn" | "typed";
+        /** @description `strokes` is one flat `[x, y, x, y, ...]` list per pen stroke. */
+        SignatureRequest: {
+            kind: components["schemas"]["Kind4f6Enum"];
+            strokes?: number[][];
         };
         /** @description Request-only: the first visit's tags; `clean_signup_source` drops bad values. */
         SignupSourceRequest: {

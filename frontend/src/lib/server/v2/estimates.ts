@@ -102,6 +102,13 @@ function toRow(row: Schemas['EstimateList']) {
     valid_until: row.expiry_date ?? null,
     is_expired: Boolean(row.is_expired),
     approval: row.approval ?? null,
+    acceptance: row.accepted_by_name
+      ? {
+          name: row.accepted_by_name,
+          at: row.accepted_at ?? null,
+          signed: Boolean(row.signature_kind)
+        }
+      : null,
     converted_invoice: converted
       ? { id: converted.id, invoice_number: converted.invoice_number }
       : null,
