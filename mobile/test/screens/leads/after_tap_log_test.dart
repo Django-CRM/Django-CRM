@@ -188,6 +188,49 @@ void main() {
     });
   });
 
+  testWidgets('Email offers the templates, filled in, then to log it', (
+    tester,
+  ) async {
+    routes['GET ${Uri.parse(ApiConfig.emailTemplates).path}'] = () =>
+        http.Response(
+          jsonEncode({
+            'results': [
+              {
+                'id': 't1',
+                'name': 'Follow up',
+                'filled': {
+                  'to': 'maria@example.com',
+                  'subject': 'Hello',
+                  'body': 'Hi Maria',
+                  'missing': [],
+                },
+              },
+            ],
+          }),
+          200,
+        );
+    await open(tester);
+    await tester.tap(find.text('Email'));
+    await tester.pumpAndSettle();
+    expect(launched, isEmpty);
+    expect(find.text('Blank email'), findsOneWidget);
+    await tester.tap(find.text('Follow up'));
+    await tester.pumpAndSettle();
+    expect(
+      launched.single,
+      'mailto:maria@example.com?subject=Hello&body=Hi%20Maria',
+    );
+    expect(
+      sent
+          .firstWhere((r) => r.url.path.endsWith('/email-templates/'))
+          .url
+          .queryParameters,
+      {'lead': 'l1'},
+    );
+    await leaveAndReturn(tester, const Duration(minutes: 1));
+    expect(find.text('Log this email to Maria?'), findsOneWidget);
+  });
+
   testWidgets('it appears once per tap: the next return shows nothing', (
     tester,
   ) async {

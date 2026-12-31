@@ -64,6 +64,7 @@ class AppRoutes {
   static const String settings = '/more/settings';
   static const String settingsCustomFields = '/more/settings/custom-fields';
   static const String settingsMacros = '/more/settings/macros';
+  static const String settingsEmailTemplates = '/more/settings/email-templates';
   static const String settingsTags = '/more/settings/tags';
   static const String settingsLeadPipelines = '/more/settings/lead-pipelines';
   static const String settingsLeadPipelineDetail =

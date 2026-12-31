@@ -154,6 +154,8 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/documents/` | GET, POST |
 | `/api/documents/{id}/` | DELETE, GET, PATCH, PUT |
 | `/api/documents/{id}/download/` | GET |
+| `/api/email-templates/` | GET, POST |
+| `/api/email-templates/{id}/` | DELETE, PATCH |
 | `/api/interactions/` | GET, POST |
 | `/api/interactions/{id}/` | DELETE, PATCH |
 | `/api/invoices/` | GET, POST |

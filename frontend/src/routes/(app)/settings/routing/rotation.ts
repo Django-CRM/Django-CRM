@@ -52,11 +52,17 @@ export function rotationPool<P extends RotationPerson>(
  */
 export function nextInRotation<P extends RotationPerson>(
   rule:
-    | { strategy?: string; target_assignees?: P[]; state?: { last_assigned_index: number } | null }
+    | {
+        strategy?: string;
+        max_open_tickets?: number | null;
+        target_assignees?: P[];
+        state?: { last_assigned_index: number } | null;
+      }
     | null
     | undefined
 ): P | null {
-  if (rule?.strategy !== 'round_robin') return null;
+  // A limit passes over whoever is full at the time, which is not known here.
+  if (rule?.strategy !== 'round_robin' || rule.max_open_tickets) return null;
   const pool = rotationPool(rule);
   if (!pool.length) return null;
   return pool[(rule.state?.last_assigned_index ?? 0) % pool.length];

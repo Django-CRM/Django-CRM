@@ -118,6 +118,12 @@ backreferences or lookarounds). Supported strategies:
   tickets (`_least_busy`).
 - `by_team`: adds `target_team` to `case.teams`.
 
+`max_open_tickets` (1 to 1,000, `null` for no limit) passes over anyone who already has that many
+active, non-terminal tickets, whatever rule assigned them. In a rotation, the next person with room
+takes the ticket. When everyone picked is at the limit the ticket stays unassigned, and the
+`ROUTED` activity row gives the reason `all_full`. A team is not limited. On the web and the phone
+this is **Most open tickets each** in the rule's form.
+
 By default `stop_processing` is `true`, so evaluation stops at the first match. Every matched rule
 writes a `ROUTED` activity row even when its target pool is empty. Admins can dry-run routing
 against an existing ticket without mutating state via `POST /api/cases/routing-rules/<id>/test/`

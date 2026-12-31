@@ -38,6 +38,7 @@ class _RoutingRuleFormSheet extends ConsumerStatefulWidget {
 class _RoutingRuleFormSheetState extends ConsumerState<_RoutingRuleFormSheet> {
   late final TextEditingController _name;
   late final TextEditingController _priority;
+  late final TextEditingController _limit;
   late String _strategy;
   late bool _stopProcessing;
   late List<RoutingConditionDraft> _conditions;
@@ -62,6 +63,7 @@ class _RoutingRuleFormSheetState extends ConsumerState<_RoutingRuleFormSheet> {
     final rule = widget.existing;
     _name = TextEditingController(text: rule?.name ?? '');
     _priority = TextEditingController(text: '${rule?.priorityOrder ?? 100}');
+    _limit = TextEditingController(text: '${rule?.maxOpenTickets ?? ''}');
     _strategy = rule?.strategy ?? RoutingRule.strategyDirect;
     // On by default for a new rule, matching the model. It is the setting that
     // turns an empty pool from "falls through" into "swallows the ticket", so
@@ -79,6 +81,7 @@ class _RoutingRuleFormSheetState extends ConsumerState<_RoutingRuleFormSheet> {
   void dispose() {
     _name.dispose();
     _priority.dispose();
+    _limit.dispose();
     super.dispose();
   }
 
@@ -104,6 +107,7 @@ class _RoutingRuleFormSheetState extends ConsumerState<_RoutingRuleFormSheet> {
         conditions: _conditions,
         assigneeIds: _assigneeIds,
         teamId: _teamId,
+        maxOpenTickets: int.tryParse(_limit.text.trim()),
         // Only the create form carries this. On an edit the row's own Turn off
         // and Turn on controls own the state, and resending it from here would
         // let a form opened before a toggle undo it.
@@ -226,7 +230,8 @@ class _RoutingRuleFormSheetState extends ConsumerState<_RoutingRuleFormSheet> {
             else ...[
               Text(
                 _strategy == RoutingRule.strategyDirect
-                    ? 'Everyone picked here is assigned.'
+                    ? 'Pick one person. With more, only one of them is '
+                          'assigned.'
                     : 'Picked one at a time, in turn.',
                 style: AppTypography.caption.copyWith(
                   color: AppColors.textSecondary,
@@ -264,6 +269,24 @@ class _RoutingRuleFormSheetState extends ConsumerState<_RoutingRuleFormSheet> {
                     color: AppColors.textSecondary,
                   ),
                 ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _limit,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(4),
+                ],
+                decoration: const InputDecoration(
+                  labelText: 'Most open tickets each',
+                  hintText: 'No limit',
+                  helperText:
+                      'Somebody with this many is passed over. When everyone '
+                      'is, the ticket stays unassigned.',
+                  helperMaxLines: 3,
+                  border: OutlineInputBorder(),
+                ),
+              ),
             ],
             const SizedBox(height: 8),
             SwitchListTile(

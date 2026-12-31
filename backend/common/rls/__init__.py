@@ -137,6 +137,7 @@ ORG_SCOPED_TABLES = [
     # migration; this entry registers the table with the central status
     # tooling (manage_rls --status, audit verifications).
     "macro",
+    "email_template",
     # CSAT surveys (Tier 2 csat).
     "csat_survey",
     # Time tracking (Tier 3 time-tracking).

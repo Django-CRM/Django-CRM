@@ -63,6 +63,7 @@ export async function getRoutingRules({ cookies }: { cookies: Cookies }) {
       is_active: r.is_active,
       conditions: r.conditions ?? [],
       strategy: r.strategy,
+      max_open_tickets: r.max_open_tickets ?? null,
       stop_processing: r.stop_processing,
       target_team: shapeTeam(r.target_team),
       target_assignees: (r.target_assignees ?? []).map(shapeAssignee),
@@ -84,6 +85,7 @@ const CREATE_FIELDS: (keyof Schemas['RoutingRuleRequest'])[] = [
   'is_active',
   'conditions',
   'strategy',
+  'max_open_tickets',
   'stop_processing',
   'target_assignee_ids',
   'target_team_id'
@@ -209,6 +211,8 @@ function buildBody(allowed: typeof CREATE_FIELDS, values: RuleValues) {
     body[field] = values[field];
   }
   if (body.priority_order !== undefined) body.priority_order = Number(body.priority_order) || 0;
+  // Blank clears the limit.
+  if (body.max_open_tickets === '') body.max_open_tickets = null;
   for (const flag of ['is_active', 'stop_processing'] as const) {
     if (body[flag] !== undefined) body[flag] = Boolean(body[flag]);
   }

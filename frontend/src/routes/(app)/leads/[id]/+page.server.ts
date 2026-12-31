@@ -12,15 +12,17 @@ import {
   listInteractions,
   withInteractions
 } from '#lib/server/v2/interactions.js';
+import { templatesFor } from '#lib/server/v2/email-templates.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ cookies, params }) => {
-  const [lead, related, { sources }, logged, tasks] = await Promise.all([
+  const [lead, related, { sources }, logged, tasks, emailTemplates] = await Promise.all([
     getLead({ cookies }, params.id),
     loadRelated({ cookies }, 'lead', params.id),
     getLeadSources({ cookies }),
     listInteractions({ cookies }, 'lead', params.id),
-    loadRecordTasks({ cookies }, 'lead', params.id)
+    loadRecordTasks({ cookies }, 'lead', params.id),
+    templatesFor({ cookies }, 'lead', params.id)
   ]);
   return {
     ...lead,
@@ -33,6 +35,7 @@ export const load: PageServerLoad = async ({ cookies, params }) => {
     related,
     sources,
     tasks,
+    emailTemplates,
     isAdmin: viewerIsAdmin(cookies)
   };
 };

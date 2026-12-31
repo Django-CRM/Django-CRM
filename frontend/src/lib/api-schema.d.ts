@@ -2646,6 +2646,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/email-templates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["email_templates_retrieve"];
+        put?: never;
+        post: operations["email_templates_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email-templates/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["email_templates_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["email_templates_partial_update"];
+        trace?: never;
+    };
     "/api/interactions/": {
         parameters: {
             query?: never;
@@ -10930,6 +10962,46 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        /**
+         * @description `context` needs `profile`; `person` is `(email, values)` when the list
+         *     was asked for one.
+         */
+        EmailTemplate: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            subject: string;
+            body: string;
+            shared: boolean;
+            readonly can_edit: boolean;
+            readonly filled: components["schemas"]["FilledEmail"] | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /**
+             * Last Modified At
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        EmailTemplateField: {
+            token: string;
+            resolves: string;
+        };
+        EmailTemplateListResponse: {
+            results: components["schemas"]["EmailTemplate"][];
+            fields: components["schemas"]["EmailTemplateField"][];
+            can_share: boolean;
+        };
+        /**
+         * @description `context` needs `profile`; `person` is `(email, values)` when the list
+         *     was asked for one.
+         */
+        EmailTemplateRequest: {
+            name: string;
+            subject?: string;
+            body: string;
+            shared?: boolean;
+        };
         EmailWriteRequest: {
             recipients: string[];
             message_subject?: string | null;
@@ -11457,6 +11529,13 @@ export interface components {
          * @enum {string}
          */
         FieldTypeEnum: "text" | "textarea" | "number" | "dropdown" | "date" | "checkbox";
+        /** @description Response-only: a template filled in for the person asked about. */
+        FilledEmail: {
+            to: string;
+            subject: string;
+            body: string;
+            missing: string[];
+        };
         /**
          * @description * `notify` - Notify
          *     * `reassign` - Reassign
@@ -14696,6 +14775,16 @@ export interface components {
             shared_to?: string[];
             status?: components["schemas"]["DocumentStatusEnum"];
         };
+        /**
+         * @description `context` needs `profile`; `person` is `(email, values)` when the list
+         *     was asked for one.
+         */
+        PatchedEmailTemplateRequest: {
+            name?: string;
+            subject?: string;
+            body?: string;
+            shared?: boolean;
+        };
         /** @description Per-org, per-priority escalation policy. See docs/cases/tier1/escalation.md. */
         PatchedEscalationPolicyRequest: {
             priority?: components["schemas"]["CasePriorityEnum"];
@@ -15425,6 +15514,8 @@ export interface components {
                 value: unknown;
             }[];
             strategy?: components["schemas"]["StrategyEnum"];
+            /** @description Skip an assignee who already has this many open tickets. Blank means no limit. */
+            max_open_tickets?: number | null;
             /** @description If a rule matches and this is True, skip lower-priority rules. */
             stop_processing?: boolean;
             target_assignee_ids?: string[];
@@ -17106,6 +17197,8 @@ export interface components {
                 value: unknown;
             }[];
             strategy: components["schemas"]["StrategyEnum"];
+            /** @description Skip an assignee who already has this many open tickets. Blank means no limit. */
+            max_open_tickets: number | null;
             /** @description If a rule matches and this is True, skip lower-priority rules. */
             stop_processing: boolean;
             readonly target_assignees: components["schemas"]["Profile"][];
@@ -17140,6 +17233,8 @@ export interface components {
                 value: unknown;
             }[];
             strategy: components["schemas"]["StrategyEnum"];
+            /** @description Skip an assignee who already has this many open tickets. Blank means no limit. */
+            max_open_tickets: number | null;
             /** @description If a rule matches and this is True, skip lower-priority rules. */
             stop_processing: boolean;
             readonly target_assignees: components["schemas"]["Profile"][];
@@ -17171,6 +17266,8 @@ export interface components {
                 value: unknown;
             }[];
             strategy?: components["schemas"]["StrategyEnum"];
+            /** @description Skip an assignee who already has this many open tickets. Blank means no limit. */
+            max_open_tickets?: number | null;
             /** @description If a rule matches and this is True, skip lower-priority rules. */
             stop_processing?: boolean;
             target_assignee_ids?: string[];
@@ -24557,6 +24654,102 @@ export interface operations {
                 };
                 content: {
                     "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    email_templates_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Fill each template in for this contact. */
+                contact?: string;
+                /** @description Fill each template in for this lead. */
+                lead?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailTemplateListResponse"];
+                };
+            };
+        };
+    };
+    email_templates_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailTemplateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EmailTemplateRequest"];
+                "multipart/form-data": components["schemas"]["EmailTemplateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailTemplate"];
+                };
+            };
+        };
+    };
+    email_templates_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    email_templates_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEmailTemplateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEmailTemplateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedEmailTemplateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailTemplate"];
                 };
             };
         };

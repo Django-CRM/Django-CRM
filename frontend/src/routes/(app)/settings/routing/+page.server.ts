@@ -47,6 +47,8 @@ function readValues(form: FormData) {
     priority_order: form.get('priority_order')?.toString() ?? '0',
     stop_processing: form.get('stop_processing') === 'true',
     strategy: form.get('strategy')?.toString() ?? '',
+    // Absent while the rule routes to a team, which leaves a stored one alone.
+    max_open_tickets: form.get('max_open_tickets')?.toString().trim(),
     target_assignee_ids: form.getAll('target_assignee_ids').map((v) => v.toString()),
     target_team_id: form.get('target_team_id')?.toString() ?? '',
     conditions: readConditionRows(form)

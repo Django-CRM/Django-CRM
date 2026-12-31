@@ -125,6 +125,16 @@ void main() {
       expect(rule.nextInRotation?.name, 'Ada');
     });
 
+    test('says nothing when a limit may pass over whoever is next', () {
+      final rule = RoutingRule(
+        id: 'r',
+        strategy: RoutingRule.strategyRoundRobin,
+        maxOpenTickets: 5,
+        targetAssignees: [_person('a', 'Ada')],
+      );
+      expect(rule.nextInRotation, isNull);
+    });
+
     test('says nothing for the strategies it cannot know', () {
       for (final strategy in [
         RoutingRule.strategyDirect,
@@ -275,6 +285,31 @@ void main() {
         isActive: isActive,
       );
     }
+
+    test('the open ticket limit is sent, and cleared when blank', () {
+      Map<String, dynamic> withLimit(String strategy, int? limit) =>
+          routingRulePayload(
+            name: 'R',
+            priorityOrder: 1,
+            strategy: strategy,
+            stopProcessing: true,
+            conditions: const [],
+            assigneeIds: const ['p1'],
+            teamId: 't1',
+            maxOpenTickets: limit,
+          );
+      expect(withLimit(RoutingRule.strategyDirect, 5)['max_open_tickets'], 5);
+      final cleared = withLimit(RoutingRule.strategyDirect, null);
+      expect(cleared.containsKey('max_open_tickets'), isTrue);
+      expect(cleared['max_open_tickets'], isNull);
+      expect(
+        withLimit(
+          RoutingRule.strategyByTeam,
+          5,
+        ).containsKey('max_open_tickets'),
+        isFalse,
+      );
+    });
 
     test('a by team rule sends no assignees', () {
       // The backend stores the half that does not apply rather than rejecting

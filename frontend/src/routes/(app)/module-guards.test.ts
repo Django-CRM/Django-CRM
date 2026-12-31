@@ -32,6 +32,7 @@ const CORE_SETTINGS = [
   'billing',
   'connected-apps',
   'custom-fields',
+  'email-templates',
   'lead-sources',
   'modules',
   'objects',

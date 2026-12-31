@@ -32,6 +32,7 @@
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import DuplicatesPanel from '#lib/v2/components/DuplicatesPanel.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
+  import EmailMenu from '#lib/v2/components/EmailMenu.svelte';
   import LogActivity from '#lib/v2/components/LogActivity.svelte';
   import InteractionIcon from '#lib/v2/components/InteractionIcon.svelte';
   import {
@@ -55,7 +56,6 @@
   import { enhance } from '#lib/enhance.js';
   import {
     ChevronRight,
-    Mail,
     MessageCircle,
     Phone,
     PhoneOff,
@@ -253,9 +253,11 @@
   {/snippet}
   {#snippet actions()}
     {#if contact.email}
-      <a class="v2-btn" href="mailto:{contact.email}">
-        <Mail /><span class="v2-word-wide">Email</span>
-      </a>
+      <EmailMenu
+        email={contact.email}
+        templates={data.emailTemplates}
+        onopen={() => startLog('email')}
+      />
     {/if}
     {#if contact.do_not_call}
       <!-- Disabled rather than removed: the reason has to stay visible, or

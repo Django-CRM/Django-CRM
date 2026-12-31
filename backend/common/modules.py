@@ -350,6 +350,8 @@ NAMESPACE_MODULES: dict[str, Requires] = {
     "api_accounts": CORE,
     "api_contacts": CORE,
     "api_webforms": CORE,
+    # Filling one in for a lead is checked against Leads in the view.
+    "api_email_templates": CORE,
     "api_webhooks": CORE,
     "api_automation": CORE,
     # Each request is checked against its record's module in the view.

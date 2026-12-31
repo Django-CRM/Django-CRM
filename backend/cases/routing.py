@@ -178,11 +178,9 @@ def _active_pool(rule: RoutingRule) -> list[Profile]:
     return list(rule.target_assignees.filter(is_active=True).order_by("id"))
 
 
-def _least_busy(profiles: Iterable[Profile]) -> Profile | None:
-    profiles = list(profiles)
-    if not profiles:
-        return None
-    counts = (
+def _open_tickets(profiles: list[Profile]) -> dict:
+    """How many open tickets each of ``profiles`` is assigned, by id."""
+    rows = (
         Profile.objects.filter(id__in=[p.id for p in profiles])
         .annotate(
             open_cases=Count(
@@ -193,21 +191,45 @@ def _least_busy(profiles: Iterable[Profile]) -> Profile | None:
         )
         .values("id", "open_cases")
     )
-    by_id = {row["id"]: row["open_cases"] for row in counts}
+    return {row["id"]: row["open_cases"] for row in rows}
+
+
+def _with_room(rule: RoutingRule, pool: list[Profile]) -> list[Profile]:
+    """``pool`` without whoever is at the rule's limit of open tickets."""
+    if rule.max_open_tickets is None or not pool:
+        return pool
+    count = _open_tickets(pool)
+    return [p for p in pool if count.get(p.id, 0) < rule.max_open_tickets]
+
+
+def _least_busy(profiles: Iterable[Profile]) -> Profile | None:
+    profiles = list(profiles)
+    if not profiles:
+        return None
+    by_id = _open_tickets(profiles)
     profiles.sort(key=lambda p: (by_id.get(p.id, 0), str(p.id)))
     return profiles[0]
 
 
 def _round_robin(
-    rule: RoutingRule, pool: list[Profile], dry_run: bool
+    rule: RoutingRule, pool: list[Profile], room: list[Profile], dry_run: bool
 ) -> Profile | None:
-    if not pool:
+    """The next person in ``pool`` who is also in ``room``. Whoever is passed
+    over keeps their place in the order."""
+    if not room:
         return None
+
+    def next_from(start):
+        return next(
+            i
+            for i in ((start + step) % len(pool) for step in range(len(pool)))
+            if pool[i] in room
+        )
+
     if dry_run:
         # Don't take a row lock; just preview the next agent without advancing.
         state = RoutingRuleState.objects.filter(rule=rule).first()
-        idx = (state.last_assigned_index if state else 0) % len(pool)
-        return pool[idx]
+        return pool[next_from(state.last_assigned_index if state else 0)]
 
     with transaction.atomic():
         state = RoutingRuleState.objects.select_for_update().filter(rule=rule).first()
@@ -215,9 +237,9 @@ def _round_robin(
             state = RoutingRuleState.objects.create(
                 rule=rule, org=rule.org, last_assigned_index=0
             )
-        idx = state.last_assigned_index % len(pool)
+        idx = next_from(state.last_assigned_index)
         chosen = pool[idx]
-        state.last_assigned_index = (idx + 1) % max(len(pool), 1)
+        state.last_assigned_index = (idx + 1) % len(pool)
         state.save(update_fields=["last_assigned_index", "updated_at"])
         return chosen
 
@@ -297,21 +319,18 @@ def evaluate(
                 decision.reason = "missing_team"
             else:
                 decision.assigned_team_id = str(rule.target_team_id)
-        elif rule.strategy == "direct":
-            if not pool:
-                decision.reason = "empty_pool"
-            else:
-                chosen_profile = pool[0]
-        elif rule.strategy == "least_busy":
-            if not pool:
-                decision.reason = "empty_pool"
-            else:
-                chosen_profile = _least_busy(pool)
-        elif rule.strategy == "round_robin":
-            if not pool:
-                decision.reason = "empty_pool"
-            else:
-                chosen_profile = _round_robin(rule, pool, dry_run=dry_run)
+        elif not pool:
+            decision.reason = "empty_pool"
+        else:
+            room = _with_room(rule, pool)
+            if rule.strategy == "direct":
+                chosen_profile = pool[0] if pool[0] in room else None
+            elif rule.strategy == "least_busy":
+                chosen_profile = _least_busy(room)
+            elif rule.strategy == "round_robin":
+                chosen_profile = _round_robin(rule, pool, room, dry_run=dry_run)
+            if chosen_profile is None:
+                decision.reason = "all_full"
 
         if chosen_profile is not None:
             decision.assigned_profile_ids = [str(chosen_profile.id)]

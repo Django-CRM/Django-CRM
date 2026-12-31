@@ -1049,6 +1049,10 @@ class ApiConfig {
   static String get formulaFields =>
       '$apiBaseUrl/custom-fields/formula-fields/';
 
+  /// Email templates. `?lead=` or `?contact=` fills each in for that person.
+  static String get emailTemplates => '$apiBaseUrl/email-templates/';
+  static String emailTemplate(String id) => '$apiBaseUrl/email-templates/$id/';
+
   /// Saved replies. GET lists the ones visible to the caller: every org macro
   /// plus their own personal ones, never anybody else's. `?active=true` for
   /// the reply-box picker, unfiltered for the settings screen, which has to

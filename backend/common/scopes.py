@@ -79,6 +79,9 @@ API_RESOURCES = frozenset(
         # scope reaches it, the whole root is in CREDENTIAL_PATHS below.
         "devices",
         "documents",
+        # Filling one in also needs `read` on the lead or contact, which the
+        # view asks for.
+        "email-templates",
         # Calls, meetings and messages logged on a record, and enquiries.
         "interactions",
         "invoices",

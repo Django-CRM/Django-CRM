@@ -71,6 +71,7 @@ class RoutingRule {
     this.isActive = true,
     this.conditions = const [],
     this.strategy = strategyDirect,
+    this.maxOpenTickets,
     this.stopProcessing = false,
     this.targetAssignees = const [],
     this.targetTeam,
@@ -92,6 +93,9 @@ class RoutingRule {
   final bool isActive;
   final List<RoutingCondition> conditions;
   final String strategy;
+
+  /// Somebody with this many open tickets is passed over. Null is no limit.
+  final int? maxOpenTickets;
 
   /// When this rule matches, no lower-priority rule is considered. Combined
   /// with an empty assignee pool this is how a rule silently swallows tickets,
@@ -144,11 +148,12 @@ class RoutingRule {
   /// `pool[(state.last_assigned_index if state else 0) % len(pool)]`, which is
   /// this, missing state included. Adding one skips a person.
   ///
-  /// Only knowable for round robin. Least busy depends on live workload and
+  /// Only knowable for round robin without a limit, which passes over whoever
+  /// is full at the time. Least busy depends on live workload and
   /// direct and by team depend on nothing, so guessing would be worse than
   /// silence.
   RoutingTarget? get nextInRotation {
-    if (strategy != strategyRoundRobin) return null;
+    if (strategy != strategyRoundRobin || maxOpenTickets != null) return null;
     final pool = rotationPool;
     if (pool.isEmpty) return null;
     return pool[(lastAssignedIndex ?? 0) % pool.length];
@@ -169,6 +174,7 @@ class RoutingRule {
           RoutingCondition.fromJson(c),
       ],
       strategy: w.strategy ?? strategyDirect,
+      maxOpenTickets: w.maxOpenTickets,
       stopProcessing: w.stopProcessing ?? false,
       targetAssignees: [
         for (final p in w.targetAssignees ?? const <api.Profile>[])
@@ -332,6 +338,7 @@ Map<String, dynamic> routingRulePayload({
   required List<RoutingConditionDraft> conditions,
   required List<String> assigneeIds,
   required String? teamId,
+  int? maxOpenTickets,
   bool? isActive,
 }) {
   final body = <String, dynamic>{
@@ -349,6 +356,7 @@ Map<String, dynamic> routingRulePayload({
   } else {
     final ids = assigneeIds.where((id) => id.trim().isNotEmpty).toList();
     if (ids.isNotEmpty) body['target_assignee_ids'] = ids;
+    body['max_open_tickets'] = maxOpenTickets;
   }
   return body;
 }
