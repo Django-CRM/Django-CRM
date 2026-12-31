@@ -62,6 +62,7 @@ nav:
       - Team: features/team.md
       - Industry apps: features/industry-apps.md
       - Private apps: features/private-apps.md
+      - Leads: features/leads.md
       - Pipeline: features/pipeline.md
       - Contacts and Accounts: features/contacts-and-accounts.md
       - Email templates: features/email-templates.md
