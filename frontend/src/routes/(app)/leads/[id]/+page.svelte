@@ -29,6 +29,7 @@
   import DuplicatesPanel from '#lib/v2/components/DuplicatesPanel.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
   import EmailMenu from '#lib/v2/components/EmailMenu.svelte';
+  import { mailtoHref } from '#lib/v2/email-templates.js';
   import LogActivity from '#lib/v2/components/LogActivity.svelte';
   import InteractionIcon from '#lib/v2/components/InteractionIcon.svelte';
   import { money, relativeDays, relativeTime, daysSince, shortDate } from '#lib/v2/format.js';
@@ -229,7 +230,8 @@
     {#if lead.email}
       <EmailMenu
         email={lead.email}
-        templates={data.emailTemplates}
+        templates={data.emailTemplates.templates}
+        logAddress={data.emailTemplates.logAddress}
         onopen={() => startLog('email')}
       />
     {/if}
@@ -596,7 +598,13 @@
     <dl class="v2-kv">
       <dt>Email</dt>
       <dd style="font-size:var(--v2-text-sm)">
-        {#if lead.email}<a href="mailto:{lead.email}" style="color:inherit">
+        {#if lead.email}<a
+            href={mailtoHref(
+              { to: lead.email, subject: '', body: '' },
+              data.emailTemplates.logAddress
+            )}
+            style="color:inherit"
+          >
             {lead.email}
           </a>{:else}Not recorded{/if}
       </dd>

@@ -15,14 +15,22 @@ beforeEach(() => {
 
 describe('templatesFor', () => {
   it('asks for them filled in for the person', async () => {
-    apiRequest.mockResolvedValue({ results: [{ id: '1' }] });
-    expect(await templatesFor(event, 'lead', ID)).toEqual([{ id: '1' }]);
+    apiRequest.mockResolvedValue({ results: [{ id: '1' }], log_address: 'me@in.x' });
+    expect(await templatesFor(event, 'lead', ID)).toEqual({
+      templates: [{ id: '1' }],
+      logAddress: 'me@in.x'
+    });
     expect(apiRequest.mock.calls[0][0]).toBe(`/email-templates/?lead=${ID}`);
+  });
+
+  it('has no log address on an API without one', async () => {
+    apiRequest.mockResolvedValue({ results: [] });
+    expect((await templatesFor(event, 'lead', ID)).logAddress).toBeNull();
   });
 
   it('is null when they cannot be read, so the page still loads', async () => {
     apiRequest.mockRejectedValue(new Error('404'));
-    expect(await templatesFor(event, 'contact', ID)).toBeNull();
+    expect((await templatesFor(event, 'contact', ID)).templates).toBeNull();
   });
 });
 

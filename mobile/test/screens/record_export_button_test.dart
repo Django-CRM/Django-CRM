@@ -79,7 +79,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
-        expect(find.byTooltip('Export CSV'), findsOneWidget);
+        // Deals share one menu for import and export: no room for both.
+        final tip = entry.key == 'deals' ? 'Import or export' : 'Export CSV';
+        expect(find.byTooltip(tip), findsOneWidget);
         // The whole button, which includes the padding Material adds around a
         // 40px icon to make a 48px target, not just the tooltip's box.
         final box = tester.getRect(find.byType(ExportCsvButton));
@@ -103,7 +105,9 @@ void main() {
       await tester.pumpWidget(app(const DealsListScreen()));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Export CSV'));
+      await tester.tap(find.byTooltip('Import or export'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Export CSV'));
       await tester.pumpAndSettle();
 
       final url = client.sent!.url;

@@ -21,7 +21,7 @@
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import { relativeDays, shortDate, count } from '#lib/v2/format.js';
   import { ROLE_LABEL, ROLE_TONE } from '#lib/v2/enums.js';
-  import { KeyRound, Lock, ArrowLeftRight, CalendarDays, Trash2 } from '@lucide/svelte';
+  import { KeyRound, Lock, ArrowLeftRight, CalendarDays, MailCheck, Trash2 } from '@lucide/svelte';
   import { isOn, labelOf } from '#lib/v2/modules.js';
   import { asInternalPath } from '#lib/utils/paths.js';
   import { DOCS_NOTIFICATIONS } from '#lib/v2/lead-alerts.js';
@@ -247,6 +247,15 @@
               <CalendarDays size={14} style="color:var(--v2-slate);flex:none" />
             </a>
           {/if}
+          <a class="v2-setting" href={resolve('profile/email-log')}>
+            <div class="v2-setting-body">
+              <b>Email log</b>
+              <span class="v2-sub" style="font-size:var(--v2-text-xs)">
+                A private address that logs the emails you send.
+              </span>
+            </div>
+            <MailCheck size={14} style="color:var(--v2-slate);flex:none" />
+          </a>
           <div class="v2-setting">
             <div class="v2-setting-body">
               <b>Sign-in method</b>

@@ -112,8 +112,90 @@ export const IMPORT_ENTITIES = {
       'Sales',
       'vip;trade-show'
     ]
+  },
+  accounts: {
+    singular: 'account',
+    plural: 'accounts',
+    actionPath: '/accounts',
+    listHref: '/accounts',
+    templateHeaders: [
+      'name',
+      'email',
+      'phone',
+      'website',
+      'industry',
+      'number_of_employees',
+      'annual_revenue',
+      'currency',
+      'address_line',
+      'city',
+      'state',
+      'postcode',
+      'country',
+      'description',
+      'assigned_emails',
+      'team_names',
+      'tags'
+    ],
+    templateExample: [
+      'Acme Corp',
+      'hello@acme.test',
+      '+1 (555) 123-4567',
+      'https://acme.test',
+      'INSURANCE',
+      '120',
+      '2500000',
+      'USD',
+      '500 Main St',
+      'Austin',
+      'TX',
+      '78701',
+      'US',
+      'Met at SaaStr 2024',
+      'agent@yourco.com',
+      'Sales',
+      'vip;newsletter'
+    ]
+  },
+  deals: {
+    singular: 'deal',
+    plural: 'deals',
+    actionPath: '/pipeline',
+    listHref: '/pipeline',
+    templateHeaders: [
+      'name',
+      'account_name',
+      'contact_emails',
+      'stage',
+      'amount',
+      'currency',
+      'probability',
+      'closed_on',
+      'lead_source',
+      'description',
+      'assigned_emails',
+      'team_names',
+      'tags'
+    ],
+    templateExample: [
+      'Website redesign',
+      'Acme Corp',
+      'alice@acme.test',
+      'Proposal',
+      '12000',
+      'USD',
+      '50',
+      '2026-12-31',
+      'email',
+      'Asked for a quote',
+      'agent@yourco.com',
+      'Sales',
+      'vip;website'
+    ]
   }
 };
+
+export type ImportEntity = keyof typeof IMPORT_ENTITIES;
 
 type ObjectDef = {
   key: string;

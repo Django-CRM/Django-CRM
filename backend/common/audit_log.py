@@ -66,6 +66,12 @@ def _login_failure_row_allowed(request):
     return count <= LOGIN_FAILURE_ROWS_PER_IP_PER_HOUR
 
 
+_EMAIL_LOG_DESCRIPTIONS = {
+    "EMAIL_LOG_ENABLED": "Email log address created",
+    "EMAIL_LOG_REPLACED": "Email log address replaced",
+    "EMAIL_LOG_DISABLED": "Email log address turned off",
+}
+
 _CALENDAR_FEED_DESCRIPTIONS = {
     "CALENDAR_FEED_ENABLED": "Calendar feed enabled",
     "CALENDAR_FEED_REGENERATED": "Calendar feed URL regenerated",
@@ -104,6 +110,9 @@ class SecurityAuditLog(BaseModel):
         ("CALENDAR_FEED_ENABLED", "Calendar Feed Enabled"),
         ("CALENDAR_FEED_REGENERATED", "Calendar Feed Regenerated"),
         ("CALENDAR_FEED_DISABLED", "Calendar Feed Disabled"),
+        ("EMAIL_LOG_ENABLED", "Email Log Enabled"),
+        ("EMAIL_LOG_REPLACED", "Email Log Replaced"),
+        ("EMAIL_LOG_DISABLED", "Email Log Disabled"),
         ("API_TOKEN_CREATED", "API Token Created"),
         ("API_TOKEN_REVOKED", "API Token Revoked"),
         ("FEATURE_GRANT_CHANGED", "Feature Grant Changed"),
@@ -560,6 +569,18 @@ class AuditLogger:
             user=user,
             org=org,
             description=_CALENDAR_FEED_DESCRIPTIONS[event_type],
+            request=request,
+        )
+
+    def email_log(self, event_type, user, org, request=None):
+        """Log a member making, replacing or turning off their own email log
+        address: like a feed URL, it works without a sign-in. Never the
+        address itself."""
+        self._log(
+            event_type,
+            user=user,
+            org=org,
+            description=_EMAIL_LOG_DESCRIPTIONS[event_type],
             request=request,
         )
 

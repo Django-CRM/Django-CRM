@@ -65,6 +65,7 @@ from cases.inbound.generated import (
 from cases.inbound.leads import ingest_lead, read_email
 from cases.inbound.limits import daily_limit
 from cases.inbound.parser import parse_raw_email
+from cases.inbound.personal import log_email
 from cases.inbound.pipeline import ingest
 from cases.inbound.providers import (
     claim_mailgun_token,
@@ -285,9 +286,13 @@ def _topic_rejected():
     )
 
 
-def mailbox_module(mailbox) -> str:
-    """The module a mailbox needs on: Leads for a lead address, else Tickets."""
-    return "leads" if mailbox.creates == InboundMailbox.CREATES_LEADS else "tickets"
+def _takes_mail(mailbox) -> bool:
+    """Whether the module `mailbox` feeds is on: Leads for a lead address,
+    Tickets for a ticket one. A member's email log feeds no module."""
+    if mailbox.creates == InboundMailbox.LOGS_EMAIL:
+        return True
+    leads = mailbox.creates == InboundMailbox.CREATES_LEADS
+    return module_is_available(mailbox.org, "leads" if leads else "tickets")
 
 
 def _deliver(parsed, mailbox, reading=None) -> dict:
@@ -302,6 +307,9 @@ def _deliver(parsed, mailbox, reading=None) -> dict:
             "dropped": outcome.dropped,
             "reason": outcome.drop_reason,
         }
+    if mailbox.creates == InboundMailbox.LOGS_EMAIL:
+        reason = log_email(parsed, mailbox, reading)
+        return {"ok": True, "dropped": bool(reason), "reason": reason}
     result = ingest(parsed, mailbox)
     return {
         "ok": True,
@@ -420,9 +428,7 @@ class InboundMailboxWebhookView(APIView):
             .select_related("org")
             .first()
         )
-        if mailbox is None or not module_is_available(
-            mailbox.org, mailbox_module(mailbox)
-        ):
+        if mailbox is None or not _takes_mail(mailbox):
             return not_found
 
         # Likewise the org's day: the reopen window a reply is judged against
@@ -586,9 +592,7 @@ def _deliver_generated(parsed, address, reading) -> str:
             .select_related("org")
             .first()
         )
-        if mailbox is None or not module_is_available(
-            mailbox.org, mailbox_module(mailbox)
-        ):
+        if mailbox is None or not _takes_mail(mailbox):
             logger.warning(
                 "Dropping catch-all mail for recipient (%s): no active mailbox takes it",
                 _short_hash(address),
@@ -777,7 +781,8 @@ class InboundMailboxListCreateView(APIView):
     )
     def get(self, request, *args, **kwargs):
         org = request.profile.org
-        qs = InboundMailbox.objects.filter(org=org).order_by("address")
+        # A member's own email log address is theirs alone (`owner`).
+        qs = InboundMailbox.objects.filter(org=org, owner=None).order_by("address")
         mailboxes = InboundMailboxSerializer(
             qs, many=True, context={"request": request}
         ).data
@@ -839,7 +844,7 @@ class InboundMailboxDetailView(APIView):
     permission_classes = (IsAuthenticated, HasOrgContext)
 
     def _get_object(self, pk, org):
-        return InboundMailbox.objects.filter(pk=pk, org=org).first()
+        return InboundMailbox.objects.filter(pk=pk, org=org, owner=None).first()
 
     @extend_schema(tags=["InboundEmail"], responses={200: InboundMailboxSerializer})
     def get(self, request, pk, *args, **kwargs):

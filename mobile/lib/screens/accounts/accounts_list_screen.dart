@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../providers/csv_import_provider.dart';
+import '../../widgets/forms/csv_import_sheet.dart';
 import '../../config/api_config.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/account.dart';
@@ -119,6 +121,18 @@ class _AccountsListScreenState extends ConsumerState<AccountsListScreen>
             ? [bulkCancelButton()]
             : [
                 bulkSelectButton(),
+                // Offered to every member, as on the web; the import views answer
+                // 403 for anyone without admin or sales access.
+                IconButton(
+                  icon: const Icon(LucideIcons.upload),
+                  tooltip: 'Import from a spreadsheet',
+                  onPressed: () => showCsvImportSheet(
+                    context,
+                    CsvImportTarget.accounts,
+                    onImported: () =>
+                        ref.read(accountsProvider.notifier).refresh(),
+                  ),
+                ),
                 SavedViewsButton(
                   list: SavedViewList.accounts,
                   keys: _savedViewKeys,

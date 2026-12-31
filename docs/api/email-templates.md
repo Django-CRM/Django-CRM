@@ -27,13 +27,17 @@ Nothing here sends an email. A client opens the filled-in text in the person's o
     }
   ],
   "fields": [{"token": "%first_name%", "resolves": "Their first name"}],
-  "can_share": false
+  "can_share": false,
+  "log_address": null
 }
 ```
 
 Add `lead=<id>` or `contact=<id>` and `filled` holds each template for that person: `to`, `subject`,
 `body`, and `missing`, the fields that had no value and were left empty. A record the caller cannot
 open answers `404`. A token also needs `leads:read` or `contacts:read` for this.
+
+`log_address` is the caller's own [email log address](email-log.md), for the client to add as Bcc, or
+`null` without one. A token always gets `null`.
 
 ## Create, update, delete
 

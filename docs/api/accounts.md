@@ -141,6 +141,11 @@ opportunity** still have the unscoped version. See
 comment didn't get updated. Verified against `tasks/views/task_views.py:975-987` directly rather than
 taken on the comment's word.)
 
+## Import
+
+`POST /api/accounts/import/preview/` and `/commit/` create accounts from a spreadsheet. See
+[CSV import](../integrations/csv-import.md#companies-and-deals).
+
 ## Duplicates and merging
 
 `POST /api/accounts/duplicates/` takes the fields a create form has typed so far as a JSON body

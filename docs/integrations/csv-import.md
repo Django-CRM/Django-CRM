@@ -2,13 +2,9 @@
 
 ## What can be imported
 
-**Leads, contacts and cases (tickets) share one two-phase preview/commit importer design.** Accounts
-have none, confirmed by grepping the denied concept, not just one filename, across the whole app:
-`grep -rniE "\bupload\b|csv_import|import_views|ImportPreview|ImportCommit" --include="*.py"
-backend/accounts/` (excluding migrations/tests) returns nothing. If you need to bulk-create
-accounts, use `POST /api/accounts/` directly (see [Accounts](../api/accounts.md)), the
-[Python](python-sample.md) / [JavaScript](javascript-sample.md) samples on this site call the
-equivalent lead endpoint, but the same obtain-token/list/create pattern applies unchanged.
+Leads, contacts, tickets, companies (accounts) and deals. Each has a preview endpoint, which writes
+nothing, and a commit endpoint. Leads, contacts and tickets also share an older template-only mode,
+described below; [companies and deals](#companies-and-deals) always match columns.
 
 Leads also keep an older single-step endpoint, `POST /api/leads/upload/`, which is **deprecated**
 in favour of the lead preview/commit pair below. It used to queue rows to a Celery task and answer
@@ -36,7 +32,7 @@ never reported them. It also cut over-long values short and stored an unknown `s
 `400` that names the row and field, and nothing is created until the file is clean. `email` is
 optional now, and a repeated title is no longer skipped.
 
-All three importers share the same design: a stateless two-phase flow (`parse_and_validate` then
+The leads, contacts and tickets importers share the same design: a stateless two-phase flow (`parse_and_validate` then
 `commit_rows`, in `backend/leads/csv_import.py`, `backend/contacts/services/csv_import.py` and
 `backend/cases/services/csv_import.py`), a 5 MB / 5,000-row cap, UTF-8-only decoding (with or
 without a BOM. Anything else returns a `header_error` asking you to re-save the file, rather than
@@ -82,7 +78,7 @@ your contacts"), is shown after a workspace is created, and the home page shows 
 while the workspace is empty. `GET /api/dashboard/` and `GET /api/dashboard/today/` carry
 `empty_workspace` and `can_import` for that.
 
-All four endpoints, and the ticket import's two, share a per-user rate limit, scope `csv_import`, set with the `IMPORT_THROTTLE`
+All the import endpoints share a per-user rate limit, scope `csv_import`, set with the `IMPORT_THROTTLE`
 environment variable (default `30/minute`). The frontend must also accept a 5 MB body, which means
 `BODY_SIZE_LIMIT=6M` on the web server (see
 [Environment variables](../reference/environment-variables.md#imports)).
@@ -146,6 +142,34 @@ free-text fallback. `case_type`, if present, must be one of `Question`, `Inciden
 `closed_on` must be `YYYY-MM-DD`. `contact_emails` (plural, `;`-separated) must resolve to
 existing contacts in your org. This importer does not auto-create contacts the way inbound email
 does (see [Inbound email](inbound-email.md#how-inbound-email-becomes-a-ticket)).
+
+## Companies and deals
+
+`POST /api/accounts/import/preview/` and `/commit/`, and `POST /api/opportunities/import/preview/`
+and `/commit/`, take `file` and `mapping` as `multipart/form-data` (`backend/common/record_import.py`,
+with each module's columns in its own `imports.py`). They follow
+[Column matching](#column-matching-spreadsheets-and-forgiving-rows), except that `mapping` is
+required, and they recognise the headers of HubSpot, Salesforce, Zoho CRM and Pipedrive exports.
+The preview's `fields` lists every column you can fill in.
+
+- **Names** decide duplicates: a company or a deal whose name is already used in the organization,
+  or earlier in the file, is skipped.
+- **Numbers** may carry a currency sign, a percent sign and separators (`$1,250.50`, `1.250,50`).
+- **Dates** may be `2026-12-31`, `31/12/2026`, `12/31/2026` or `Dec 31, 2026`. When every date in the
+  column could be read both ways (`03/04/2026`), those dates are left blank rather than guessed.
+- **A deal's company** is matched by name among the companies you can open. A name nobody has used is
+  added as a new company; a name held by a company you cannot open is left blank.
+- **A deal's contacts** are matched by email among the contacts you can open, and never added.
+- **A deal's stage** matches a stage's name or code in its pipeline (`pipeline`, else the default
+  one). `outcome` takes a status column saying open, won or lost. A won deal needs an amount and a
+  close date, and a lost one a close date, or its row is skipped.
+- A won or lost deal is credited to its owner when `assigned_emails` names one person, else to the
+  person importing.
+- Automation rules and notifications do not run for imported records.
+- A file is refused when the organization requires a custom field on the record.
+
+An API token needs `accounts:write` for companies, and `opportunities:write`, `accounts:write` and
+`contacts:read` for deals.
 
 ## Matching
 

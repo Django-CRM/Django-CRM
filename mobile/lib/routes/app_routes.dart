@@ -184,6 +184,7 @@ class AppRoutes {
 
   /// Your own task calendar feed, beside your tokens under profile.
   static const String profileCalendarFeed = '/more/profile/calendar-feed';
+  static const String profileEmailLog = '/more/profile/email-log';
   static const String settingsOrganization = '/more/settings/organization';
 
   /// The industry apps, and which modules the organization uses. Admin only;

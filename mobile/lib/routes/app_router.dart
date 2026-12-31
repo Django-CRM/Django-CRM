@@ -63,6 +63,7 @@ import '../screens/settings/more_screen.dart';
 import '../screens/settings/profile_screen.dart';
 import '../screens/settings/api_tokens_screen.dart';
 import '../screens/settings/calendar_feed_screen.dart';
+import '../screens/settings/email_log_screen.dart';
 import '../screens/settings/my_api_tokens_screen.dart';
 import '../screens/settings/approval_rules_screen.dart';
 import '../screens/settings/estimate_approval_rules_screen.dart';
@@ -1099,6 +1100,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           path: AppRoutes.profileCalendarFeed,
           child: const CalendarFeedScreen(),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.profileEmailLog,
+        name: 'profileEmailLog',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const EmailLogScreen(),
       ),
       // The edit route is declared before the read one so `/organization/edit`
       // is never captured as a sub-path of `/organization`.

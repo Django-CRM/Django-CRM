@@ -57,6 +57,10 @@ a duplicate case), except mail over an address's [limits](#limits-and-filtering)
 That gives admins a forensic trail even for the mail that never became a ticket, and it's what
 [the mailbox list's per-mailbox counts](#configuring-a-mailbox) are computed from.
 
+A generated address can also belong to one member, to log the emails they send. It opens no ticket and
+no lead, is not in the mailbox list, and is managed only by its owner: see
+[Email log](../features/email-log.md).
+
 ## Limits and filtering
 
 Every inbound address, ticket or lead, is guarded the same way (`backend/cases/inbound/limits.py`

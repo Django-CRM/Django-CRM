@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../providers/csv_import_provider.dart';
+import '../../widgets/forms/csv_import_sheet.dart';
 import '../../config/api_config.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/models.dart';
@@ -452,6 +454,11 @@ class _DealsListScreenState extends ConsumerState<DealsListScreen>
           endpoint: ApiConfig.opportunitiesExport,
           filePrefix: 'deals',
           query: () => ref.read(dealsProvider.notifier).filterQuery(),
+          onImport: () => showCsvImportSheet(
+            context,
+            CsvImportTarget.deals,
+            onImported: () => ref.read(dealsProvider.notifier).refresh(),
+          ),
         ),
         IconButton(
           icon: const Icon(LucideIcons.plus, size: 22),

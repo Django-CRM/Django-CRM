@@ -265,6 +265,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/import/commit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Create every row that can be imported. */
+        post: operations["account_import_commit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/import/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Check a file without writing anything. */
+        post: operations["account_import_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activities/": {
         parameters: {
             query?: never;
@@ -4751,6 +4785,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/opportunities/import/commit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Create every row that can be imported. */
+        post: operations["deal_import_commit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/opportunities/import/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Check a file without writing anything. */
+        post: operations["deal_import_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/opportunities/kanban/": {
         parameters: {
             query?: never;
@@ -5340,6 +5408,23 @@ export interface paths {
         /** @description Create the feed, or replace it. Any previous URL stops working. The response carries `url` once; it cannot be read back. */
         post: operations["calendar_feed_issue"];
         delete: operations["calendar_feed_disable"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/email-log/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["email_log_address"];
+        put?: never;
+        /** @description Make your address, or replace it. A replaced one stops working. */
+        post: operations["email_log_address_create"];
+        delete: operations["email_log_address_remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6997,6 +7082,34 @@ export interface components {
             status: string[];
             custom_field_definitions: components["schemas"]["CustomFieldDefinition"][];
             can_delete: boolean;
+        };
+        AccountImportCommitResponse: {
+            error: boolean;
+            created: number;
+            ids: string[];
+            skipped?: components["schemas"]["ImportSkippedRow"][];
+            dropped?: components["schemas"]["ImportDropped"][];
+        };
+        AccountImportPreviewRequest: {
+            /** Format: binary */
+            file: string;
+            /** @description "auto" to guess, or JSON of column index to field name. */
+            mapping: string;
+        };
+        AccountImportPreviewResponse: {
+            valid: components["schemas"]["AccountImportRow"][];
+            columns: components["schemas"]["ImportColumn"][];
+            fields: components["schemas"]["ImportField"][];
+            skipped: components["schemas"]["ImportSkippedRow"][];
+            dropped: components["schemas"]["ImportDropped"][];
+            summary: components["schemas"]["ImportMappedSummary"];
+        };
+        AccountImportRow: {
+            row: number;
+            name: string | null;
+            email: string | null;
+            phone: string | null;
+            city: string | null;
         };
         AccountListActive: {
             offset: number | null;
@@ -10183,9 +10296,10 @@ export interface components {
         /**
          * @description * `tickets` - Tickets
          *     * `leads` - Leads
+         *     * `log` - Email log
          * @enum {string}
          */
-        CreatesEnum: "tickets" | "leads";
+        CreatesEnum: "tickets" | "leads" | "log";
         CsatAggregateResponse: {
             /** Format: double */
             average: number | null;
@@ -10386,6 +10500,28 @@ export interface components {
             /** Job Title */
             title: string | null;
             department: string | null;
+        };
+        DealImportCommitResponse: {
+            error: boolean;
+            created: number;
+            ids: string[];
+            skipped?: components["schemas"]["ImportSkippedRow"][];
+            dropped?: components["schemas"]["ImportDropped"][];
+        };
+        DealImportPreviewResponse: {
+            valid: components["schemas"]["DealImportRow"][];
+            columns: components["schemas"]["ImportColumn"][];
+            fields: components["schemas"]["ImportField"][];
+            skipped: components["schemas"]["ImportSkippedRow"][];
+            dropped: components["schemas"]["ImportDropped"][];
+            summary: components["schemas"]["ImportMappedSummary"];
+        };
+        DealImportRow: {
+            row: number;
+            name: string | null;
+            company: string | null;
+            stage: string | null;
+            amount: string | null;
         };
         /** @description A pipeline with its stages in board order. Only `name` is writable. */
         DealPipeline: {
@@ -10936,6 +11072,21 @@ export interface components {
         DuplicatesResponse: {
             duplicates: components["schemas"]["DuplicateHit"][];
         };
+        EmailLogAddressResponse: {
+            /** @description Whether this server can receive email for you. */
+            available: boolean;
+            address: string | null;
+            /** Format: date-time */
+            last_received_at: string | null;
+            /**
+             * @description Why the last email was not logged; null when it was.
+             *
+             *     * `not_owner` - not_owner
+             *     * `no_match` - no_match
+             *     * `other` - other
+             */
+            last_problem: (components["schemas"]["LastProblemEnum"] | components["schemas"]["NullEnum"]) | null;
+        };
         /** @description Read-only view of an EmailMessage row, used by the case-detail feed. */
         EmailMessage: {
             /** Format: uuid */
@@ -10991,6 +11142,8 @@ export interface components {
             results: components["schemas"]["EmailTemplate"][];
             fields: components["schemas"]["EmailTemplateField"][];
             can_share: boolean;
+            /** @description Your email log address, to copy (Bcc) on what you send. */
+            log_address: string | null;
         };
         /**
          * @description `context` needs `profile`; `person` is `(email, values)` when the list
@@ -12634,6 +12787,13 @@ export interface components {
          * @enum {string}
          */
         KindD56Enum: "call" | "meeting" | "email" | "whatsapp" | "sms" | "enquiry";
+        /**
+         * @description * `not_owner` - not_owner
+         *     * `no_match` - no_match
+         *     * `other` - other
+         * @enum {string}
+         */
+        LastProblemEnum: "not_owner" | "no_match" | "other";
         Lead: {
             /** Format: uuid */
             readonly id: string;
@@ -19730,6 +19890,48 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+        };
+    };
+    account_import_commit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountImportCommitResponse"];
+                };
+            };
+        };
+    };
+    account_import_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AccountImportPreviewRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountImportPreviewResponse"];
                 };
             };
         };
@@ -28583,6 +28785,44 @@ export interface operations {
             };
         };
     };
+    deal_import_commit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealImportCommitResponse"];
+                };
+            };
+        };
+    };
+    deal_import_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealImportPreviewResponse"];
+                };
+            };
+        };
+    };
     opportunities_kanban: {
         parameters: {
             query?: {
@@ -29573,6 +29813,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CalendarFeedStateResponse"];
+                };
+            };
+        };
+    };
+    email_log_address: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailLogAddressResponse"];
+                };
+            };
+        };
+    };
+    email_log_address_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailLogAddressResponse"];
+                };
+            };
+        };
+    };
+    email_log_address_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailLogAddressResponse"];
                 };
             };
         };

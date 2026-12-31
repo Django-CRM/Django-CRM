@@ -1,5 +1,6 @@
 from django.urls import path
 
+from opportunity.imports import DealImportCommitView, DealImportPreviewView
 from opportunity.views.aging_views import StageAgingConfigView
 from opportunity.views.bulk_views import (
     OpportunityBulkDeleteView,
@@ -59,6 +60,8 @@ urlpatterns = [
         name="opportunities_bulk_delete",
     ),
     path("export/", DealExportView.as_view(), name="opportunities_export"),
+    path("import/preview/", DealImportPreviewView.as_view()),
+    path("import/commit/", DealImportCommitView.as_view()),
     path("forecast/", DealForecastView.as_view()),
     path("kanban/", OpportunityKanbanView.as_view()),
     path("aging-config/", StageAgingConfigView.as_view()),

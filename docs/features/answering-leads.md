@@ -28,6 +28,8 @@ through [lead capture](lead-capture.md) shows as "Enquiry via web form" (or webh
 what the person sent. The person who logged an interaction, or an admin, can delete it; enquiries
 cannot be deleted. A timeline shows only interactions on records the viewer can open.
 
+An [email log address](email-log.md) logs the emails you send without the form.
+
 ## Logging on the phone
 
 The phone app (1.14.0) logs what was just done. On a lead or a contact, **Call**, **Email**,

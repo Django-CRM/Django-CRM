@@ -1,7 +1,8 @@
 /**
- * Form-action half of the spreadsheet importers (contacts, tickets and leads).
+ * Form-action half of the spreadsheet importers (contacts, tickets, leads,
+ * accounts and deals).
  *
- * `ImportFlow` (contacts and leads) and `TicketImportDrawer` post the chosen
+ * `ImportFlow` (all but tickets) and `TicketImportDrawer` post the chosen
  * file to `?/importPreview` and `?/importCommit` on the list page and read the
  * result under those same keys, `importError`, `importErrors` and
  * `importSkipped` on failure. This forwards the file, and the `mapping` field
@@ -20,6 +21,10 @@ import type { RowError } from '#lib/utils/csv.js';
 
 type Schemas = components['schemas'];
 type ImportReply = {
+  '/accounts/import/preview/': Schemas['AccountImportPreviewResponse'];
+  '/accounts/import/commit/': Schemas['AccountImportCommitResponse'];
+  '/opportunities/import/preview/': Schemas['DealImportPreviewResponse'];
+  '/opportunities/import/commit/': Schemas['DealImportCommitResponse'];
   '/cases/import/preview/': Schemas['CaseImportPreviewResponse'];
   '/cases/import/commit/': Schemas['CaseImportCommitResponse'];
   '/contacts/import/preview/': Schemas['ContactImportPreviewResponse'];

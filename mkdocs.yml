@@ -65,6 +65,7 @@ nav:
       - Pipeline: features/pipeline.md
       - Contacts and Accounts: features/contacts-and-accounts.md
       - Email templates: features/email-templates.md
+      - Email log: features/email-log.md
       - Goals: features/goals.md
       - Saved views: features/saved-views.md
       - Reports: features/reports.md
@@ -116,6 +117,7 @@ nav:
       - Accounts: api/accounts.md
       - Contacts: api/contacts.md
       - Email templates: api/email-templates.md
+      - Email log: api/email-log.md
       - Opportunities: api/opportunities.md
       - Cases: api/cases.md
       - Macros: api/macros.md

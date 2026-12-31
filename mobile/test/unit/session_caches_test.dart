@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:bottle_crm/data/models/auth_response.dart';
+import 'package:bottle_crm/providers/email_log_provider.dart';
 import 'package:bottle_crm/providers/email_templates_provider.dart';
 import 'package:bottle_crm/providers/estimate_approvals_provider.dart';
 import 'package:bottle_crm/providers/accounts_provider.dart';
@@ -107,6 +108,7 @@ final Map<String, ProviderListenable<Object?>> _sessionScoped = {
   'profileProvider': profileProvider,
   'projectsProvider': projectsProvider,
   'customFieldsProvider': customFieldsProvider,
+  'emailLogProvider': emailLogProvider,
   'emailTemplatesProvider': emailTemplatesProvider,
   'macrosProvider': macrosProvider,
   'activeMacrosProvider': activeMacrosProvider,

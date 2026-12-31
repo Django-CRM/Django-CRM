@@ -7,9 +7,16 @@ import type { components } from '#lib/api-schema.js';
 
 type FilledEmail = components['schemas']['FilledEmail'];
 
-/** `body` is what `mailto:` calls the text; line breaks have to be CRLF. */
-export function mailtoHref({ to, subject, body }: Pick<FilledEmail, 'to' | 'subject' | 'body'>) {
+/**
+ * `body` is what `mailto:` calls the text; line breaks have to be CRLF. `bcc`
+ * is the writer's email log address, when they have one.
+ */
+export function mailtoHref(
+  { to, subject, body }: Pick<FilledEmail, 'to' | 'subject' | 'body'>,
+  bcc: string | null = null
+) {
   const parts = [
+    bcc ? `bcc=${encodeURIComponent(bcc)}` : '',
     subject ? `subject=${encodeURIComponent(subject)}` : '',
     body ? `body=${encodeURIComponent(body.replace(/\r?\n/g, '\r\n'))}` : ''
   ].filter(Boolean);

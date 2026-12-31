@@ -10,6 +10,7 @@ import '../support/modules_fixtures.dart';
 // Every route that needs no module. A new route fails the walk below until it
 // is here or has a need in module_routes.dart.
 const corePaths = {
+  '/more/profile/email-log',
   '/more/settings/email-templates',
   '/splash',
   '/login',

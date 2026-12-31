@@ -124,6 +124,20 @@ it that you can open, or **No next step**.
 
 **Export** downloads the deals the current view matches as a CSV file, not only the ones on screen.
 
+## Importing deals
+
+To bring deals in from a spreadsheet or another CRM, open the pipeline, choose **More**, then
+**Import**, and pick an `.xlsx` or `.csv` file. On the phone, use the arrows button above the list.
+You check how the columns match before anything is saved.
+
+- A company named in the file is linked by its name, and added if it is new.
+- Contacts are linked by email. They are not added, so import them first.
+- A stage column is matched to your stages by name. A status column saying open, won or lost works too.
+- A deal whose name you already have is skipped, so importing the same file twice is safe.
+
+Admins and members with sales access can import. See [CSV import](../integrations/csv-import.md#companies-and-deals)
+for the details.
+
 ## The forecast
 
 **Forecast**, on the Pipeline page and in the phone app's More menu, shows what your deals should

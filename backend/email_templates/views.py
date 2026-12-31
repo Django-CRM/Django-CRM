@@ -15,9 +15,11 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from cases.inbound.generated import generated_domain
+from cases.inbound.personal import address_of
 from common.modules import module_is_available, module_off_response
 from common.permissions import HasOrgContext, may_configure
-from common.token_access import require_token_scopes
+from common.token_access import from_token, require_token_scopes
 from common.validators import uuid_param
 from contacts.access import visible_contacts_qs
 from email_templates.fields import FIELDS, contact_values, lead_values
@@ -38,8 +40,20 @@ _LIST = inline_serializer(
             many=True,
         ),
         "can_share": serializers.BooleanField(),
+        "log_address": serializers.CharField(
+            allow_null=True,
+            help_text="Your email log address, to copy (Bcc) on what you send.",
+        ),
     },
 )
+
+
+def _log_address(profile):
+    """Only for a signed-in person: a token never learns the address."""
+    if from_token() or not generated_domain():
+        return None
+    mailbox = address_of(profile)
+    return mailbox.address if mailbox else None
 
 
 def visible_templates(profile):
@@ -99,6 +113,7 @@ class EmailTemplateListView(APIView):
                 "results": rows.data,
                 "fields": [{"token": f"%{n}%", "resolves": what} for n, what in FIELDS],
                 "can_share": may_configure(profile),
+                "log_address": _log_address(profile),
             }
         )
 

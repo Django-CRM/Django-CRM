@@ -24,6 +24,7 @@ from common.audit_log import SecurityAuditLog
 from common.models import CalendarFeedToken, PersonalAccessToken
 
 FEED = "/api/profile/calendar-feed/"
+EMAIL_LOG = "/api/profile/email-log/"
 TOKENS = "/api/profile/tokens/"
 VIEWER = "/api/org/audit-log/"
 
@@ -198,6 +199,27 @@ class TestAdminRevoke:
         _, pat = PersonalAccessToken.generate(profile=profile_b, name="x")
         assert admin_client.delete(f"/api/org/tokens/{pat.id}/").status_code == 404
         assert SecurityAuditLog.objects.count() == 0
+
+
+class TestEmailLogAddress:
+    def test_each_change_writes_one_row_without_the_address(
+        self, user_client, regular_user, org_a, settings
+    ):
+        settings.INBOUND_EMAIL_DOMAIN = "in.example.test"
+        user_client.post(EMAIL_LOG)
+        user_client.post(EMAIL_LOG)
+        user_client.delete(EMAIL_LOG)
+        # Already off: changes nothing, so writes nothing.
+        user_client.delete(EMAIL_LOG)
+        rows = list(SecurityAuditLog.objects.order_by("created_at"))
+        assert [row.event_type for row in rows] == [
+            "EMAIL_LOG_ENABLED",
+            "EMAIL_LOG_REPLACED",
+            "EMAIL_LOG_DISABLED",
+        ]
+        for row in rows:
+            assert (row.org_id, row.user_id) == (org_a.id, regular_user.id)
+            _assert_no_secret(row, "in.example.test")
 
 
 class TestTheViewer:

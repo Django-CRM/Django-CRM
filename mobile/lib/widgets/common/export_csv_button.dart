@@ -21,6 +21,7 @@ class ExportCsvButton extends StatefulWidget {
     required this.endpoint,
     required this.filePrefix,
     required this.query,
+    this.onImport,
     this.api,
     this.saveFile,
   });
@@ -28,6 +29,10 @@ class ExportCsvButton extends StatefulWidget {
   final String endpoint;
   final String filePrefix;
   final Future<Map<String, Object?>> Function() query;
+
+  /// When given, the button becomes a menu holding the export and this
+  /// import, for an app bar with no room for one more button.
+  final VoidCallback? onImport;
 
   /// Injectable for tests; the real ones are used otherwise.
   final ApiService? api;
@@ -73,16 +78,33 @@ class _ExportCsvButtonState extends State<ExportCsvButton> {
 
   @override
   Widget build(BuildContext context) {
+    final onImport = widget.onImport;
+    Widget icon(IconData idle) => _busy
+        ? const SizedBox(
+            height: 18,
+            width: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : Icon(idle);
+    if (onImport != null) {
+      return PopupMenuButton<VoidCallback>(
+        tooltip: 'Import or export',
+        enabled: !_busy,
+        icon: icon(LucideIcons.arrowDownUp),
+        onSelected: (action) => action(),
+        itemBuilder: (_) => [
+          PopupMenuItem(
+            value: onImport,
+            child: const Text('Import from a spreadsheet'),
+          ),
+          PopupMenuItem(value: _export, child: const Text('Export CSV')),
+        ],
+      );
+    }
     return IconButton(
       tooltip: 'Export CSV',
       onPressed: _busy ? null : _export,
-      icon: _busy
-          ? const SizedBox(
-              height: 18,
-              width: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : const Icon(LucideIcons.download),
+      icon: icon(LucideIcons.download),
     );
   }
 }

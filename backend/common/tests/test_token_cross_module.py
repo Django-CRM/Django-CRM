@@ -129,6 +129,15 @@ def test_a_path_that_acts_on_a_second_module_needs_its_scope(method, path, scope
     assert required_scopes(method, path) == [f"{own}:{action}", scope]
 
 
+@pytest.mark.parametrize("step", ["preview", "commit"])
+def test_a_deals_import_needs_the_companies_and_contacts_it_links(step):
+    assert required_scopes("POST", f"/api/opportunities/import/{step}/") == [
+        "opportunities:write",
+        "accounts:write",
+        "contacts:read",
+    ]
+
+
 @pytest.mark.parametrize(
     "path", [f"/api/cases/{UID}/", f"/api/projects/{UID}/", "/api/invoices/"]
 )

@@ -1046,9 +1046,34 @@ void main() {
         CsvImportTarget.leads.commitUrl,
         endsWith('/api/leads/import/commit/'),
       );
+      expect(
+        CsvImportTarget.accounts.previewUrl,
+        endsWith('/api/accounts/import/preview/'),
+      );
+      expect(
+        CsvImportTarget.deals.commitUrl,
+        endsWith('/api/opportunities/import/commit/'),
+      );
       for (final t in CsvImportTarget.values) {
         expect(t.commitUrl, isNot(contains('upload')));
       }
+    });
+
+    test('accounts and deals match columns and show their own sample', () {
+      expect(CsvImportTarget.accounts.usesMapping, isTrue);
+      expect(CsvImportTarget.deals.usesMapping, isTrue);
+      const deal = {
+        'row': 2,
+        'name': 'Website',
+        'company': 'Acme',
+        'stage': null,
+        'amount': '900.00',
+      };
+      expect(CsvImportTarget.deals.sampleLine(deal), (
+        title: 'Website',
+        details: 'Acme \u00b7 900.00',
+      ));
+      expect(CsvImportTarget.deals.sampleRow(deal), 2);
     });
 
     test('every template has one example cell per header and includes the '

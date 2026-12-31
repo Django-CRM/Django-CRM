@@ -3,7 +3,7 @@
   import { deserialize } from '$app/forms';
   import { resolve } from '$app/paths';
   import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, Upload } from '@lucide/svelte';
-  import { IMPORT_ENTITIES, type ImportConfig } from '#lib/import/entities.js';
+  import { IMPORT_ENTITIES, type ImportConfig, type ImportEntity } from '#lib/import/entities.js';
   import {
     droppedLines,
     hasAnyMatch,
@@ -19,7 +19,7 @@
   import { asInternalPath } from '#lib/utils/paths.js';
 
   /**
-   * Import a spreadsheet of contacts or leads: choose a file, check how its
+   * Import a spreadsheet of contacts, leads, accounts or deals: choose a file, check how its
    * columns match the fields, import.
    *
    * The first preview lets the server guess the columns (`mapping=auto`).
@@ -46,7 +46,7 @@
     onDone,
     onUseLeads
   }: {
-    entity?: 'contacts' | 'leads';
+    entity?: ImportEntity;
     config?: ImportConfig;
     singular?: string;
     plural?: string;
