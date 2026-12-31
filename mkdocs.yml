@@ -65,6 +65,7 @@ nav:
       - Leads: features/leads.md
       - Pipeline: features/pipeline.md
       - Contacts and Accounts: features/contacts-and-accounts.md
+      - Merging duplicates: features/merging-duplicates.md
       - Email templates: features/email-templates.md
       - Email log: features/email-log.md
       - Goals: features/goals.md
