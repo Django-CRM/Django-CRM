@@ -5878,6 +5878,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/dashboards/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_dashboards_list"];
+        put?: never;
+        post: operations["reports_dashboards_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/dashboards/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_dashboards_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["reports_dashboards_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["reports_dashboards_partial_update"];
+        trace?: never;
+    };
     "/api/reports/options/": {
         parameters: {
             query?: never;
@@ -10704,10 +10736,12 @@ export interface components {
         /**
          * @description * `table` - Table
          *     * `bar` - Bar chart
+         *     * `line` - Line chart
+         *     * `pie` - Pie chart
          *     * `number` - Number
          * @enum {string}
          */
-        DisplayEnum: "table" | "bar" | "number";
+        DisplayEnum: "table" | "bar" | "line" | "pie" | "number";
         Document: {
             /** Format: uuid */
             readonly id: string;
@@ -15333,6 +15367,12 @@ export interface components {
             reopen_to_status?: components["schemas"]["CaseStatusEnum"];
             notify_assigned?: boolean;
         };
+        /** @description What a dashboard is saved from: ``reports`` is a list of report ids. */
+        PatchedReportDashboardWriteRequest: {
+            name?: string;
+            reports?: string[];
+            is_shared?: boolean;
+        };
         /** @description Per-org auto-routing rule. See docs/cases/tier1/auto-routing.md. */
         PatchedRoutingRuleRequest: {
             name?: string;
@@ -15413,10 +15453,7 @@ export interface components {
             type_weights?: unknown;
             is_active?: boolean;
         };
-        /**
-         * @description A saved report. ``is_mine`` is who may change it, ``can_delete`` who may
-         *     delete it: its owner, or an admin once it is shared. ``owner_name`` is blank when they have left.
-         */
+        /** @description A saved report. */
         PatchedSavedReportRequest: {
             name?: string;
             module?: string;
@@ -16879,6 +16916,39 @@ export interface components {
             key: string;
             label: string;
         };
+        /**
+         * @description A dashboard. ``reports`` holds those of its reports the caller may open,
+         *     in its order.
+         */
+        ReportDashboard: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            readonly reports: components["schemas"]["SavedReport"][];
+            is_shared: boolean;
+            readonly owner_name: string;
+            readonly is_mine: boolean;
+            readonly can_delete: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+            /**
+             * Last Modified At
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        ReportDashboardListResponse: {
+            dashboards: components["schemas"]["ReportDashboard"][];
+            limit: number;
+            /** @description How many reports one dashboard holds. */
+            report_limit: number;
+        };
+        /** @description What a dashboard is saved from: ``reports`` is a list of report ids. */
+        ReportDashboardWriteRequest: {
+            name: string;
+            reports: string[];
+            is_shared?: boolean;
+        };
         /** @description Schema only: what `common.reports.run_report` returns. */
         ReportData: {
             groups: components["schemas"]["ReportGroup"][];
@@ -16912,6 +16982,8 @@ export interface components {
             key: string;
             label: string;
             overlapping: boolean;
+            /** @description A line chart needs one of these first. */
+            month: boolean;
         };
         ReportGroupValue: {
             value: string | null;
@@ -17361,10 +17433,7 @@ export interface components {
             id: string;
             name: string;
         };
-        /**
-         * @description A saved report. ``is_mine`` is who may change it, ``can_delete`` who may
-         *     delete it: its owner, or an admin once it is shared. ``owner_name`` is blank when they have left.
-         */
+        /** @description A saved report. */
         SavedReport: {
             /** Format: uuid */
             readonly id: string;
@@ -17389,10 +17458,7 @@ export interface components {
              */
             readonly updated_at: string;
         };
-        /**
-         * @description A saved report. ``is_mine`` is who may change it, ``can_delete`` who may
-         *     delete it: its owner, or an admin once it is shared. ``owner_name`` is blank when they have left.
-         */
+        /** @description A saved report. */
         SavedReportRequest: {
             name: string;
             module: string;
@@ -30199,6 +30265,118 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+        };
+    };
+    reports_dashboards_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDashboardListResponse"];
+                };
+            };
+        };
+    };
+    reports_dashboards_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportDashboardWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReportDashboardWriteRequest"];
+                "multipart/form-data": components["schemas"]["ReportDashboardWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDashboard"];
+                };
+            };
+        };
+    };
+    reports_dashboards_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDashboard"];
+                };
+            };
+        };
+    };
+    reports_dashboards_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reports_dashboards_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReportDashboardWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReportDashboardWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedReportDashboardWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDashboard"];
                 };
             };
         };

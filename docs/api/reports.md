@@ -1,11 +1,13 @@
 # Reports
 
 A report groups the records of one list and counts them, or adds up or averages one of their
-amounts. It can be saved, shared with the org, previewed before saving and downloaded as CSV.
+amounts. It can be saved, shared with the org, previewed before saving, downloaded as CSV and put on
+a [dashboard](#dashboards).
 Reports can be made from the six lists that take a [saved view](saved-views.md): leads, contacts,
 accounts, deals, tickets and invoices. Routes are in `backend/common/urls.py`, views in
 `common/views/report_views.py`, and what a report may ask and how it is worked out in
-`common/reports.py`.
+`common/reports.py`. Dashboards are in `common/views/report_dashboard_views.py` and
+`common/report_dashboards.py`.
 
 | Endpoint | Does |
 | --- | --- |
@@ -18,6 +20,11 @@ accounts, deals, tickets and invoices. Routes are in `backend/common/urls.py`, v
 | `DELETE /api/reports/{id}/` | Delete it (`204`), its owner or an admin |
 | `GET /api/reports/{id}/data/` | Its figures |
 | `GET /api/reports/{id}/export/` | Its figures as CSV |
+| `GET /api/reports/dashboards/` | The caller's own dashboards and the org's shared ones |
+| `POST /api/reports/dashboards/` | Save one |
+| `GET /api/reports/dashboards/{id}/` | One dashboard |
+| `PATCH /api/reports/dashboards/{id}/` | Change it, its owner only |
+| `DELETE /api/reports/dashboards/{id}/` | Delete it (`204`), its owner or an admin |
 
 ## Whose records it counts
 
@@ -65,12 +72,14 @@ with the module.
   ([What a view may hold](saved-views.md#what-a-view-may-hold)).
 - `group_by` is one or two keys from the table below, or empty when `display` is `number`.
 - `measure` is `count`, `sum` or `average`. The last two need an `amount_field`; a count takes none.
-- `display` is `table`, `bar` or `number`. It is how the apps draw the report, and changes nothing
-  in the figures.
+- `display` is `table`, `bar`, `line`, `pie` or `number`. It is how the apps draw the report, and
+  changes nothing in the figures. A `line` needs a month as its first group. A `pie` takes one group
+  and no `average`.
 
 A person can keep at most 100 reports.
 
-`GET /api/reports/options/` returns this table for the lists the org has, with labels:
+`GET /api/reports/options/` returns this table for the lists the org has, with labels.
+Each group also says whether it is a `month`:
 
 | List | Group by | Amounts |
 | --- | --- | --- |
@@ -127,9 +136,40 @@ A person can keep at most 100 reports.
 The CSV has one column per group, then the currency and the figure for a sum or average, then the
 number of records. It follows the rules of the [list exports](exports.md#the-response).
 
+## Dashboards
+
+A dashboard is a name and a list of saved reports in order. It holds no figures: ask each report's own
+`data/`.
+
+```json
+{
+  "id": "5b0c7a52-6a0e-4a86-9c39-0d8a4f2f1b77",
+  "name": "Monday morning",
+  "reports": [{"id": "0d6f6f0e-3f1b-4a57-9d0e-0d6f0a5a7c11", "name": "Won this year, by person"}],
+  "is_shared": true,
+  "owner_name": "Asha Rao",
+  "is_mine": true,
+  "can_delete": true,
+  "created_at": "2026-12-31T06:45:00Z",
+  "updated_at": "2026-12-31T06:45:00Z"
+}
+```
+
+- `reports` is answered as whole report objects, shortened here. Send it as a list of 1 to 12 report
+  ids, all of which the caller can open.
+- Who may open, change and delete a dashboard follows the rules for a report, and so does what happens
+  when its owner leaves.
+- **A shared dashboard takes shared reports only.** Anything else is refused with `400`, naming the
+  reports that are private.
+- A report the caller cannot open is left out of `reports`: one made private or deleted since, or one
+  on a list whose module is off. When the owner saves, those they were not shown are kept, at the end.
+
+`GET /api/reports/dashboards/` answers `{"dashboards": [...], "limit": 50, "report_limit": 12}`: how
+many a person can keep, and how many reports one holds.
+
 ## Tokens
 
-The resource is `reports`. `reports:read` lists reports, opens them and previews one;
-`reports:write` saves, changes and deletes. The figures belong to the list they count, so `data/`,
+The resource is `reports`. `reports:read` lists reports and dashboards, opens them and
+previews a report; `reports:write` saves, changes and deletes. The figures belong to the list they count, so `data/`,
 `export/` and `preview/` also need that list's own scope, `opportunities:read` for a report on deals
-for example. The organization API key reaches shared reports only.
+for example. The organization API key reaches shared reports and dashboards only.

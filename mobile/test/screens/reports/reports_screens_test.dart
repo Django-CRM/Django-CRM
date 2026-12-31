@@ -2,6 +2,9 @@ import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/lookup_models.dart';
 import 'package:bottle_crm/data/models/report.dart';
 import 'package:bottle_crm/providers/lookup_provider.dart';
+import 'package:bottle_crm/screens/reports/report_chart_views.dart';
+import 'package:bottle_crm/screens/reports/report_dashboard_form_screen.dart';
+import 'package:bottle_crm/screens/reports/report_dashboard_screen.dart';
 import 'package:bottle_crm/screens/reports/report_form_screen.dart';
 import 'package:bottle_crm/screens/reports/report_screen.dart';
 import 'package:bottle_crm/screens/reports/reports_list_screen.dart';
@@ -66,6 +69,20 @@ void main() {
         GoRoute(
           path: '/reports/new',
           builder: (_, s) => ReportFormScreen(start: s.extra as StartingPoint?),
+        ),
+        GoRoute(
+          path: '/reports/dashboards/new',
+          builder: (_, _) => const ReportDashboardFormScreen(),
+        ),
+        GoRoute(
+          path: '/reports/dashboards/:id',
+          builder: (_, s) =>
+              ReportDashboardScreen(dashboardId: s.pathParameters['id']!),
+        ),
+        GoRoute(
+          path: '/reports/dashboards/:id/edit',
+          builder: (_, s) =>
+              ReportDashboardFormScreen(dashboardId: s.pathParameters['id']!),
         ),
         GoRoute(
           path: '/reports/:id',
@@ -581,6 +598,230 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Half done');
       await tap(tester, find.byTooltip('Back'));
       expect(find.text('Discard changes?'), findsOneWidget);
+    });
+  });
+
+  group('charts', () {
+    Map<String, Object?> monthly(List<Map<String, Object?>> rows) => {
+      ...FakeReportsServer.counted,
+      'groups': [
+        {'key': 'created_month', 'label': 'Month created'},
+        {'key': 'stage', 'label': 'Stage'},
+      ],
+      'rows': rows,
+    };
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('line at text scale $scale: legend, notes, rows below', (
+        tester,
+      ) async {
+        server
+          ..data = monthly([
+            FakeReportsServer.row(['2026-01', 'Won'], '4'),
+            FakeReportsServer.row(['2026-03', 'Lost'], '2'),
+            {
+              ...FakeReportsServer.row(['No date', 'Won'], '1'),
+              'groups': [
+                {'value': null, 'label': 'No date'},
+                {'value': 'won', 'label': 'Won'},
+              ],
+            },
+          ])
+          ..reports = [FakeReportsServer.report(display: 'line')];
+        await open(tester, '/reports/$_id', textScale: scale);
+        expect(find.byType(ReportLineView), findsOneWidget);
+        expect(find.textContaining('1 record has no date'), findsOneWidget);
+        expect(find.text('Mar 2026'), findsOneWidget);
+        await tester.drag(find.byType(ListView), const Offset(0, -900));
+        await tester.pumpAndSettle();
+        expect(find.text('1,500'), findsOneWidget);
+      });
+
+      testWidgets('pie at text scale $scale: every slice has its figure', (
+        tester,
+      ) async {
+        server.reports = [FakeReportsServer.report(display: 'pie')];
+        await open(tester, '/reports/$_id', textScale: scale);
+        expect(find.byType(ReportPieView), findsOneWidget);
+        expect(find.text('1,200'), findsOneWidget);
+        expect(find.text('80%'), findsOneWidget);
+        // Figures end together, however long they are.
+        expect(
+          tester.getTopRight(find.text('300').first).dx,
+          tester.getTopRight(find.text('1,200')).dx,
+        );
+        // Listed beside the chart, so not a second time below it.
+        expect(find.text('Assigned'), findsOneWidget);
+      });
+    }
+
+    testWidgets('choosing a line groups by month, a pie by one thing', (
+      tester,
+    ) async {
+      server
+        ..lists = [FakeReportsServer.deals]
+        ..data = monthly([
+          FakeReportsServer.row(['2026-01', 'Won'], '4'),
+        ]);
+      await open(tester, '/reports/new');
+      await pick(tester, 'Measure', 'Average');
+      await pick(tester, 'As', 'Line chart');
+      await tap(tester, find.text('Preview'));
+      var body = server.bodyOf(server.to('POST', '/preview/').last);
+      expect(body['group_by'], ['created_month', 'person']);
+
+      await tester.drag(find.byType(ListView), const Offset(0, 900));
+      await pick(tester, 'As', 'Pie chart');
+      expect(find.text('Then by'), findsNothing);
+      await tap(tester, find.text('Preview'));
+      body = server.bodyOf(server.to('POST', '/preview/').last);
+      expect(body['group_by'], ['created_month']);
+      expect(body['measure'], 'sum');
+    });
+  });
+
+  group('dashboards', () {
+    const other = '66666666-6666-4666-8666-666666666666';
+    const path = '/reports/dashboards/${FakeReportsServer.dashboardId}';
+    Map<String, Object?> second({bool shared = false}) => {
+      ...FakeReportsServer.report(name: 'Tickets', shared: shared),
+      'id': other,
+    };
+
+    testWidgets('are listed above the reports, and one opens', (tester) async {
+      server.dashboards = [FakeReportsServer.dashboard()];
+      await open(tester, '/reports');
+      expect(find.text('1 report · Only you'), findsOneWidget);
+      await tap(tester, find.text('Monday'));
+      expect(find.byType(ReportDashboardScreen), findsOneWidget);
+      expect(find.text('1,200'), findsOneWidget);
+    });
+
+    testWidgets('that fail to load leave the reports, with a retry', (
+      tester,
+    ) async {
+      server.dashboards = [FakeReportsServer.dashboard()];
+      server.refusals['GET /dashboards/'] = (500, {'detail': 'Down.'});
+      await open(tester, '/reports');
+      expect(find.text('Leads by status'), findsOneWidget);
+      server.refusals.clear();
+      await tap(tester, find.text('Could not load the dashboards'));
+      expect(find.text('Monday'), findsOneWidget);
+    });
+
+    testWidgets('one report failing leaves the others, and can be retried', (
+      tester,
+    ) async {
+      server.dashboards = [
+        FakeReportsServer.dashboard(
+          reports: [second(), FakeReportsServer.report()],
+        ),
+      ];
+      server.refusals['GET /$other/data/'] = (500, {'detail': 'Down.'});
+      await open(tester, path);
+      expect(find.text('Could not load the figures'), findsOneWidget);
+      expect(find.text('1,200', skipOffstage: false), findsOneWidget);
+      server.refusals.clear();
+      await tap(tester, find.text('Try again'));
+      expect(find.text('1,200', skipOffstage: false), findsNWidgets(2));
+    });
+
+    testWidgets('cut a long table, and say so', (tester) async {
+      server.dashboards = [FakeReportsServer.dashboard()];
+      server.dataFor[_id] = {
+        ...FakeReportsServer.counted,
+        'rows': [
+          for (var i = 0; i < 12; i++) FakeReportsServer.row(['G$i'], '$i'),
+        ],
+      };
+      await open(tester, path);
+      expect(find.text('G7', skipOffstage: false), findsOneWidget);
+      expect(find.text('G8', skipOffstage: false), findsNothing);
+      expect(
+        find.textContaining('The first 8 of 12 rows', skipOffstage: false),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets("somebody else's has no Edit or Delete", (tester) async {
+      server.dashboards = [
+        FakeReportsServer.dashboard(mine: false, shared: true),
+      ];
+      await open(tester, path);
+      expect(find.byTooltip('Edit'), findsNothing);
+      expect(find.byTooltip('Delete'), findsNothing);
+      await open(tester, '$path/edit');
+      expect(find.text('You cannot change this dashboard'), findsOneWidget);
+    });
+
+    testWidgets('nothing left on it, and gone', (tester) async {
+      server.dashboards = [FakeReportsServer.dashboard(reports: [])];
+      await open(tester, path);
+      expect(find.text('Nothing to show here'), findsOneWidget);
+      server.refusals['GET ${path.substring(8)}/'] = (404, {'detail': 'No.'});
+      await open(tester, '/reports');
+      await open(tester, path);
+      expect(find.text('This dashboard is not available'), findsOneWidget);
+    });
+
+    testWidgets('delete asks first', (tester) async {
+      server.dashboards = [FakeReportsServer.dashboard()];
+      await open(tester, '/reports');
+      await tap(tester, find.text('Monday'));
+      await tap(tester, find.byTooltip('Delete'));
+      server.dashboards = [];
+      await tap(tester, find.widgetWithText(TextButton, 'Delete'));
+      expect(find.byType(ReportDashboardScreen), findsNothing);
+      expect(find.text('Dashboards'), findsNothing);
+      expect(find.text('Leads by status'), findsOneWidget);
+    });
+
+    testWidgets('are made from reports, in the order chosen', (tester) async {
+      server.reports = [FakeReportsServer.report(), second()];
+      await open(tester, '/reports');
+      await tap(tester, find.byTooltip('New dashboard'));
+      await tap(tester, find.text('Save dashboard'));
+      expect(find.text('Give the dashboard a name.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Monday');
+      await tap(tester, find.text('Save dashboard'));
+      expect(find.text('Choose at least one report.'), findsOneWidget);
+
+      for (final name in ['Leads by status', 'Tickets']) {
+        await tap(tester, find.text('Add a report'));
+        await tap(tester, find.text(name).last);
+      }
+      expect(find.text('Every report is on it'), findsOneWidget);
+      await tap(tester, find.byTooltip('Move Tickets up'));
+      server.dashboards = [FakeReportsServer.dashboard()];
+      await tap(tester, find.text('Save dashboard'));
+      expect(server.bodyOf(server.to('POST', '/dashboards/').single), {
+        'name': 'Monday',
+        'is_shared': false,
+        'reports': [other, _id],
+      });
+      expect(find.byType(ReportDashboardScreen), findsOneWidget);
+    });
+
+    testWidgets('a refusal shows the server\'s sentence and keeps the form', (
+      tester,
+    ) async {
+      server.dashboards = [FakeReportsServer.dashboard()];
+      await open(tester, '/reports');
+      await tap(tester, find.text('Monday'));
+      await tap(tester, find.byTooltip('Edit'));
+      await tap(tester, find.byType(SwitchListTile));
+      server.refusals['PATCH ${path.substring(8)}/'] = (
+        400,
+        {
+          'reports': ['Only you can see: Leads by status.'],
+        },
+      );
+      await tap(tester, find.text('Save dashboard'));
+      expect(find.text('Only you can see: Leads by status.'), findsOneWidget);
+      server.refusals.clear();
+      await tap(tester, find.text('Save dashboard'));
+      expect(find.byType(ReportDashboardFormScreen), findsNothing);
+      expect(server.bodyOf(server.to('PATCH', '/').last)['is_shared'], isTrue);
     });
   });
 }

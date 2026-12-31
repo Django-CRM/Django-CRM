@@ -34,6 +34,8 @@ export const MEASURES: { key: Measure; label: string }[] = [
 export const DISPLAYS: { key: Display; label: string }[] = [
   { key: 'table', label: 'Table' },
   { key: 'bar', label: 'Bar chart' },
+  { key: 'line', label: 'Line chart' },
+  { key: 'pie', label: 'Pie chart' },
   { key: 'number', label: 'Single number' }
 ];
 
@@ -60,21 +62,31 @@ export type Definition = {
 
 const GOOD_FIRST_GROUPS = ['stage', 'status', 'industry', 'person'];
 
+/** What `display` can be grouped by first. */
+export const firstGroups = (list: ReportList, display: Display) =>
+  display === 'line' ? list.group_by.filter((g) => g.month) : list.group_by;
+
 /**
  * The report the builder's URL describes, always one the API accepts: a key the
  * list does not have falls back instead of failing. A single number keeps the
- * groupings in the URL, so changing back to a table restores them.
+ * groupings in the URL, so changing back to a table restores them. A line chart
+ * needs a month first, and a pie one grouping and no average.
  */
 export function readDefinition(params: ReadonlyURLSearchParams, list: ReportList): Definition {
   const known = list.group_by.map((g) => g.key);
   const display = DISPLAYS.find((d) => d.key === params.get('show'))?.key ?? 'table';
   const asked = MEASURES.find((m) => m.key === params.get('measure'))?.key ?? 'count';
-  const measure = list.amounts.length > 0 ? asked : 'count';
+  const counted = list.amounts.length > 0 ? asked : 'count';
+  const measure = display === 'pie' && counted === 'average' ? 'sum' : counted;
 
-  const by = [params.get('by'), ...GOOD_FIRST_GROUPS, known[0]].find((k) => k && known.includes(k));
+  const first = firstGroups(list, display);
+  const by = [params.get('by'), ...GOOD_FIRST_GROUPS, first[0]?.key].find((k) =>
+    first.some((g) => g.key === k)
+  );
   const then = params.get('then');
   const group_by = display === 'number' || !by ? [] : [by];
-  if (group_by.length > 0 && then && then !== by && known.includes(then)) group_by.push(then);
+  if (group_by.length > 0 && display !== 'pie' && then && then !== by && known.includes(then))
+    group_by.push(then);
 
   const amount = list.amounts.find((a) => a.key === params.get('figure')) ?? list.amounts[0];
   return {
@@ -350,6 +362,14 @@ export function charts(data: ReportData): Chart[] {
     };
   });
 }
+
+/** Who sees a report or a dashboard, in words. */
+export const whoSees = (r: { is_shared: boolean; is_mine: boolean; owner_name: string }) =>
+  !r.is_shared
+    ? 'Only you'
+    : r.is_mine
+      ? 'Shared by you'
+      : `Shared${r.owner_name ? ` by ${r.owner_name}` : ''}`;
 
 /** Whether a report leaves out converted leads, which the leads list hides. */
 export const leavesOutConverted = (module: string, converted: string | null | undefined) =>

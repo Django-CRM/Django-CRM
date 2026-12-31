@@ -17,6 +17,7 @@ class ReportsListScreen extends ConsumerWidget {
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(reportOptionsProvider);
     ref.invalidate(reportsProvider);
+    ref.invalidate(reportDashboardsProvider);
     try {
       await ref.read(reportsProvider.future);
     } catch (_) {
@@ -28,6 +29,7 @@ class ReportsListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final reports = ref.watch(reportsProvider);
     final options = ref.watch(reportOptionsProvider);
+    final dashboards = ref.watch(reportDashboardsProvider);
     return Scaffold(
       backgroundColor: AppColors.surfaceDim,
       appBar: AppBar(
@@ -36,6 +38,12 @@ class ReportsListScreen extends ConsumerWidget {
         elevation: 0,
         scrolledUnderElevation: 1,
         actions: [
+          if (reports.value?.isNotEmpty ?? false)
+            IconButton(
+              icon: const Icon(LucideIcons.layoutDashboard, size: 20),
+              tooltip: 'New dashboard',
+              onPressed: () => context.push(AppRoutes.reportDashboardNew),
+            ),
           IconButton(
             icon: const Icon(LucideIcons.plus, size: 22),
             tooltip: 'New report',
@@ -52,9 +60,15 @@ class ReportsListScreen extends ConsumerWidget {
         ),
         data: (rows) => RefreshIndicator(
           onRefresh: () => _refresh(ref),
-          child: rows.isEmpty
+          child: rows.isEmpty && (dashboards.value?.rows.isEmpty ?? true)
               ? _Empty(options: options)
-              : _list(context, rows, options.value ?? const []),
+              : _list(
+                  context,
+                  rows,
+                  options.value ?? const [],
+                  dashboards,
+                  () => ref.invalidate(reportDashboardsProvider),
+                ),
         ),
       ),
     );
@@ -64,6 +78,8 @@ class ReportsListScreen extends ConsumerWidget {
     BuildContext context,
     List<SavedReport> rows,
     List<ReportList> lists,
+    AsyncValue<({List<ReportDashboard> rows, int most})> dashboards,
+    VoidCallback retryDashboards,
   ) {
     final mine = [
       for (final r in rows)
@@ -77,25 +93,61 @@ class ReportsListScreen extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 32),
       children: [
+        // Beside the reports, not instead of them: they loaded.
+        if (dashboards.hasError)
+          _Tile(
+            icon: LucideIcons.circleAlert,
+            title: 'Could not load the dashboards',
+            subtitle: 'Try again',
+            onTap: retryDashboards,
+          )
+        else if (dashboards.value?.rows case final found?
+            when found.isNotEmpty) ...[
+          const _GroupTitle('Dashboards'),
+          for (final d in found)
+            _Tile(
+              icon: LucideIcons.layoutDashboard,
+              title: d.name,
+              subtitle: [
+                d.reports.length == 1
+                    ? '1 report'
+                    : '${d.reports.length} reports',
+                if (!d.isShared)
+                  'Only you'
+                else if (d.isMine)
+                  'Shared'
+                else if (d.ownerName.isNotEmpty)
+                  'From ${d.ownerName}',
+              ].join(' · '),
+              onTap: () => context.push(AppRoutes.reportDashboardFor(d.id)),
+            ),
+        ],
         for (final (title, group) in [
           ('Yours', mine),
           ('Shared with you', shared),
         ])
           if (group.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text(
-                title,
-                style: AppTypography.label.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
+            _GroupTitle(title),
             for (final r in group) _ReportTile(report: r, lists: lists),
           ],
       ],
     );
   }
+}
+
+class _GroupTitle extends StatelessWidget {
+  const _GroupTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+    child: Text(
+      text,
+      style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+    ),
+  );
 }
 
 class _ReportTile extends StatelessWidget {
@@ -115,6 +167,8 @@ class _ReportTile extends StatelessWidget {
     return _Tile(
       icon: switch (report.question.display) {
         'bar' => LucideIcons.chartColumn,
+        'line' => LucideIcons.chartLine,
+        'pie' => LucideIcons.chartPie,
         'number' => LucideIcons.hash,
         _ => LucideIcons.table,
       },

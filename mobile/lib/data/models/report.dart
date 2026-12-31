@@ -10,6 +10,8 @@ const reportMeasures = {'count': 'Count', 'sum': 'Total', 'average': 'Average'};
 const reportDisplays = {
   'table': 'Table',
   'bar': 'Bar chart',
+  'line': 'Line chart',
+  'pie': 'Pie chart',
   'number': 'Number',
 };
 
@@ -115,11 +117,61 @@ class SavedReport {
   }
 }
 
+/// Saved reports on one page. It holds no figures: each report on it is still
+/// worked out for whoever looks.
+class ReportDashboard {
+  const ReportDashboard({
+    required this.id,
+    required this.name,
+    this.reports = const [],
+    this.isShared = false,
+    this.ownerName = '',
+    this.isMine = false,
+    this.canDelete = false,
+  });
+
+  final String id;
+  final String name;
+
+  /// Those the viewer may open, in order.
+  final List<SavedReport> reports;
+  final bool isShared;
+
+  /// Empty when whoever made it has left the org.
+  final String ownerName;
+  final bool isMine;
+  final bool canDelete;
+
+  /// Reads a `ReportDashboard`.
+  factory ReportDashboard.fromJson(Map<String, dynamic> json) {
+    final w = api.ReportDashboard.fromJson(json);
+    return ReportDashboard(
+      id: w.id ?? '',
+      name: w.name ?? '',
+      reports: [
+        for (final r in w.reports ?? const <api.SavedReport>[])
+          SavedReport.fromJson(r.json),
+      ],
+      isShared: w.isShared ?? false,
+      ownerName: w.ownerName ?? '',
+      isMine: w.isMine ?? false,
+      canDelete: w.canDelete ?? false,
+    );
+  }
+}
+
 class ReportGroupOption {
-  const ReportGroupOption({required this.key, required this.label});
+  const ReportGroupOption({
+    required this.key,
+    required this.label,
+    this.month = false,
+  });
 
   final String key;
   final String label;
+
+  /// A line chart needs one of these first.
+  final bool month;
 }
 
 /// One list a report can be made from. Only lists whose module is on come.
@@ -146,7 +198,11 @@ class ReportList {
       label: w.label ?? w.module ?? '',
       groups: [
         for (final g in w.groupBy ?? const <api.ReportGroupOption>[])
-          ReportGroupOption(key: g.key ?? '', label: g.label ?? g.key ?? ''),
+          ReportGroupOption(
+            key: g.key ?? '',
+            label: g.label ?? g.key ?? '',
+            month: g.month ?? false,
+          ),
       ],
       amounts: {
         for (final a in w.amounts ?? const <api.ReportAmountOption>[])
@@ -154,6 +210,12 @@ class ReportList {
       },
     );
   }
+
+  /// `{key: label}` of what a report shown as [display] can group by first.
+  Map<String, String> firstGroups(String display) => {
+    for (final g in groups)
+      if (display != 'line' || g.month) g.key: g.label,
+  };
 
   String groupLabel(String key) =>
       groups.where((g) => g.key == key).firstOrNull?.label ?? readableKey(key);
@@ -197,11 +259,18 @@ class ReportFigure {
 }
 
 class ReportRow {
-  const ReportRow({required this.labels, required this.figure, this.firstKey});
+  const ReportRow({
+    required this.labels,
+    required this.figure,
+    this.keys = const [],
+  });
 
-  /// What the first grouping is grouped on. Two accounts can share a name, so
-  /// the label cannot tell their rows apart. Null for records with none.
-  final String? firstKey;
+  /// What each grouping is grouped on, `YYYY-MM` for a month. Two accounts can
+  /// share a name, so the label cannot tell their rows apart. Null for records
+  /// with none.
+  final List<String?> keys;
+
+  String? get firstKey => keys.firstOrNull;
 
   /// One per grouping, in order.
   final List<String> labels;
@@ -248,7 +317,10 @@ class ReportData {
       rows: [
         for (final r in w.rows ?? const <api.ReportRow>[])
           ReportRow(
-            firstKey: r.groups?.firstOrNull?.value,
+            keys: [
+              for (final g in r.groups ?? const <api.ReportGroupValue>[])
+                g.value,
+            ],
             labels: [
               for (final g in r.groups ?? const <api.ReportGroupValue>[])
                 g.label ?? '',
@@ -357,6 +429,9 @@ String? reportProblem(String name, ReportQuestion q) {
 String? questionProblem(ReportQuestion q) {
   if (q.display != 'number' && q.groupBy.isEmpty) {
     return 'Choose what to group by.';
+  }
+  if (q.display == 'pie' && q.measure == 'average') {
+    return 'A pie chart cannot show an average. Choose a total or a count.';
   }
   if (q.measure != 'count' && q.amountField.isEmpty) {
     return 'Choose which amount to use.';

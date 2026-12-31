@@ -29,6 +29,12 @@
   --v2-clay: #a04a08; /* a warning, past expected */
   --v2-rust: #9a2c12; /* overdue, destructive */
   --v2-moss: #3f6212; /* won, completed */
+  /* Lines and slices, in this order only: neighbors stay apart when color blind. */
+  --v2-chart-1: #257de0;
+  --v2-chart-2: #f47230;
+  --v2-chart-3: #00b894;
+  --v2-chart-4: #f2a600;
+  --v2-chart-5: #ee7fac;
 
   --v2-line: #e7e5e4;
   --v2-control: #8a817b; /* edges of fields and checkboxes: 3:1 */
@@ -91,6 +97,11 @@
   --v2-clay: #eab04e;
   --v2-rust: #fca08a;
   --v2-moss: #a3cf62;
+  --v2-chart-1: #338ced;
+  --v2-chart-2: #e76624;
+  --v2-chart-3: #00a888;
+  --v2-chart-4: #d28e05;
+  --v2-chart-5: #e24d8b;
   --v2-line: #38322d;
   --v2-control: #857b74;
   --v2-line-soft: #28231f;

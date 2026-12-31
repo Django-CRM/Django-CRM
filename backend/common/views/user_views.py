@@ -634,6 +634,7 @@ class UserDetailView(APIView):
             with transaction.atomic():
                 # Nobody else could ever open these. Shared ones stay.
                 self.object.saved_reports.filter(is_shared=False).delete()
+                self.object.report_dashboards.filter(is_shared=False).delete()
                 self.object.delete()
         except ProtectedError:
             # TimeEntry.profile, Approval.requested_by and Approval.approver all

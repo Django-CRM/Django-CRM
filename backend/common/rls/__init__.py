@@ -181,6 +181,8 @@ ORG_SCOPED_TABLES = [
     "saved_view",
     # Saved reports. Private or shared within the org; the views decide which.
     "saved_report",
+    # Dashboards made of them, under the same rule.
+    "report_dashboard",
     # Programmatic API access
     # NOTE: personal_access_token is intentionally NOT RLS-protected. It is an
     # auth-bootstrap table (looked up by token_hash before any tenant context

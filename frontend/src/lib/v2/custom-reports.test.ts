@@ -31,7 +31,8 @@ const list = (
   group_by: keys.map((key) => ({
     key,
     label: key === 'person' ? 'Assigned to' : key[0].toUpperCase() + key.slice(1),
-    overlapping: key === 'person'
+    overlapping: key === 'person',
+    month: key.endsWith('_month')
   })),
   amounts: amounts.map((key) => ({ key, label: 'Amount' }))
 });
@@ -95,6 +96,23 @@ describe('the builder URL', () => {
     expect(read('measure=count&figure=amount').amount_field).toBe('');
     // Tickets have no amounts, so a sum left over from another list is a count.
     expect(read('measure=sum', TICKETS)).toMatchObject({ measure: 'count', amount_field: '' });
+  });
+
+  it('draws a line by month, whatever it was grouped by', () => {
+    const on = list('cases', 'Tickets', ['person', 'created_month', 'closed_month']);
+    expect(read('show=line&by=person&then=person', on).group_by).toEqual([
+      'created_month',
+      'person'
+    ]);
+    expect(read('show=line&by=closed_month', on).group_by).toEqual(['closed_month']);
+  });
+
+  it('gives a pie one grouping, and a total instead of an average', () => {
+    expect(read('show=pie&by=person&then=stage&measure=average')).toMatchObject({
+      group_by: ['person'],
+      measure: 'sum',
+      amount_field: 'amount'
+    });
   });
 
   it('survives a round trip', () => {

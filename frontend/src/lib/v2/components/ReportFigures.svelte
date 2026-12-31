@@ -7,6 +7,9 @@
     type ReportData
   } from '#lib/v2/custom-reports.js';
   import { count } from '#lib/v2/format.js';
+  import { lineCharts, pieCharts } from '#lib/v2/report-charts.js';
+  import ReportLine from '#lib/v2/components/ReportLine.svelte';
+  import ReportPie from '#lib/v2/components/ReportPie.svelte';
 
   /** A custom report's figures as it asks to be drawn. Used by its page and its preview. */
   let {
@@ -23,7 +26,9 @@
     limit?: number;
   } = $props();
 
-  let shown = $derived(limit ? { ...data, rows: data.rows.slice(0, limit) } : data);
+  // A line and a pie are drawn whole; only rows are cut.
+  let cut = $derived(limit && (display === 'table' || display === 'bar'));
+  let shown = $derived(cut ? { ...data, rows: data.rows.slice(0, limit) } : data);
   let hidden = $derived(data.rows.length - shown.rows.length);
   let counting = $derived(data.measure === 'count');
   let empty = $derived(data.totals.every((t) => t.count === 0));
@@ -32,55 +37,7 @@
 
 {#snippet records(n: number)}{count(n)} {n === 1 ? 'record' : 'records'}{/snippet}
 
-{#if empty}
-  <p class="none v2-pad">
-    {data.without_amount > 0
-      ? 'None of the matching records has an amount.'
-      : 'No records match these filters.'}
-  </p>
-{:else if display === 'number'}
-  <div class="v2-pad numbers">
-    {#each data.totals as total (total.currency)}
-      <div>
-        <div class="number v2-num">{figureText(data.measure, total)}</div>
-        <div class="v2-sub">
-          {data.measure_label}{#if !counting}, {@render records(total.count)}{/if}
-        </div>
-      </div>
-    {/each}
-  </div>
-{:else if display === 'bar'}
-  <div class="v2-pad charts">
-    {#each charts(shown) as chart (chart.currency)}
-      <figure>
-        {#if chart.currency}<figcaption class="v2-label">{chart.currency}</figcaption>{/if}
-        {#each chart.sections as section, i (i)}
-          {#if section.heading !== null}<h3 class="v2-section">{section.heading}</h3>{/if}
-          <ul>
-            {#each section.bars as bar, j (j)}
-              <li>
-                <span class="label">{bar.label}</span>
-                <span class="track" aria-hidden="true"><i style="width:{bar.width}%"></i></span>
-                <span class="text v2-num">
-                  {bar.text}
-                  {#if !counting}<small>{@render records(bar.count)}</small>{/if}
-                </span>
-              </li>
-            {/each}
-          </ul>
-        {/each}
-      </figure>
-    {/each}
-    <dl class="total">
-      {#each data.totals as total (total.currency)}
-        <div>
-          <dt>Total{total.currency ? ` ${total.currency}` : ''}</dt>
-          <dd class="v2-num">{figureText(data.measure, total)}</dd>
-        </div>
-      {/each}
-    </dl>
-  </div>
-{:else}
+{#snippet table()}
   <div class="v2-table-wrap">
     <table class="v2-table">
       <thead>
@@ -123,6 +80,94 @@
       </tbody>
     </table>
   </div>
+{/snippet}
+
+{#snippet totals()}
+  <dl class="total">
+    {#each data.totals as total (total.currency)}
+      <div>
+        <dt>
+          {data.measure === 'average' ? 'Overall' : 'Total'}{total.currency
+            ? ` ${total.currency}`
+            : ''}
+        </dt>
+        <dd class="v2-num">{figureText(data.measure, total)}</dd>
+      </div>
+    {/each}
+  </dl>
+{/snippet}
+
+{#if empty}
+  <p class="none v2-pad">
+    {data.without_amount > 0
+      ? 'None of the matching records has an amount.'
+      : 'No records match these filters.'}
+  </p>
+{:else if display === 'number'}
+  <div class="v2-pad numbers">
+    {#each data.totals as total (total.currency)}
+      <div>
+        <div class="number v2-num">{figureText(data.measure, total)}</div>
+        <div class="v2-sub">
+          {data.measure_label}{#if !counting}, {@render records(total.count)}{/if}
+        </div>
+      </div>
+    {/each}
+  </div>
+{:else if display === 'bar'}
+  <div class="v2-pad charts">
+    {#each charts(shown) as chart (chart.currency)}
+      <figure>
+        {#if chart.currency}<figcaption class="v2-label">{chart.currency}</figcaption>{/if}
+        {#each chart.sections as section, i (i)}
+          {#if section.heading !== null}<h3 class="v2-section">{section.heading}</h3>{/if}
+          <ul>
+            {#each section.bars as bar, j (j)}
+              <li>
+                <span class="label">{bar.label}</span>
+                <span class="track" aria-hidden="true"><i style="width:{bar.width}%"></i></span>
+                <span class="text v2-num">
+                  {bar.text}
+                  {#if !counting}<small>{@render records(bar.count)}</small>{/if}
+                </span>
+              </li>
+            {/each}
+          </ul>
+        {/each}
+      </figure>
+    {/each}
+    {@render totals()}
+  </div>
+{:else if display === 'line'}
+  <div class="v2-pad charts">
+    {#each lineCharts(data) as chart (chart.currency)}
+      <figure>
+        {#if chart.currency}<figcaption class="v2-label">{chart.currency}</figcaption>{/if}
+        {#if chart.months.length > 0}
+          <ReportLine {chart} measure={data.measure} label={data.measure_label} />
+        {:else}
+          <p class="v2-hint">None of these records has a date, so there is no line to draw.</p>
+        {/if}
+      </figure>
+    {/each}
+    {@render totals()}
+  </div>
+  <details>
+    <summary class="v2-pad">Show the figures</summary>
+    {@render table()}
+  </details>
+{:else if display === 'pie'}
+  <div class="v2-pad charts">
+    {#each pieCharts(data) as chart (chart.currency)}
+      <figure>
+        {#if chart.currency}<figcaption class="v2-label">{chart.currency}</figcaption>{/if}
+        <ReportPie {chart} />
+      </figure>
+    {/each}
+    {@render totals()}
+  </div>
+{:else}
+  {@render table()}
 {/if}
 
 {#if hidden > 0 || notes.length > 0}
@@ -220,6 +265,15 @@
   }
   dd {
     margin: 0;
+  }
+  summary {
+    display: flex;
+    width: fit-content;
+    min-height: var(--v2-tap);
+    align-items: center;
+    color: var(--v2-slate);
+    text-decoration: underline;
+    cursor: pointer;
   }
   .totals td {
     border-top: 1px solid var(--v2-line);

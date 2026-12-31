@@ -1,5 +1,4 @@
-import { error, fail, redirect } from '@sveltejs/kit';
-import { apiStatus } from '#lib/api-errors.js';
+import { error } from '@sveltejs/kit';
 import {
   builderHref,
   deleteCustomReport,
@@ -8,7 +7,7 @@ import {
   keptFilters,
   reportOptions,
   savedFigures,
-  sentence
+  tryDelete
 } from '#lib/server/v2/custom-reports.js';
 import { describeReport, filterWords, isReportModule } from '#lib/v2/custom-reports.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -37,19 +36,6 @@ export const load: PageServerLoad = async (event) => {
 };
 
 export const actions: Actions = {
-  delete: async (event) => {
-    try {
-      await deleteCustomReport(event, event.params.id);
-    } catch (err) {
-      const status = apiStatus(err);
-      if (!status) throw err;
-      // Already gone is what was asked for.
-      if (status !== 404) {
-        return fail(status === 403 ? 403 : 400, {
-          error: sentence(err, 'Could not delete this report.')
-        });
-      }
-    }
-    redirect(303, '/reports');
-  }
+  delete: (event) =>
+    tryDelete(() => deleteCustomReport(event, event.params.id), 'Could not delete this report.')
 };

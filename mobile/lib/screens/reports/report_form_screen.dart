@@ -56,7 +56,11 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
   ReportQuestion get _question => ReportQuestion(
     module: _module,
     filters: _filters,
-    groupBy: _display == 'number' ? const [] : _groupBy,
+    groupBy: switch (_display) {
+      'number' => const [],
+      'pie' => [..._groupBy.take(1)],
+      _ => _groupBy,
+    },
     measure: _measure,
     amountField: _measure == 'count' ? '' : _amount,
     display: _display,
@@ -245,6 +249,7 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
       for (final g in list?.groups ?? const <ReportGroupOption>[])
         g.key: g.label,
     };
+    final firstGroups = list?.firstGroups(_display) ?? const {};
     final amounts = list?.amounts ?? const <String, String>{};
     return AbsorbPointer(
       absorbing: _saving,
@@ -313,9 +318,18 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                   choices: reportDisplays,
                   onChanged: (v) => _change(() {
                     _display = v;
-                    if (_groupBy.isEmpty) {
-                      _groupBy = [?groups.keys.firstOrNull];
+                    final first =
+                        list?.firstGroups(v) ?? const <String, String>{};
+                    if (v != 'number' &&
+                        !first.containsKey(_groupBy.firstOrNull)) {
+                      final by = first.keys.firstOrNull;
+                      // The old first grouping becomes the lines.
+                      _groupBy = [
+                        ?by,
+                        ..._groupBy.where((g) => g != by).take(1),
+                      ];
                     }
+                    if (v == 'pie' && _measure == 'average') _measure = 'sum';
                   }),
                 ),
                 if (_display != 'number') ...[
@@ -323,7 +337,7 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                   _Picker(
                     label: 'Group by',
                     value: _groupBy.firstOrNull,
-                    choices: groups,
+                    choices: firstGroups,
                     onChanged: (v) => _change(
                       () => _groupBy = [
                         v,
@@ -332,6 +346,8 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                       ],
                     ),
                   ),
+                ],
+                if (_display != 'number' && _display != 'pie') ...[
                   const SizedBox(height: 16),
                   _Picker(
                     label: 'Then by',
@@ -353,7 +369,11 @@ class _ReportFormScreenState extends ConsumerState<ReportFormScreen> {
                   _Picker(
                     label: 'Measure',
                     value: _measure,
-                    choices: reportMeasures,
+                    choices: {
+                      for (final MapEntry(:key, :value)
+                          in reportMeasures.entries)
+                        if (_display != 'pie' || key != 'average') key: value,
+                    },
                     onChanged: (v) => _change(() {
                       _measure = v;
                       if (_amount.isEmpty) {
