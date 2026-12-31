@@ -1083,10 +1083,7 @@ class _LeadDetailScreenState extends ConsumerState<LeadDetailScreen>
       'JPY' => '¥',
       _ => '',
     };
-    final body = formatCompactMoney(
-      amount,
-      kDecimals: amount.abs() >= 10000 ? 0 : 1,
-    );
+    final body = formatCompactMoney(amount);
     return prefix.isEmpty ? '$code $body' : '$prefix$body';
   }
 
