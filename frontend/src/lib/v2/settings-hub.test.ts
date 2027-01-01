@@ -251,3 +251,45 @@ describe('the connected apps row', () => {
     expect(titles(data({ is_organization_admin: false }))).toContain('Recycle bin');
   });
 });
+
+describe('singular and plural counts', () => {
+  it('uses singular nouns when a count is 1', () => {
+    const d = data({
+      calendar: { name: 'Standard', days: [{ open: '09:00', close: '17:00' }] },
+      leadIntakes: { active: 1, count: 1 },
+      routingTotals: { active: 1, unrouted_last_30d: 0 },
+      escalationTotals: { active: 1, count: 1, breaches_unhandled_30d: 0 },
+      reopen: { is_enabled: true, reopen_window_days: 1 },
+      fieldTotals: { active: 1, models_extended: 1, required_with_gaps: 0 }
+    });
+    expect(item(d, 'Business hours')?.value).toBe('Standard · 1 day, 09:00-17:00');
+    expect(item(d, 'Lead capture')?.value).toBe('1 of 1 webhook on');
+    expect(item(d, 'Ticket routing')?.value).toBe('1 rule');
+    expect(item(d, 'Escalation')?.value).toBe('1 of 1 priority');
+    expect(item(d, 'Reopen policy')?.value).toBe('Within 1 day');
+    expect(item(d, 'Custom fields')?.value).toBe('1 across 1 record type');
+  });
+
+  it('uses plural nouns for zero and counts greater than 1', () => {
+    const d = data({
+      calendar: {
+        name: 'Standard',
+        days: [
+          { open: '09:00', close: '17:00' },
+          { open: '10:00', close: '18:00' }
+        ]
+      },
+      leadIntakes: { active: 1, count: 2 },
+      routingTotals: { active: 0, unrouted_last_30d: 0 },
+      escalationTotals: { active: 1, count: 3, breaches_unhandled_30d: 0 },
+      reopen: { is_enabled: true, reopen_window_days: 14 },
+      fieldTotals: { active: 4, models_extended: 2, required_with_gaps: 0 }
+    });
+    expect(item(d, 'Business hours')?.value).toBe('Standard · 2 days, hours vary');
+    expect(item(d, 'Lead capture')?.value).toBe('1 of 2 webhooks on');
+    expect(item(d, 'Ticket routing')?.value).toBe('0 rules');
+    expect(item(d, 'Escalation')?.value).toBe('1 of 3 priorities');
+    expect(item(d, 'Reopen policy')?.value).toBe('Within 14 days');
+    expect(item(d, 'Custom fields')?.value).toBe('4 across 2 record types');
+  });
+});
