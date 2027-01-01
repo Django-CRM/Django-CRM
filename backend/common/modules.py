@@ -446,6 +446,7 @@ VIEW_CHECKED_ROUTES: frozenset[str] = frozenset(
         "api/public/estimate/<str:token>/",
         "api/public/estimate/<str:token>/pdf/",
         "api/public/estimate/<str:token>/accept/",
+        "api/public/estimate/<str:token>/code/",
         "api/public/estimate/<str:token>/decline/",
         "api/public/calendar/<str:token>.ics",
         "api/org/help-center/",

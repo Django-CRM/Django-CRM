@@ -515,12 +515,14 @@ def _render_apart(html_content, css_content, template):
     return done.stdout
 
 
-def generate_estimate_pdf(estimate):
+def generate_estimate_pdf(estimate, signing_record=False):
     """
     Generate a PDF for an estimate.
 
     Args:
         estimate: Estimate model instance
+        signing_record: Add the page saying who accepted it and how. It has
+            their email and IP address, so never for the public link.
 
     Returns:
         bytes: PDF file content
@@ -561,6 +563,7 @@ def generate_estimate_pdf(estimate):
         "is_expired": estimate.is_expired,
         "deposit": deposit,
         "signature_image": signature_image(estimate.signature_strokes),
+        "signing_record": signing_record and bool(estimate.accepted_by_name),
         # Pre-formatted currency values
         "subtotal": format_currency(estimate.subtotal, estimate.currency),
         "discount_amount": format_currency(estimate.discount_amount, estimate.currency),

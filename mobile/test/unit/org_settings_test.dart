@@ -118,6 +118,7 @@ void main() {
       numberDatePart: 'NONE',
       numberPadding: 5,
       invoiceNumberStart: 1042,
+      confirmSignerEmail: false,
       sendLeadReminder: true,
     );
 
@@ -126,7 +127,8 @@ void main() {
       expect(body['email'], 'hello@example.com');
     });
 
-    test('sends both booleans explicitly, so off is a real value', () {
+    test('sends every switch explicitly, so off is a real value', () {
+      expect(body['confirm_signer_email'], false);
       expect(body['csat_enabled'], false);
       expect(body['auto_close_children_on_parent_close'], true);
     });
@@ -183,6 +185,7 @@ void main() {
         numberDatePart: 'YEAR',
         numberPadding: 4,
         invoiceNumberStart: 1042,
+        confirmSignerEmail: true,
       );
       expect(dated['invoice_number_start'], 1);
     });

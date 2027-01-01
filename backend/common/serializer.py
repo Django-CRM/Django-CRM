@@ -203,6 +203,7 @@ class OrgSettingsSerializer(serializers.ModelSerializer):
             "number_date_part",
             "number_padding",
             "invoice_number_start",
+            "confirm_signer_email",
             "lead_reminder_minutes",
             "lead_reminder_business_hours",
             # Vertical pack. Read-only -- see the class docstring.

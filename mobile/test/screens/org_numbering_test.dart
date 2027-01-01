@@ -196,4 +196,21 @@ void main() {
     expect(org.saved, isEmpty);
     expect(find.textContaining('letters, numbers, hyphens'), findsOneWidget);
   });
+
+  testWidgets('the email code before signing is on until switched off', (
+    tester,
+  ) async {
+    final org = await pumpScreen(tester, const OrganizationEditScreen());
+    final title = find.text('Email a code before signing');
+    await reach(tester, title);
+    await tester.ensureVisible(title);
+    await tester.pumpAndSettle();
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Anyone with the link'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await save(tester);
+
+    expect(org.saved.single['confirm_signer_email'], isFalse);
+  });
 }

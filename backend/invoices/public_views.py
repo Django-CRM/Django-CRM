@@ -40,6 +40,18 @@ from invoices.proposals import (
 )
 from invoices.serializer import EstimateDepositSerializer
 from invoices.signatures import KINDS, SIGN_AGAIN, SignatureSerializer
+from invoices.signing import (
+    CHANGED,
+    CODE_NEEDED,
+    TOO_MANY_CODES,
+    WRONG_CODE,
+    code_is_right,
+    confirm_address,
+    fingerprint,
+    masked,
+    new_code,
+)
+from invoices.tasks import send_signed_copies, send_signing_code
 
 logger = logging.getLogger(__name__)
 
@@ -126,6 +138,10 @@ _PUBLIC_ESTIMATE = _document(
             },
             allow_null=True,
         ),
+        # Sent back on accept, which refuses an estimate changed since.
+        "version": serializers.CharField(),
+        # Where the code goes, masked. Null when none is needed to accept.
+        "confirm_email": serializers.CharField(allow_null=True),
     },
 )
 _PUBLIC_MESSAGE = inline_serializer(
@@ -324,6 +340,64 @@ class PublicInvoicePDFView(APIView):
             )
 
 
+def _estimate_body(estimate):
+    """What a client is shown of ``estimate``, before the org's styling."""
+    return {
+        "id": str(estimate.id),
+        "estimate_number": estimate.estimate_number,
+        "title": estimate.title,
+        "status": estimate.status,
+        "client_name": estimate.recipient_name,
+        "client_email": estimate.client_email,
+        "issue_date": estimate.issue_date,
+        "expiry_date": estimate.expiry_date,
+        "subtotal": str(estimate.subtotal),
+        "discount_type": estimate.discount_type,
+        "discount_value": str(estimate.discount_value),
+        "discount_amount": str(estimate.discount_amount),
+        "tax_rate": str(estimate.tax_rate),
+        "tax_amount": str(estimate.tax_amount),
+        "total_amount": str(estimate.total_amount),
+        "currency": estimate.currency,
+        "notes": estimate.notes,
+        "terms": estimate.terms,
+        "introduction": estimate.introduction or "",
+        "deposit": estimate_deposit(estimate),
+        "acceptance": (
+            {
+                "name": estimate.accepted_by_name,
+                "accepted_at": estimate.accepted_at,
+                "signature_kind": estimate.signature_kind,
+                "signature_strokes": estimate.signature_strokes,
+            }
+            if estimate.accepted_by_name
+            else None
+        ),
+        "client_address": {
+            "line": estimate.client_address_line,
+            "city": estimate.client_city,
+            "state": estimate.client_state,
+            "postcode": estimate.client_postcode,
+            "country": estimate.client_country,
+        },
+        "line_items": [
+            {
+                "name": item.name or "",
+                "description": item.description,
+                "quantity": str(item.quantity),
+                "unit_price": str(item.unit_price),
+                # net_amount, after the line's own discount: the lines add
+                # up to "subtotal" above.
+                "amount": str(item.net_amount),
+            }
+            for item in estimate.line_items.all().order_by("order")
+        ],
+        "org": {
+            "name": estimate.org.name if estimate.org else "",
+        },
+    }
+
+
 class PublicEstimateView(APIView):
     """
     Public view for estimate - accessible via public token.
@@ -357,61 +431,10 @@ class PublicEstimateView(APIView):
                         estimate.status = "Viewed"
                     estimate.save(update_fields=["viewed_at", "status", "updated_at"])
 
-        # Serialize estimate data for public view
-        data = {
-            "id": str(estimate.id),
-            "estimate_number": estimate.estimate_number,
-            "title": estimate.title,
-            "status": estimate.status,
-            "client_name": estimate.recipient_name,
-            "client_email": estimate.client_email,
-            "issue_date": estimate.issue_date,
-            "expiry_date": estimate.expiry_date,
-            "subtotal": str(estimate.subtotal),
-            "discount_type": estimate.discount_type,
-            "discount_value": str(estimate.discount_value),
-            "discount_amount": str(estimate.discount_amount),
-            "tax_rate": str(estimate.tax_rate),
-            "tax_amount": str(estimate.tax_amount),
-            "total_amount": str(estimate.total_amount),
-            "currency": estimate.currency,
-            "notes": estimate.notes,
-            "terms": estimate.terms,
-            "introduction": estimate.introduction or "",
-            "deposit": estimate_deposit(estimate),
-            "acceptance": (
-                {
-                    "name": estimate.accepted_by_name,
-                    "accepted_at": estimate.accepted_at,
-                    "signature_kind": estimate.signature_kind,
-                    "signature_strokes": estimate.signature_strokes,
-                }
-                if estimate.accepted_by_name
-                else None
-            ),
-            "client_address": {
-                "line": estimate.client_address_line,
-                "city": estimate.client_city,
-                "state": estimate.client_state,
-                "postcode": estimate.client_postcode,
-                "country": estimate.client_country,
-            },
-            "line_items": [
-                {
-                    "name": item.name or "",
-                    "description": item.description,
-                    "quantity": str(item.quantity),
-                    "unit_price": str(item.unit_price),
-                    # net_amount, after the line's own discount: the lines add
-                    # up to "subtotal" above.
-                    "amount": str(item.net_amount),
-                }
-                for item in estimate.line_items.all().order_by("order")
-            ],
-            "org": {
-                "name": estimate.org.name if estimate.org else "",
-            },
-        }
+        data = _estimate_body(estimate)
+        data["version"] = fingerprint(data)
+        address = confirm_address(estimate)
+        data["confirm_email"] = masked(address) if address else None
 
         # Get default template for styling
         if estimate.org:
@@ -483,6 +506,62 @@ class PublicEstimatePDFView(APIView):
             )
 
 
+def _refusal(message, code=status.HTTP_400_BAD_REQUEST):
+    return Response({"error": True, "message": message}, status=code)
+
+
+def _acceptable_estimate(token):
+    """``(estimate, None)`` with its row locked, or ``(None, the refusal)`` when
+    it cannot be accepted now. Inside the caller's transaction."""
+    _resolve_org_context(token, "estimate")
+    estimate = (
+        Estimate.objects.select_for_update()
+        .filter(public_token=token, public_link_enabled=True)
+        .first()
+    )
+    if not estimate or not module_is_available(estimate.org, "invoices"):
+        return None, _refusal(
+            "Estimate not found or link expired", status.HTTP_404_NOT_FOUND
+        )
+    if estimate.status not in ["Sent", "Viewed"]:
+        return None, _refusal("Estimate cannot be accepted in current state")
+    # An expired quote is not acceptable at its original price.
+    if estimate.is_expired:
+        return None, _refusal(
+            f"This estimate expired on {estimate.expiry_date} and can "
+            "no longer be accepted. Please request an updated quote."
+        )
+    return estimate, None
+
+
+class PublicEstimateCodeView(APIView):
+    """Email the code a client confirms their address with before accepting.
+
+    It only ever goes to the estimate's own address, so the link cannot be used
+    to mail anybody else, and `invoices.signing` limits how many it sends.
+    """
+
+    authentication_classes = []
+    permission_classes = []
+
+    @extend_schema(tags=["Public"], request=None, responses=_PUBLIC_MESSAGE)
+    @method_decorator(transaction.atomic)
+    def post(self, request, token):
+        """Send a code for accepting this estimate."""
+        estimate, refused = _acceptable_estimate(token)
+        if refused:
+            return refused
+        address = confirm_address(estimate)
+        if not address:
+            return _refusal("This estimate can be accepted without a code.")
+        code = new_code(estimate)
+        if code is None:
+            return _refusal(TOO_MANY_CODES, status.HTTP_429_TOO_MANY_REQUESTS)
+        args = (str(estimate.id), str(estimate.org_id), address, code)
+        transaction.on_commit(lambda: send_signing_code.delay(*args))
+        return Response({"error": False, "message": f"Code sent to {masked(address)}"})
+
+
 class PublicEstimateAcceptView(APIView):
     """
     Public endpoint to accept an estimate - accessible via public token.
@@ -498,7 +577,15 @@ class PublicEstimateAcceptView(APIView):
             "PublicEstimateAccept",
             {
                 "name": serializers.CharField(),
-                "email": serializers.EmailField(),
+                "email": serializers.EmailField(
+                    required=False,
+                    help_text="Needed when `confirm_email` is null, else ignored.",
+                ),
+                "code": serializers.CharField(
+                    required=False,
+                    help_text="Needed when `confirm_email` is not null.",
+                ),
+                "version": serializers.CharField(required=False),
                 "signature": SignatureSerializer(required=False),
             },
         ),
@@ -520,47 +607,20 @@ class PublicEstimateAcceptView(APIView):
         deposit invoice it starts are made in the same transaction, so a
         failure answers 500 with nothing accepted or made.
         """
-        _resolve_org_context(token, "estimate")
-        estimate = (
-            Estimate.objects.select_for_update()
-            .filter(public_token=token, public_link_enabled=True)
-            .first()
-        )
+        estimate, refused = _acceptable_estimate(token)
+        if refused:
+            return refused
 
-        if not estimate or not module_is_available(estimate.org, "invoices"):
-            return Response(
-                {"error": True, "message": "Estimate not found or link expired"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+        sent_version = request.data.get("version")
+        if sent_version and sent_version != fingerprint(_estimate_body(estimate)):
+            return _refusal(CHANGED, status.HTTP_409_CONFLICT)
 
-        if estimate.status not in ["Sent", "Viewed"]:
-            return Response(
-                {
-                    "error": True,
-                    "message": "Estimate cannot be accepted in current state",
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # An expired quote is not acceptable at its original price. expiry_date
-        # is stored and printed on the estimate but was previously enforced
-        # nowhere; the check belongs on the server.
-        if estimate.is_expired:
-            return Response(
-                {
-                    "error": True,
-                    "message": (
-                        f"This estimate expired on {estimate.expiry_date} and can "
-                        "no longer be accepted. Please request an updated quote."
-                    ),
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Acceptance is an authorisation; record who gave it. Name and a valid
-        # email are required so the record is more than "whoever held the link".
-        name = (request.data.get("name") or "").strip()
-        email = (request.data.get("email") or "").strip()
+        # Acceptance is an authorisation; record who gave it. The email is the
+        # one the code went to; without a code they type a valid one, so the
+        # record is more than "whoever held the link".
+        address = confirm_address(estimate)
+        name = str(request.data.get("name") or "").strip()
+        email = address or str(request.data.get("email") or "").strip()
         if not name or not email:
             return Response(
                 {
@@ -577,7 +637,7 @@ class PublicEstimateAcceptView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Optional: a client built before signatures still accepts by name.
+        # Optional: an API caller may accept by name alone.
         if request.data.get("signature") is not None:
             signature = SignatureSerializer(data=request.data["signature"])
             if not signature.is_valid():
@@ -587,6 +647,17 @@ class PublicEstimateAcceptView(APIView):
                 )
             estimate.signature_kind = signature.validated_data["kind"]
             estimate.signature_strokes = signature.validated_data["strokes"]
+
+        # Last, so a right code is never spent on a request refused for
+        # something else.
+        if address:
+            code = "".join(str(request.data.get("code") or "").split())
+            if not code:
+                return _refusal(CODE_NEEDED)
+            if not code_is_right(estimate, code):
+                return _refusal(WRONG_CODE)
+            estimate.accepted_email_confirmed = True
+        estimate.signing_secret = {}
 
         estimate.status = "Accepted"
         estimate.accepted_at = timezone.now()
@@ -605,12 +676,16 @@ class PublicEstimateAcceptView(APIView):
                 "accepted_user_agent",
                 "signature_kind",
                 "signature_strokes",
+                "accepted_email_confirmed",
+                "signing_secret",
                 "project",
                 "deposit_invoice",
                 "updated_at",
             ]
         )
         notify_accepted(estimate)
+        ids = (str(estimate.id), str(estimate.org_id))
+        transaction.on_commit(lambda: send_signed_copies.delay(*ids))
 
         return Response({"error": False, "message": "Estimate accepted successfully"})
 

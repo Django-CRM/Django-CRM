@@ -153,7 +153,8 @@ moves it to Accepted. A `status` sent in the body is ignored, so no authenticate
 estimate accepted without the expiry check and the record of who accepted it.
 
 `GET/PUT/DELETE /api/invoices/estimates/{id}/` (`EstimateDetailView`, `:1103-1187`); `DELETE` is a
-real hard delete (`estimate.delete()`, `:1182`), gated by the same access rule as read/write.
+real hard delete (`estimate.delete()`, `:1182`), gated by the same access rule as read/write. From
+django-crm 1.75.0 it is `409` for an estimate its client accepted.
 
 `POST /api/invoices/estimates/{id}/convert/` (`EstimateConvertView.post`) creates a new
 `Draft` invoice from the estimate's client/billing/discount/tax fields and line items, carrying the
@@ -400,7 +401,8 @@ already expired for an org in `Asia/Kolkata` and still acceptable for an org in 
   estimates; also stamps `viewed_at` on first view. It carries `introduction` (`""` when none) and
   `deposit` (`{"percent", "amount", "currency"}`, or `null`), and nothing about projects. Once the
   client accepts, `acceptance` is `{"name", "accepted_at", "signature_kind", "signature_strokes"}`; it is
-  `null` before.
+  `null` before. From django-crm 1.75.0 it also carries `version`, which names the text shown, and
+  `confirm_email`: the masked address a code goes to before accepting, or `null` when none is needed.
 - `GET /api/public/estimate/{token}/pdf/` (`PublicEstimatePDFView.get`, `:304-344`).
 - `POST /api/public/estimate/{token}/accept/` (`PublicEstimateAcceptView.post`, `:347-430`). The
   authenticated `status` write does not exist for the anonymous caller, so acceptance is its own
@@ -423,6 +425,16 @@ already expired for an org in `Asia/Kolkata` and still acceptable for an org in 
   `{"kind": "drawn", "strokes": [[x, y, x, y, ...], ...]}` with whole numbers in a 600 by 240 box and at
   most 3,000 points. One that cannot be read is `400` and accepts nothing. Without it the estimate is
   accepted but not signed (`signature_kind` is `""`).
+  From django-crm 1.75.0, while `confirm_email` is not `null`, the body must carry `code`, the one emailed
+  by the endpoint below (`400` otherwise); `email` is then ignored and the confirmed address recorded.
+  `Org.confirm_signer_email` (`true` by default, written through `PATCH /api/org/settings/` by an admin)
+  turns this off, and an estimate with no address needs none: `email` is then required as before. Send
+  `version` as it was read and an estimate edited since answers `409` and is not accepted. Accepting
+  emails the PDF with its signing record to the client and to the estimate's people.
+- `POST /api/public/estimate/{token}/code/` (`PublicEstimateCodeView.post`, from django-crm 1.75.0):
+  emails a 6-digit code to the estimate's own address, under the same conditions as accept. A code lasts
+  10 minutes and five wrong guesses, a new one replaces it, and an estimate sends at most 5 an hour and
+  10 a day (`429`).
 - `POST /api/public/estimate/{token}/decline/` (`PublicEstimateDeclineView.post`): same
   `Sent`/`Viewed` precondition, no identity capture, sets `status = "Declined"` and `declined_at`,
   and notifies the estimate's people.

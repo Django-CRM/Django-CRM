@@ -35,6 +35,11 @@ urlpatterns = [
         name="public_estimate_pdf",
     ),
     path(
+        "estimate/<str:token>/code/",
+        public_views.PublicEstimateCodeView.as_view(),
+        name="public_estimate_code",
+    ),
+    path(
         "estimate/<str:token>/accept/",
         public_views.PublicEstimateAcceptView.as_view(),
         name="public_estimate_accept",

@@ -184,6 +184,7 @@ class TestPortalFirstView:
 
 
 @pytest.mark.django_db
+@pytest.mark.usefixtures("no_signing_code")
 class TestPortalAcceptDecline:
     BODY = {"name": "Dana Buyer", "email": "dana@buyer.example"}
 

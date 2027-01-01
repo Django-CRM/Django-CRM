@@ -62,8 +62,17 @@ def has_object_access(request, obj):
 
 def delete_refusal(request, obj):
     """The 403 for a manager deleting a teammate's document, else None. Whoever
-    owns or is assigned one may delete it; a manager's reach stops at editing."""
+    owns or is assigned one may delete it; a manager's reach stops at editing.
+    An estimate its client accepted is the record of that, so nobody may."""
     profile = request.profile
+    if getattr(obj, "accepted_by_name", ""):
+        return Response(
+            {
+                "error": True,
+                "message": "The client accepted this estimate, so it cannot be deleted.",
+            },
+            status=status.HTTP_409_CONFLICT,
+        )
     if (
         is_org_admin(profile)
         or obj.created_by_id == profile.user_id

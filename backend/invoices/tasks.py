@@ -20,6 +20,7 @@ from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
 
+from common.alerts import one_line
 from common.links import frontend_url
 from common.models import Org, Profile
 from common.modules import module_is_available, module_on_since
@@ -769,6 +770,85 @@ def send_estimate_to_client(
         logger.info("Sent estimate %s to %s", estimate_id, recipient)
     except Exception as e:
         logger.error("Failed to send estimate email: %s", e)
+
+
+@shared_task
+def send_signing_code(estimate_id, org_id, email, code):
+    """Email the code that confirms a client's address. It is passed in because
+    the estimate only holds its hash."""
+    from invoices.models import Estimate
+
+    set_rls_context(org_id)
+    estimate = Estimate.objects.filter(id=estimate_id).select_related("org").first()
+    if not estimate:
+        return
+    org_name = one_line(estimate.org.name or "")
+    msg = EmailMessage(
+        subject=f"Your code to accept an estimate from {org_name}",
+        body=render_to_string(
+            "invoices/emails/signing_code.html",
+            {"estimate": estimate, "org_name": org_name, "code": code},
+        ),
+        to=[email],
+    )
+    msg.content_subtype = "html"
+    msg.send()
+
+
+@shared_task
+def send_signed_copies(estimate_id, org_id):
+    """Email the accepted estimate, with its signing record, to whoever accepted
+    it and to the estimate's people. Each gets their own message, so one that
+    cannot be sent does not stop the rest."""
+    from invoices.models import Estimate
+    from invoices.pdf import generate_estimate_filename, generate_estimate_pdf
+    from invoices.proposals import recipients
+
+    set_rls_context(org_id)
+    estimate = Estimate.objects.filter(id=estimate_id).select_related("org").first()
+    if not estimate or not estimate.accepted_by_name:
+        return
+
+    pdf = None
+    try:
+        with org_timezone(estimate.org):
+            pdf = generate_estimate_pdf(estimate, signing_record=True)
+    except Exception:
+        logger.exception("No PDF for the signed copy of estimate %s", estimate_id)
+
+    public_url = None
+    if estimate.public_link_enabled:
+        public_url = frontend_url(f"/portal/estimate/{estimate.public_token}")
+    name = one_line(estimate.accepted_by_name)
+    org_name = one_line(estimate.org.name or "")
+    number = one_line(estimate.estimate_number)
+    verb = "signed" if estimate.signature_kind else "accepted"
+    client = estimate.accepted_by_email
+    messages = [(client, f"Your {verb} copy of estimate #{number} from {org_name}")]
+    team = {p.user.email for p in recipients(estimate)} - {client}
+    messages += [(to, f"{name} {verb} estimate #{number}") for to in sorted(team)]
+    for to, subject in messages:
+        # Its dates are the org's.
+        with org_timezone(estimate.org):
+            body = render_to_string(
+                "invoices/emails/signed_copy.html",
+                {
+                    "estimate": estimate,
+                    "org_name": org_name,
+                    "verb": verb,
+                    "for_client": to == client,
+                    "attached": pdf is not None,
+                    "public_url": public_url if to == client else None,
+                },
+            )
+        msg = EmailMessage(subject=subject, body=body, to=[to])
+        msg.content_subtype = "html"
+        if pdf is not None:
+            msg.attach(generate_estimate_filename(estimate), pdf, "application/pdf")
+        try:
+            msg.send()
+        except Exception:
+            logger.exception("Signed copy of estimate %s was not sent", estimate_id)
 
 
 @shared_task

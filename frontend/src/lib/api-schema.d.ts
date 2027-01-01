@@ -5689,6 +5689,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/estimate/{token}/code/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Send a code for accepting this estimate. */
+        post: operations["public_estimate_code_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/estimate/{token}/decline/": {
         parameters: {
             query?: never;
@@ -11342,6 +11359,9 @@ export interface components {
             /** Signature */
             signature_kind: components["schemas"]["SignatureKindEnum"] | components["schemas"]["BlankEnum"];
             signature_strokes: unknown;
+            accepted_email_confirmed: boolean;
+            /** Signing Code */
+            signing_secret: unknown;
             introduction: string;
             /**
              * Deposit (%)
@@ -14493,6 +14513,7 @@ export interface components {
             number_date_part: components["schemas"]["NumberDatePartEnum"];
             number_padding: number;
             invoice_number_start: number;
+            confirm_signer_email: boolean;
             lead_reminder_minutes: (components["schemas"]["LeadReminderMinutesEnum"] | components["schemas"]["NullEnum"]) | null;
             lead_reminder_business_hours: boolean;
             /** @description Pack id applied to this org, e.g. 'real-estate'. Descriptive only. */
@@ -15506,6 +15527,7 @@ export interface components {
             number_date_part?: components["schemas"]["NumberDatePartEnum"];
             number_padding?: number;
             invoice_number_start?: number;
+            confirm_signer_email?: boolean;
             lead_reminder_minutes?: (components["schemas"]["LeadReminderMinutesEnum"] | components["schemas"]["NullEnum"]) | null;
             lead_reminder_business_hours?: boolean;
         };
@@ -16827,11 +16849,19 @@ export interface components {
             client_address: components["schemas"]["PublicEstimateAddress"];
             deposit: components["schemas"]["EstimateDeposit"] | null;
             acceptance: components["schemas"]["PublicEstimateAcceptance"] | null;
+            version: string;
+            confirm_email: string | null;
         };
         PublicEstimateAcceptRequest: {
             name: string;
-            /** Format: email */
-            email: string;
+            /**
+             * Format: email
+             * @description Needed when `confirm_email` is null, else ignored.
+             */
+            email?: string;
+            /** @description Needed when `confirm_email` is not null. */
+            code?: string;
+            version?: string;
             signature?: components["schemas"]["SignatureRequest"];
         };
         PublicEstimateAcceptance: {
@@ -30397,6 +30427,27 @@ export interface operations {
                 "multipart/form-data": components["schemas"]["PublicEstimateAcceptRequest"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicEstimateDecisionResponse"];
+                };
+            };
+        };
+    };
+    public_estimate_code_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

@@ -226,6 +226,9 @@ class Org(BaseModel):
     # Count only the open hours of the org's business calendar, which belongs
     # to Tickets: with that module off, or no calendar, the clock counts.
     lead_reminder_business_hours = models.BooleanField(default=False)
+    # A client enters a code emailed to the estimate's address before accepting
+    # it (`invoices.signing`).
+    confirm_signer_email = models.BooleanField(default=True, db_default=True)
     # A wait that began before the reminder was last switched on is never
     # reminded about, so switching it on with a backlog sends no burst. Set
     # by `OrgSettingsSerializer.update`; server-set only.

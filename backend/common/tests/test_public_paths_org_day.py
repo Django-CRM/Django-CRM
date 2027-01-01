@@ -91,6 +91,9 @@ class TestPublicEstimateAccept:
     def test_expired_in_kolkata_still_valid_in_utc(self, kolkata, utc, frozen):
         in_kolkata = self._estimate(kolkata)
         in_utc = self._estimate(utc)
+        # Only the day is tested here, not the emailed code.
+        utc.confirm_signer_email = False
+        utc.save(update_fields=["confirm_signer_email"])
 
         refused = self._accept(in_kolkata)
         accepted = self._accept(in_utc)

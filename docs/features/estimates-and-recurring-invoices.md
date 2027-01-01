@@ -44,11 +44,19 @@ When the estimate is available for a response, the customer can:
 - **Accept** the estimate.
 - **Decline** the estimate.
 
-To accept, the customer enters their name and email and signs. They can draw a signature with a finger or a mouse, or use their typed name instead. The page then shows the signature, and the PDF becomes their signed copy.
+To accept, the customer enters their name, confirms their email and signs. To confirm the email, they ask for a 6-digit code, which goes to the client email on the estimate, or to its contact's email when that is empty, and enter it on the page. The code works for 10 minutes and for that estimate only. They can draw a signature with a finger or a mouse, or use their typed name instead. The page then shows the signature, and the PDF becomes their signed copy.
 
 When a customer accepts or declines an estimate, the response is recorded against the estimate. The estimates list, on the web and the phone, shows who signed and when, with a link to the signed PDF.
 
-Once a customer has accepted an estimate, its wording, client details and dates can no longer be changed, so the signed copy always matches what they agreed to. Its amounts are already fixed once it is sent.
+Both sides then get the signed copy by email: the customer, and the estimate's creator and assignees (or the organization's admins when there are none). Its last page is a signing record: the name, the email and whether it was confirmed, the time, the IP address and the browser. The PDF your team downloads has that page too. The PDF on the customer's link does not, because anyone holding the link can open it.
+
+If somebody on your team edits a sent estimate while the customer has it open, the customer is shown the new text and has to read it again before accepting.
+
+An admin can turn the code off under **Settings → Organization → Edit**, in "Estimate signing". The customer then types any email address, and the signing record says it was not confirmed. An estimate with no email address at all is accepted that way too.
+
+This is a simple electronic signature. It does not prove the signer's identity the way a certified e-signature service does.
+
+Once a customer has accepted an estimate, it cannot be deleted, and its wording, client details and dates can no longer be changed, so the signed copy always matches what they agreed to. Its amounts are already fixed once it is sent.
 
 Estimates accepted before signatures were added show "Accepted by" instead of "Signed by".
 

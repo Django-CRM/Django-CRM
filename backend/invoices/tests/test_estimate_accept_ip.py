@@ -13,6 +13,8 @@ from rest_framework.test import APIClient
 
 from invoices.models import Estimate
 
+pytestmark = pytest.mark.usefixtures("no_signing_code")
+
 
 @pytest.fixture
 def sent_estimate(org_a):

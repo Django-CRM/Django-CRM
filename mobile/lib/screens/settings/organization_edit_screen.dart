@@ -108,6 +108,7 @@ class _FormState extends ConsumerState<_Form> {
   late String _datePart;
   late bool _csat;
   late bool _cascade;
+  late bool _confirmSigner;
   int? _reminder;
   bool? _reminderHours;
   String? _error;
@@ -146,6 +147,7 @@ class _FormState extends ConsumerState<_Form> {
     _datePart = org.numberDatePart;
     _csat = org.csatEnabled;
     _cascade = org.autoCloseChildren;
+    _confirmSigner = org.confirmSignerEmail;
     _reminder = org.leadReminderMinutes;
     _reminderHours = org.leadReminderBusinessHours;
   }
@@ -213,6 +215,7 @@ class _FormState extends ConsumerState<_Form> {
             // Checked above when undated; sent as 1 when dated.
             invoiceNumberStart:
                 int.tryParse(_value('invoice_number_start').trim()) ?? 1,
+            confirmSignerEmail: _confirmSigner,
             leadReminderMinutes: _reminder,
             leadReminderBusinessHours: _reminderHours,
             // Only when the field is on screen, as on the web.
@@ -390,6 +393,25 @@ class _FormState extends ConsumerState<_Form> {
                 ),
               );
             },
+          ),
+          const _SectionLabel('Estimate signing'),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _confirmSigner,
+            onChanged: (v) => setState(() => _confirmSigner = v),
+            title: const Text('Email a code before signing'),
+            subtitle: Text(
+              _confirmSigner
+                  ? 'A client enters a code sent to the email on the estimate '
+                        'before accepting it.'
+                  : 'Anyone with the link can accept an estimate under any '
+                        'name and email.',
+              style: AppTypography.caption.copyWith(
+                color: _confirmSigner
+                    ? AppColors.textSecondary
+                    : AppColors.warning600,
+              ),
+            ),
           ),
         ],
         if (ticketsOn) ...[

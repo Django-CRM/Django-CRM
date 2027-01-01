@@ -1044,6 +1044,12 @@ class Estimate(HasRecipient, AssignableMixin, BaseModel):
     signature_strokes = models.JSONField(
         _("Signature Strokes"), blank=True, default=list
     )
+    # They entered the code sent to `accepted_by_email`. See `invoices.signing`.
+    accepted_email_confirmed = models.BooleanField(
+        _("Accepted Email Confirmed"), default=False, db_default=False
+    )
+    # The hashed code and its limits. Never in a serializer.
+    signing_secret = models.JSONField(_("Signing Code"), blank=True, default=dict)
 
     # Conversion
     converted_to_invoice = models.ForeignKey(

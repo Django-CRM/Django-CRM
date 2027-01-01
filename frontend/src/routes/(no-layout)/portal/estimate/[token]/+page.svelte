@@ -20,8 +20,13 @@
    * 2. WHO ACCEPTED. The acceptor's name and email are required and recorded
    *    (with the request IP and user-agent), acceptance authorises an
    *    invoice, and the record of who gave it is now more than "whoever held
-   *    the link". They sign as well, by drawing or by typed name.
+   *    the link". They sign as well, by drawing or by typed name. Unless the
+   *    organization turned it off, the email is the estimate's own, confirmed
+   *    with a code sent there.
+   * 3. WHAT WAS ACCEPTED. `version` names the text on this page, so an estimate
+   *    edited after it was opened is shown again instead of accepted.
    */
+  import { invalidateAll } from '$app/navigation';
   import { enhance } from '#lib/enhance.js';
   import PortalShell from '#lib/v2/components/PortalShell.svelte';
   import PortalLineItems from '#lib/v2/components/PortalLineItems.svelte';
@@ -58,6 +63,13 @@
   let acceptedByName = $state('');
   let acceptedByEmail = $state('');
   let signed = $state(false);
+  let codeSent = $state(false);
+  /** The last answer's error, until they start again. */
+  let showProblem = $state(false);
+  let code = $state('');
+  let complete = $derived(
+    signed && (!est.confirm_email || /^\d{6}$/.test(code.replace(/\s/g, '')))
+  );
 
   let addr = $derived(est.client_address || {});
   let addressLines = $derived(
@@ -73,7 +85,32 @@
     return async ({ result, update }) => {
       await update();
       submitting = false;
+      showProblem = true;
       if (result.type === 'success') confirming = false;
+      // Edited since they opened it: show it again before they can accept.
+      if (result.type === 'failure' && result.status === 409) {
+        confirming = false;
+        await invalidateAll();
+      }
+    };
+  };
+
+  function openConfirm() {
+    confirming = true;
+    showProblem = false;
+  }
+
+  /** Nothing is reloaded: the text they are about to sign stays the one they read. */
+  const sendCode: SubmitFunction = () => {
+    submitting = true;
+    return async ({ result, update }) => {
+      await update({ reset: false, invalidateAll: false });
+      submitting = false;
+      showProblem = true;
+      if (result.type === 'success') {
+        codeSent = true;
+        code = '';
+      }
     };
   };
 </script>
@@ -125,12 +162,15 @@
       </div>
     </section>
 
-    {#if form?.error}
-      <section class="formerr">
-        <AlertTriangle size={16} />
-        <p>{form.error}</p>
-      </section>
-    {/if}
+    {#snippet problem()}
+      {#if form?.error && showProblem}
+        <section class="formerr" role="alert">
+          <AlertTriangle size={16} />
+          <p>{form.error}</p>
+        </section>
+      {/if}
+    {/snippet}
+    {#if !confirming}{@render problem()}{/if}
 
     <!-- The decision. -->
     {#if decided}
@@ -161,6 +201,7 @@
               <p>
                 {a.signature_kind ? 'Signed' : 'Accepted'} by {a.name} on {longDate(a.accepted_at)}.
                 {#if a.signature_kind}The PDF above is your signed copy.{/if}
+                {#if form?.action === 'accepted'}We are emailing you a copy too.{/if}
               </p>
             {/if}
           {:else}
@@ -193,7 +234,7 @@
             {#if offer}<p>{offer}</p>{/if}
           </div>
           <div class="decide-actions">
-            <button class="v2-btn v2-btn-primary" onclick={() => (confirming = true)}>
+            <button class="v2-btn v2-btn-primary" onclick={openConfirm}>
               Accept this estimate
             </button>
             <form method="POST" action="?/decline" use:enhance={respond}>
@@ -203,7 +244,11 @@
         {:else}
           <!-- Step two. The total is repeated here on purpose: it is the number
                being agreed to, and it should be under the thumb that agrees. -->
+          <!-- Its button is inside the form below. A form of its own, so Enter in
+               the code field accepts instead of asking for another code. -->
+          <form id="send-code" hidden method="POST" action="?/code" use:enhance={sendCode}></form>
           <form class="confirm" method="POST" action="?/accept" use:enhance={respond}>
+            <input type="hidden" name="version" value={est.version} />
             <b>Confirm acceptance of {money(est.total_amount, est.currency)}</b>
             <p>
               This tells {est.org.name} to raise an invoice. It cannot be undone from this page.
@@ -219,24 +264,59 @@
                 required
               />
             </label>
-            <label class="field">
-              <span>Your email</span>
-              <input
-                name="email"
-                type="email"
-                bind:value={acceptedByEmail}
-                placeholder="name@company.com"
-                autocomplete="email"
-                required
-              />
-            </label>
+            {#if est.confirm_email}
+              <div class="code">
+                <p>
+                  {codeSent
+                    ? 'We emailed a 6-digit code to'
+                    : 'To confirm it is you, we email a code to'}
+                  <b>{est.confirm_email}</b>.
+                </p>
+                <button class="v2-btn" type="submit" form="send-code" disabled={submitting}>
+                  {codeSent ? 'Send a new code' : 'Email me the code'}
+                </button>
+              </div>
+              {#if codeSent}
+                <label class="field">
+                  <span>Code from the email</span>
+                  <input
+                    name="code"
+                    class="v2-num"
+                    bind:value={code}
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="7"
+                    placeholder="6 digits"
+                    required
+                  />
+                </label>
+              {/if}
+            {:else}
+              <label class="field">
+                <span>Your email</span>
+                <input
+                  name="email"
+                  type="email"
+                  bind:value={acceptedByEmail}
+                  placeholder="name@company.com"
+                  autocomplete="email"
+                  required
+                />
+              </label>
+            {/if}
             <SignatureField name={acceptedByName} bind:ready={signed} />
             <p class="field-note">
-              By signing, you accept this estimate and its terms. {est.org.name} keeps your name, email
-              and signature as the record of who authorised the invoice.
+              By signing, you accept this estimate and its terms. {est.org.name} keeps your name, email,
+              signature, IP address and browser as the record of who authorised the invoice. You get a
+              copy by email.
             </p>
+            {@render problem()}
             <div class="decide-actions">
-              <button class="v2-btn v2-btn-primary" type="submit" disabled={submitting || !signed}>
+              <button
+                class="v2-btn v2-btn-primary"
+                type="submit"
+                disabled={submitting || !complete}
+              >
                 {submitting ? 'Accepting…' : 'Sign and accept'}
               </button>
               <button class="v2-btn" type="button" onclick={() => (confirming = false)}>
@@ -454,6 +534,31 @@
   .field input:focus {
     outline: 2px solid var(--v2-accent);
     outline-offset: -1px;
+  }
+  .code {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-top: 12px;
+  }
+  .code p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .code b {
+    font-size: inherit;
+    color: var(--v2-ink);
+  }
+  .code .v2-btn {
+    min-height: 44px;
+  }
+  .confirm .formerr {
+    margin: 14px 0 0;
+  }
+  .confirm .formerr p {
+    margin: 0;
+    color: inherit;
   }
   .field-note {
     margin: 7px 0 0 !important;
