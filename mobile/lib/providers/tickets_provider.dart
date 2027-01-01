@@ -397,6 +397,32 @@ class TicketsNotifier extends AsyncNotifier<TicketsListData> {
     }
   }
 
+  /// Say this ticket is on screen, and get who else has it open. Nobody when
+  /// the server cannot say: it is a hint beside the ticket.
+  Future<List<api.CaseViewer>> sayViewing(
+    String id, {
+    required bool replying,
+  }) async {
+    try {
+      final response = await _apiService.post(ApiConfig.ticketViewers(id), {
+        'replying': replying,
+      });
+      if (!response.success || response.data == null) return const [];
+      return api.CaseViewersResponse.fromJson(response.data!).viewers ??
+          const [];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> stopViewing(String id) async {
+    try {
+      await _apiService.delete(ApiConfig.ticketViewers(id));
+    } catch (_) {
+      // The server forgets on its own shortly.
+    }
+  }
+
   /// Fetch all time entries for a ticket (most recent first).
   Future<List<TimeEntry>> fetchTimeEntries(String id) async {
     try {

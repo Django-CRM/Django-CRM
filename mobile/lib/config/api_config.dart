@@ -613,6 +613,9 @@ class ApiConfig {
   /// List watchers on a ticket.
   static String ticketWatchers(String id) => '$apiBaseUrl/cases/$id/watchers/';
 
+  /// Who has a ticket open now (POST says you do, DELETE that you left).
+  static String ticketViewers(String id) => '$apiBaseUrl/cases/$id/viewers/';
+
   /// Tickets the current user is watching.
   static String get ticketsWatching => '$apiBaseUrl/cases/watching/';
 

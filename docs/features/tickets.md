@@ -180,6 +180,14 @@ against an existing ticket without mutating state via `POST /api/cases/routing-r
   author and anyone just mentioned. A mention in a customer's portal reply adds no watcher and only
   tells people who can already open the ticket. Anyone who can open a ticket (except app members, `403`) can
   watch or unwatch it manually (`WatchView` in `backend/cases/watcher_views.py`).
+- **Who else is here**: a ticket's page shows "Ravi is also looking at this ticket", or "Ravi is
+  replying to this ticket" while a colleague has an unsent reply in the box, so two people do not
+  answer one customer. An internal note does not count as replying. Web and phone say so every 20
+  seconds (`POST /api/cases/<id>/viewers/`, `CaseViewersView` in `backend/cases/presence_views.py`)
+  and the name goes when the person leaves, or 90 seconds after they were last heard from. Only
+  people who can open the ticket can ask, customers never see it, and nothing is stored: the names
+  live in the cache, so with more than one worker set
+  [`CACHE_URL`](../self-hosting/environment-variables.md).
 - **Saved replies (macros)**: `backend/macros/views.py` and `backend/macros/render.py`. `org`
   macros are usable by everyone and managed by admins; `personal` macros are private to their
   owner. `POST /api/macros/<id>/render/` expands the seven supported placeholders
@@ -469,7 +477,7 @@ with an active profile in the org):
 
 | Action | Allowed callers | Source |
 | --- | --- | --- |
-| Read a ticket (list, detail, board, activities, tree, export, watch) | Org admin, creator, assignee, a [manager](managers.md) of either, or watcher | `visible_cases_qs`, `has_case_read_access` (`backend/cases/access.py`) |
+| Read a ticket (list, detail, board, activities, tree, export, watch, who else is here) | Org admin, creator, assignee, a [manager](managers.md) of either, or watcher | `visible_cases_qs`, `has_case_read_access` (`backend/cases/access.py`) |
 | Write a ticket (edit, reply, board move, link/unlink parent or article, request approval, log time, start timer) | Org admin, creator, assignee, or a [manager](managers.md) of either (watchers get `403`) | `writable_cases_qs`, `assert_case_write_access` (`backend/cases/access.py`) |
 | Delete a ticket (single or bulk) | Org admin or creator (assignees and managers get `403`) | `assert_case_delete_access` (`backend/cases/access.py`), `BulkDeleteCasesView` |
 | Edit or delete a comment | Org admin or comment author (`request.profile == obj.commented_by`), on a readable ticket | `CaseCommentView` (`backend/cases/views.py`) |

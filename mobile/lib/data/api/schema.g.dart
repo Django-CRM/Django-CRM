@@ -171,7 +171,11 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'POST': <String>{'token'},
   },
   '/api/auth/me/': {'GET': <String>{}},
+  '/api/auth/microsoft/callback/': {
+    'POST': <String>{'code', 'code_verifier', 'nonce', 'redirect_uri'},
+  },
   '/api/auth/profile/': {'GET': <String>{}},
+  '/api/auth/providers/': {'GET': <String>{}},
   '/api/auth/refresh-token/': {
     'POST': <String>{'refresh'},
   },
@@ -655,6 +659,10 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/cases/{id}/time-summary/': {'GET': <String>{}},
   '/api/cases/{id}/tree/': {'GET': <String>{}},
   '/api/cases/{id}/unmerge/': {'POST': <String>{}},
+  '/api/cases/{id}/viewers/': {
+    'POST': <String>{'replying'},
+    'DELETE': <String>{},
+  },
   '/api/cases/{id}/watch/': {'POST': <String>{}, 'DELETE': <String>{}},
   '/api/cases/{id}/watchers/': {'GET': <String>{}},
   '/api/contacts/': {
@@ -5129,6 +5137,22 @@ class AuthOrg {
   final bool? isOrganizationAdmin;
 }
 
+class AuthProvidersResponse {
+  const AuthProvidersResponse(this.json, {this.google, this.microsoft});
+
+  factory AuthProvidersResponse.fromJson(Map<String, dynamic> json) =>
+      AuthProvidersResponse(
+        json,
+        google: _bool(json['google']),
+        microsoft: _bool(json['microsoft']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? google;
+  final bool? microsoft;
+}
+
 class AutomationButtonListResponse {
   const AutomationButtonListResponse(this.json, {this.results});
 
@@ -7501,6 +7525,37 @@ class CaseUserOption {
   final Map<String, dynamic> json;
   final String? id;
   final String? userEmail;
+}
+
+class CaseViewer {
+  const CaseViewer(this.json, {this.id, this.name, this.replying});
+
+  factory CaseViewer.fromJson(Map<String, dynamic> json) => CaseViewer(
+    json,
+    id: _string(json['id']),
+    name: _string(json['name']),
+    replying: _bool(json['replying']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? name;
+  final bool? replying;
+}
+
+class CaseViewersResponse {
+  const CaseViewersResponse(this.json, {this.viewers});
+
+  factory CaseViewersResponse.fromJson(Map<String, dynamic> json) =>
+      CaseViewersResponse(
+        json,
+        viewers: _list(json['viewers'], (v) => _object(v, CaseViewer.fromJson)),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<CaseViewer>? viewers;
 }
 
 class CaseWatchResponse {
@@ -14996,6 +15051,67 @@ class MergeResponse {
   final bool? error;
   final String? message;
   final String? id;
+}
+
+class MicrosoftOAuthError {
+  const MicrosoftOAuthError(this.json, {this.error});
+
+  factory MicrosoftOAuthError.fromJson(Map<String, dynamic> json) =>
+      MicrosoftOAuthError(json, error: _string(json['error']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? error;
+}
+
+class MicrosoftOAuthResponse {
+  const MicrosoftOAuthResponse(
+    this.json, {
+    this.accessToken,
+    this.refreshToken,
+    this.user,
+  });
+
+  factory MicrosoftOAuthResponse.fromJson(Map<String, dynamic> json) =>
+      MicrosoftOAuthResponse(
+        json,
+        accessToken: _string(json['access_token']),
+        refreshToken: _string(json['refresh_token']),
+        user: _object(json['user'], MicrosoftOAuthUser.fromJson),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? accessToken;
+  final String? refreshToken;
+  final MicrosoftOAuthUser? user;
+}
+
+class MicrosoftOAuthUnavailable {
+  const MicrosoftOAuthUnavailable(this.json, {this.error});
+
+  factory MicrosoftOAuthUnavailable.fromJson(Map<String, dynamic> json) =>
+      MicrosoftOAuthUnavailable(json, error: _string(json['error']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? error;
+}
+
+class MicrosoftOAuthUser {
+  const MicrosoftOAuthUser(this.json, {this.id, this.email});
+
+  factory MicrosoftOAuthUser.fromJson(Map<String, dynamic> json) =>
+      MicrosoftOAuthUser(
+        json,
+        id: _string(json['id']),
+        email: _string(json['email']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? email;
 }
 
 class NextActivity {

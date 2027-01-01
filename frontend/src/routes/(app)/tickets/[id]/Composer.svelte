@@ -8,7 +8,11 @@
   import { MessageSquareQuote, Paperclip, X } from '@lucide/svelte';
   import type { PageProps } from './$types';
 
-  let { data, form }: Pick<PageProps, 'data' | 'form'> = $props();
+  let {
+    data,
+    form,
+    replying = $bindable(false)
+  }: Pick<PageProps, 'data' | 'form'> & { replying?: boolean } = $props();
 
   /*
    * The composer owns its own text rather than reading it back from `data`, so
@@ -38,6 +42,11 @@
   // separate from the comment, so the composer sends when there is either text
   // or a file.
   let canSend = $derived(Boolean(body.trim() || fileName));
+
+  // Tells colleagues a reply to the customer is being written. A note is not one.
+  $effect(() => {
+    replying = Boolean(body.trim()) && !internal;
+  });
 
   /** The reply box, so a saved reply lands at the caret. */
   let replyBox: HTMLTextAreaElement | undefined = $state();

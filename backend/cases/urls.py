@@ -13,6 +13,7 @@ from cases import (
     kb_views,
     merge_views,
     parent_views,
+    presence_views,
     routing_views,
     solution_views,
     time_views,
@@ -243,6 +244,11 @@ urlpatterns = [
         "<uid:pk>/watchers/",
         watcher_views.WatchersListView.as_view(),
         name="case_watchers",
+    ),
+    path(
+        "<uid:pk>/viewers/",
+        presence_views.CaseViewersView.as_view(),
+        name="case_viewers",
     ),
     # Merge endpoint (must be before <uid:pk>/ pattern)
     path(
