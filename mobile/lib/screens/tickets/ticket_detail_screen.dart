@@ -33,6 +33,7 @@ import '../../widgets/tickets/ticket_approval_panel.dart';
 import '../../widgets/tickets/ticket_properties_card.dart';
 import '../../widgets/tickets/ticket_solutions_panel.dart';
 import '../../widgets/tickets/ticket_time_panel.dart';
+import '../../widgets/tickets/ticket_viewers_bar.dart';
 import '../../widgets/objects/related_objects_section.dart';
 
 part 'ticket_detail/actions.dart';
@@ -397,6 +398,17 @@ class _TicketDetailScreenState extends _TicketDetailBase
       body: Column(
         children: [
           _buildHeaderStrip(c),
+          ListenableBuilder(
+            listenable: _commentController,
+            builder: (_, _) => TicketViewersBar(
+              ticketId: widget.ticketId,
+              // An internal note is not a reply to the customer.
+              replying:
+                  _canWrite &&
+                  _segment != _ThreadSegment.internal &&
+                  _commentController.text.trim().isNotEmpty,
+            ),
+          ),
           Expanded(
             child: TabBarView(
               controller: _tabController,

@@ -14,6 +14,7 @@ import '../../routes/app_router.dart';
 import '../../services/attachment_upload.dart';
 import '../../widgets/common/badge.dart';
 import '../../widgets/common/note_dialog.dart';
+import '../../widgets/common/button_wrap.dart';
 import 'invoice_format.dart';
 import 'invoice_shell.dart';
 
@@ -363,7 +364,7 @@ class _EstimateCardState extends ConsumerState<_EstimateCard> {
           ],
           if (estimate.canSend || estimate.canConvert) ...[
             const SizedBox(height: 10),
-            Wrap(
+            ButtonWrap(
               spacing: 8,
               runSpacing: 8,
               children: [

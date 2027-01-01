@@ -232,6 +232,8 @@ def test_app_member_never_becomes_a_ticket_watcher(
     refused = client.post(f"/api/cases/{case.id}/watch/")
     assert refused.status_code == 403
     assert client.delete(f"/api/cases/{case.id}/watch/").status_code == 204
+    # Nor is it ever somebody looking at the ticket.
+    assert client.post(f"/api/cases/{case.id}/viewers/").status_code == 403
     # The mention path, which auto-watches whoever a comment names.
     assert _ensure_watcher(case, app_member) is False
     assert _ensure_watcher(case, colleague) is True

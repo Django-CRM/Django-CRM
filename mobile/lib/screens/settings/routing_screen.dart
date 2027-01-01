@@ -7,6 +7,7 @@ import '../../data/models/routing_rule.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/common/badge.dart';
+import '../../widgets/common/button_wrap.dart';
 import 'routing_rule_form_sheet.dart';
 
 /// Who a new ticket lands on.
@@ -424,7 +425,7 @@ class _RuleRow extends StatelessWidget {
                 ],
                 if (canEdit) ...[
                   const SizedBox(height: 10),
-                  Wrap(
+                  ButtonWrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [

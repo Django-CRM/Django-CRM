@@ -24,7 +24,9 @@
   import MergePanel from './MergePanel.svelte';
   import MergedFrom from './MergedFrom.svelte';
   import TicketRail from './TicketRail.svelte';
+  import TicketViewers from './TicketViewers.svelte';
   import TimePanel from './TimePanel.svelte';
+  import { replyingText, type Viewer } from './viewers.js';
 
   let { data, form }: PageProps = $props();
   let related = $derived(relatedView(data.related));
@@ -43,6 +45,10 @@
    * cascade to do.
    */
   let closePanel = $state(false);
+
+  /** Who else has this ticket open, and whether an unsent reply is in the box. */
+  let viewers: Viewer[] = $state([]);
+  let replying = $state(false);
 
   /*
    * Parent and child tickets, the same arrangement: the parent picker is a GET
@@ -252,6 +258,8 @@
           </p>
         {/if}
 
+        <TicketViewers id={ticket.id} {replying} bind:viewers />
+
         {#if form?.unmerged}
           <p
             class="v2-card"
@@ -310,7 +318,12 @@
         <Conversation {data} />
 
         {#if canReply}
-          <Composer {data} {form} />
+          <Composer {data} {form} bind:replying />
+          {#if replying && replyingText(viewers)}
+            <p class="v2-error" style="margin:8px 2px 0">
+              {replyingText(viewers)} too. Check with them before you send.
+            </p>
+          {/if}
         {:else}
           <p class="v2-sub" style="margin-top:18px;font-size:var(--v2-text-sm)">
             You can read this ticket but not reply to it. Ask an admin, or whoever it is assigned

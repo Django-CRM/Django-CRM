@@ -11,6 +11,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/invoice_extras_provider.dart';
 import '../../providers/org_modules_provider.dart';
 import '../../widgets/common/badge.dart';
+import '../../widgets/common/button_wrap.dart';
 import 'invoice_format.dart';
 import 'invoice_shell.dart';
 import 'product_form_sheet.dart';
@@ -269,7 +270,7 @@ class _ProductRow extends StatelessWidget {
           ),
           if (canEdit) ...[
             const SizedBox(height: 10),
-            Wrap(
+            ButtonWrap(
               spacing: 8,
               runSpacing: 8,
               children: [

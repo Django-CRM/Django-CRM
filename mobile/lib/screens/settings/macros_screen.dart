@@ -7,6 +7,7 @@ import '../../data/models/macro.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/common/badge.dart';
+import '../../widgets/common/button_wrap.dart';
 import 'macro_form_sheet.dart';
 
 /// Saved replies, the canned answers offered in a ticket's reply box.
@@ -342,7 +343,7 @@ class _MacroRow extends StatelessWidget {
           ],
           if (canWrite) ...[
             const SizedBox(height: 10),
-            Wrap(
+            ButtonWrap(
               spacing: 8,
               runSpacing: 8,
               children: [
