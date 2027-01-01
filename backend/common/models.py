@@ -359,6 +359,46 @@ class HelpCenterAddress(models.Model):
         return self.slug
 
 
+class EmailBlock(models.Model):
+    """An address that gets no email; `common.email_blocks` has the rules. Not
+    org-scoped: a bounce counts for every org."""
+
+    BOUNCED = "bounced"
+    COMPLAINED = "complained"
+    UNSUBSCRIBED = "unsubscribed"
+    REASONS = (
+        (BOUNCED, "Bounced"),
+        (COMPLAINED, "Marked as spam"),
+        (UNSUBSCRIBED, "Unsubscribed"),
+    )
+
+    # SHA-256 of the lowercased address. `email` is blank on an unsubscribe made
+    # from a link, which does not carry the address.
+    digest = models.CharField(max_length=64)
+    email = models.EmailField(blank=True)
+    reason = models.CharField(max_length=16, choices=REASONS)
+    org = models.ForeignKey(Org, on_delete=models.CASCADE, null=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "email_block"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["digest", "reason"],
+                condition=models.Q(org=None),
+                name="email_block_once",
+            ),
+            models.UniqueConstraint(
+                fields=["digest", "reason", "org"],
+                condition=models.Q(org__isnull=False),
+                name="email_block_once_per_org",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.reason} {self.pk}"
+
+
 class Tags(BaseModel):
     """Tags for categorizing CRM entities (Accounts, Leads, Opportunities, etc.)"""
 

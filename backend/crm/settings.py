@@ -305,8 +305,15 @@ if "django_ses" in MAILERS["default"]["BACKEND"]:
     AWS_SES_REGION_ENDPOINT = os.environ.get(
         "AWS_SES_REGION_ENDPOINT", f"email.{AWS_SES_REGION_NAME}.amazonaws.com"
     )
+    # The SES configuration set emails are sent under, which is where SES
+    # publishes their bounces and spam reports from.
+    AWS_SES_CONFIGURATION_SET = os.environ.get("AWS_SES_CONFIGURATION_SET") or None
     # Uses AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY from env if set;
     # otherwise falls back to IAM role credentials.
+
+# The SNS topic that set publishes to. Messages from any other are refused, and
+# empty turns the webhook off (common/views/email_block_views.py).
+EMAIL_EVENTS_TOPIC_ARN = os.environ.get("EMAIL_EVENTS_TOPIC_ARN", "").strip()
 
 
 # celery Tasks

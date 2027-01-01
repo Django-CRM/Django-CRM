@@ -22,6 +22,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from common.alerts import one_line
+from common.email_blocks import blocked_reason, make_optional
 from common.links import frontend_url
 from common.models import Org, Profile
 from common.modules import module_is_available, module_on_since
@@ -182,7 +183,9 @@ def send_invoice_to_client(
             logger.error("Failed to generate PDF for invoice %s: %s", invoice_id, e)
 
     try:
-        msg.send()
+        if msg.send() == 0:
+            logger.warning("Invoice %s not sent: its address is blocked", invoice_id)
+            return
         # Re-read under a row lock and write only what sending changes: the
         # copy above is as old as the PDF and the SMTP round trip, and saving
         # it whole would write back over any edit or payment made meanwhile.
@@ -505,6 +508,10 @@ def send_payment_reminder(invoice_id, org_id, domain="localhost", protocol="http
         logger.warning("Invoice %s has no client email", invoice_id)
         return
 
+    if blocked_reason(recipient, invoice.org):
+        logger.info("No reminder for %s: its address is blocked", invoice_id)
+        return
+
     # Marked as sent before it is, so that two runs of the daily job on one day
     # cannot both send it.
     with transaction.atomic():
@@ -548,6 +555,7 @@ def send_payment_reminder(invoice_id, org_id, domain="localhost", protocol="http
         to=[recipient],
     )
     msg.content_subtype = "html"
+    make_optional(msg, invoice.org)
 
     try:
         msg.send()
@@ -761,7 +769,9 @@ def send_estimate_to_client(
             logger.error("Failed to generate PDF for estimate %s: %s", estimate_id, e)
 
     try:
-        msg.send()
+        if msg.send() == 0:
+            logger.warning("Estimate %s not sent: its address is blocked", estimate_id)
+            return
         # Locked re-read, narrow write: see send_invoice_to_client.
         with transaction.atomic():
             estimate = Estimate.objects.select_for_update().get(pk=estimate.pk)

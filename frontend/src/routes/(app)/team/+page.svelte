@@ -265,8 +265,8 @@
           class="v2-sub"
           style="color:var(--v2-moss);font-size:var(--v2-text-sm);margin:0 0 16px;font-weight:550"
         >
-          {form.invited} is a member now. They show below as “never” signed in until they log in with
-          that email.
+          {form.invited} is a member now, and we emailed them a sign-in link. They show below as “never”
+          signed in until they use it.
         </p>
       {:else if form?.error}
         <div style="margin-bottom:16px">

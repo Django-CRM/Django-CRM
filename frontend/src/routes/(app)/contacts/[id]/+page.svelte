@@ -201,6 +201,12 @@
     return out;
   });
 
+  /** Why an email sent from here does not reach them. */
+  const EMAIL_BLOCKED = {
+    undeliverable: 'Email does not reach this address. Check it with them.',
+    unsubscribed: 'They unsubscribed from reminders and surveys.'
+  };
+
   /**
    * One sentence, and only where the data can carry it.
    *
@@ -698,7 +704,15 @@
             style="color:inherit"
           >
             {contact.email}
-          </a>{:else}Not recorded{/if}
+          </a>
+          {#if data.emailBlocked}
+            <span
+              style="display:block;margin-top:4px;color:var(--v2-rust);font-weight:550;word-break:normal"
+            >
+              {EMAIL_BLOCKED[data.emailBlocked]}
+            </span>
+          {/if}
+        {:else}Not recorded{/if}
       </dd>
       <dt>Phone</dt>
       <dd class="v2-num" style="font-size:var(--v2-text-sm)">

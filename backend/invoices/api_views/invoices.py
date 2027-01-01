@@ -20,6 +20,7 @@ from rest_framework.views import APIView
 
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
+from common.email_blocks import undeliverable
 from common.models import Attachments, Comment, CustomFieldDefinition
 from common.money import currency_block, group_by_currency
 from common.pagination import CappedLimitOffsetPagination
@@ -439,6 +440,11 @@ class InvoiceSendView(LimitsSentEmail, APIView):
                 return Response(
                     {"error": True, "message": NO_RECIPIENT},
                     status=status.HTTP_400_BAD_REQUEST,
+                )
+            dead = undeliverable(invoice.recipient_email)
+            if dead:
+                return Response(
+                    {"error": True, "message": dead}, status=status.HTTP_400_BAD_REQUEST
                 )
 
             # Update status and sent_at

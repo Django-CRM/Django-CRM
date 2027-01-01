@@ -33,6 +33,7 @@ class Contact {
     this.tagNames = const [],
     this.createdAt,
     this.canDelete = false,
+    this.emailBlocked,
     this.source = '',
     this.sourceDetail = '',
     this.sourceRef = '',
@@ -90,6 +91,16 @@ class Contact {
   /// Delete is never offered on a guess.
   final bool canDelete;
 
+  /// Why email does not reach them (`undeliverable` or
+  /// `unsubscribed`), sent beside the detail record like [canDelete].
+  final String? emailBlocked;
+
+  String? get emailBlockedText => switch (emailBlocked) {
+    'undeliverable' => 'Email does not reach this address. Check it with them.',
+    'unsubscribed' => 'They unsubscribed from reminders and surveys.',
+    _ => null,
+  };
+
   /// Where the person came from, copied from their lead at conversion. A
   /// source key as the server sent it. None of the three is in [toPayload],
   /// so an edit here never touches them.
@@ -135,6 +146,7 @@ class Contact {
   factory Contact.fromJson(
     Map<String, dynamic> json, {
     bool canDelete = false,
+    String? emailBlocked,
     List<CustomFieldDefinition> customFieldDefinitions = const [],
   }) {
     final w = api.Contact.fromJson(json);
@@ -177,6 +189,7 @@ class Contact {
       ],
       createdAt: DateTime.tryParse(w.createdAt ?? ''),
       canDelete: canDelete,
+      emailBlocked: emailBlocked,
       source: w.source ?? '',
       sourceDetail: w.sourceDetail ?? '',
       sourceRef: w.sourceRef ?? '',

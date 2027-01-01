@@ -77,7 +77,7 @@ def drop_app_member_recipients(message):
 
 
 def install_mail_guard():
-    """Make ``EmailMessage.send`` drop app member recipients before sending.
+    """Make ``EmailMessage.send`` drop app members and blocked addresses first.
 
     Every email the core and enterprise send is an ``EmailMessage`` (or its
     subclass) sent with ``.send()``, so this is the one place they all pass.
@@ -89,7 +89,10 @@ def install_mail_guard():
 
     @functools.wraps(send)
     def guarded_send(self, *args, **kwargs):
+        from common.email_blocks import drop_blocked_recipients
+
         drop_app_member_recipients(self)
+        drop_blocked_recipients(self)
         return send(self, *args, **kwargs)
 
     guarded_send._drops_app_members = True

@@ -16,6 +16,7 @@ from cases.access import visible_cases_qs
 from common import recycle_bin
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
+from common.email_blocks import contact_block
 from common.lookups import get_on_visible_record_or_404
 from common.marketing_consent import with_consent
 from common.models import (
@@ -612,6 +613,10 @@ class ContactDetailView(APIView):
                         many=True
                     ),
                     "can_delete": serializers.BooleanField(),
+                    # Why email does not reach them, or null.
+                    "email_blocked": serializers.ChoiceField(
+                        choices=["undeliverable", "unsubscribed"], allow_null=True
+                    ),
                 },
             )
         },
@@ -714,6 +719,7 @@ class ContactDetailView(APIView):
         ).data
         # So a client offers Delete only to someone the delete rule admits.
         # The DELETE itself asks the same rule again.
+        context["email_blocked"] = contact_block(contact_obj.email, request.profile.org)
         context["can_delete"] = access.may_delete_contact(
             self.request.profile, contact_obj
         )

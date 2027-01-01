@@ -122,7 +122,8 @@ the uncapped number of deals naming the contact that the caller may open, open o
 `Account.contacts` in step the same way create does. Success:
 `{"error": false, "message": "Contact Updated Successfully"}`.
 
-The detail response also carries `can_delete`: whether this caller's `DELETE` would be accepted, so a
+The detail response also carries `email_blocked` (from django-crm 1.79.0): `undeliverable` when
+no email reaches the address, `unsubscribed` when the contact turned off optional email, else `null`. It carries `can_delete`: whether this caller's `DELETE` would be accepted, so a
 client offers the action only then.
 
 `DELETE /api/contacts/{id}/` (`:670-691`) is narrower than read/write access on purpose, no assignee

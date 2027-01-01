@@ -8161,6 +8161,7 @@ class ContactDetailResponse {
     this.colleagues,
     this.customFieldDefinitions,
     this.canDelete,
+    this.emailBlocked,
   });
 
   factory ContactDetailResponse.fromJson(Map<String, dynamic> json) =>
@@ -8199,6 +8200,7 @@ class ContactDetailResponse {
           (v) => _object(v, CustomFieldDefinition.fromJson),
         ),
         canDelete: _bool(json['can_delete']),
+        emailBlocked: _string(json['email_blocked']),
       );
 
   /// The object as received, for handing it to its own model.
@@ -8218,6 +8220,7 @@ class ContactDetailResponse {
   final List<ContactColleague>? colleagues;
   final List<CustomFieldDefinition>? customFieldDefinitions;
   final bool? canDelete;
+  final String? emailBlocked;
 }
 
 class ContactImportCommitResponse {

@@ -14,6 +14,7 @@ from drf_spectacular.views import (
 
 from common.converters import UUIDLikeConverter
 from common.views.daily_email_views import unsubscribe_daily_email
+from common.views.email_block_views import EmailEventsView, unsubscribe_email
 
 # Registered on the root URLconf so every app's `<uid:...>` segment resolves.
 # See common/converters.py for why this exists and why it is not `<uuid:...>`.
@@ -51,6 +52,14 @@ urlpatterns = [
         unsubscribe_daily_email,
         name="daily_email_unsubscribe",
     ),
+    # The unsubscribe link in optional email (signed token), and the bounces and
+    # spam reports SNS posts (signed by Amazon, one topic).
+    path(
+        "api/public/email/unsubscribe/<str:token>/",
+        unsubscribe_email,
+        name="email_unsubscribe",
+    ),
+    path("api/public/email/events/", EmailEventsView.as_view(), name="email_events"),
     # Public portal endpoints (no auth required)
     path("api/public/", include("invoices.public_urls", namespace="public_invoices")),
     # Public web form endpoints (issue #634). Anonymous by design: an embedded

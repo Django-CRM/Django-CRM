@@ -124,6 +124,7 @@ class ContactsNotifier extends AsyncNotifier<ContactsListData> {
     return Contact.fromJson(
       contact.json,
       canDelete: body.canDelete ?? false,
+      emailBlocked: body.emailBlocked,
       customFieldDefinitions: customFieldDefinitionsIn(response.data),
     );
   }

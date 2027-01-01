@@ -107,6 +107,33 @@ address, being outside the SES sandbox, bad SMTP credentials) in ways that are t
 problem, not a bug in the task. Check the worker's logs, not the Celery task result, if an expected
 email never arrives.
 
+## Addresses that get no email
+
+From django-crm 1.79.0 every email is checked against a list before it goes out (`email_block`,
+`backend/common/email_blocks.py`). The check is inside `EmailMessage.send`, so it covers every task.
+
+| Reason | What is not sent | How an address gets there |
+| --- | --- | --- |
+| Bounced | Everything, from every organization | Amazon SES reports a permanent bounce. A full mailbox does not count |
+| Marked as spam | Everything, from every organization | Amazon SES reports a complaint |
+| Unsubscribed | That organization's payment reminders, surveys and account emails | The person uses the **Unsubscribe** link in one of them, and can undo it there |
+
+Invoices, estimates, ticket replies and sign-in codes still reach somebody who unsubscribed. Sending
+an invoice or estimate to an address that bounced answers with the reason instead, and a contact's
+page shows it. The morning email has [its own switch](../features/morning-email.md).
+
+To have SES report bounces and complaints:
+
+1. Create an SNS topic.
+2. Create an SES configuration set with an event destination that publishes **Bounces** and
+   **Complaints** to that topic.
+3. Set `AWS_SES_CONFIGURATION_SET` to the set's name and `EMAIL_EVENTS_TOPIC_ARN` to the topic's ARN,
+   and restart the backend and the worker.
+4. Subscribe `https://<your API>/api/public/email/events/` to the topic, protocol HTTPS. The backend
+   confirms it. It accepts only messages Amazon signed, from that one topic.
+
+With another mail provider, only unsubscribes are listed.
+
 ## Broker and result backend
 
 `CELERY_BROKER_URL` and `CELERY_RESULT_BACKEND` both default to `redis://localhost:6379/0` in

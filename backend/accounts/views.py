@@ -44,6 +44,7 @@ from cases.serializer import CaseSerializer, parent_access_context
 from cases.workflow import TERMINAL_STATUSES
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
+from common.email_blocks import blocked_reason
 from common.lookups import get_on_visible_record_or_404
 from common.models import (
     Attachments,
@@ -1279,6 +1280,23 @@ class AccountCreateMailView(LimitsSentEmail, APIView):
                             ]
                         },
                     },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            blocked = [
+                address
+                for address in visible_contacts_qs(request.profile)
+                .filter(pk__in=valid)
+                .exclude(email=None)
+                .values_list("email", flat=True)
+                if blocked_reason(address, request.profile.org)
+            ]
+            if blocked:
+                refusal = "Unsubscribed, or the address does not work: " + ", ".join(
+                    sorted(blocked)
+                )
+                return Response(
+                    {"error": True, "errors": {"recipients": [refusal]}},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 

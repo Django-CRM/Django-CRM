@@ -390,6 +390,7 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen>
   Widget _details(Contact contact) {
     final rows = <(String, String?)>[
       ('Email', contact.email),
+      ('Email problem', contact.emailBlockedText),
       ('Phone', contact.phone),
       ('Title', contact.title),
       ('Department', contact.department),

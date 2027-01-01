@@ -6732,8 +6732,26 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description Stop at the first throttle that refuses, and list the per-client one first.
+         *
+         *     DRF's `check_throttles` consults every throttle even after one refuses, and
+         *     a throttle counts each request it allows. So a request the
+         *     per-client limit refused still counted toward the shared one, and a single
+         *     address could fill the shared bucket alone and lock every other visitor
+         *     out of signing in.
+         */
         get: operations["users_retrieve"];
         put?: never;
+        /**
+         * @description Stop at the first throttle that refuses, and list the per-client one first.
+         *
+         *     DRF's `check_throttles` consults every throttle even after one refuses, and
+         *     a throttle counts each request it allows. So a request the
+         *     per-client limit refused still counted toward the shared one, and a single
+         *     address could fill the shared bucket alone and lock every other visitor
+         *     out of signing in.
+         */
         post: operations["users_create"];
         delete?: never;
         options?: never;
@@ -9936,6 +9954,7 @@ export interface components {
             colleagues: components["schemas"]["ContactColleague"][];
             custom_field_definitions: components["schemas"]["CustomFieldDefinition"][];
             can_delete: boolean;
+            email_blocked: (components["schemas"]["EmailBlockedEnum"] | components["schemas"]["NullEnum"]) | null;
         };
         ContactImportCommitRequestRequest: {
             /** @description "auto" to guess, or JSON of column index to field name. */
@@ -11162,6 +11181,12 @@ export interface components {
         DuplicatesResponse: {
             duplicates: components["schemas"]["DuplicateHit"][];
         };
+        /**
+         * @description * `undeliverable` - undeliverable
+         *     * `unsubscribed` - unsubscribed
+         * @enum {string}
+         */
+        EmailBlockedEnum: "undeliverable" | "unsubscribed";
         EmailLogAddressResponse: {
             /** @description Whether this server can receive email for you. */
             available: boolean;

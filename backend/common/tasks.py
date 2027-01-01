@@ -1,4 +1,5 @@
 import logging
+import re
 import secrets
 import uuid
 from datetime import timedelta
@@ -292,6 +293,40 @@ def send_email_user_status(
             )
             msg.content_subtype = "html"
             msg.send()
+
+
+# A name somebody typed goes out in an email from our address, so one that holds
+# a link or an address is left out of it.
+_LINKS = re.compile(r"\w\.\w{2,}|://|@")
+
+
+def _plain_name(name):
+    name = " ".join((name or "").split())[:80]
+    return "" if _LINKS.search(name) else name
+
+
+@shared_task
+def send_added_to_org_email(profile_id, added_by_id):
+    """Tell a person that somebody added them to an organization."""
+    profile = Profile.objects.filter(pk=profile_id, is_active=True).first()
+    added_by = User.objects.filter(pk=added_by_id).first()
+    if profile is None or added_by is None:
+        return
+    org_name = _plain_name(profile.org.name) or "an organization"
+    context = {
+        "org_name": org_name,
+        "added_by": _plain_name(added_by.name),
+        "added_by_email": added_by.email,
+        "email": profile.user.email,
+        "url": frontend_url("/login"),
+    }
+    msg = EmailMessage(
+        f"You were added to {org_name} on BottleCRM",
+        render_to_string("added_to_org_email.html", context=context),
+        to=[profile.user.email],
+    )
+    msg.content_subtype = "html"
+    msg.send()
 
 
 @shared_task

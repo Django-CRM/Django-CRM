@@ -29,6 +29,7 @@ TOKEN_PATH_PREFIXES = (
     "/api/public/invoice/",  # an invoice's portal link, and its /pdf/
     "/api/public/estimate/",  # an estimate's, and its /pdf/, /code/, /accept/, /decline/
     "/api/public/daily-email/unsubscribe/",  # the morning email's off link
+    "/api/public/email/unsubscribe/",  # the one in optional email to customers
 )
 
 _TOKEN = re.compile(
