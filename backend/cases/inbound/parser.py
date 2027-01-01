@@ -14,6 +14,7 @@ import email.message
 import email.policy
 import email.utils
 import logging
+import math
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from email.message import EmailMessage as StdlibEmailMessage
@@ -55,6 +56,47 @@ class ParsedEmail:
     spam_verdict: str = ""
 
 
+# Reading a header can take time that grows with the square of its length, and a
+# stranger writes these. A list of a few hundred recipients still fits.
+HEADER_MAX = 8_000
+HEADERS_WORK_MAX = 12_000**2
+
+
+class _HeaderLimits:
+    """Shortens one message's headers until reading them all stays cheap."""
+
+    def __init__(self):
+        self.left = HEADERS_WORK_MAX
+
+    def cut(self, value: str) -> str:
+        value = value[: min(HEADER_MAX, math.isqrt(self.left))]
+        self.left -= len(value) ** 2
+        return value
+
+
+class _LimitedPolicy(email.policy.EmailPolicy):
+    """The default policy for one message, with its headers limited. Each is
+    read once: the library asks for the same ones over and over."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        object.__setattr__(self, "_limits", _HeaderLimits())
+        object.__setattr__(self, "_read", {})
+
+    def header_fetch_parse(self, name, value):
+        if hasattr(value, "name"):
+            return value
+        known = self._read.get((name, value))
+        if known is None:
+            short = self._limits.cut("".join(value.splitlines()))
+            try:
+                known = self.header_factory(name, short)
+            except Exception:  # RecursionError for one: brackets in brackets
+                known = self.header_factory(name, "")
+            self._read[(name, value)] = known
+        return known
+
+
 def _strip_brackets(value: str) -> str:
     value = value.strip()
     if value.startswith("<") and value.endswith(">"):
@@ -68,21 +110,24 @@ def _split_references(raw: str | None) -> list[str]:
     return [_strip_brackets(part) for part in raw.split() if part.strip()]
 
 
-def _addresses_from(header_value: str | None) -> list[str]:
+def addresses_from(header_value: str | None) -> list[str]:
     if not header_value:
         return []
-    return [
-        addr.lower().strip()
-        for _, addr in email.utils.getaddresses([header_value])
-        if addr
-    ]
+    try:
+        found = email.utils.getaddresses([header_value])
+    except RecursionError:
+        return []
+    return [addr.lower().strip() for _, addr in found if addr]
 
 
 def _split_from(header_value: str | None) -> tuple[str, str]:
     """Return (display_name, address) from a From: header."""
     if not header_value:
         return ("", "")
-    name, addr = email.utils.parseaddr(header_value)
+    try:
+        name, addr = email.utils.parseaddr(header_value)
+    except RecursionError:
+        return ("", "")
     return (name.strip(), addr.lower().strip())
 
 
@@ -179,10 +224,11 @@ def _is_bounce(msg: StdlibEmailMessage) -> bool:
 
 def parse_raw_email(raw: bytes | str) -> ParsedEmail:
     """Parse raw RFC-5322 email bytes/string into a ParsedEmail dataclass."""
+    policy = _LimitedPolicy()
     if isinstance(raw, str):
-        msg = email.message_from_string(raw, policy=email.policy.default)
+        msg = email.message_from_string(raw, policy=policy)
     else:
-        msg = email.message_from_bytes(raw, policy=email.policy.default)
+        msg = email.message_from_bytes(raw, policy=policy)
 
     raw_headers = {k: str(v) for k, v in msg.items()}
     from_name, from_addr = _split_from(raw_headers.get("From"))
@@ -195,8 +241,8 @@ def parse_raw_email(raw: bytes | str) -> ParsedEmail:
         references=_split_references(raw_headers.get("References")),
         from_address=from_addr,
         from_display_name=from_name,
-        to_addresses=_addresses_from(raw_headers.get("To")),
-        cc_addresses=_addresses_from(raw_headers.get("Cc")),
+        to_addresses=addresses_from(raw_headers.get("To")),
+        cc_addresses=addresses_from(raw_headers.get("Cc")),
         subject=raw_headers.get("Subject", "")[:512],
         body_text=text_body,
         body_html=html_body,
@@ -207,7 +253,7 @@ def parse_raw_email(raw: bytes | str) -> ParsedEmail:
             addr
             for name in ("Delivered-To", "X-Original-To")
             for value in msg.get_all(name) or []
-            for addr in _addresses_from(str(value))
+            for addr in addresses_from(str(value))
         ],
     )
 
@@ -243,14 +289,15 @@ def parse_parts(
     pairs, a later pair replacing an earlier one, plus bodies and files."""
     raw_headers: dict[str, str] = {}
     delivered: list[str] = []
+    limits = _HeaderLimits()
     for name, value in headers:
         if not isinstance(name, str) or not isinstance(value, str) or not name.strip():
             continue
         name = _CANONICAL_HEADERS.get(name.strip().lower(), name.strip())
-        value = _decoded(value)
+        value = _decoded(limits.cut(value))
         raw_headers[name] = value
         if name in ("Delivered-To", "X-Original-To"):
-            delivered += _addresses_from(value)
+            delivered += addresses_from(value)
     from_name, from_addr = _split_from(raw_headers.get("From"))
     content_type = email.message.Message()
     content_type["Content-Type"] = raw_headers.get("Content-Type", "text/plain")
@@ -262,8 +309,8 @@ def parse_parts(
         references=_split_references(raw_headers.get("References")),
         from_address=from_addr,
         from_display_name=from_name,
-        to_addresses=_addresses_from(raw_headers.get("To")),
-        cc_addresses=_addresses_from(raw_headers.get("Cc")),
+        to_addresses=addresses_from(raw_headers.get("To")),
+        cc_addresses=addresses_from(raw_headers.get("Cc")),
         subject=raw_headers.get("Subject", "")[:512],
         body_text=text if isinstance(text, str) else "",
         body_html=html if isinstance(html, str) else "",

@@ -61,6 +61,7 @@ from common.models import Profile
 from common.modules import module_is_available
 from common.permissions import HasOrgContext, is_org_admin
 from common.renderers import CSV_RENDERERS
+from common.token_access import token_may_read
 from common.validators import uuid_param
 from projects.burn import check_budget_alerts
 from projects.entries import billable_on, rate_for, task_on_project
@@ -642,7 +643,10 @@ class TimesheetView(APIView):
 
         now = timezone.now()
         running_count = 0
-        show_invoices = module_is_available(request.profile.org, "invoices")
+        show_cases = token_may_read("cases")
+        show_invoices = token_may_read("invoices") and module_is_available(
+            request.profile.org, "invoices"
+        )
         for entry in qs:
             day_key = timezone.localdate(entry.started_at).isoformat()
             bucket = days.get(day_key)
@@ -657,7 +661,7 @@ class TimesheetView(APIView):
             # no per-row queries.
             data["case"] = (
                 {"id": str(entry.case_id), "name": entry.case.name}
-                if entry.case_id
+                if entry.case_id and show_cases
                 else None
             )
             data["invoice"] = (

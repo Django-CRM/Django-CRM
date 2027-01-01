@@ -20,7 +20,7 @@ from contacts.serializer import ContactLinkSerializer, ContactPickerSerializer
 from invoices.serializer import LineAmountsMixin, ProductSerializer
 from leads.campaigns import CampaignTagsField
 from leads.source_rules import DEAL_PICKER_KEYS, check_source
-from opportunity.access import has_deal_access
+from opportunity.access import has_deal_access, may_delete_deal
 from opportunity.models import (
     DISCOUNT_TYPES,
     DealPipeline,
@@ -334,6 +334,19 @@ class OpportunityCreateSerializer(serializers.ModelSerializer):
             # Only this org's pipelines resolve; another org's id is "does not
             # exist", the same answer as an id nobody has.
             self.fields["pipeline"].queryset = DealPipeline.objects.filter(org=self.org)
+
+    def validate_is_active(self, active):
+        """Off takes a deal out of the board and the reminders, so switching it
+        takes the right to delete it."""
+        if (
+            self.instance is not None
+            and active != self.instance.is_active
+            and not may_delete_deal(self.profile, self.instance)
+        ):
+            raise serializers.ValidationError(
+                "Only an admin or the person who created this deal can do that."
+            )
+        return active
 
     def validate_lead_source(self, value):
         try:

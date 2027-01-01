@@ -205,6 +205,8 @@ class AuthNotifier extends Notifier<AuthState> {
       // An expired session leaves its org here; kept, it hides the picker.
       clearSelectedOrganization: _authService.selectedOrganization == null,
     );
+    // Whoever used this phone before may never have signed out.
+    _dropSessionCaches();
   }
 
   /// Sync the cached user's name after a successful profile PATCH so the

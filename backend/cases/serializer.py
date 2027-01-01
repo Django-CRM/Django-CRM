@@ -52,6 +52,7 @@ from common.serializer import (
     TeamsSerializer,
     UserSerializer,
 )
+from common.token_access import token_may_read
 from common.utils import STATUS_CHOICE
 from contacts.serializer import ContactLinkSerializer
 from leads.source_rules import check_source
@@ -1334,7 +1335,9 @@ class TimeEntrySerializer(serializers.ModelSerializer):
         return obj.invoice_id is not None
 
     def get_project_name(self, obj) -> str | None:
-        return obj.project.name if obj.project_id else None
+        return (
+            obj.project.name if obj.project_id and token_may_read("projects") else None
+        )
 
     def to_representation(self, instance):
         data = super().to_representation(instance)

@@ -532,3 +532,24 @@ class TestTheListPayload:
             row["title"] for row in admin_client.get(SOLUTIONS_URL).data["results"]
         ]
         assert titles[0] == newer.title
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("value", [True, "true", "1", "yes", "on", "t", "T", "y", "Y"])
+def test_every_spelling_of_true_needs_an_admin(
+    user_client, admin_client, org_a, regular_user, value
+):
+    """The gate read fewer spellings than the field does, so `"t"` got past it."""
+    article = _article(org_a, regular_user, status="approved")
+    body = {"is_published": value, "description": "mine"}
+    assert (
+        user_client.patch(_detail(article.pk), body, format="json").status_code == 403
+    )
+    article.refresh_from_db()
+    assert not article.is_published
+    assert article.description != "mine"
+    assert (
+        admin_client.patch(_detail(article.pk), body, format="json").status_code == 200
+    )
+    article.refresh_from_db()
+    assert article.is_published

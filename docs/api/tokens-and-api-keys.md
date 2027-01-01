@@ -54,7 +54,8 @@ tickets, tasks, invoices and contacts, a contact's or member's related records, 
 Today figures, search results and the account and contact lists that fill a form's pickers come back
 empty, zero or `null`. **An empty list on a narrow token therefore does not mean there are no records.**
 Add the module's `read` scope to see them. Records of an installed app appear in search only for a
-token holding `*:read`, or one with no scopes.
+token holding `*:read`, or one with no scopes. The activity feed and the dashboard's recent activity
+leave out records the token may not read, and a timesheet leaves out their names.
 
 `POST /api/mcp/` needs no scope of its own, although it is a `POST`. Each tool behind it names the
 scope it needs and refuses a token without it. See

@@ -71,6 +71,29 @@ def only_token_readable(resource, queryset):
     return queryset if token_may_read(resource) else queryset.none()
 
 
+# The scope resource a named record is read under. One of any other type takes
+# `*:read`.
+_ENTITY_RESOURCES = {
+    "Account": "accounts",
+    "Case": "cases",
+    "Contact": "contacts",
+    "Estimate": "invoices",
+    "Invoice": "invoices",
+    "Lead": "leads",
+    "Opportunity": "opportunities",
+    "Project": "projects",
+    "RecurringInvoice": "invoices",
+    "Task": "tasks",
+}
+
+
+def token_readable_entities():
+    """The record types a feed may name to this token, or None for all."""
+    if token_may_read("*"):
+        return None
+    return [name for name, root in _ENTITY_RESOURCES.items() if token_may_read(root)]
+
+
 def require_token_scopes(*needed):
     """Refuse the request with a 403 naming the first scope the token lacks."""
     scope = _missing(*needed)

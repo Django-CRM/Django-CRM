@@ -17,6 +17,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from common import serializer
+from common.email_match import with_email
 from common.locks import lock_key
 from common.lookups import active_memberships
 from common.models import Org, Profile, User
@@ -585,7 +586,7 @@ class MicrosoftOAuthCallbackView(APIView):
                     {"error": "Microsoft account email is not verified"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            user = User.objects.filter(email__iexact=email).first()
+            user = next(iter(with_email(User.objects.all(), email)), None)
             if user is not None and not user.is_active:
                 return _inactive_account_response(user, request)
             if user is not None and user.microsoft_oid:
