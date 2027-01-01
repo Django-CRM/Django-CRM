@@ -578,7 +578,7 @@ export function retainerPanel(p: {
     usage =
       u.available_hours === null
         ? `${hoursFigure(u.used_hours)} ${hoursNoun(u.used_hours)} in ${month}`
-        : `${hoursFigure(u.used_hours)} of ${hoursFigure(u.available_hours)} hours used in ${month}`;
+        : `${hoursFigure(u.used_hours)} of ${hoursFigure(u.available_hours)} ${hoursNoun(u.available_hours)} used in ${month}`;
   }
   let overage: string | null = null;
   if (u && u.overage_hours > 0) {
