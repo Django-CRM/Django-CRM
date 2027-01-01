@@ -7,6 +7,7 @@ import '../../data/models/custom_field_definition.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/common/badge.dart';
+import '../../widgets/common/button_wrap.dart';
 import 'custom_field_form_sheet.dart';
 
 /// Fields this organization added to records that shipped without them.
@@ -384,7 +385,7 @@ class _FieldRow extends StatelessWidget {
           ],
           if (canEdit) ...[
             const SizedBox(height: 10),
-            Wrap(
+            ButtonWrap(
               spacing: 8,
               runSpacing: 8,
               children: [

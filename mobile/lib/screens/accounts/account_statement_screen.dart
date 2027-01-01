@@ -13,6 +13,7 @@ import '../../routes/app_router.dart';
 import '../../services/attachment_upload.dart';
 import '../invoices/invoice_format.dart';
 import '../invoices/invoice_shell.dart';
+import '../../widgets/common/button_wrap.dart';
 
 /// An account's statement (#810): per currency, the opening balance, the
 /// period's invoices, payments and cancellations with a running balance, and
@@ -205,7 +206,7 @@ class _AccountStatementScreenState
               ),
             ),
           const SizedBox(height: 6),
-          Wrap(
+          ButtonWrap(
             spacing: 4,
             runSpacing: 0,
             crossAxisAlignment: WrapCrossAlignment.center,

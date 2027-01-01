@@ -9,6 +9,7 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/automation_provider.dart';
 import '../../../services/automation_text.dart';
 import '../../../services/run_time.dart';
+import '../../../widgets/common/button_wrap.dart';
 
 const _pageSize = 20;
 
@@ -376,7 +377,7 @@ class _Notice extends StatelessWidget {
           Text(message, style: AppTypography.body, textAlign: TextAlign.center),
           if (onRetry != null) ...[
             const SizedBox(height: 16),
-            Wrap(
+            ButtonWrap(
               spacing: 12,
               children: [
                 if (onNewer != null)

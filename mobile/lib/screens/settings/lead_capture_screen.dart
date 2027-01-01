@@ -13,6 +13,7 @@ import '../../providers/lead_intakes_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../routes/app_router.dart';
 import '../../widgets/common/common.dart';
+import '../../widgets/common/button_wrap.dart';
 import 'mailbox_form_sheet.dart';
 
 /// Every way a lead arrives without anyone typing it: web forms, webhooks and
@@ -358,7 +359,7 @@ class _AddressRow extends StatelessWidget {
           ],
           if (canEdit) ...[
             const SizedBox(height: 10),
-            Wrap(
+            ButtonWrap(
               spacing: 8,
               runSpacing: 8,
               children: [
