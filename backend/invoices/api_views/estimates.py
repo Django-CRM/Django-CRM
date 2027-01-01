@@ -349,6 +349,8 @@ class EstimateConvertView(APIView):
                 terms=estimate.terms,
                 org=request.profile.org,
             )
+            invoice.assigned_to.set(estimate.assigned_to.all())
+            invoice.teams.set(estimate.teams.all())
 
             # Copy line items
             for item in estimate.line_items.all():

@@ -98,7 +98,7 @@ def update_deal(request, deal, data):
                 robust=True,
             )
 
-    if serializer.closing:
-        deal.closed_by = request.profile
+    if serializer.closing or serializer.reopening:
+        deal.closed_by = request.profile if serializer.closing else None
         deal.save()
     return None

@@ -3,6 +3,7 @@ import {
   shortDate,
   longDate,
   daysSince,
+  daysUntil,
   relativeDays,
   relativeTime,
   hoursMinutes,
@@ -63,6 +64,17 @@ describe('a date with no time is a calendar day', () => {
 
   it('daysSince counts from local midnight', () => {
     expect(daysSince('2026-08-07', new Date('2026-08-07T23:00:00'))).toBe(0);
+  });
+});
+
+describe('days until a date', () => {
+  it('counts the day itself as today, late into the evening and west of UTC', () => {
+    expect(daysUntil('2026-08-07', new Date('2026-08-07T23:30:00-04:00'))).toBe(0);
+    expect(daysUntil('2026-08-07', new Date('2026-08-08T00:30:00-04:00'))).toBe(-1);
+    expect(daysUntil('2026-08-07', new Date('2026-08-06T09:00:00-04:00'))).toBe(1);
+    // Across the autumn clock change, a 25 hour day.
+    expect(daysUntil('2026-11-02', new Date('2026-10-31T12:00:00-04:00'))).toBe(2);
+    expect(daysUntil(null)).toBeNull();
   });
 });
 

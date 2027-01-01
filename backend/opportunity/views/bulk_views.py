@@ -17,7 +17,7 @@ from opportunity.access import may_delete_deal, visible_deals_qs
 from opportunity.models import DealStage
 from opportunity.updates import update_deal
 from opportunity.views.opportunity_views import deal_list_queryset
-from opportunity.workflow import CLOSED_KINDS, OPEN
+from opportunity.workflow import CLOSED_KINDS
 
 
 class BulkDealFieldsSerializer(BulkFieldsSerializer):
@@ -35,9 +35,8 @@ class BulkDealFieldsSerializer(BulkFieldsSerializer):
 
 
 def move_deal(request, deal, data):
-    """`update_deal` plus the board's two rules for a move: a deal closed with
-    no date and none of its own is dated today, and a reopened one is no
-    longer closed by anybody."""
+    """`update_deal` plus the board's rule for a move: a deal closed with no
+    date and none of its own is dated today."""
     kind = None
     if "stage" in data:
         stage = DealStage.objects.filter(
@@ -46,11 +45,7 @@ def move_deal(request, deal, data):
         kind = stage.kind if stage else None
     if kind in CLOSED_KINDS and "closed_on" not in data and not deal.closed_on:
         data = {**data, "closed_on": timezone.localdate()}
-    errors = update_deal(request, deal, data)
-    if errors is None and kind == OPEN and deal.closed_by_id:
-        deal.closed_by = None
-        deal.save()
-    return errors
+    return update_deal(request, deal, data)
 
 
 class OpportunityBulkUpdateView(BulkUpdateView):

@@ -30,7 +30,7 @@
   import { enhance } from '#lib/enhance.js';
   import PortalShell from '#lib/v2/components/PortalShell.svelte';
   import PortalLineItems from '#lib/v2/components/PortalLineItems.svelte';
-  import { money, longDate } from '#lib/v2/format.js';
+  import { daysUntil, money, longDate } from '#lib/v2/format.js';
   import { DEPOSIT_FOLLOWS, depositOffer } from '#lib/v2/estimates.js';
   import SignatureField from '#lib/v2/components/SignatureField.svelte';
   import { SIGNATURE_HEIGHT, SIGNATURE_WIDTH, strokesPath } from '#lib/v2/signature.js';
@@ -44,11 +44,7 @@
   let offer = $derived(depositOffer(est.deposit));
 
   /** null when there is no expiry date; negative once it has passed. */
-  let daysToExpiry = $derived.by(() => {
-    if (!est.expiry_date) return null;
-    const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-    return Math.round((startOfDay(new Date(est.expiry_date)) - startOfDay(new Date())) / 86400000);
-  });
+  let daysToExpiry = $derived(daysUntil(est.expiry_date));
 
   let expired = $derived(daysToExpiry !== null && daysToExpiry < 0);
 

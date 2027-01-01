@@ -3522,15 +3522,15 @@ class TestReportsNeverAddCurrencies:
 
     def _paid_and_overdue(self, org, account, currency, paid, owed):
         today = timezone.localdate()
-        _money_invoice(
-            org,
-            account,
-            currency,
-            paid,
-            paid=paid,
-            status="Paid",
-            issue_date=today,
-            paid_at=timezone.now(),
+        invoice = _money_invoice(
+            org, account, currency, paid, status="Sent", issue_date=today
+        )
+        Payment.objects.create(
+            invoice=invoice,
+            amount=paid,
+            payment_date=today,
+            payment_method="BANK_TRANSFER",
+            org=org,
         )
         _money_invoice(
             org,

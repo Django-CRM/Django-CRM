@@ -8,8 +8,12 @@ currency is present, ``None`` when there are several, and a ``by_currency``
 list either way.
 """
 
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.db.models import F, Value
 from django.db.models.functions import Coalesce, NullIf
+
+CENT = Decimal("0.01")
 
 
 def org_currency(org):
@@ -24,6 +28,25 @@ def deal_currency(org):
     create, so a blank one on an older row means the same thing.
     """
     return Coalesce(NullIf("currency", Value("")), Value(org_currency(org)))
+
+
+def line_gross(quantity, unit_price):
+    """Quantity x unit price, to the cent."""
+    return (Decimal(quantity) * Decimal(unit_price)).quantize(CENT, ROUND_HALF_UP)
+
+
+def line_discount(gross, discount_type, discount_value):
+    """The discount a line takes off its ``gross`` (quantity x unit price).
+
+    PERCENTAGE takes that share of the gross. Any other type, blank included,
+    takes ``discount_value`` as a flat amount: that is how these lines and
+    ``OpportunityLineItem`` have always read it, and keeping the two the same
+    is what makes an invoice raised from a deal total what the deal does.
+    Rounded to the cent the way the database stores it.
+    """
+    value = Decimal(discount_value or 0)
+    amount = gross * value / Decimal("100") if discount_type == "PERCENTAGE" else value
+    return amount.quantize(CENT, ROUND_HALF_UP)
 
 
 def group_by_currency(queryset, groups=None, currency=None, **aggregates):

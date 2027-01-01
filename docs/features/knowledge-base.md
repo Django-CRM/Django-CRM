@@ -53,7 +53,9 @@ If neither `status` nor `is_published` is included in a `PATCH`, validation leav
 unchanged so older published-draft rows can still have their text edited; the first edit that
 touches either field must land on a valid combination. Similarly, `_wants_release` treats approval
 and publication as *transitions*: an author fixing a typo on an already-`approved` article without
-changing `status` or `is_published` is not blocked by the admin release gate.
+changing `status` or `is_published` is not blocked by the admin release gate. Once the article is
+also published, customers read it, so only an org admin can change it: its author gets a `403`, and
+`can_edit` is false for them, until an admin unpublishes it.
 
 Tags are applied in `_apply_tags` (`backend/cases/solution_views.py`), filtered to active tags in
 the requester's org. Leaving `tags` out of a `PATCH` keeps existing tags; sending `"tags": []`

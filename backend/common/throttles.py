@@ -48,11 +48,18 @@ class CountedThrottleMixin:
         self.cache.add(this, 0, self.duration * 2)
         if self.cache.incr(this) + carried <= self.num_requests:
             return True
-        self.cache.decr(this)  # A refused request uses up nothing.
+        # A refused request uses up nothing.
+        self.before, self.count = before, self.cache.decr(this)
         return False
 
     def wait(self):
-        return self.left_in_period
+        """Until the weighted count leaves room for one more request."""
+        room = self.num_requests - 1 - self.count
+        if room >= 0:
+            # What is left of the last period has to fade that far.
+            return self.left_in_period - room * self.duration / self.before
+        # This period is full: wait for it to end, then to fade by one.
+        return self.left_in_period + self.duration / self.num_requests
 
 
 class SimpleRateThrottle(CountedThrottleMixin, throttling.SimpleRateThrottle):

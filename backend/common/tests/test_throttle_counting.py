@@ -72,9 +72,12 @@ def test_the_limit_moves_with_the_clock():
     assert all(_ask(start + HOUR - 60)[0] for _ in range(10))
     refused, throttle = _ask(start + HOUR - 60)
     assert refused is False
-    assert throttle.wait() == 60
-    # A new hour does not hand out a second full allowance at once.
-    assert _ask(start + HOUR + 60)[0] is False
+    # A new hour does not hand out a second full allowance at once, and the
+    # announced wait says so.
+    assert throttle.wait() == 60 + HOUR / 10
+    early, throttle = _ask(start + HOUR + 60)
+    assert early is False
+    assert throttle.wait() == HOUR / 10 - 60
     # Half of it is back halfway through, and all of it an hour later.
     assert [_ask(start + HOUR * 1.5)[0] for _ in range(6)] == [True] * 5 + [False]
     assert all(_ask(start + HOUR * 4)[0] for _ in range(10))

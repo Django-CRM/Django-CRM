@@ -47,7 +47,7 @@ def expiry_candidates(org, today):
     from invoices.models import Estimate
 
     return Estimate.objects.filter(
-        org=org, expiry_date__lt=today, status__in=["Draft", "Sent", "Viewed"]
+        org=org, expiry_date__lt=today, status__in=["Sent", "Viewed"]
     )
 
 
@@ -331,7 +331,7 @@ def _generate_one(due, pk, today):
         if recurring is None:
             return False
 
-        if recurring.end_date and recurring.end_date < today:
+        if recurring.end_date and recurring.end_date < recurring.next_generation_date:
             recurring.is_active = False
             recurring.save()
             logger.info(
@@ -367,8 +367,11 @@ def _generate_one(due, pk, today):
             payment_terms=recurring.payment_terms,
             notes=recurring.notes,
             terms=recurring.terms,
+            created_by=recurring.created_by,
             org=recurring.org,
         )
+        invoice.assigned_to.set(recurring.assigned_to.all())
+        invoice.teams.set(recurring.teams.all())
 
         for item in lines:
             InvoiceLineItem.objects.create(
