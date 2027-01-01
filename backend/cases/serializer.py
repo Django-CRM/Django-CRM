@@ -54,6 +54,7 @@ from common.serializer import (
 )
 from common.token_access import token_may_read
 from common.utils import STATUS_CHOICE
+from common.validators import payload_id_list
 from contacts.serializer import ContactLinkSerializer
 from leads.source_rules import check_source
 
@@ -446,6 +447,7 @@ class CaseCreateSerializer(serializers.ModelSerializer):
             status=new_status,
             priority=attrs.get("priority", getattr(self.instance, "priority", None)),
             case_type=attrs.get("case_type", getattr(self.instance, "case_type", None)),
+            team_ids=self._sent_team_ids(),
         )
         if refusal:
             raise serializers.ValidationError(refusal)
@@ -453,6 +455,17 @@ class CaseCreateSerializer(serializers.ModelSerializer):
         if refusal:
             raise serializers.ValidationError(refusal)
         return attrs
+
+    def _sent_team_ids(self):
+        """The teams this write leaves on the ticket, or None if it names none."""
+        sent = getattr(self, "initial_data", {})
+        if "teams" not in sent:
+            return None
+        try:
+            return {str(pk) for pk in payload_id_list(sent.get("teams"), "teams")}
+        except serializers.ValidationError:
+            # The view refuses it, naming the field.
+            return None
 
     def validate_is_active(self, active):
         """Switching a ticket off hides it from every list, so it takes the

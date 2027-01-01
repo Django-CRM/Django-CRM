@@ -300,7 +300,7 @@ class TestRegistration:
 
     def test_deleting_through_the_api_removes_the_row(self, admin_client, org_a):
         mailbox = _make_mailbox(org_a)
-        assert _lookup_rows(mailbox).count() == 1
+        assert _lookup_rows(mailbox).count() == 2  # its id and its address
 
         response = admin_client.delete(f"{MAILBOXES_URL}{mailbox.id}/")
 
@@ -313,7 +313,7 @@ class TestRegistration:
             f"{MAILBOXES_URL}{mailbox.id}/", {"is_active": False}, format="json"
         )
         assert response.status_code == 200
-        assert _lookup_rows(mailbox).count() == 1
+        assert _lookup_rows(mailbox).count() == 2  # its id and its address
 
     def test_deactivating_keeps_the_row_and_the_webhook_404s_until_reactivated(
         self, admin_client, anon, org_a

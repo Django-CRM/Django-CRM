@@ -98,8 +98,9 @@ class ApprovalRule(BaseModel):
             if v
         )
 
-    def matches(self, case) -> bool:
-        """Return True when this rule applies to ``case``."""
+    def matches(self, case, team_ids=None) -> bool:
+        """Return True when this rule applies to ``case``, with ``team_ids`` in
+        place of its stored teams if given."""
         if not self.is_active:
             return False
         if self.org_id != case.org_id:
@@ -108,12 +109,14 @@ class ApprovalRule(BaseModel):
             return False
         if self.match_case_type and case.case_type != self.match_case_type:
             return False
-        if self.match_team_id and not case.teams.filter(id=self.match_team_id).exists():
-            return False
+        if self.match_team_id:
+            if team_ids is not None:
+                return str(self.match_team_id) in team_ids
+            return case.teams.filter(id=self.match_team_id).exists()
         return True
 
 
-def find_matching_rule(case, trigger_event: str = "pre_close"):
+def find_matching_rule(case, trigger_event: str = "pre_close", team_ids=None):
     """Return the most-specific active rule matching ``case``, or ``None``.
 
     Specificity = number of filters set. Ties break by ``-created_at`` (last
@@ -126,7 +129,7 @@ def find_matching_rule(case, trigger_event: str = "pre_close"):
         .prefetch_related("match_team")
         .order_by("-created_at")
     )
-    candidates = [r for r in rules if r.matches(case)]
+    candidates = [r for r in rules if r.matches(case, team_ids)]
     if not candidates:
         return None
     candidates.sort(key=lambda r: r.specificity, reverse=True)
@@ -163,7 +166,7 @@ def closing_date(case, *, status, closed_on):
     return timezone.localdate()
 
 
-def close_refusal(case, *, status, priority, case_type):
+def close_refusal(case, *, status, priority, case_type, team_ids=None):
     """Why a write may not close ``case``, as ``{field: message}``, or ``None``.
 
     The close gate, one rule for both API paths that close a single ticket:
@@ -174,8 +177,9 @@ def close_refusal(case, *, status, priority, case_type):
 
     ``case`` is the stored record, ``None`` on create; ``status``,
     ``priority`` and ``case_type`` are the values the write would leave on it.
-    Only the transition into Closed is judged, so a case that is already
-    Closed can be edited without re-approving. A rule matches on priority,
+    A case that is already Closed can be edited without re-approving, unless the
+    edit moves it into a rule it was outside of: that would close, out of the
+    rule's reach, a ticket the rule gates. A rule matches on priority,
     case_type and team, so it is evaluated against the incoming values, or a
     caller could re-target the case out of the rule and close it in the same
     request. ``case`` is restored either way; nothing is saved.
@@ -185,21 +189,33 @@ def close_refusal(case, *, status, priority, case_type):
     """
     if status != "Closed":
         return None
-    if case is not None and case.status == "Closed":
-        return None
     if case is None:
+        return None
+    closed = case.status == "Closed"
+    if (
+        closed
+        and not team_ids
+        and (priority, case_type) == (case.priority, case.case_type)
+    ):
         return None
 
     saved = (case.priority, case.case_type)
     case.priority, case.case_type = priority, case_type
     try:
-        rule = find_matching_rule(case, trigger_event="pre_close")
+        rule = find_matching_rule(case, trigger_event="pre_close", team_ids=team_ids)
     finally:
         case.priority, case.case_type = saved
-    if rule is None:
+    if rule is None or (closed and rule.matches(case)):
         return None
     if Approval.objects.filter(case_id=case.pk, rule=rule, state="approved").exists():
         return None
+    if closed:
+        return {
+            "status": (
+                f"A closed case needs an approval to be changed this way "
+                f"(rule: {rule.name}). Reopen it first."
+            )
+        }
     return {
         "status": (
             f"An approval is required before this case can be closed (rule: {rule.name})."

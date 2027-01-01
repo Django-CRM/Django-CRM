@@ -1,18 +1,21 @@
 import logging
+import secrets
 import uuid
 from datetime import timedelta
 
 from botocore.exceptions import ClientError
 from celery import shared_task
 from django.conf import settings
+from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError
 from django.core.mail import EmailMessage
 from django.core.validators import validate_email
-from django.db import connection
+from django.db import connection, transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
 
 from common.links import frontend_url
+from common.locks import lock_key
 from common.models import (
     MagicLinkToken,
     Notification,
@@ -146,6 +149,44 @@ def send_magic_link_email(token_id, raw_code=None):
         msg.send()
     except (ClientError, OSError):
         logger.exception("Failed to send email for magic link token %s", token_id)
+
+
+PORTAL_CODE_TTL = timedelta(minutes=10)
+PORTAL_CODES_PER_HOUR = 5
+
+
+@shared_task
+def start_portal_login(org_id, email, ip_address):
+    """Make and send a sign-in code, if ``email`` is an active contact's."""
+    org = Org.objects.filter(id=org_id, is_active=True).first()
+    if org is None:
+        return
+    set_rls_context(org_id)
+    contact = Contact.objects.filter(
+        org=org, email__iexact=email, is_active=True
+    ).first()
+    if contact is None:
+        return
+    now = timezone.now()
+    with transaction.atomic():
+        # Held, or requests at the same moment would all pass the limit.
+        lock_key(f"portal-sign-in:{contact.pk}")
+        codes = PortalLoginToken.objects.filter(contact=contact)
+        recent = codes.filter(created_at__gte=now - timedelta(hours=1)).count()
+        if recent >= PORTAL_CODES_PER_HOUR:
+            return
+        # A new request retires the previous one, so an older email somebody
+        # else has read stops working.
+        codes.filter(is_used=False).update(is_used=True, used_at=now)
+        raw_code = f"{secrets.randbelow(10**6):06d}"
+        token = PortalLoginToken.objects.create(
+            org=org,
+            contact=contact,
+            code_hash=make_password(raw_code),
+            expires_at=now + PORTAL_CODE_TTL,
+            ip_address=ip_address,
+        )
+    send_portal_login_email.delay(str(token.id), raw_code)
 
 
 @shared_task

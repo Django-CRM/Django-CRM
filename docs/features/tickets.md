@@ -222,7 +222,9 @@ macro apply, and `close-with-children`) applies two server rules:
 2. **Pre-close approval gate**: `close_refusal` (`backend/cases/approvals.py`) blocks the move into
    `Closed` with `400` if an active `pre_close` `ApprovalRule` matches the incoming priority
    and case type and the ticket's current teams, and no `approved` `Approval` exists for that ticket and rule. (Create via
-   `POST` skips this check because an approval requires an existing ticket.)
+   `POST` skips this check because an approval requires an existing ticket.) From django-crm 1.78.4
+   it also refuses to change a `Closed` ticket's priority, case type or teams so that it enters a
+   rule it was never approved under: reopen the ticket, or get the approval, first.
 
 **Auto-reopen**: when a customer replies to a `Closed`, non-merged ticket that has a `closed_on`
 date, either through the portal (`_evaluate_reopen` in `backend/cases/signals.py`, triggered on

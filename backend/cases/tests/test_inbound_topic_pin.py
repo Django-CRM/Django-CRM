@@ -452,3 +452,49 @@ class TestAdminEntersTheArn:
             format="json",
         )
         assert response.status_code == 403
+
+
+class TestOneAddressOnASharedTopic:
+    """On a topic in the platform's own account, an address belongs to one org."""
+
+    @pytest.fixture(autouse=True)
+    def shared(self, settings):
+        settings.INBOUND_SNS_ACCOUNT_IDS = frozenset({OWNER_ACCOUNT})
+
+    def _pair(self, org_a, org_b):
+        first = _make_mailbox(org_a, topic_arn=OWNER_TOPIC)
+        second = _make_mailbox(org_b, topic_arn=OWNER_TOPIC)
+        assert first.address == second.address
+        return first, second
+
+    def test_the_second_org_gets_no_copy(self, anon, org_a, org_b, signing_key):
+        first, second = self._pair(org_a, org_b)
+        copied = _notify(anon, second, signing_key, OWNER_TOPIC)
+        assert copied.json().get("dropped") is True
+        assert not EmailMessage.objects.filter(org=org_b).exists()
+        assert _notify(anon, first, signing_key, OWNER_TOPIC).status_code == 200
+        assert Case.objects.filter(org=org_a).count() == 1
+
+    def test_an_address_let_go_can_be_used_again(self, anon, org_a, org_b, signing_key):
+        first, second = self._pair(org_a, org_b)
+        first.delete()
+        _notify(anon, second, signing_key, OWNER_TOPIC)
+        assert Case.objects.filter(org=org_b).count() == 1
+
+    def test_retyping_an_address_does_not_take_it_over(
+        self, anon, org_a, org_b, signing_key
+    ):
+        first = _make_mailbox(org_a, topic_arn=OWNER_TOPIC)
+        second = _make_mailbox(
+            org_b, address="other@example.com", topic_arn=OWNER_TOPIC
+        )
+        second.address = first.address
+        second.save()
+        _notify(anon, second, signing_key, OWNER_TOPIC)
+        assert not Case.objects.filter(org=org_b).exists()
+
+    def test_an_orgs_own_topic_is_not_affected(self, anon, org_a, org_b, signing_key):
+        _make_mailbox(org_a, topic_arn=OWNER_TOPIC)
+        second = _make_mailbox(org_b, topic_arn=ATTACKER_TOPIC)
+        _notify(anon, second, signing_key, ATTACKER_TOPIC)
+        assert Case.objects.filter(org=org_b).count() == 1

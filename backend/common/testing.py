@@ -60,6 +60,7 @@ TABLES_WITHOUT_RLS = {
     "calendar_feed_token": "the public feed looks it up by token hash to learn the org",
     "profile": "the middleware reads it to learn the org before it sets app.current_org",
     "portal_access_token": "resolved by token before the portal sets the org context",
+    "help_center_address": "an address is checked against every org's",
     "portal_login_token": "resolved by token before the portal sets the org context",
 }
 

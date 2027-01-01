@@ -1,5 +1,6 @@
 import re
 
+import crum
 from disposable_email_domains import blocklist as disposable_domains
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
@@ -23,6 +24,7 @@ from common.models import (
     Comment,
     CustomFieldDefinition,
     Document,
+    HelpCenterAddress,
     Notification,
     Org,
     PersonalAccessToken,
@@ -304,6 +306,7 @@ class OrgSettingsSerializer(SaveSubmittedMixin, serializers.ModelSerializer):
         return obj.profiles.filter(is_active=True).count()
 
 
+HELP_CENTER_MAX_SLUGS = 10
 HELP_CENTER_SLUG_TAKEN = "That address is already taken. Choose another."
 
 
@@ -348,9 +351,31 @@ class HelpCenterSettingsSerializer(SaveSubmittedMixin, serializers.ModelSerializ
         taken = Org.objects.filter(help_center_slug__iexact=value)
         if self.instance is not None:
             taken = taken.exclude(pk=self.instance.pk)
-        if taken.exists():
+        held = HelpCenterAddress.objects.filter(slug=value)
+        if self.instance is not None:
+            held = held.exclude(org=self.instance)
+        if taken.exists() or held.exists():
             raise serializers.ValidationError(HELP_CENTER_SLUG_TAKEN)
+        # They are kept for good, so one org cannot collect them.
+        own = HelpCenterAddress.objects.filter(org=self.instance)
+        if own.count() >= HELP_CENTER_MAX_SLUGS and not own.filter(slug=value).exists():
+            raise serializers.ValidationError(
+                f"An organization can use {HELP_CENTER_MAX_SLUGS} addresses in all. "
+                "Choose one you used before."
+            )
         return value
+
+    def update(self, instance, validated_data):
+        slug = validated_data.get("help_center_slug")
+        if slug:
+            held, _ = HelpCenterAddress.objects.get_or_create(
+                slug=slug, defaults={"org": instance}
+            )
+            if held.org_id != instance.pk:
+                raise serializers.ValidationError(
+                    {"help_center_slug": [HELP_CENTER_SLUG_TAKEN]}
+                )
+        return super().update(instance, validated_data)
 
     def validate(self, attrs):
         instance = self.instance
@@ -863,6 +888,9 @@ class CreateUserSerializer(SaveSubmittedMixin, serializers.ModelSerializer):
         self._editing_self = kwargs.pop("editing_self", False)
         super().__init__(*args, **kwargs)
         self.fields["email"].required = True
+        # An account is the person's own, so an invite does not fill it in.
+        if self.instance is None:
+            del self.fields["profile_pic"]
         # Membership is per-org: one account can belong to several orgs, so the
         # model-level unique check would wrongly reject inviting someone who
         # already signed up elsewhere. validate_email enforces the real rule --
@@ -1056,6 +1084,16 @@ class ProfileSerializer(serializers.ModelSerializer):
             "is_active",
             "created_at",
         )
+
+    def to_representation(self, instance):
+        """Records name their people to every member. How to reach them and when
+        they were last here is for admins and themselves."""
+        data = super().to_representation(instance)
+        viewer = getattr(crum.get_current_request(), "profile", None)
+        if viewer is None or not (viewer.pk == instance.pk or is_org_admin(viewer)):
+            data.update(phone=None, address=None, date_of_joining=None)
+            data["user_details"] = {**data["user_details"], "last_login": None}
+        return data
 
 
 class ProfileSelfUpdateSerializer(serializers.Serializer):

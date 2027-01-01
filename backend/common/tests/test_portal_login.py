@@ -8,6 +8,7 @@ from django.core.cache import cache
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from common import tasks
 from common.models import PortalLoginToken
 from contacts.models import Contact
 
@@ -19,6 +20,12 @@ def _fresh_throttle():
     cache.clear()
     yield
     cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def _worker_runs_at_once(monkeypatch):
+    """The request only queues `start_portal_login`; here it runs in place."""
+    monkeypatch.setattr(tasks.start_portal_login, "delay", tasks.start_portal_login)
 
 
 @pytest.fixture

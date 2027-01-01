@@ -160,6 +160,7 @@ django-crm 1.75.0 it is `409` for an estimate its client accepted.
 `Draft` invoice from the estimate's client/billing/discount/tax fields and line items, carrying the
 estimate's `project`, then sets
 `estimate.status = "Accepted"`, `accepted_at = now()`, and `estimate.converted_to_invoice = invoice`.
+From django-crm 1.78.4 a `Declined` or `Expired` estimate keeps its status and gets no `accepted_at`.
 When the estimate has no project yet and `start_project` is set (with an account and Projects on),
 the convert starts the project first, exactly as acceptance would, links it to the estimate and puts
 it on the new invoice; it drafts no deposit, since the whole estimate is being invoiced, and notifies
