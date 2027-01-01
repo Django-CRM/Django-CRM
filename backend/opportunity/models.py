@@ -16,7 +16,7 @@ from common.base import (
     BaseOrgModel,
 )
 from common.models import Org, Profile, Tags, Teams
-from common.money import deal_currency, org_currency
+from common.money import deal_currency, line_discount, line_gross, org_currency
 from common.utils import (
     CURRENCY_CODES,
     GOAL_TYPES,
@@ -453,15 +453,20 @@ class Opportunity(AssignableMixin, BaseModel):
         else:
             old = (
                 Opportunity.objects.filter(pk=self.pk)
-                .values_list("stage", "pipeline_id")
+                .values_list("stage", "pipeline_id", "probability")
                 .first()
             )
+            old, old_odds = (old[:2], old[2]) if old else (None, None)
             moved = old is not None and old != (self.stage, self.pipeline_id)
             if moved:
                 self.stage_changed_at = timezone.now()
                 extra_fields |= {"stage", "stage_changed_at"}
 
-        # Auto-set probability from the stage (only if it is default/0).
+        # Auto-set probability from the stage: when there is none, and when the
+        # deal moved and nobody gave it new odds.
+        if moved and not self._state.adding and self.probability == old_odds:
+            self.probability = 0
+            extra_fields.add("probability")
         if moved or not self.probability:
             stage = self._settle_stage() if moved else self.current_stage()
             if not self.probability and stage is not None:
@@ -585,20 +590,11 @@ class OpportunityLineItem(BaseModel):
         if not self.name and self.product:
             self.name = self.product.name
 
-        # Get unit price from product if not set and product exists
-        if self.unit_price == 0 and self.product:
-            self.unit_price = self.product.price or Decimal("0")
-
-        # Calculate subtotal
-        self.subtotal = self.quantity * self.unit_price
-
-        # Calculate discount
-        if self.discount_type == "PERCENTAGE":
-            self.discount_amount = self.subtotal * (
-                self.discount_value / Decimal("100")
-            )
-        else:
-            self.discount_amount = self.discount_value
+        # To the cent at each step, as the invoice raised from the deal does.
+        self.subtotal = line_gross(self.quantity, self.unit_price)
+        self.discount_amount = line_discount(
+            self.subtotal, self.discount_type, self.discount_value
+        )
 
         # Calculate total (no tax at opportunity stage)
         self.total = self.subtotal - self.discount_amount

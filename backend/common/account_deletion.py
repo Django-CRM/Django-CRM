@@ -490,7 +490,10 @@ def _forget_person(user):
 
 def _clean_audit_log(user, email, name):
     """Security events stay, without saying who."""
-    pattern = re.compile(re.escape(email), re.IGNORECASE)
+    # The whole address: this one may be the end of somebody else's.
+    pattern = re.compile(
+        rf"(?<![\w.+-]){re.escape(email)}(?![\w-]|\.\w)", re.IGNORECASE
+    )
 
     def clean(value):
         if isinstance(value, dict):
@@ -508,6 +511,10 @@ def _clean_audit_log(user, email, name):
         | Q(text__icontains=str(user.pk))
         | Q(description__icontains=email)
     ).iterator():
+        text = f"{row.description}\n{row.text}"
+        if row.user_id != user.pk and str(user.pk) not in text:
+            if not pattern.search(text):
+                continue
         SecurityAuditLog.objects.filter(pk=row.pk).update(
             description=clean(row.description), metadata=clean(row.metadata)
         )

@@ -33,7 +33,8 @@ under `frontend/src/routes/(app)/invoices/` (including `estimates/`, `recurring/
   invoice as `Paid`.
 - **Overdue:** A daily job (`check_overdue_invoices`) moves past-due unpaid invoices (`Sent`, `Viewed`,
   `Partially_Paid`) to `Overdue`. Receivables totals and aging reports share `UNPAID_STATUSES`
-  (`Sent`, `Viewed`, `Partially_Paid`, `Overdue`).
+  (`Sent`, `Viewed`, `Partially_Paid`, `Overdue`). Giving an overdue invoice a later due date moves it
+  back to the status it had.
 - **Cancelled:** Cancels an invoice without deleting its history.
 
 Common actions on an invoice include **Send** (`POST /api/invoices/<id>/send/`), **Mark Paid**
@@ -76,6 +77,8 @@ needs [Celery beat](../self-hosting/email-and-celery.md) or the
   HTML and its CSS may each be up to 200,000 characters. Its PDF is made in a separate process with
   15 seconds and 1 GB of memory; one that needs more is refused with `503` until the template is edited,
   or for 10 minutes. Each server worker makes one such PDF at a time.
+- **What reports count:** billed and owed figures leave out drafts, pending and cancelled invoices.
+  Money collected is every payment, part payments included, on its `payment_date`.
 - **Reports & Statements** (`/invoices/reports/`): Dashboard summary, revenue report, accounts
   receivable aging report, and per-account statements (including PDF).
 

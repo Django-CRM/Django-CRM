@@ -60,7 +60,8 @@ Once a customer has accepted an estimate, it cannot be deleted, and its wording,
 
 Estimates accepted before signatures were added show "Accepted by" instead of "Signed by".
 
-An expired estimate cannot be accepted. Estimates that are not in an eligible status cannot be accepted or declined through the public actions.
+An expired estimate cannot be accepted. Only sent estimates expire; a draft stays a draft. Giving an expired one a later expiry date
+puts it back to the status it had. Estimates that are not in an eligible status cannot be accepted or declined through the public actions.
 
 ### What happens after acceptance?
 

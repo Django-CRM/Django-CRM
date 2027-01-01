@@ -487,8 +487,10 @@ class OpportunityDetailView(APIView):
 
             # Same missing `.save()` as create: PUT could close a deal and drop
             # the name of whoever closed it.
-            if serializer.closing:
-                opportunity_object.closed_by = self.request.profile
+            if serializer.closing or serializer.reopening:
+                opportunity_object.closed_by = (
+                    self.request.profile if serializer.closing else None
+                )
                 opportunity_object.save()
 
             opportunity_object.teams.clear()

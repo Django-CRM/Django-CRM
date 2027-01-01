@@ -487,7 +487,8 @@ def _render_apart(html_content, css_content, template=None):
     if len(html_content) > MAX_HTML:
         raise PdfRefused(too_heavy)
     if template:
-        source = f"{template.template_html}\0{template.template_css}"
+        # Per org, so nobody can switch off a template another org also has.
+        source = f"{template.org_id}\0{template.template_html}\0{template.template_css}"
     else:
         source = f"{html_content}\0{css_content}"
     key = f"pdf-too-heavy:{hashlib.sha256(source.encode()).hexdigest()}"

@@ -229,9 +229,10 @@ def convert_lead_to_account(lead_obj, request, create_opportunity=True):
         )
 
         opportunity = Opportunity.objects.create(
-            name=opp_name,
+            name=opp_name[:255],
             account=account,
             amount=lead_obj.opportunity_amount,
+            currency=lead_obj.currency,
             probability=lead_obj.probability or 0,
             closed_on=lead_obj.close_date,
             lead_source=lead_obj.source,

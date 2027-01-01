@@ -321,6 +321,23 @@ class TestPublishedImpliesApproved:
 
 
 @pytest.mark.django_db
+def test_the_author_cannot_change_what_customers_read(
+    user_client, admin_client, org_a, regular_user
+):
+    article = _article(org_a, regular_user, status="approved", is_published=True)
+    url, body = _detail(article.pk), {"description": "Changed."}
+    assert user_client.get(url).json()["can_edit"] is False
+    refused = user_client.patch(url, body, format="json")
+    assert refused.status_code == 403
+    assert "unpublish" in refused.json()["detail"]
+    assert admin_client.get(url).json()["can_edit"] is True
+    assert admin_client.patch(url, body, format="json").status_code == 200
+    assert admin_client.post(_unpublish(article.pk)).status_code == 200
+    assert user_client.get(url).json()["can_edit"] is True
+    assert user_client.patch(url, body, format="json").status_code == 200
+
+
+@pytest.mark.django_db
 class TestLinkedCasesIsNotAWayIntoCases:
     """The read-around, both halves of it."""
 

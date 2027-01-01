@@ -138,14 +138,11 @@ class OpportunityLineItemCreateSerializer(
     def validate(self, attrs):
         if "product_id" in attrs:
             attrs["product"] = attrs.pop("product_id")
-        # `OpportunityLineItem.save` prices a line left at zero from its
-        # product; do it here first so the discount is checked against the
-        # amount the line will actually have.
-        stored = self.instance
-        product = attrs.get("product", getattr(stored, "product", None))
-        price = attrs.get("unit_price", getattr(stored, "unit_price", Decimal("0")))
-        if product is not None and not price:
-            attrs["unit_price"] = product.price or Decimal("0")
+        # A product's own price, unless the line was sent one: 0 is a free item.
+        product = attrs.get("product")
+        if product is not None and "unit_price" not in attrs:
+            if not getattr(self.instance, "unit_price", None):
+                attrs["unit_price"] = product.price or Decimal("0")
         return super().validate(attrs)
 
 
@@ -321,9 +318,9 @@ class OpportunityCreateSerializer(serializers.ModelSerializer):
         super().__init__(*args, **kwargs)
         self.org = None
         self.profile = None
-        # Set by `validate`: whether this save puts the deal in a won or lost
-        # stage it named, which is when the view records who closed it.
-        self.closing = False
+        # Set by `validate`: whether this save closes an open deal, which is
+        # when the view records who closed it, or opens a closed one.
+        self.closing = self.reopening = False
         self.legacy_phone = is_legacy_phone(request_obj)
         # An id that matches no account at all reads the same as one the
         # caller may not open; see `validate_account`.
@@ -459,7 +456,14 @@ class OpportunityCreateSerializer(serializers.ModelSerializer):
         """
         stage = self._resolve_stage(data)
         kind = stage.kind if stage else None
-        self.closing = "stage" in data and kind in CLOSED_KINDS
+        before = self.instance.current_stage() if self.instance is not None else None
+        was_closed = before is not None and before.kind in CLOSED_KINDS
+        self.closing = (
+            "stage" in data
+            and kind in CLOSED_KINDS
+            and not (was_closed and self.instance.closed_by_id)
+        )
+        self.reopening = was_closed and kind == OPEN
         errors = {}
 
         if kind in CLOSED_KINDS and not self._resolved(data, "closed_on"):

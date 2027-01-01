@@ -8,7 +8,8 @@ had written and released. Proven against the running server as a plain `USER`
 profile: `PATCH` a colleague's article 200, `POST .../publish/` 200,
 `DELETE` 204.
 
-    write     author · admin      title, body, and moving draft ↔ reviewed
+    write     author · admin      title, body, and moving draft ↔ reviewed;
+                                  once published, admin only
     release   admin               status → approved, and publish / unpublish
     delete    author · admin
 
@@ -61,15 +62,26 @@ def get_solution_or_404(profile, pk):
 
 
 def has_solution_write_access(profile, solution):
-    """Non-raising form of `write`."""
+    """Non-raising form of `write`.
+
+    Customers read a published article, so its author's edits would reach them
+    with nobody else having read them.
+    """
     if is_org_admin(profile):
         return True
-    return profile.user_id == solution.created_by_id
+    return profile.user_id == solution.created_by_id and not (
+        solution.is_published and solution.status == "approved"
+    )
 
 
 def assert_solution_write_access(profile, solution):
     """Raise 403 unless ``profile`` may edit ``solution``."""
     if not has_solution_write_access(profile, solution):
+        if profile.user_id == solution.created_by_id:
+            raise PermissionDenied(
+                "Customers can read this article, so only an admin can change it. "
+                "Ask one to unpublish it first."
+            )
         raise PermissionDenied(_DENIED)
 
 
@@ -91,7 +103,7 @@ def has_solution_delete_access(profile, solution):
     Same shape as writing rather than as releasing: deleting your own draft is
     ordinary tidying, and deleting somebody else's is not.
     """
-    return has_solution_write_access(profile, solution)
+    return is_org_admin(profile) or profile.user_id == solution.created_by_id
 
 
 def assert_solution_delete_access(profile, solution):
