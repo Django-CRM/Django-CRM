@@ -469,19 +469,14 @@ jobs:
           BOTTLECRM_VERSION: ci
         run: |
           ./create-env.sh app.localhost api.localhost
-          start() { docker compose up -d --wait --wait-timeout 420 > up.log 2>&1; }
-          # The runner itself sometimes holds port 443 for a moment. Only that is
-          # retried; anything else fails at once.
-          for try in 1 2 3; do
-            start && break
-            if [ "$try" = 3 ] || ! grep -q 'failed to bind host port' up.log; then
-              cat up.log
-              docker compose logs --tail 60
-              exit 1
-            fi
-            sudo ss -tanp '( sport = :80 or sport = :443 )'
-            sleep 10
-          done
+          # The runner keeps 127.0.0.2:443 for itself, so take 127.0.0.1 only.
+          printf '%s\n' 'services:' '  caddy:' '    ports: !override' \
+            '      - "127.0.0.1:80:80"' '      - "127.0.0.1:443:443"' > docker-compose.override.yml
+          if ! docker compose up -d --wait --wait-timeout 420 > up.log 2>&1; then
+            cat up.log
+            docker compose logs --tail 60
+            exit 1
+          fi
           docker compose exec -T backend python manage.py manage_rls --verify-user
           curl -fsSk --resolve app.localhost:443:127.0.0.1 https://app.localhost/login -o /dev/null
           curl -fsSk --resolve api.localhost:443:127.0.0.1 https://api.localhost/healthz/ -o /dev/null

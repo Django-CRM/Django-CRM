@@ -21,6 +21,7 @@ from rest_framework import serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from common.locks import lock_key
 from common.models import Org, PortalLoginToken
 from common.portal_auth import mint_portal_token
 from common.request_meta import client_ip
@@ -107,27 +108,30 @@ class PortalLoginRequestView(FirstRefusalThrottleMixin, APIView):
         if contact is None:
             return generic
 
-        one_hour_ago = timezone.now() - timedelta(hours=1)
-        recent = PortalLoginToken.objects.filter(
-            contact=contact, created_at__gte=one_hour_ago
-        ).count()
-        if recent >= MAX_REQUESTS_PER_HOUR:
-            return generic
+        with transaction.atomic():
+            # Held, or requests at the same moment would all pass the limit.
+            lock_key(f"portal-sign-in:{contact.pk}")
+            one_hour_ago = timezone.now() - timedelta(hours=1)
+            recent = PortalLoginToken.objects.filter(
+                contact=contact, created_at__gte=one_hour_ago
+            ).count()
+            if recent >= MAX_REQUESTS_PER_HOUR:
+                return generic
 
-        # A new request retires the previous one, so a forwarded or shoulder-read
-        # older email stops working the moment the real customer asks again.
-        PortalLoginToken.objects.filter(contact=contact, is_used=False).update(
-            is_used=True, used_at=timezone.now()
-        )
+            # A new request retires the previous one, so a forwarded or shoulder-read
+            # older email stops working the moment the real customer asks again.
+            PortalLoginToken.objects.filter(contact=contact, is_used=False).update(
+                is_used=True, used_at=timezone.now()
+            )
 
-        raw_code = f"{secrets.randbelow(10**6):06d}"
-        token_obj = PortalLoginToken.objects.create(
-            org=org,
-            contact=contact,
-            code_hash=make_password(raw_code),
-            expires_at=timezone.now() + TOKEN_TTL,
-            ip_address=client_ip(request),
-        )
+            raw_code = f"{secrets.randbelow(10**6):06d}"
+            token_obj = PortalLoginToken.objects.create(
+                org=org,
+                contact=contact,
+                code_hash=make_password(raw_code),
+                expires_at=timezone.now() + TOKEN_TTL,
+                ip_address=client_ip(request),
+            )
 
         from common.tasks import send_portal_login_email
 

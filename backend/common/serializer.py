@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+from rest_framework.exceptions import NotFound
 from rest_framework.validators import UniqueValidator
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -117,7 +118,32 @@ class OrgAwareRefreshToken(RefreshToken):
         return token
 
 
-class OrganizationSerializer(serializers.ModelSerializer):
+class SaveSubmittedMixin:
+    """Save only the columns that were sent.
+
+    A plain save writes the whole row back as it was read, so an edit that
+    overlaps somebody else's change undoes it: a demoted admin is an admin
+    again, a replaced key works again, and a deleted member is back.
+    """
+
+    def update(self, instance, validated_data):
+        for name, value in validated_data.items():
+            setattr(instance, name, value)
+        columns = {*validated_data, *self.saved_with(validated_data)}
+        stamps = {"updated_at", "updated_by"}
+        columns |= stamps & {column.name for column in instance._meta.fields}
+        try:
+            instance.save(update_fields=columns)
+        except type(instance).NotUpdated:
+            raise NotFound() from None
+        return instance
+
+    def saved_with(self, validated_data):
+        """Columns the model's own save derives from the ones sent."""
+        return ()
+
+
+class OrganizationSerializer(SaveSubmittedMixin, serializers.ModelSerializer):
     """Public org representation, nested into most CRM records.
 
     `api_key` is deliberately excluded: it authenticates its bearer as the
@@ -137,7 +163,7 @@ class _TerminologyField(serializers.JSONField):
     the label map the pack applier writes."""
 
 
-class OrgSettingsSerializer(serializers.ModelSerializer):
+class OrgSettingsSerializer(SaveSubmittedMixin, serializers.ModelSerializer):
     """The org's own settings: company profile, locale, and case-handling switches.
 
     This is the ONLY writable representation of the org an admin edits through the
@@ -281,7 +307,7 @@ class OrgSettingsSerializer(serializers.ModelSerializer):
 HELP_CENTER_SLUG_TAKEN = "That address is already taken. Choose another."
 
 
-class HelpCenterSettingsSerializer(serializers.ModelSerializer):
+class HelpCenterSettingsSerializer(SaveSubmittedMixin, serializers.ModelSerializer):
     """The two help center columns, and the only write path to them.
 
     Kept apart from `OrgSettingsSerializer` because this switch publishes org
@@ -821,7 +847,7 @@ class BillingAddressSerializer(serializers.ModelSerializer):
             self.fields["country"].required = True
 
 
-class CreateUserSerializer(serializers.ModelSerializer):
+class CreateUserSerializer(SaveSubmittedMixin, serializers.ModelSerializer):
     class Meta:
         model = User
         fields = (
@@ -887,7 +913,7 @@ class CreateUserSerializer(serializers.ModelSerializer):
         )
 
 
-class CreateProfileSerializer(serializers.ModelSerializer):
+class CreateProfileSerializer(SaveSubmittedMixin, serializers.ModelSerializer):
     class Meta:
         model = Profile
         # `is_organization_admin` is deliberately absent. It is derived from
@@ -932,6 +958,9 @@ class CreateProfileSerializer(serializers.ModelSerializer):
                 # read_only and required are mutually exclusive in DRF, so this
                 # also drops role's requirement for the self-edit path.
                 self.fields[name].read_only = True
+
+    def saved_with(self, validated_data):
+        return ("is_organization_admin",) if "role" in validated_data else ()
 
     def validate(self, attrs):
         """Say no out loud when a privileged field was actually being changed.

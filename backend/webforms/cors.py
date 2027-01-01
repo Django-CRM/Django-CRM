@@ -48,13 +48,12 @@ def allow_webform_origin(sender, request, **kwargs):
 
     # Imported here rather than at module scope to keep this module importable
     # from AppConfig.ready() without pulling the ORM in too early.
-    from common.tasks import set_rls_context
+    from common.tasks import clear_rls_context, set_rls_context
     from webforms.public_views import live_form
 
     org_id = match.group("org_id")
-    set_rls_context(org_id)
-
     try:
+        set_rls_context(org_id)
         form = live_form(org_id, match.group("form_id"))
     except Exception:
         # A malformed id reaches the database as a bad UUID and raises. Refusing
@@ -62,5 +61,8 @@ def allow_webform_origin(sender, request, **kwargs):
         # protection, so an error must never read as permission.
         logger.warning("CORS lookup failed for %s", request.path, exc_info=True)
         return False
+    finally:
+        # Runs after the middleware has cleared its own.
+        clear_rls_context()
 
     return form is not None and origin in (form.allowed_origins or [])

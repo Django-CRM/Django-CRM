@@ -1684,11 +1684,18 @@ class PrivateAppUploadResponse {
 }
 
 class RealEstateMatch {
-  const RealEstateMatch(this.json, {this.facts, this.id, this.name});
+  const RealEstateMatch(
+    this.json, {
+    this.canDismiss,
+    this.facts,
+    this.id,
+    this.name,
+  });
 
   factory RealEstateMatch.fromJson(Map<String, dynamic> json) =>
       RealEstateMatch(
         json,
+        canDismiss: _bool(json['can_dismiss']),
         facts: _list(
           json['facts'],
           (v) => _object(v, RealEstateMatchFact.fromJson),
@@ -1699,6 +1706,7 @@ class RealEstateMatch {
 
   /// The object as received, for handing it to its own model.
   final Map<String, dynamic> json;
+  final bool? canDismiss;
   final List<RealEstateMatchFact>? facts;
   final String? id;
   final String? name;

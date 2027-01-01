@@ -56,6 +56,7 @@ from cases.serializer import (
 )
 from cases.time_reports import TimeReportParamError
 from common.csv_export import csv_response
+from common.locks import lock_key
 from common.models import Profile
 from common.modules import module_is_available
 from common.permissions import HasOrgContext, is_org_admin
@@ -291,11 +292,11 @@ def create_entry(request, *, case=None, project=None):
             profile=request.profile,
             **data,
         )
-    except IntegrityError as exc:
-        # Most likely the partial unique on (profile) for active timers,
-        # or the end-after-start CheckConstraint as a defense-in-depth.
+    except IntegrityError:
+        # The one running timer a person may have: the serializer has already
+        # refused an end before its start.
         return Response(
-            {"detail": str(exc).splitlines()[0][:200]},
+            {"detail": "You already have a running timer. Stop it first."},
             status=status.HTTP_400_BAD_REQUEST,
         )
     if project is not None:
@@ -309,6 +310,8 @@ def start_timer(request, *, case=None, project=None):
     billable = _billable(request.data)
     if project is not None:
         billable = billable_on(project, billable)
+    # Two starts at once take turns, so the second is told about the first.
+    lock_key(f"timer:{request.profile.pk}")
     # Reject if this profile already has a running timer (anywhere). The
     # one_active_timer_per_profile partial unique would also catch this
     # at INSERT time, but a 409 naming the running entry is friendlier

@@ -64,12 +64,14 @@
         </span>
       {/if}
     </div>
-    <form method="POST" {action} use:enhance>
-      <input type="hidden" name="other" value={row.id} />
-      <button class="v2-btn v2-btn-quiet match-btn" type="submit" aria-label="{label} {row.name}">
-        {label}
-      </button>
-    </form>
+    {#if row.can_dismiss}
+      <form method="POST" {action} use:enhance>
+        <input type="hidden" name="other" value={row.id} />
+        <button class="v2-btn v2-btn-quiet match-btn" type="submit" aria-label="{label} {row.name}">
+          {label}
+        </button>
+      </form>
+    {/if}
   </div>
 {/snippet}
 

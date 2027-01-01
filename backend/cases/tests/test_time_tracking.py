@@ -241,6 +241,21 @@ class TestStartStop:
 
 @pytest.mark.django_db
 class TestManualEntry:
+    def test_a_second_open_entry_is_refused_in_our_own_words(
+        self, admin_client, admin_user, admin_profile, org_a
+    ):
+        case = _make_case(org_a, admin_user)
+        _entry(case, admin_profile)
+        resp = admin_client.post(
+            f"/api/cases/{case.id}/time-entries/",
+            {"started_at": timezone.now().isoformat(), "description": "Call"},
+            format="json",
+        )
+        assert resp.status_code == 400
+        assert resp.json()["detail"] == (
+            "You already have a running timer. Stop it first."
+        )
+
     def test_creates_with_full_window_and_emits_activity(
         self, admin_client, admin_user, admin_profile, org_a
     ):

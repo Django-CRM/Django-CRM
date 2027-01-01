@@ -180,6 +180,30 @@ void main() {
     expect(find.text('1 dismissed'), findsOneWidget);
   });
 
+  testWidgets('a match nobody here may dismiss has no button', (tester) async {
+    final parsed = RecordMatches.fromJson(
+      _body(
+        matches: [
+          {..._row('r1', 'Family home'), 'can_dismiss': false},
+          _row('r2', 'Studio'),
+        ],
+      ),
+    );
+    expect(parsed.matches.map((m) => m.canDismiss), [false, true]);
+    final api = _Api()
+      ..onFetch = (_) async => _ok(
+        _body(
+          matches: [
+            {..._row('r1', 'Family home'), 'can_dismiss': false},
+            _row('r2', 'Studio'),
+          ],
+        ),
+      );
+    await _pump(tester, api);
+    expect(find.text('Family home'), findsOneWidget);
+    expect(find.text('Dismiss'), findsOneWidget);
+  });
+
   testWidgets('a refused dismiss keeps the row and says why', (tester) async {
     final api = _Api();
     api.onFetch = (_) async => _ok(_body(matches: [_row(_a, 'Asha')]));
