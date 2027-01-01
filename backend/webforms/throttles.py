@@ -16,9 +16,8 @@ Both need a shared cache to mean anything across workers. `crm/settings.py`
 configures one from `CACHE_URL` and says what happens when it is not set.
 """
 
-from rest_framework.throttling import SimpleRateThrottle
-
 from common.request_meta import client_ip
+from common.throttles import SimpleRateThrottle
 
 
 class WebFormIPThrottle(SimpleRateThrottle):

@@ -35,8 +35,14 @@ export const guardRequest: Handle = async ({ event, resolve }) => {
 
   const response = await resolve(event);
   if (response.headers.get('content-type')?.includes('text/html')) {
-    // 'self': the web form settings page shows its own preview in a frame.
-    response.headers.set('Content-Security-Policy', "frame-ancestors 'self'");
+    // SvelteKit sends its own policy (`csp` in vite.config.js) except on an error
+    // page it could not render.
+    if (!response.headers.has('Content-Security-Policy')) {
+      response.headers.set('Content-Security-Policy', "script-src 'none'; frame-ancestors 'self'");
+    }
+    if (event.url.protocol === 'https:') {
+      response.headers.set('Strict-Transport-Security', 'max-age=31536000');
+    }
     response.headers.set('X-Content-Type-Options', 'nosniff');
     if (event.locals.user) response.headers.set('Cache-Control', 'private, no-store');
   }

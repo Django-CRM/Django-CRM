@@ -26,7 +26,6 @@ from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
 from common import history
@@ -34,6 +33,7 @@ from common.alerts import quiet
 from common.audit_log import audit_log
 from common.duplicate_detection import find_duplicates, merge_records
 from common.permissions import HasOrgContext
+from common.throttles import UserRateThrottle
 
 
 class DuplicateSpec:
