@@ -8,6 +8,7 @@ from django.template.loader import render_to_string
 from django.utils.html import escape
 
 from accounts.models import Account, AccountEmail, AccountEmailLog
+from common.email_blocks import make_optional
 from common.links import frontend_url
 from common.models import Profile
 from common.tasks import set_rls_context
@@ -68,6 +69,7 @@ def send_email(email_obj_id, org_id):
                         ],
                     )
                     msg.content_subtype = "html"
+                    make_optional(msg, email_obj.org)
                     res = msg.send()
                     if res:
                         email_obj.rendered_message_body = html_content

@@ -30,7 +30,8 @@ from common.serializer import (
     UserCreateSwaggerSerializer,
     UserUpdateStatusSwaggerSerializer,
 )
-from common.tasks import send_email_user_delete
+from common.tasks import send_added_to_org_email, send_email_user_delete
+from common.throttles import LimitsSentEmail
 from common.token_access import (
     from_token,
     only_token_readable,
@@ -148,8 +149,12 @@ class UserListRowSerializer(ProfileSerializer):
         fields = (*ProfileSerializer.Meta.fields, "active_token_count")
 
 
-class UsersListView(APIView, CappedLimitOffsetPagination):
+class UsersListView(LimitsSentEmail, APIView, CappedLimitOffsetPagination):
     permission_classes = (IsAuthenticated, HasOrgContext)
+
+    def get_throttles(self):
+        # Adding somebody emails them; listing people does not.
+        return super().get_throttles() if self.request.method == "POST" else []
 
     @extend_schema(
         tags=["users"],
@@ -214,7 +219,7 @@ class UsersListView(APIView, CappedLimitOffsetPagination):
                     # gets a profile in their own org and no say over that
                     # person's account.
 
-                    Profile.objects.create(
+                    profile = Profile.objects.create(
                         user=user,
                         date_of_joining=timezone.localdate(),
                         role=profile_serializer.validated_data["role"],
@@ -226,6 +231,7 @@ class UsersListView(APIView, CappedLimitOffsetPagination):
                     {"error": True, "errors": "User already in organization"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+            send_added_to_org_email.delay(str(profile.pk), str(request.user.pk))
             return Response(
                 {"error": False, "message": "User Created Successfully"},
                 status=status.HTTP_201_CREATED,

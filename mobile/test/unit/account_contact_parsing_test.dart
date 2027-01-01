@@ -285,4 +285,17 @@ void main() {
       expect(payload['account'], 'a1');
     });
   });
+
+  test('a contact says why email does not reach them', () {
+    const row = {'id': 'c1', 'first_name': 'Pat', 'email': 'pat@example.com'};
+    expect(Contact.fromJson(row).emailBlockedText, isNull);
+    expect(
+      Contact.fromJson(row, emailBlocked: 'undeliverable').emailBlockedText,
+      contains('does not reach'),
+    );
+    expect(
+      Contact.fromJson(row, emailBlocked: 'unsubscribed').emailBlockedText,
+      contains('unsubscribed'),
+    );
+  });
 }

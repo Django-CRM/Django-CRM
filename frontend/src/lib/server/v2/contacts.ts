@@ -220,7 +220,8 @@ export async function getContact({ cookies }: { cookies: Cookies }, id: string) 
     activity: buildContactActivity(response),
     customFields: fieldsForDetail(response, response.contact_obj.custom_fields),
     // The API's delete rule for this caller, so Delete is offered only when it would work.
-    canDelete: Boolean(response.can_delete)
+    canDelete: Boolean(response.can_delete),
+    emailBlocked: response.email_blocked ?? null
   };
 }
 

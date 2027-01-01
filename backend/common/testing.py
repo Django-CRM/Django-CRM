@@ -61,6 +61,7 @@ TABLES_WITHOUT_RLS = {
     "profile": "the middleware reads it to learn the org before it sets app.current_org",
     "portal_access_token": "resolved by token before the portal sets the org context",
     "help_center_address": "an address is checked against every org's",
+    "email_block": "a bounced address is refused for every org",
     "portal_login_token": "resolved by token before the portal sets the org context",
 }
 

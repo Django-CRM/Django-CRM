@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
+from common.email_blocks import undeliverable
 from common.models import CustomFieldDefinition
 from common.modules import module_is_available
 from common.pagination import CappedLimitOffsetPagination
@@ -464,6 +465,12 @@ class EstimateSendView(LimitsSentEmail, APIView):
                     ),
                 },
                 status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        dead = estimate.recipient_email and undeliverable(estimate.recipient_email)
+        if dead:
+            return Response(
+                {"error": True, "message": dead}, status=status.HTTP_400_BAD_REQUEST
             )
 
         unapproved = approval_refusal(estimate, "sent")

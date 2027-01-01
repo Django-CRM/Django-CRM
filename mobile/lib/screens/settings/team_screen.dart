@@ -455,7 +455,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
     // is already in this org, or already an account somewhere else.
     _snack(
       response.success
-          ? 'Invited $email.'
+          ? 'Added $email and emailed them.'
           : response.message ?? 'Could not send that invite.',
     );
   }

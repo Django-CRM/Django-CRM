@@ -98,6 +98,8 @@ Pooling uses psycopg 3's `psycopg_pool` through Django's PostgreSQL backend. It 
 | `ADMIN_EMAIL` | `admin@localhost` | No | Assigned to `settings.ADMIN_EMAIL` but not consumed anywhere else in `settings.py` itself. The one place it's read outside this module and `create_default_admin` (see below) is `common/views/user_views.py`, which returns it as `admin_email` in the user-list API response context. `create_default_admin` also reads `ADMIN_EMAIL` a second time, independently and with the same default, to name the bootstrap Django superuser account. |
 | `AWS_SES_REGION_NAME` | `ap-south-1` | No, unless `ENV_TYPE=prod` | Only read when `"django_ses"` appears in `MAILERS["default"]["BACKEND"]`. True if you set `EMAIL_BACKEND=django_ses.SESBackend` directly, or unconditionally true once `ENV_TYPE=prod` forces that backend. Under `ENV_TYPE=prod`, `server_settings.py` requires this variable outright (`os.environ[...]`, no default) before `settings.py`'s own conditional read ever runs, so the default above is effectively unreachable in that mode. |
 | `AWS_SES_REGION_ENDPOINT` | `email.<AWS_SES_REGION_NAME>.amazonaws.com` | No, unless `ENV_TYPE=prod` | Same condition and the same `ENV_TYPE=prod`-makes-it-required caveat as `AWS_SES_REGION_NAME` above. |
+| `AWS_SES_CONFIGURATION_SET` | *(empty, none)* | No | The SES configuration set emails are sent under. Needed for SES to report [bounces and complaints](../self-hosting/email-and-celery.md#addresses-that-get-no-email). New in django-crm 1.79.0 |
+| `EMAIL_EVENTS_TOPIC_ARN` | *(empty, the webhook answers `404`)* | No | The one SNS topic `POST /api/public/email/events/` accepts bounces and complaints from. New in django-crm 1.79.0 |
 
 ### Celery and Redis
 
