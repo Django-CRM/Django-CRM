@@ -138,6 +138,7 @@ def test_a_public_name_passes(public_dns):
 
 
 class _FakePool:
+    ConnectionCls = object
     instances = []
 
     def __init__(self, host, port, **kwargs):

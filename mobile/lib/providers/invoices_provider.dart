@@ -4,6 +4,7 @@ import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
 import '../data/models/custom_field_definition.dart';
 import '../data/models/invoice.dart';
+import '../data/models/payment_reminders.dart';
 import '../services/api_service.dart';
 
 /// Invoices, the module.
@@ -171,6 +172,17 @@ class InvoicesNotifier extends AsyncNotifier<InvoicesListData> {
     final response = await _api.put(ApiConfig.invoice(id), {
       'custom_fields': values,
     });
+    if (!response.success) return _message(response);
+    await refresh();
+    return null;
+  }
+
+  /// Saves the payment reminder settings alone. Allowed on a sent invoice.
+  Future<String?> updateReminders(String id, PaymentReminders reminders) async {
+    final response = await _api.put(
+      ApiConfig.invoice(id),
+      reminders.toPayload(),
+    );
     if (!response.success) return _message(response);
     await refresh();
     return null;

@@ -447,7 +447,7 @@ there: see [Retrieve, update, delete](#retrieve-update-delete).
 | `case_type` | one of `CASE_TYPE` | optional | `Question`, `Incident`, `Problem` |
 | `closed_on` | date | optional | A Closed case always has one: a sent date wins, an absent or `null` one keeps the stored date, else today in the org's timezone. See [Retrieve, update, delete](#retrieve-update-delete) |
 | `description` | text | optional | |
-| `is_active` | boolean | optional | Defaults `true`; soft-delete flag, hidden from `GET /api/cases/` by default |
+| `is_active` | boolean | optional | Defaults `true`; soft-delete flag, hidden from `GET /api/cases/` by default. Only an admin or the person who created the ticket may change it |
 | `account` | uuid | optional on create; **write-once** | Must belong to the caller's org; silently `read_only` on `PUT`/`PATCH`. See [Retrieve, update, delete](#retrieve-update-delete) |
 | `custom_fields` | object | optional | Validated against the org's `CustomFieldDefinition` rows |
 | `parent` | uuid | optional | Same-org and readable by the caller; no self-parent, no cycle, at most 3 levels, nothing merged on either side. See [above](#retrieve-update-delete) |

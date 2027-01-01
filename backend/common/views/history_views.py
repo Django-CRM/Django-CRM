@@ -13,23 +13,13 @@ from common.models import CustomFieldDefinition, RecordChange
 from common.modules import model_module, module_is_available
 from common.object_registry import object_for_key
 from common.permissions import HasOrgContext
-from common.token_access import require_token_scopes
+from common.token_access import require_token_scopes, resource_of
 
 PAGE = 20
 # How far back the list of fields to filter by looks.
 FIELDS_FROM = 500
 # Far past any real history, and small enough for the database to take.
 MAX_OFFSET = 1_000_000
-# The scope a token needs, beside `activities:read`, to read each object.
-RESOURCES = {
-    "lead": "leads",
-    "contact": "contacts",
-    "account": "accounts",
-    "deal": "opportunities",
-    "ticket": "cases",
-    "task": "tasks",
-    "invoice": "invoices",
-}
 
 
 class HistoryFieldSerializer(serializers.Serializer):
@@ -92,7 +82,7 @@ class RecordHistoryView(APIView):
         tracked = entry and history.tracked_fields(entry.model)
         if not tracked:
             raise Http404("No such record.")
-        require_token_scopes(f"{RESOURCES.get(object_key, '*')}:read")
+        require_token_scopes(f"{resource_of(object_key)}:read")
         if not entry.readable(request.profile).filter(pk=pk, org=org).exists():
             raise Http404("No such record.")
 

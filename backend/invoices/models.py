@@ -148,6 +148,10 @@ def document_totals(
     return discount, tax, taxable + tax + shipping
 
 
+# Further than this from its due date, a reminder's day can be past any date.
+MAX_REMINDER_DAYS = 365
+
+
 class HasRecipient:
     """A document that is emailed to its client."""
 

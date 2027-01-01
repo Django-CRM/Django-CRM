@@ -236,7 +236,7 @@ def test_an_estimate_changed_since_they_opened_it_is_refused(
 def _html(estimate, **options):
     with (
         mock.patch.object(pdf, "check_weasyprint"),
-        mock.patch.object(pdf, "render_pdf", return_value=b"%PDF-") as write,
+        mock.patch.object(pdf, "_render_apart", return_value=b"%PDF-") as write,
     ):
         pdf.generate_estimate_pdf(estimate, **options)
     return write.call_args.args[0]
@@ -262,7 +262,7 @@ def test_the_record_is_for_the_two_sides_and_never_on_the_public_link(
 
     with (
         mock.patch.object(pdf, "check_weasyprint"),
-        mock.patch.object(pdf, "render_pdf", return_value=b"%PDF-") as write,
+        mock.patch.object(pdf, "_render_apart", return_value=b"%PDF-") as write,
     ):
         staff = admin_client.get(f"/api/invoices/estimates/{estimate.pk}/pdf/")
         public = APIClient().get(f"/api/public/estimate/{estimate.public_token}/pdf/")

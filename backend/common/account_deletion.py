@@ -185,7 +185,9 @@ def request_deletion(user, delete_org_ids, request=None):
         profile, org = row["profile"], row["profile"].org
         if row["outcome"] != LEAVE:
             recipients = list(_others(profile).values_list("user__email", flat=True))
-            org.deletion_requested_by = user
+            # Whoever asked first keeps it: theirs is the restore that brings
+            # the organization back.
+            org.deletion_requested_by = org.deletion_requested_by or user
             if not recipients:
                 org.is_active = False
                 org.deletion_paused = True
@@ -291,6 +293,11 @@ def restore(token, request=None):
                     f"{org.name} stays as it is. There is nothing you need to do."
                 ],
             )
+    # Somebody else asked for these to be deleted, and still does, but this
+    # person worked in them until they left.
+    Org.objects.filter(
+        profiles__user=user, profiles__deletion_paused=True, deletion_paused=True
+    ).update(is_active=True, deletion_paused=False)
     for profile in Profile.objects.filter(user=user, deletion_paused=True):
         profile.is_active = True
         profile.deletion_paused = False

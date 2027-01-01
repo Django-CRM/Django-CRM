@@ -294,9 +294,9 @@ class TestSends:
         assert estimate.status == "Sent"
 
     def test_reminder_counts_from_the_stored_count_and_keeps_an_edit(self, org_a):
-        invoice = _invoice(org_a, status="Sent")
+        invoice = _invoice(org_a, status="Sent", reminder_count=5)
 
-        with _send_meanwhile(invoice, notes=EDITED, reminder_count=5):
+        with _send_meanwhile(invoice, notes=EDITED):
             send_payment_reminder(str(invoice.id), str(org_a.id))
 
         invoice.refresh_from_db()

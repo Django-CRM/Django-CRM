@@ -5,6 +5,7 @@ import '../../services/org_date.dart';
 import '../api/schema.g.dart' as api;
 import 'custom_field_definition.dart';
 import 'deal.dart' show Currency;
+import 'payment_reminders.dart';
 
 /// The eight values `invoices.models.INVOICE_STATUS` accepts.
 ///
@@ -83,6 +84,8 @@ class Invoice {
     this.notes,
     this.terms,
     this.poNumber,
+    this.reminders = const PaymentReminders(),
+    this.remindersSent = 0,
     this.customFields = const {},
     this.customFieldDefinitions = const [],
   });
@@ -134,6 +137,10 @@ class Invoice {
   final String? notes;
   final String? terms;
   final String? poNumber;
+
+  /// The detail's; a list row does not carry them.
+  final PaymentReminders reminders;
+  final int remindersSent;
 
   final Map<String, dynamic> customFields;
 
@@ -241,6 +248,13 @@ class Invoice {
       notes: w.notes,
       terms: w.terms,
       poNumber: w.poNumber,
+      reminders: PaymentReminders(
+        enabled: w.reminderEnabled ?? true,
+        daysBefore: w.reminderDaysBefore ?? 3,
+        daysAfter: w.reminderDaysAfter ?? 7,
+        weekly: (w.reminderFrequency ?? 'ONCE') != 'ONCE',
+      ),
+      remindersSent: w.reminderCount ?? 0,
       customFields: customFields is Map
           ? Map<String, dynamic>.from(customFields)
           : const {},

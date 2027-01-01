@@ -7,6 +7,7 @@ import '../../core/theme/theme.dart';
 import '../../data/models/deal.dart' show Currency;
 import '../../data/models/custom_field_definition.dart';
 import '../../data/models/lookup_models.dart';
+import '../../data/models/payment_reminders.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/invoices_provider.dart';
 import '../../providers/lookup_provider.dart';
@@ -16,6 +17,7 @@ import '../../widgets/forms/custom_fields_section.dart';
 import 'document_adjustments.dart';
 import 'invoice_format.dart';
 import 'line_item_sheet.dart';
+import 'payment_reminders_section.dart';
 
 /// Raise an invoice.
 ///
@@ -52,6 +54,7 @@ class _NewInvoiceScreenState extends ConsumerState<NewInvoiceScreen> {
   DocumentAdjustments _adjustments = const DocumentAdjustments();
   Map<String, dynamic> _customFields = {};
   Map<String, String> _customFieldErrors = const {};
+  PaymentReminders _reminders = const PaymentReminders();
   bool _saving = false;
   String? _error;
 
@@ -143,6 +146,12 @@ class _NewInvoiceScreenState extends ConsumerState<NewInvoiceScreen> {
                     symbol: _symbol,
                     showShipping: true,
                     onChanged: (value) => setState(() => _adjustments = value),
+                  ),
+                ]),
+                _card('Payment reminders', [
+                  PaymentRemindersSection(
+                    value: _reminders,
+                    onChanged: (v) => setState(() => _reminders = v),
                   ),
                 ]),
                 _extras(),
@@ -489,6 +498,7 @@ class _NewInvoiceScreenState extends ConsumerState<NewInvoiceScreen> {
         'due_date': DateFormat('yyyy-MM-dd').format(_customDueDate!),
       if (_notes.text.trim().isNotEmpty) 'notes': _notes.text.trim(),
       ..._adjustments.toPayload(),
+      ..._reminders.toPayload(),
       if (fieldDefs.isNotEmpty)
         'custom_fields': sendableCustomFields(fieldDefs, _customFields),
     };

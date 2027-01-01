@@ -74,6 +74,14 @@ def _cell_text(value) -> str:
     return text[1:] if _FORMULA_GUARD.match(text) else text
 
 
+def too_many_columns(header):
+    """Why a CSV with this header row is refused, or None. Reading it costs its
+    columns times its rows, and a file of commas has millions of columns."""
+    if len(header) > MAX_COLUMNS:
+        return f"Too many columns ({len(header)}); the limit is {MAX_COLUMNS}"
+    return None
+
+
 def _build_table(raw_rows, max_rows: int, exact_count: bool) -> Table:
     """Turn an iterable of cell sequences into a Table.
 

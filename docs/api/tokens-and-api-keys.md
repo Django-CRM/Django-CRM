@@ -91,7 +91,8 @@ A path outside `/api/<resource>/` names no resource, so the message there is
 `/api/profile/tokens/`, `/api/org/tokens/`, `/api/org/api-key/`, `/api/webhooks/`,
 `/api/org/audit-log/`, from django-crm 1.13.0 `/api/profile/calendar-feed/` and from 1.73.0
 `/api/profile/email-log/` are refused for any access token and for the organization API key, including a token with an empty
-(unrestricted) scope list. Sign in to manage credentials. A calendar feed URL is itself a credential
+(unrestricted) scope list. From 1.76.0 so are `/api/leads/intakes/` and `/api/cases/mailboxes/`, whose
+answers carry a key or a signing secret. Sign in to manage credentials. A calendar feed URL is itself a credential
 that outlives the token that minted it, so it is on the list for the same reason (see
 [Tasks](tasks.md#calendar-feed)).
 
@@ -103,7 +104,15 @@ From django-crm 1.69.1 a token cannot decide who has access either. It is answer
 scopes, on adding a member (`POST /api/users/`), on changing a member's role, `has_sales_access` or
 `has_marketing_access` (`PUT` and `PATCH /api/user/{id}/`; sending the stored value back is fine) and on
 switching a member back on (`POST /api/user/{id}/status/`). It may still edit a member's details and
-switch a member off.
+switch a member off. From 1.76.0 it cannot choose a team's members either: a write under
+`/api/teams/` that names them is answered `403`, while the team's name and description may still be
+changed.
+
+A token stops working when its owner's account is disabled. Send one credential per request: a token
+together with a different session or organization key is answered `403`.
+
+Some answers show records of another area. Since 1.76.0 a file is downloaded only with the read scope
+of the record it is attached to, and a token's notifications leave out records it may not read.
 
 An installed Django app that serves its own root under `/api/` extends both lists from its
 `AppConfig.ready()` (1.43.0): `common.scopes.register_resource(name)` makes `name` a scope

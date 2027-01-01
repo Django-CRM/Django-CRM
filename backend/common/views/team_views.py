@@ -19,7 +19,18 @@ from common.serializer import (
     TeamswaggerCreateSerializer,
 )
 from common.tasks import remove_users, take_off_team_records, update_team_users
+from common.token_access import refuse_token
 from common.validators import payload_id_list, uuid_list_param, uuid_param
+
+
+def _requested_members(data, org):
+    """`_member_profiles`, for a person only. A team opens its members' records
+    to their manager and the team's records to its members, and that would
+    outlive the token that decided it."""
+    members = _member_profiles(data, org)
+    if members is not None:
+        refuse_token("Who is in a team is decided by a signed-in admin, not a token.")
+    return members
 
 
 def _member_profiles(data, org):
@@ -164,7 +175,7 @@ class TeamsListView(APIView, CappedLimitOffsetPagination):
                 status=status.HTTP_403_FORBIDDEN,
             )
         params = self.request.data
-        members = _member_profiles(params, request.profile.org)
+        members = _requested_members(params, request.profile.org)
         serializer = TeamCreateSerializer(data=params, request_obj=request)
         if serializer.is_valid():
             team_obj = serializer.save(org=request.profile.org)
@@ -237,7 +248,7 @@ class TeamsDetailView(APIView):
             )
         params = request.data
         self.team = self.get_object(pk)
-        members = _member_profiles(params, request.profile.org)
+        members = _requested_members(params, request.profile.org)
         serializer = TeamCreateSerializer(
             data=params, instance=self.team, request_obj=request
         )
@@ -281,7 +292,7 @@ class TeamsDetailView(APIView):
             )
         params = request.data
         self.team = self.get_object(pk)
-        members = _member_profiles(params, request.profile.org)
+        members = _requested_members(params, request.profile.org)
         serializer = TeamCreateSerializer(
             data=params, instance=self.team, request_obj=request, partial=True
         )

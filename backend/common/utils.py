@@ -505,6 +505,7 @@ def handle_m2m_assignment(
 
 
 ATTACHMENT_MAX_BYTES = 25 * 1024 * 1024
+LOGO_MAX_SIDE = 4000
 
 
 def fit_attachment_file_name(raw_name, max_length):
@@ -567,6 +568,20 @@ def validate_upload_size(file):
     refusal = _size_refusal(file)
     if refusal:
         raise drf_serializers.ValidationError(refusal)
+    return file
+
+
+def validate_logo_upload(file):
+    """`validate_upload_size` for a logo, and its pixels: a flat picture of a
+    few kilobytes can unpack to gigabytes when it is drawn on a PDF."""
+    from rest_framework import serializers as drf_serializers
+
+    file = validate_upload_size(file)
+    image = getattr(file, "image", None)
+    if image is not None and max(image.size) > LOGO_MAX_SIDE:
+        raise drf_serializers.ValidationError(
+            f"A logo can be at most {LOGO_MAX_SIDE} pixels wide or high."
+        )
     return file
 
 

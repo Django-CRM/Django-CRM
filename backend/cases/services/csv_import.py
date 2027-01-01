@@ -37,6 +37,7 @@ from cases.workflow import DUPLICATE_BY_MERGE_ONLY
 from common.alerts import quiet
 from common.email_match import looks_like_email
 from common.models import Profile, Tags, Teams
+from common.spreadsheet import too_many_columns
 from common.utils import CASE_TYPE, PRIORITY_CHOICE, STATUS_CHOICE
 from contacts.access import replace_visible_contacts, visible_contacts_qs
 
@@ -209,6 +210,9 @@ def parse_and_validate(file_bytes: bytes, org, profile) -> ImportResult:
         )
     if not rows:
         return ImportResult(valid=[], errors=[], header_error="CSV is empty")
+    wide = too_many_columns(rows[0])
+    if wide:
+        return ImportResult(valid=[], errors=[], header_error=wide)
 
     headers = _normalize_headers(rows[0])
     missing = [h for h in REQUIRED_HEADERS if h not in headers]

@@ -46,7 +46,7 @@ class TestLimits:
 
     def test_one_that_takes_too_long_is_stopped(self, org_a):
         invoice = _invoice(org_a, HEAVY)
-        with patch.object(pdf, "CUSTOM_RENDER_SECONDS", 2):
+        with patch.object(pdf, "RENDER_SECONDS", 2):
             started = time.monotonic()
             with pytest.raises(pdf.PdfRefused, match="too long"):
                 pdf.generate_invoice_pdf(invoice)
@@ -54,7 +54,7 @@ class TestLimits:
 
     def test_a_stopped_template_is_not_tried_again_until_it_is_edited(self, org_a):
         invoice = _invoice(org_a, HEAVY)
-        with patch.object(pdf, "CUSTOM_RENDER_SECONDS", 2):
+        with patch.object(pdf, "RENDER_SECONDS", 2):
             with pytest.raises(pdf.PdfRefused):
                 pdf.generate_invoice_pdf(invoice)
         with patch.object(pdf.subprocess, "run") as run:
@@ -74,18 +74,12 @@ class TestLimits:
             pdf.generate_invoice_pdf(_invoice(org_a, css="p { color: red }"))
         apart.assert_called_once()
 
-    def test_the_built_in_template_does_not_need_them(self, org_a):
-        with patch.object(pdf, "_render_apart") as apart:
-            out = pdf.generate_invoice_pdf(_invoice(org_a))
-        apart.assert_not_called()
-        assert out.startswith(b"%PDF-")
-
     def test_one_at_a_time_in_each_worker(self, org_a):
         invoice = _invoice(org_a, "<p>Hi</p>")
         started, finish = threading.Event(), threading.Event()
 
         def hold():
-            with pdf._custom_render:
+            with pdf._render:
                 started.set()
                 finish.wait(10)
 
@@ -93,7 +87,10 @@ class TestLimits:
         thread.start()
         started.wait(10)
         try:
-            with pytest.raises(pdf.PdfRefused, match="few seconds"):
+            with (
+                patch.object(pdf, "WAIT_SECONDS", 0.1),
+                pytest.raises(pdf.PdfRefused, match="few seconds"),
+            ):
                 pdf.generate_invoice_pdf(invoice)
         finally:
             finish.set()

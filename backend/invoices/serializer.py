@@ -15,12 +15,13 @@ from common.serializer import (
     TeamsSerializer,
     UserSerializer,
 )
-from common.token_access import token_may_read, token_may_write
-from common.utils import validate_upload_size
+from common.token_access import token_may_write
+from common.utils import validate_logo_upload
 from contacts.access import visible_contacts_qs
 from contacts.models import Contact
 from contacts.serializer import ContactPickerSerializer
 from invoices.models import (
+    MAX_REMINDER_DAYS,
     Estimate,
     EstimateLineItem,
     Invoice,
@@ -47,26 +48,18 @@ from opportunity.models import Opportunity
 class OpportunityMinimalSerializer(serializers.ModelSerializer):
     """A document's deal, defined here to avoid a circular import.
 
-    Null while Deals is off; `keep_hidden_deal` keeps that null from erasing it.
+    Only what names it: whoever opens the document may not be able to open the
+    deal, so its amount and stage are left to the deal itself. Null while Deals is off; `keep_hidden_deal` keeps that null from erasing it.
     """
 
     def to_representation(self, instance):
         if not module_is_available(org_of(instance), "deals"):
             return None
-        data = super().to_representation(instance)
-        if not token_may_read("opportunities"):
-            data["amount"] = None
-        return data
+        return super().to_representation(instance)
 
     class Meta:
         model = Opportunity
-        fields = (
-            "id",
-            "name",
-            "amount",
-            "stage",
-            "currency",
-        )
+        fields = ("id", "name")
 
 
 # =============================================================================
@@ -302,7 +295,7 @@ class InvoiceTemplateCreateSerializer(serializers.ModelSerializer):
         return _validate_hex_color(value)
 
     def validate_logo(self, logo):
-        return validate_upload_size(logo)
+        return validate_logo_upload(logo)
 
     def create(self, validated_data):
         request = self.context.get("request")
@@ -1056,6 +1049,12 @@ class InvoiceCreateSerializer(serializers.ModelSerializer):
         # no Payment behind it: corrupting AR, aging, and revenue. Read-only
         # closes that on both create and update.
         read_only_fields = ("status",)
+        # Bounded: the daily job counts these days back from the due date, and a
+        # date out of range there would stop every organization's reminders.
+        extra_kwargs = {
+            "reminder_days_before": {"max_value": MAX_REMINDER_DAYS},
+            "reminder_days_after": {"max_value": MAX_REMINDER_DAYS},
+        }
 
     def __init__(self, *args, **kwargs):
         request_obj = kwargs.pop("request_obj", None)
@@ -1423,7 +1422,7 @@ class EstimateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Estimate
-        exclude = ("public_token",)
+        exclude = ("public_token", "signing_secret")
 
 
 class EstimateCreateSerializer(serializers.ModelSerializer):

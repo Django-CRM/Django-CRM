@@ -815,6 +815,16 @@ class OrgSwitchView(APIView):
         )
 
 
+def _forget_old_sign_ins():
+    """Delete links and codes expired for over an hour. Sooner, and the limit on
+    how many an address may ask for in an hour would lose count of them."""
+    from common.models import MagicLinkToken
+
+    MagicLinkToken.objects.filter(
+        expires_at__lt=timezone.now() - timedelta(hours=1)
+    ).delete()
+
+
 class MagicLinkRequestView(FirstRefusalThrottleMixin, APIView):
     """
     Request a magic link for passwordless login/registration.
@@ -931,8 +941,7 @@ class MagicLinkVerifyView(APIView):
 
         token_value = serializer_obj.validated_data["token"]
 
-        # Opportunistic cleanup: delete expired tokens
-        MagicLinkToken.objects.filter(expires_at__lt=timezone.now()).delete()
+        _forget_old_sign_ins()
 
         # Atomically mark token as used (prevents race condition)
         updated = MagicLinkToken.objects.filter(
@@ -1099,8 +1108,7 @@ class MagicLinkVerifyCodeView(APIView):
         email = serializer_obj.validated_data["email"].lower()
         code = serializer_obj.validated_data["code"]
 
-        # Opportunistic cleanup of expired rows.
-        MagicLinkToken.objects.filter(expires_at__lt=timezone.now()).delete()
+        _forget_old_sign_ins()
 
         # Lock the most-recent unused code-delivery token for this email and
         # check the OTP. select_for_update protects against two concurrent

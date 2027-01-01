@@ -238,6 +238,11 @@ CREDENTIAL_PATHS = (
     # The bin holds records of every module, which no one scope covers, and a
     # token that deletes must not be able to empty it as well.
     "/api/recycle-bin/",
+    # A lead webhook's key and an inbound mailbox's secret let whoever holds
+    # them add records, and both outlive the token that made them. Managed
+    # from a signed-in admin session only.
+    "/api/leads/intakes/",
+    "/api/cases/mailboxes/",
 )
 
 # What the organization API key is worth once this module is enforcing. It reads,

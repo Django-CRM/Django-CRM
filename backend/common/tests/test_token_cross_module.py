@@ -328,7 +328,8 @@ class TestListingAnotherModule:
         wide = _token(admin_profile, ALL).get(url)
         assert '"name":"Renewal"' in narrow.content.decode()
         assert "73123" not in narrow.content.decode()
-        assert "73123" in wide.content.decode()
+        # Nor does any other reader: the deal's own page says what it is worth.
+        assert "73123" not in wide.content.decode()
 
     def test_a_ticket_still_names_the_records_it_links(self, admin_profile, records):
         url = f"/api/cases/{records['case'].pk}/"

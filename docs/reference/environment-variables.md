@@ -130,6 +130,9 @@ Pooling uses psycopg 3's `psycopg_pool` through Django's PostgreSQL backend. It 
 | Variable | Default | Required | Purpose |
 | --- | --- | --- | --- |
 | `IMPORT_THROTTLE` | `30/minute` | No | Per-user rate limit (scope `csv_import`) shared by the preview and commit endpoints of the contacts, leads and tickets importers (`/api/contacts/import/`, `/api/leads/import/` and `/api/cases/import/`). Each upload parses up to 5,000 rows, so this stops one account from keeping a worker busy. |
+| `PUBLIC_PDF_THROTTLE` | `60/hour` | No | Rate limit for PDF downloads of one shared invoice or estimate, across everybody who has its link. |
+| `SENT_EMAIL_THROTTLE` | `100/hour` | No | Emails one person may send to customers by hand: account mail, invoices and estimates together. |
+| `SENT_EMAIL_THROTTLE_ORG` | `500/day` | No | The same emails, per organization. Every organization on a server sends from one address, so one that sends too many spoils delivery for all. |
 
 ### Frontend (SvelteKit server)
 

@@ -44,6 +44,15 @@ def _over_allowance(org, credential_key):
     return response
 
 
+def _credentials(request):
+    """The different credentials in the request's two credential headers."""
+    sent = {
+        request.headers.get("Authorization", "").removeprefix("Bearer ").strip(),
+        request.headers.get("Token", "").strip(),
+    }
+    return sent - {""}
+
+
 class GetProfileAndOrg:
     """
     Middleware to extract and validate organization context from JWT tokens.
@@ -128,6 +137,9 @@ class GetProfileAndOrg:
         # the JWT decoder.
         raw_pat = self._extract_pat(request)
         if raw_pat:
+            # One would say who is asking and the other whose records to open.
+            if len(_credentials(request)) > 1:
+                return _denied("Send one credential, not two.")
             return self._process_pat_auth(request, raw_pat)
 
         # Try JWT token first (primary authentication)

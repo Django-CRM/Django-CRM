@@ -183,7 +183,7 @@ def test_an_account_with_tickets_is_kept_while_tickets_is_off(org_a, deleter):
     client, creator = deleter
     account = _account(org_a, creator)
     for n in range(3):
-        _ticket(org_a, account=account, name=f"T{n}")
+        _ticket(org_a, creator, account=account, name=f"T{n}")
     set_modules_off(org_a, "tickets")
 
     response = client.delete(f"/api/accounts/{account.id}/")
@@ -212,7 +212,13 @@ def test_an_account_with_tickets_is_kept_while_tickets_is_off(org_a, deleter):
 def test_an_account_with_one_deal_is_kept_while_deals_is_off(org_a, deleter):
     client, creator = deleter
     account = _account(org_a, creator)
-    Opportunity.objects.create(name="D", org=org_a, account=account, stage="PROPOSAL")
+    Opportunity.objects.create(
+        name="D",
+        org=org_a,
+        account=account,
+        stage="PROPOSAL",
+        created_by=creator,
+    )
     set_modules_off(org_a, "deals")
 
     response = client.delete(f"/api/accounts/{account.id}/")

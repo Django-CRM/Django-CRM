@@ -17,6 +17,7 @@ from celery import shared_task
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.db import transaction
+from django.db.models import F
 from django.template.loader import render_to_string
 from django.utils import timezone
 
@@ -407,17 +408,13 @@ def _generate_one(due, pk, today):
         return True
 
 
-@shared_task
-def check_overdue_invoices():
-    """
-    Mark invoices as overdue if past due date.
-    Should be scheduled to run daily.
-    """
-    logger.info("Checking for overdue invoices")
-
+def _in_each_org(orgs, work):
+    """The sum of ``work(org)`` over the ``orgs`` that have Invoices, each with
+    its RLS context and its own day. One that fails is logged and the rest go
+    on: one org's data must not stop every other org's job."""
     count = 0
     try:
-        for org in Org.objects.all():
+        for org in orgs:
             if not module_is_available(org, "invoices"):
                 continue
             # Set before any org-scoped query: `invoice` is org-scoped and a
@@ -425,31 +422,48 @@ def check_overdue_invoices():
             # made with no context matches nothing.
             set_rls_context(org.id)
             # A daily sweep across every org cannot use one "today": each org's
-            # day starts at a different instant. Marking a New York customer's
-            # invoice overdue four hours before their day ends is the kind of
-            # thing they email about.
+            # day starts at a different instant.
             activate_org_timezone(org)
-            overdue_invoices = overdue_candidates(org, timezone.localdate())
-            for pk in overdue_invoices.values_list("pk", flat=True):
-                # Re-checked under a row lock: an invoice paid, cancelled or
-                # given a later due date since the list was read is skipped,
-                # not marked Overdue over it. A save, not update(), so the
-                # invoice.updated webhook still fires.
-                with transaction.atomic():
-                    invoice = overdue_invoices.select_for_update().filter(pk=pk).first()
-                    if invoice is None:
-                        continue
-                    invoice.status = "Overdue"
-                    invoice.save(update_fields=["status", "updated_at"])
-                count += 1
-                logger.info("Marked invoice %s as overdue", pk)
+            try:
+                count += work(org)
+            except Exception:
+                logger.exception("%s failed for org %s", work.__name__, org.id)
     finally:
         # Worker threads are reused between tasks; leaving the last org's
         # timezone or RLS context active would hand it to whatever runs next.
         timezone.deactivate()
         clear_rls_context()
+    return count
 
+
+@shared_task
+def check_overdue_invoices():
+    """
+    Mark invoices as overdue if past due date.
+    Should be scheduled to run daily.
+    """
+    count = _in_each_org(Org.objects.all(), _mark_overdue)
     logger.info("Marked %d invoices as overdue", count)
+    return count
+
+
+def _mark_overdue(org):
+    count = 0
+    overdue_invoices = overdue_candidates(org, timezone.localdate())
+    for pk in overdue_invoices.values_list("pk", flat=True):
+        # Re-checked under a row lock: an invoice paid, cancelled or
+        # given a later due date since the list was read is skipped,
+        # not marked Overdue over it. A save, not update(), so the
+        # invoice.updated webhook still fires.
+        with transaction.atomic():
+            invoice = overdue_invoices.select_for_update().filter(pk=pk).first()
+            if invoice is None:
+                continue
+            invoice.status = "Overdue"
+            invoice.save(update_fields=["status", "updated_at"])
+        count += 1
+        logger.info("Marked invoice %s as overdue", pk)
+    return count
 
 
 @shared_task
@@ -481,16 +495,25 @@ def send_payment_reminder(invoice_id, org_id, domain="localhost", protocol="http
         )
         return
 
-    if not invoice.client_email:
+    recipient = invoice.recipient_email
+    if not recipient:
         logger.warning("Invoice %s has no client email", invoice_id)
         return
 
-    # Don't send reminders for paid or cancelled invoices
-    if invoice.status in ["Paid", "Cancelled"]:
-        logger.info(
-            "Skipping reminder for %s: status is %s", invoice_id, invoice.status
+    # Marked as sent before it is, so that two runs of the daily job on one day
+    # cannot both send it.
+    with transaction.atomic():
+        invoice = Invoice.objects.select_for_update().get(pk=invoice.pk)
+        before = invoice.last_reminder_sent
+        just_sent = before and before > timezone.now() - timedelta(hours=12)
+        if invoice.status in ["Paid", "Cancelled"] or just_sent:
+            logger.info("No reminder for %s: paid, cancelled or just sent", invoice_id)
+            return
+        invoice.last_reminder_sent = timezone.now()
+        invoice.reminder_count += 1
+        invoice.save(
+            update_fields=["last_reminder_sent", "reminder_count", "updated_at"]
         )
-        return
 
     subject = f"Payment Reminder: Invoice #{invoice.invoice_number}"
 
@@ -517,123 +540,104 @@ def send_payment_reminder(invoice_id, org_id, domain="localhost", protocol="http
     msg = EmailMessage(
         subject=subject,
         body=html_content,
-        to=[invoice.client_email],
+        to=[recipient],
     )
     msg.content_subtype = "html"
 
     try:
         msg.send()
-        # Locked re-read, narrow write: see send_invoice_to_client.
-        with transaction.atomic():
-            invoice = Invoice.objects.select_for_update().get(pk=invoice.pk)
-            invoice.last_reminder_sent = timezone.now()
-            invoice.reminder_count += 1
-            invoice.save(
-                update_fields=["last_reminder_sent", "reminder_count", "updated_at"]
-            )
         logger.info("Sent payment reminder for invoice %s", invoice_id)
     except Exception as e:
         logger.error("Failed to send payment reminder: %s", e)
+        # Not sent, so tomorrow's run tries again.
+        Invoice.objects.filter(
+            pk=invoice.pk, last_reminder_sent=invoice.last_reminder_sent
+        ).update(last_reminder_sent=before, reminder_count=F("reminder_count") - 1)
 
 
 @shared_task
 def process_payment_reminders():
     """
     Process all invoices that need payment reminders.
-    Should be scheduled to run daily.
+    Should be scheduled to run daily. Returns how many were queued.
+
+    "Once" is one reminder on each side of the due date. Zero days on a side
+    is none on that side.
     """
-    from invoices.models import Invoice
+    count = _in_each_org(Org.objects.filter(is_active=True), _queue_reminders)
+    logger.info("Queued %d payment reminders", count)
+    return count
 
-    logger.info("Processing payment reminders")
 
-    try:
-        for org in Org.objects.filter(is_active=True):
-            if not module_is_available(org, "invoices"):
-                continue
-            # Set before any org-scoped query: `invoice` is org-scoped and a
-            # worker runs no middleware, so under an RLS-bound role a lookup
-            # made with no context matches nothing.
-            set_rls_context(org.id)
-            # "Three days before it is due" has to mean three days on the
-            # customer's calendar, not the server's.
-            activate_org_timezone(org)
-            today = timezone.localdate()
-            since = module_on_since(org, "invoices")
-            back_on = timezone.localdate(since) if since else None
+def _queue_reminders(org):
+    from invoices.models import MAX_REMINDER_DAYS, Invoice
 
-            # Get invoices with reminders enabled
-            invoices = (
-                Invoice.objects.filter(
-                    org=org,
-                    reminder_enabled=True,
-                    status__in=["Sent", "Viewed", "Partially_Paid", "Overdue"],
+    count = 0
+    today = timezone.localdate()
+    since = module_on_since(org, "invoices")
+    back_on = timezone.localdate(since) if since else None
+
+    # Get invoices with reminders enabled
+    invoices = Invoice.objects.filter(
+        org=org,
+        reminder_enabled=True,
+        status__in=["Sent", "Viewed", "Partially_Paid", "Overdue"],
+    ).select_related("contact")
+
+    for invoice in invoices:
+        if not invoice.recipient_email:
+            continue
+        # A number saved before there was a limit can be past any date.
+        before = min(invoice.reminder_days_before, MAX_REMINDER_DAYS)
+        after = min(invoice.reminder_days_after, MAX_REMINDER_DAYS)
+        # Check if we should send a reminder
+        should_send = False
+        days_until_due = (invoice.due_date - today).days if invoice.due_date else None
+
+        # Determine reminder interval based on frequency setting
+        reminder_interval_days = 7  # default
+        if invoice.reminder_frequency == "ONCE":
+            reminder_interval_days = 9999  # effectively only once
+        elif invoice.reminder_frequency == "WEEKLY":
+            reminder_interval_days = 7
+        last_sent = (
+            timezone.localdate(invoice.last_reminder_sent)
+            if invoice.last_reminder_sent
+            else None
+        )
+
+        # Before due date reminder
+        if days_until_due is not None and days_until_due > 0:
+            if before and days_until_due <= before:
+                first_day = invoice.due_date - timedelta(days=before)
+                should_send = today >= _reminder_day(
+                    first_day, last_sent, reminder_interval_days, back_on
                 )
-                .exclude(client_email__isnull=True)
-                .exclude(client_email="")
+
+        # After due date reminder
+        elif days_until_due is not None and days_until_due < 0:
+            days_overdue = abs(days_until_due)
+            if (
+                invoice.reminder_frequency == "ONCE"
+                and last_sent
+                and last_sent <= invoice.due_date
+            ):
+                last_sent = None  # that was the one before it was due
+            if after and days_overdue >= after:
+                first_day = invoice.due_date + timedelta(days=after)
+                should_send = today >= _reminder_day(
+                    first_day, last_sent, reminder_interval_days, back_on
+                )
+
+        if should_send:
+            count += 1
+            send_payment_reminder.delay(
+                str(invoice.id),
+                str(org.id),
+                domain=getattr(settings, "DOMAIN_NAME", "localhost"),
+                protocol="https" if getattr(settings, "USE_HTTPS", False) else "http",
             )
-
-            for invoice in invoices:
-                # Check if we should send a reminder
-                should_send = False
-                days_until_due = (
-                    (invoice.due_date - today).days if invoice.due_date else None
-                )
-
-                # Determine reminder interval based on frequency setting
-                reminder_interval_days = 7  # default
-                if invoice.reminder_frequency == "ONCE":
-                    reminder_interval_days = 9999  # effectively only once
-                elif invoice.reminder_frequency == "WEEKLY":
-                    reminder_interval_days = 7
-                last_sent = (
-                    timezone.localdate(invoice.last_reminder_sent)
-                    if invoice.last_reminder_sent
-                    else None
-                )
-
-                # Before due date reminder
-                if days_until_due is not None and days_until_due > 0:
-                    if (
-                        invoice.reminder_days_before
-                        and days_until_due <= invoice.reminder_days_before
-                    ):
-                        first_day = invoice.due_date - timedelta(
-                            days=invoice.reminder_days_before
-                        )
-                        should_send = today >= _reminder_day(
-                            first_day, last_sent, reminder_interval_days, back_on
-                        )
-
-                # After due date reminder
-                elif days_until_due is not None and days_until_due < 0:
-                    days_overdue = abs(days_until_due)
-                    if (
-                        invoice.reminder_days_after
-                        and days_overdue >= invoice.reminder_days_after
-                    ):
-                        first_day = invoice.due_date + timedelta(
-                            days=invoice.reminder_days_after
-                        )
-                        should_send = today >= _reminder_day(
-                            first_day, last_sent, reminder_interval_days, back_on
-                        )
-
-                if should_send:
-                    send_payment_reminder.delay(
-                        str(invoice.id),
-                        str(org.id),
-                        domain=getattr(settings, "DOMAIN_NAME", "localhost"),
-                        protocol="https"
-                        if getattr(settings, "USE_HTTPS", False)
-                        else "http",
-                    )
-    finally:
-        # Worker threads are reused between tasks; leaving the last org's
-        # timezone or RLS context active would hand it to whatever runs next.
-        timezone.deactivate()
-        clear_rls_context()
-
-    logger.info("Finished processing payment reminders")
+    return count
 
 
 def _reminder_day(
@@ -655,37 +659,27 @@ def check_expired_estimates():
     Mark estimates as expired if past valid_until date.
     Should be scheduled to run daily.
     """
-    logger.info("Checking for expired estimates")
-
-    count = 0
-    try:
-        for org in Org.objects.all():
-            if not module_is_available(org, "invoices"):
-                continue
-            # Set before any org-scoped query, same as `check_overdue_invoices`.
-            set_rls_context(org.id)
-            # Expired on the org's calendar, not the server's.
-            activate_org_timezone(org)
-            expired_estimates = expiry_candidates(org, timezone.localdate())
-            for pk in expired_estimates.values_list("pk", flat=True):
-                # Re-checked under a row lock, as in check_overdue_invoices: an
-                # estimate accepted, declined or given a later expiry date
-                # since the list was read is skipped, not marked Expired.
-                with transaction.atomic():
-                    estimate = (
-                        expired_estimates.select_for_update().filter(pk=pk).first()
-                    )
-                    if estimate is None:
-                        continue
-                    estimate.status = "Expired"
-                    estimate.save(update_fields=["status", "updated_at"])
-                count += 1
-                logger.info("Marked estimate %s as expired", pk)
-    finally:
-        timezone.deactivate()
-        clear_rls_context()
-
+    count = _in_each_org(Org.objects.all(), _mark_expired)
     logger.info("Marked %d estimates as expired", count)
+    return count
+
+
+def _mark_expired(org):
+    count = 0
+    expired_estimates = expiry_candidates(org, timezone.localdate())
+    for pk in expired_estimates.values_list("pk", flat=True):
+        # Re-checked under a row lock, as in check_overdue_invoices: an
+        # estimate accepted, declined or given a later expiry date
+        # since the list was read is skipped, not marked Expired.
+        with transaction.atomic():
+            estimate = expired_estimates.select_for_update().filter(pk=pk).first()
+            if estimate is None:
+                continue
+            estimate.status = "Expired"
+            estimate.save(update_fields=["status", "updated_at"])
+        count += 1
+        logger.info("Marked estimate %s as expired", pk)
+    return count
 
 
 @shared_task

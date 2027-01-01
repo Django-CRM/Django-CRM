@@ -453,6 +453,18 @@ class CaseCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(refusal)
         return attrs
 
+    def validate_is_active(self, active):
+        """Switching a ticket off hides it from every list, so it takes the
+        right to delete it."""
+        if active != getattr(self.instance, "is_active", True) and not (
+            is_org_admin(self.profile)
+            or getattr(self.instance, "created_by_id", None) == self.profile.user_id
+        ):
+            raise serializers.ValidationError(
+                "Only an admin or the person who created this ticket can do that."
+            )
+        return active
+
     def validate_name(self, name):
         """Refuse a name one of the caller's own tickets already carries.
 
