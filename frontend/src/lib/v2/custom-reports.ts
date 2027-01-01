@@ -10,7 +10,7 @@
  */
 import { FILTERS, activeChips, type Descriptor, type Field } from './filters.js';
 import { isOn, type ModuleRow } from './modules.js';
-import { count, money } from './format.js';
+import { count, money, plural } from './format.js';
 import type { ReadonlyURL, ReadonlyURLSearchParams } from '$app/state';
 import type { components } from '#lib/api-schema.js';
 
@@ -395,7 +395,7 @@ export function figureNotes(data: ReportData, convertedLeft: boolean): string[] 
   }
   if (data.truncated) {
     notes.push(
-      `Only ${count(data.rows.length)} rows are shown. The CSV of a saved report has every row.`
+      `Only ${count(data.rows.length)} ${plural(data.rows.length, 'row is', 'rows are')} shown. The CSV of a saved report has every row.`
     );
   }
   if (convertedLeft) {

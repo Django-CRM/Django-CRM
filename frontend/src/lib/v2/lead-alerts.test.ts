@@ -8,6 +8,7 @@ import {
 
 describe('reminderLabel', () => {
   it('reads a set reminder in minutes', () => {
+    expect(reminderLabel(1)).toBe('1 minute');
     expect(reminderLabel(30)).toBe('30 minutes');
     expect(reminderLabel(45)).toBe('45 minutes');
   });

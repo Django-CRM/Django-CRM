@@ -307,7 +307,18 @@ describe('figures', () => {
     );
     expect(notes[0]).toContain('more than one person');
     expect(notes[1]).toBe('1 record has no amount and is left out.');
-    expect(notes[2]).toContain('CSV');
+    expect(notes[2]).toBe('Only 1 row is shown. The CSV of a saved report has every row.');
     expect(notes[3]).toContain('Converted leads are not counted');
+  });
+
+  it('uses plural row wording when more than one row is shown', () => {
+    const notes = figureNotes(
+      figures({
+        rows: [row(['Asha'], '1'), row(['Ben'], '2')],
+        truncated: true
+      }),
+      false
+    );
+    expect(notes[0]).toBe('Only 2 rows are shown. The CSV of a saved report has every row.');
   });
 });
