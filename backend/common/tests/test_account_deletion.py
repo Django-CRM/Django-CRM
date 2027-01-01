@@ -445,7 +445,9 @@ def test_the_person_goes_and_their_work_stays(
     user_client, regular_user, user_profile, admin_profile, org_a
 ):
     email = regular_user.email
-    User.objects.filter(pk=regular_user.pk).update(name="Asha Rao")
+    User.objects.filter(pk=regular_user.pk).update(
+        name="Asha Rao", microsoft_tid="tid-1", microsoft_oid="oid-1"
+    )
     address = Address.objects.create(city="Pune", org=org_a)
     Profile.objects.filter(pk=user_profile.pk).update(
         phone="+919000000001", address=address
@@ -478,6 +480,10 @@ def test_the_person_goes_and_their_work_stays(
     user_profile.refresh_from_db()
     assert regular_user.name == "Deleted user"
     assert regular_user.email.endswith("@deleted.invalid")
+    # The Microsoft identity goes too, so signing up again with the same
+    # Microsoft account cannot land in this anonymised row.
+    assert regular_user.microsoft_tid is None
+    assert regular_user.microsoft_oid is None
     assert not regular_user.is_active
     assert user_profile.phone is None and user_profile.address is None
     assert Comment.objects.filter(pk=comment.pk, commented_by=user_profile).exists()

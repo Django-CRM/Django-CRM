@@ -97,6 +97,7 @@ nav:
       - Environment variables: self-hosting/environment-variables.md
       - Email and Celery: self-hosting/email-and-celery.md
       - Google OAuth: self-hosting/google-oauth.md
+      - Microsoft sign-in: self-hosting/microsoft-sign-in.md
       - Backups and upgrades: self-hosting/backups-and-upgrades.md
       - Security hardening: self-hosting/security-hardening.md
       - Troubleshooting: self-hosting/troubleshooting.md

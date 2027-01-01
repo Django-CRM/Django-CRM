@@ -14,6 +14,7 @@ from common.views.app_views import (
 from common.views.attachment_views import AttachmentDownloadView
 from common.views.audit_log_views import SecurityAuditLogListView
 from common.views.auth_views import (
+    AuthProvidersView,
     GoogleIdTokenView,
     GoogleOAuthCallbackView,
     LogoutView,
@@ -21,6 +22,7 @@ from common.views.auth_views import (
     MagicLinkVerifyCodeView,
     MagicLinkVerifyView,
     MeView,
+    MicrosoftOAuthCallbackView,
     OrgAwareTokenRefreshView,
     OrgSwitchView,
 )
@@ -127,6 +129,14 @@ urlpatterns = [
     path("auth/google/callback/", GoogleOAuthCallbackView.as_view()),
     # Google ID token auth for mobile apps
     path("auth/google/", GoogleIdTokenView.as_view(), name="google_id_token"),
+    # Microsoft OAuth callback with PKCE (web)
+    path(
+        "auth/microsoft/callback/",
+        MicrosoftOAuthCallbackView.as_view(),
+        name="microsoft_oauth_callback",
+    ),
+    # Which optional providers are configured, for the login page's buttons
+    path("auth/providers/", AuthProvidersView.as_view(), name="auth_providers"),
     # Magic link (passwordless) authentication
     path(
         "auth/magic-link/request/",

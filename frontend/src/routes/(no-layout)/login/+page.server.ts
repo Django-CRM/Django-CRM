@@ -7,7 +7,9 @@
  * - Server-side token exchange via Django backend (no client secret in frontend)
  * - Secure httpOnly cookies for sensitive data
  *
- * Django endpoint: POST /api/auth/google/callback/
+ * Django endpoints: POST /api/auth/google/callback/ and
+ * POST /api/auth/microsoft/callback/. Both providers redirect back to
+ * `/login`, so the state cookie that matches says which flow this is.
  */
 
 import axios from 'axios';
@@ -30,6 +32,22 @@ type Schemas = components['schemas'];
 
 const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_SCOPES = ['openid', 'email', 'profile'].join(' ');
+const MICROSOFT_AUTH_URL = 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize';
+const MICROSOFT_SCOPES = ['openid', 'profile', 'email'].join(' ');
+
+type Provider = 'google' | 'microsoft';
+
+// One cookie set per provider: both authorize URLs are generated on the same
+// page load, and each callback must find its own verifier, state and (for
+// Microsoft) nonce untouched by the other flow.
+const PROVIDER_COOKIES: Record<Provider, { state: string; verifier: string; nonce?: string }> = {
+  google: { state: 'oauth_state', verifier: 'oauth_code_verifier' },
+  microsoft: {
+    state: 'microsoft_oauth_state',
+    verifier: 'microsoft_oauth_code_verifier',
+    nonce: 'microsoft_oauth_nonce'
+  }
+};
 
 // Cookie configuration
 const COOKIE_OPTIONS = {
@@ -57,18 +75,31 @@ export const load: PageServerLoad = async ({ url, cookies, locals, getClientAddr
   const error = url.searchParams.get('error');
   const errorDescription = url.searchParams.get('error_description');
 
-  // Handle OAuth error returned from Google
+  // Handle OAuth error returned from the provider
   if (error) {
-    console.error('Google OAuth error:', error, errorDescription);
+    console.error('OAuth error:', error, errorDescription);
     return {
       google_url: null,
+      microsoft_url: null,
       error: errorDescription || `OAuth error: ${error}`
     };
   }
 
-  // Handle OAuth callback with authorization code
+  // Handle OAuth callback with authorization code. The provider is whichever
+  // state cookie the returned state matches; anything else is refused as a
+  // state mismatch by the Google branch.
   if (code) {
-    return handleOAuthCallback(code, returnedState, cookies, { getClientAddress, request });
+    const provider: Provider =
+      returnedState && returnedState === cookies.get(PROVIDER_COOKIES.microsoft.state)
+        ? 'microsoft'
+        : 'google';
+    return handleOAuthCallback(
+      code,
+      returnedState,
+      cookies,
+      { getClientAddress, request },
+      provider
+    );
   }
 
   // After the error and callback returns: Google's redirect back is not where
@@ -83,31 +114,62 @@ export const load: PageServerLoad = async ({ url, cookies, locals, getClientAddr
 
   return {
     // Null hides the button: without a client id Google answers with an error page.
-    google_url: env.GOOGLE_CLIENT_ID ? (await generateOAuthUrl(cookies)).google_url : null
+    google_url: env.GOOGLE_CLIENT_ID ? (await generateOAuthUrl(cookies)).google_url : null,
+    // Microsoft's button also needs the backend half (client ID and secret),
+    // which only the API can vouch for; see `microsoftConfigured`.
+    microsoft_url:
+      env.MICROSOFT_CLIENT_ID && (await microsoftConfigured())
+        ? (await generateMicrosoftOAuthUrl(cookies)).microsoft_url
+        : null
   };
 };
 
 /**
- * Handle the OAuth callback when Google redirects back with an authorization code
- * @param code Authorization code from Google
- * @param returnedState State parameter returned from Google
+ * Whether the API has Microsoft's client ID and secret, without which the
+ * button stays hidden. Fails closed: an unreachable API hides the button
+ * rather than offering a sign-in that cannot complete.
+ */
+async function microsoftConfigured(): Promise<boolean> {
+  try {
+    const response = await axios.get<Schemas['AuthProvidersResponse']>(
+      `${publicEnv.PUBLIC_DJANGO_API_URL}/api/auth/providers/`,
+      { timeout: 5000 }
+    );
+    return response.data.microsoft === true;
+  } catch (error) {
+    console.error('Auth providers check failed:', describeError(error));
+    return false;
+  }
+}
+
+/**
+ * Handle the OAuth callback when a provider redirects back with an authorization code
+ * @param code Authorization code from the provider
+ * @param returnedState State parameter returned from the provider
  * @param cookies SvelteKit cookies
  * @param visitor Who the API's audit row records
+ * @param provider Which provider's cookie set and callback endpoint to use
  * @returns Always redirects, to `/org` or back to `/login` with an error
  */
 async function handleOAuthCallback(
   code: string,
   returnedState: string | null,
   cookies: Cookies,
-  visitor: { getClientAddress: () => string; request: Request }
+  visitor: { getClientAddress: () => string; request: Request },
+  provider: Provider
 ): Promise<never> {
+  const names = PROVIDER_COOKIES[provider];
   // Retrieve and immediately clear OAuth cookies (one-time use)
-  const savedState = cookies.get('oauth_state');
-  const codeVerifier = cookies.get('oauth_code_verifier');
+  const savedState = cookies.get(names.state);
+  const codeVerifier = cookies.get(names.verifier);
+  const nonce = names.nonce ? cookies.get(names.nonce) : undefined;
 
-  // Clear OAuth cookies regardless of outcome
-  cookies.delete('oauth_state', { path: '/' });
-  cookies.delete('oauth_code_verifier', { path: '/' });
+  // Clear every provider's OAuth cookies regardless of outcome
+  for (const each of Object.values(PROVIDER_COOKIES)) {
+    cookies.delete(each.state, { path: '/' });
+    cookies.delete(each.verifier, { path: '/' });
+    if (each.nonce) cookies.delete(each.nonce, { path: '/' });
+  }
 
   // Validate state parameter (CSRF protection)
   if (!savedState || savedState !== returnedState) {
@@ -117,8 +179,8 @@ async function handleOAuthCallback(
     throw redirect(307, '/login?error=state_mismatch');
   }
 
-  // Validate code verifier exists
-  if (!codeVerifier) {
+  // Validate code verifier (and Microsoft's nonce) exists
+  if (!codeVerifier || (provider === 'microsoft' && !nonce)) {
     console.error('Missing PKCE code verifier - session may have expired');
     throw redirect(307, '/login?error=session_expired');
   }
@@ -126,23 +188,36 @@ async function handleOAuthCallback(
   const redirect_uri = env.GOOGLE_LOGIN_DOMAIN + '/login';
 
   try {
-    // Exchange code for tokens via Django backend
-    // The backend handles the actual token exchange with Google using the client secret
+    // Exchange code for tokens via Django backend. The backend handles the
+    // actual token exchange with the provider using the client secret.
     const apiUrl = publicEnv.PUBLIC_DJANGO_API_URL;
-    const response = await axios.post<Schemas['GoogleOAuthResponse']>(
-      `${apiUrl}/api/auth/google/callback/`,
-      {
-        code,
-        code_verifier: codeVerifier,
-        redirect_uri
-      } satisfies Schemas['GoogleOAuthRequestRequest'],
-      {
-        // The sign-in audit row, success or failure, records who signed in,
-        // and failures are capped per address; see `#lib/server/relay.js`.
-        headers: { 'Content-Type': 'application/json', ...relayHeaders(visitor) },
-        timeout: 30000
-      }
-    );
+    const headers = {
+      // The sign-in audit row, success or failure, records who signed in,
+      // and failures are capped per address; see `#lib/server/relay.js`.
+      'Content-Type': 'application/json',
+      ...relayHeaders(visitor)
+    };
+    const response =
+      provider === 'microsoft'
+        ? await axios.post<Schemas['MicrosoftOAuthResponse']>(
+            `${apiUrl}/api/auth/microsoft/callback/`,
+            {
+              code,
+              code_verifier: codeVerifier,
+              redirect_uri,
+              nonce: nonce ?? ''
+            } satisfies Schemas['MicrosoftOAuthRequestRequest'],
+            { headers, timeout: 30000 }
+          )
+        : await axios.post<Schemas['GoogleOAuthResponse']>(
+            `${apiUrl}/api/auth/google/callback/`,
+            {
+              code,
+              code_verifier: codeVerifier,
+              redirect_uri
+            } satisfies Schemas['GoogleOAuthRequestRequest'],
+            { headers, timeout: 30000 }
+          );
 
     const { access_token, refresh_token } = response.data;
 
@@ -219,6 +294,45 @@ async function generateOAuthUrl(cookies: Cookies): Promise<{ google_url: string 
   const google_login_url = `${GOOGLE_AUTH_URL}?${params.toString()}`;
 
   return { google_url: google_login_url };
+}
+
+/**
+ * Generate Microsoft OAuth URL with PKCE parameters. The `common` endpoint
+ * serves work and personal accounts; `state` and `nonce` are bound to this
+ * visitor through httpOnly cookies, and the backend checks the nonce inside
+ * the ID token against the cookie value sent with the code.
+ * @param cookies SvelteKit cookies
+ * @returns Object containing the Microsoft OAuth URL
+ */
+async function generateMicrosoftOAuthUrl(cookies: Cookies): Promise<{ microsoft_url: string }> {
+  const codeVerifier = generateCodeVerifier();
+  const codeChallenge = await generateCodeChallenge(codeVerifier);
+  const state = generateState();
+  const nonce = generateState();
+
+  const oauthCookieMaxAge = 60 * 10; // 10 minutes
+  const names = PROVIDER_COOKIES.microsoft;
+  cookies.set(names.verifier, codeVerifier, getCookieOptions(oauthCookieMaxAge));
+  cookies.set(names.state, state, getCookieOptions(oauthCookieMaxAge));
+  if (names.nonce) cookies.set(names.nonce, nonce, getCookieOptions(oauthCookieMaxAge));
+
+  // Same redirect URI as Google: both providers return to `/login`.
+  const redirect_uri = env.GOOGLE_LOGIN_DOMAIN + '/login';
+
+  const params = new URLSearchParams({
+    client_id: env.MICROSOFT_CLIENT_ID ?? '',
+    redirect_uri,
+    response_type: 'code',
+    response_mode: 'query',
+    scope: MICROSOFT_SCOPES,
+    state,
+    nonce,
+    code_challenge: codeChallenge,
+    code_challenge_method: 'S256',
+    prompt: 'select_account'
+  });
+
+  return { microsoft_url: `${MICROSOFT_AUTH_URL}?${params.toString()}` };
 }
 
 export const actions: Actions = {

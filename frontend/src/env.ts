@@ -27,6 +27,7 @@ export const variables = defineEnvVars({
     description: "Shared with the API's RELAY_SECRET so it believes the relayed visitor address."
   },
   GOOGLE_CLIENT_ID: { schema: optional },
+  MICROSOFT_CLIENT_ID: { schema: optional },
   GOOGLE_LOGIN_DOMAIN: { schema: optional },
   NODE_ENV: { schema: optional }
 });

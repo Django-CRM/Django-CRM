@@ -51,6 +51,10 @@ POSTGRES_PASSWORD=$(secret)
 # DEFAULT_FROM_EMAIL=crm@example.com
 
 # Google sign-in (optional).
+#
+# Microsoft sign-in, web only (optional).
+# MICROSOFT_CLIENT_ID=
+# MICROSOFT_CLIENT_SECRET=
 # GOOGLE_CLIENT_ID=
 # GOOGLE_CLIENT_SECRET=
 
