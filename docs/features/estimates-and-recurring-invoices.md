@@ -75,7 +75,7 @@ These actions are optional and depend on the estimate configuration.
 
 ### Converting an estimate into an invoice
 
-An estimate can be converted into an invoice through the conversion action. The conversion process marks the estimate as Accepted and creates a draft invoice.
+An estimate can be converted into an invoice through the conversion action. The conversion process marks the estimate as Accepted and creates a draft invoice. An estimate that is Declined or Expired keeps that status (from django-crm 1.78.4).
 
 The resulting invoice is created as a draft and carries over the relevant customer, document, and line-item information from the estimate. The invoice can then be reviewed and managed through the normal invoice workflow.
 

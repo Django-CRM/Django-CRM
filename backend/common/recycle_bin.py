@@ -31,6 +31,7 @@ from common.models import Activity, Attachments, Comment, DeletedRecord, RecordC
 from common.modules import available_modules, model_module
 from common.object_registry import BUILT_IN
 from common.permissions import is_org_admin
+from common.token_access import require_token_may_delete
 
 RETENTION_DAYS = 30
 OBJECTS = {
@@ -164,6 +165,9 @@ def delete(record, also=()):
     sweep(record.org_id, limit=_SWEEP)
     records = [record, *also]
     rows, links = _copy(records)
+    require_token_may_delete(
+        label.split(".")[1] for label in rows if label != record._meta.label
+    )
     DeletedRecord.objects.create(
         org_id=record.org_id,
         object_key=OBJECTS[record._meta.label].key,

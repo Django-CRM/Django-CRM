@@ -344,6 +344,21 @@ class Org(BaseModel):
         super().save(*args, **kwargs)
 
 
+class HelpCenterAddress(models.Model):
+    """Every help center address an org has used. It stays theirs, or old links
+    would open somebody else's help center. Not org-scoped: the check is across
+    orgs."""
+
+    slug = models.CharField(max_length=50, unique=True)
+    org = models.ForeignKey(Org, on_delete=models.SET_NULL, null=True, related_name="+")
+
+    class Meta:
+        db_table = "help_center_address"
+
+    def __str__(self):
+        return self.slug
+
+
 class Tags(BaseModel):
     """Tags for categorizing CRM entities (Accounts, Leads, Opportunities, etc.)"""
 

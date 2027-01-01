@@ -83,6 +83,7 @@ from cases.inbound.sns import (
 from cases.inbound.stored import StoredEmailUnavailable, stored_email
 from cases.models import EmailMessage, InboundMailbox
 from cases.serializer import InboundMailboxSerializer
+from cases.signals import claim_address
 from common.models import PortalAccessToken
 from common.modules import module_is_available
 from common.org_time import activate_org_timezone
@@ -542,7 +543,12 @@ class InboundMailboxWebhookView(APIView):
         parsed.spam_verdict = verdict
         if recipients is None:
             recipients = _header_recipients(parsed)
-        if not _addressed_to(mailbox, recipients):
+        # On a topic many orgs share, typing another org's address must not
+        # bring its mail here.
+        shared = topic_account_id(topic_arn) in settings.INBOUND_SNS_ACCOUNT_IDS
+        if not _addressed_to(mailbox, recipients) or (
+            shared and not mailbox.is_generated and not claim_address(mailbox)
+        ):
             # The topic also serves other mailboxes and this mail belongs to
             # one of them. Storing anything here, even a dropped audit row,
             # would copy another tenant's mail into this org. A 200 stops SNS

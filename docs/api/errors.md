@@ -39,6 +39,10 @@ sign-in requests also cap tokens per address (five an hour), and that limit answ
 normal `200` rather than a `429`, so the response can't be used to distinguish "rate limited" from
 "sent" from "invalid address". See [Magic links](authentication.md#magic-links).
 
+`413` means the request body is too large, and answers `{"detail": "The request is too large."}`
+(from django-crm 1.78.4). The limit is 30 MB, 1 MB for the endpoints that need no account
+(`/api/auth/`, `/api/portal/`, `/api/public/`) and 50 MB for an inbound email.
+
 ## Validation errors
 
 The dominant pattern in this codebase is not DRF's automatic one. Most views call

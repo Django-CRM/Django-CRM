@@ -57,6 +57,11 @@ Add the module's `read` scope to see them. Records of an installed app appear in
 token holding `*:read`, or one with no scopes. The activity feed and the dashboard's recent activity
 leave out records the token may not read, and a timesheet leaves out their names.
 
+From django-crm 1.78.4 deleting a record that takes others with it needs the `write` scope of each:
+an account with tickets and deals needs `accounts`, `cases` and `opportunities`, and a ticket with
+logged time needs `cases` and `time-entries`. Without one the answer is `403` and nothing is deleted;
+a bulk delete reports that record as `blocked` and goes on.
+
 `POST /api/mcp/` needs no scope of its own, although it is a `POST`. Each tool behind it names the
 scope it needs and refuses a token without it. See
 [AI agents](../integrations/ai-agents.md#connect-an-mcp-client).

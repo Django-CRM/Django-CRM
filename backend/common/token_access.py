@@ -94,6 +94,14 @@ def token_readable_entities():
     return [name for name, root in _ENTITY_RESOURCES.items() if token_may_read(root)]
 
 
+def require_token_may_delete(models):
+    """Refuse a token that would delete records it may not write."""
+    roots = {**_ENTITY_RESOURCES, "TimeEntry": "time-entries"}
+    require_token_scopes(
+        *sorted({f"{roots[name]}:write" for name in models if name in roots})
+    )
+
+
 def require_token_scopes(*needed):
     """Refuse the request with a 403 naming the first scope the token lacks."""
     scope = _missing(*needed)

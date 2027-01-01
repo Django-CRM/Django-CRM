@@ -10,8 +10,8 @@ tenant's sign-in page disclosing that a visitor is also a customer of another:
 address in two orgs is two unrelated relationships and must stay that way.
 """
 
+import functools
 import secrets
-from datetime import timedelta
 
 from django.contrib.auth.hashers import check_password, make_password
 from django.db import transaction
@@ -21,11 +21,10 @@ from rest_framework import serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from common.locks import lock_key
 from common.models import Org, PortalLoginToken
 from common.portal_auth import mint_portal_token
 from common.request_meta import client_ip
-from common.tasks import set_rls_context
+from common.tasks import set_rls_context, start_portal_login
 from common.throttles import (
     FirstRefusalThrottleMixin,
     PortalLoginIPThrottle,
@@ -33,14 +32,17 @@ from common.throttles import (
 )
 from contacts.models import Contact
 
-TOKEN_TTL = timedelta(minutes=10)
-MAX_REQUESTS_PER_HOUR = 5
 MAX_CODE_ATTEMPTS = 5
 
 # One sentence for every outcome. A different message, a different status code,
 # or a different amount of work done all leak the same fact: whether this
 # address is a customer of this org.
 GENERIC_MESSAGE = "If this email is valid, you will receive a sign-in code."
+
+
+@functools.cache
+def _no_code():
+    return make_password(secrets.token_hex(16))
 
 
 class PortalLoginRequestSerializer(serializers.Serializer):
@@ -85,57 +87,11 @@ class PortalLoginRequestView(FirstRefusalThrottleMixin, APIView):
         if not payload.is_valid():
             return generic
 
-        org = Org.objects.filter(id=org_id, is_active=True).first()
-        if org is None:
-            return generic
-
-        # `contacts` is org-scoped, so without this the lookup below runs under
-        # an empty RLS context and returns zero rows on a correctly configured
-        # database. Being allowed through the middleware is not the same as
-        # being able to read the row; see backend/docs/PORTAL_RLS.md.
-        set_rls_context(str(org.id))
-
-        contact = (
-            Contact.objects.filter(
-                org=org,
-                email__iexact=payload.validated_data["email"],
-                is_active=True,
-            )
-            .exclude(email__isnull=True)
-            .exclude(email="")
-            .first()
+        # A worker looks the contact up: done here, the time the answer takes
+        # would say whether there is one.
+        start_portal_login.delay(
+            str(org_id), payload.validated_data["email"], client_ip(request)
         )
-        if contact is None:
-            return generic
-
-        with transaction.atomic():
-            # Held, or requests at the same moment would all pass the limit.
-            lock_key(f"portal-sign-in:{contact.pk}")
-            one_hour_ago = timezone.now() - timedelta(hours=1)
-            recent = PortalLoginToken.objects.filter(
-                contact=contact, created_at__gte=one_hour_ago
-            ).count()
-            if recent >= MAX_REQUESTS_PER_HOUR:
-                return generic
-
-            # A new request retires the previous one, so a forwarded or shoulder-read
-            # older email stops working the moment the real customer asks again.
-            PortalLoginToken.objects.filter(contact=contact, is_used=False).update(
-                is_used=True, used_at=timezone.now()
-            )
-
-            raw_code = f"{secrets.randbelow(10**6):06d}"
-            token_obj = PortalLoginToken.objects.create(
-                org=org,
-                contact=contact,
-                code_hash=make_password(raw_code),
-                expires_at=timezone.now() + TOKEN_TTL,
-                ip_address=client_ip(request),
-            )
-
-        from common.tasks import send_portal_login_email
-
-        send_portal_login_email.delay(str(token_obj.id), raw_code)
         return generic
 
 
@@ -162,9 +118,8 @@ class PortalLoginVerifyView(APIView):
         contact = Contact.objects.filter(
             org=org, email__iexact=email, is_active=True
         ).first()
-        if contact is None:
-            return None
-
+        # No early answer without a contact or a live code: checking a code is
+        # slow, and a quick refusal would say there was none to check.
         token_obj = (
             PortalLoginToken.objects.select_for_update()
             .filter(
@@ -175,8 +130,11 @@ class PortalLoginVerifyView(APIView):
             )
             .order_by("-created_at")
             .first()
+            if contact is not None
+            else None
         )
         if token_obj is None:
+            check_password(code, _no_code())
             return None
 
         if not check_password(code, token_obj.code_hash):

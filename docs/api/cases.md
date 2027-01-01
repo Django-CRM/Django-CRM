@@ -176,7 +176,8 @@ already-closed case can still be edited. Two things happen on that move:
   rule and close it at once), an `Approval` row in state `approved` for that case and rule is
   required, or the answer is `400` with
   `{"errors": {"status": ["An approval is required before this case can be closed (rule: <name>)."]}}`
-  and nothing is written.
+  and nothing is written. From django-crm 1.78.4 the same `400` answers a change to a `Closed`
+  ticket's priority, case type or teams that would bring it under a rule it has no approval for.
 
 The same dating rule applies on every path that closes a ticket: `POST` (a case created as
 `"Closed"`), `PUT`, `PATCH`, the board move (`PATCH /api/cases/{id}/move/`), the bulk edit

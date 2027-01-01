@@ -5665,7 +5665,7 @@ export interface paths {
          * @description Stop at the first throttle that refuses, and list the per-client one first.
          *
          *     DRF's `check_throttles` consults every throttle even after one refuses, and
-         *     a `SimpleRateThrottle` records each request it allows. So a request the
+         *     a throttle counts each request it allows. So a request the
          *     per-client limit refused still counted toward the shared one, and a single
          *     address could fill the shared bucket alone and lock every other visitor
          *     out of signing in.
@@ -5861,7 +5861,7 @@ export interface paths {
          * @description Stop at the first throttle that refuses, and list the per-client one first.
          *
          *     DRF's `check_throttles` consults every throttle even after one refuses, and
-         *     a `SimpleRateThrottle` records each request it allows. So a request the
+         *     a throttle counts each request it allows. So a request the
          *     per-client limit refused still counted toward the shared one, and a single
          *     address could fill the shared bucket alone and lock every other visitor
          *     out of signing in.
@@ -5884,7 +5884,7 @@ export interface paths {
          * @description Stop at the first throttle that refuses, and list the per-client one first.
          *
          *     DRF's `check_throttles` consults every throttle even after one refuses, and
-         *     a `SimpleRateThrottle` records each request it allows. So a request the
+         *     a throttle counts each request it allows. So a request the
          *     per-client limit refused still counted toward the shared one, and a single
          *     address could fill the shared bucket alone and lock every other visitor
          *     out of signing in.
@@ -5909,7 +5909,7 @@ export interface paths {
          * @description Stop at the first throttle that refuses, and list the per-client one first.
          *
          *     DRF's `check_throttles` consults every throttle even after one refuses, and
-         *     a `SimpleRateThrottle` records each request it allows. So a request the
+         *     a throttle counts each request it allows. So a request the
          *     per-client limit refused still counted toward the shared one, and a single
          *     address could fill the shared bucket alone and lock every other visitor
          *     out of signing in.

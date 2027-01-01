@@ -373,9 +373,11 @@ class EstimateConvertView(APIView):
             invoice.save()
 
             # Update estimate
-            estimate.status = "Accepted"
-            # The client's own acceptance keeps its date.
-            estimate.accepted_at = estimate.accepted_at or timezone.now()
+            # A client's refusal, and a date that passed, stay on record.
+            if estimate.status not in ("Declined", "Expired"):
+                estimate.status = "Accepted"
+                # The client's own acceptance keeps its date.
+                estimate.accepted_at = estimate.accepted_at or timezone.now()
             estimate.converted_to_invoice = invoice
             estimate.save()
 

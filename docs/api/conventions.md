@@ -344,6 +344,10 @@ related data fetched in the same call:
 (`backend/leads/views/lead_views.py:412-517`.) Don't assume a detail endpoint returns its resource
 at the top level of the response; check the endpoint.
 
+Records and pickers name the people in an organization to every member. From django-crm 1.78.4 a
+person's `phone`, `address`, `date_of_joining` and `user_details.last_login` are `null` unless the
+caller is an admin or that person.
+
 ## Content types
 
 `REST_FRAMEWORK` sets no `DEFAULT_PARSER_CLASSES`, so DRF's own defaults apply: a request body may

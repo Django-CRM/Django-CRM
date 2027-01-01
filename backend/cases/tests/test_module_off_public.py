@@ -17,6 +17,7 @@ from rest_framework.test import APIClient
 
 from cases.models import Case, CsatSurvey, EmailMessage, InboundMailbox, Solution
 from cases.tasks import csat_signer, hash_csat_token, send_csat_survey
+from common import tasks
 from common.models import Comment, PortalLoginToken
 from common.portal_auth import mint_portal_token
 from common.portal_tokens import register_portal_token_hash
@@ -179,6 +180,12 @@ def test_portal_articles_close_with_the_knowledge_base(portal, org_a, article):
     assert [a["id"] for a in portal.get(suggest).json()["articles"]] == [
         str(article.id)
     ]
+
+
+@pytest.fixture(autouse=True)
+def _worker_runs_at_once(monkeypatch):
+    """The request only queues `start_portal_login`; here it runs in place."""
+    monkeypatch.setattr(tasks.start_portal_login, "delay", tasks.start_portal_login)
 
 
 def test_portal_sign_in_still_works_with_both_off(org_a, pat):
