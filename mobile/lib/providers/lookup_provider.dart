@@ -8,6 +8,7 @@ import '../data/api/schema.g.dart' as api;
 import '../data/models/lookup_models.dart';
 import '../data/models/custom_field_definition.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// Lookup providers, one AsyncNotifier per resource so the four fetches
 /// (accounts / contacts / users / tags) cache, refresh and surface
@@ -46,7 +47,7 @@ class AccountsLookupNotifier extends AsyncNotifier<List<AccountLookup>> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<List<AccountLookup>> _fetch() async {
@@ -77,7 +78,7 @@ class ContactsLookupNotifier extends AsyncNotifier<List<ContactLookup>> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<List<ContactLookup>> _fetch() async {
@@ -105,7 +106,7 @@ class UsersLookupNotifier extends AsyncNotifier<List<UserLookup>> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<List<UserLookup>> _fetch() async {
@@ -136,7 +137,7 @@ class TeamsLookupNotifier extends AsyncNotifier<List<TeamLookup>> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<List<TeamLookup>> _fetch() async {
@@ -164,7 +165,7 @@ class TagsLookupNotifier extends AsyncNotifier<List<TagLookup>> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<List<TagLookup>> _fetch() async {
@@ -234,7 +235,7 @@ class _EntityLookupNotifier extends AsyncNotifier<List<EntityLookup>> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<List<EntityLookup>> _fetch() async {

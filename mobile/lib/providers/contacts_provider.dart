@@ -5,6 +5,7 @@ import '../data/api/schema.g.dart' as api;
 import '../data/models/contact.dart';
 import '../data/models/custom_field_definition.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// Contacts, the module rather than the picker.
 ///
@@ -52,7 +53,7 @@ class ContactsNotifier extends AsyncNotifier<ContactsListData> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _fetch(offset: 0));
+    await loadState(() => _fetch(offset: 0));
   }
 
   Future<void> search(String term) async {

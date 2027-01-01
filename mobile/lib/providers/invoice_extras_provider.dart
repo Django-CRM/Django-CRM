@@ -8,6 +8,7 @@ import '../data/models/invoice_template.dart';
 import '../data/models/product.dart';
 import '../data/models/recurring_invoice.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// The five smaller invoice surfaces: estimates, recurring schedules, the
 /// product catalogue, PDF templates and the reports.
@@ -52,7 +53,7 @@ class EstimatesNotifier extends AsyncNotifier<List<Estimate>> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<void> search(String term) async {
@@ -146,7 +147,7 @@ class RecurringNotifier extends AsyncNotifier<List<RecurringInvoice>> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<void> filterByActive(bool? active) async {
@@ -218,7 +219,7 @@ class ProductsNotifier extends AsyncNotifier<List<Product>> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<void> search(String term) async {
@@ -298,7 +299,7 @@ class InvoiceTemplatesNotifier extends AsyncNotifier<List<InvoiceTemplate>> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<List<InvoiceTemplate>> _fetch() async {

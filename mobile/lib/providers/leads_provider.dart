@@ -8,6 +8,7 @@ import '../data/models/lead.dart';
 import '../data/models/lead_board.dart' show LeadStageRef;
 import '../data/models/comment.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// Bundle returned by [LeadsNotifier.getLeadDetail]. The detail endpoint
 /// returns the lead alongside lookups (custom-field schema, attachments,
@@ -429,7 +430,7 @@ class LeadsNotifier extends AsyncNotifier<LeadsListData> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _fetchPage(offset: 0));
+    await loadState(() => _fetchPage(offset: 0));
   }
 
   Future<void> loadMore() async {
@@ -437,7 +438,7 @@ class LeadsNotifier extends AsyncNotifier<LeadsListData> {
     if (current == null || !current.hasMore) return;
     if (state.isLoading) return;
 
-    state = await AsyncValue.guard(() async {
+    await loadState(() async {
       final next = await _fetchPage(offset: current.currentOffset);
       return current.copyWith(
         leads: [...current.leads, ...next.leads],

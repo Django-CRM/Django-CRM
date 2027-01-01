@@ -4,6 +4,7 @@ import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
 import '../data/models/lead_intake.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// The list answered 404: this API predates lead webhooks.
 class LeadIntakesNotOffered implements Exception {
@@ -41,7 +42,7 @@ class LeadIntakesNotifier extends AsyncNotifier<List<LeadIntake>> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   /// Only `is_active` is sent. Null on success, else the sentence to show.

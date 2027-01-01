@@ -28,7 +28,7 @@
   <title>{data.article.title}</title>
 </svelte:head>
 
-<PortalShell>
+<PortalShell signedIn>
   <a class="back" href={resolve('portal/articles')}>Back to help articles</a>
 
   <article>

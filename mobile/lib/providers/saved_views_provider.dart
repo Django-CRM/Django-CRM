@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// A list a saved view can belong to, by the `module` the API files it under:
 /// the six built-in lists, or `obj:<key>` for a custom object's records.
@@ -148,7 +149,7 @@ class SavedViewsNotifier extends AsyncNotifier<SavedViewsState> {
   /// Read the list again. The rows already on screen stay until the answer
   /// arrives, rather than blanking the sheet between a write and its reload.
   Future<void> reload() async {
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<String?> save(String name, Map<String, List<String>> filters) =>

@@ -4,6 +4,7 @@ import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
 import '../data/models/app_notification.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 export '../services/api_service.dart' show ApiResponse;
 
@@ -72,7 +73,7 @@ class NotificationsNotifier extends AsyncNotifier<NotificationFeed> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   /// Fetch again without clearing what is on screen: the badge reads zero

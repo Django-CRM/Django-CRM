@@ -4,6 +4,7 @@ import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
 import '../data/models/calendar_feed.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// Your own task calendar feed.
 ///
@@ -17,7 +18,7 @@ class CalendarFeedNotifier extends AsyncNotifier<CalendarFeed> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<CalendarFeed> _fetch() async {

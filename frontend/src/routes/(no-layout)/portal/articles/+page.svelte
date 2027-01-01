@@ -18,7 +18,7 @@
   <title>Help articles</title>
 </svelte:head>
 
-<PortalShell>
+<PortalShell signedIn>
   <header class="head">
     <h1>Help articles</h1>
     <a class="btn" href={resolve('portal/cases')}>Your requests</a>

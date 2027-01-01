@@ -10,6 +10,7 @@ import '../data/models/email_message.dart';
 import '../data/models/solution.dart';
 import '../data/models/time_entry.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// Paginated tickets snapshot, wrapped by AsyncValue.
 class TicketsListData {
@@ -92,9 +93,7 @@ class TicketsNotifier extends AsyncNotifier<TicketsListData> {
     TicketListFilters filters = const TicketListFilters(),
   }) async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(
-      () => _fetchPage(offset: 0, filters: filters),
-    );
+    await loadState(() => _fetchPage(offset: 0, filters: filters));
   }
 
   Future<void> loadMore({
@@ -104,7 +103,7 @@ class TicketsNotifier extends AsyncNotifier<TicketsListData> {
     if (current == null || !current.hasMore) return;
     if (state.isLoading) return;
 
-    state = await AsyncValue.guard(() async {
+    await loadState(() async {
       final next = await _fetchPage(
         offset: current.currentOffset,
         filters: filters,

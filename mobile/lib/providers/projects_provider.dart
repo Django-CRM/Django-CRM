@@ -6,6 +6,7 @@ import '../data/models/project.dart';
 import '../data/models/task.dart';
 import '../data/models/time_entry.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// The list's filters, each a query parameter of `GET /api/projects/`.
 class ProjectFilters {
@@ -140,13 +141,13 @@ class ProjectsNotifier extends AsyncNotifier<ProjectsListData> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _fetch(_filters, offset: 0));
+    await loadState(() => _fetch(_filters, offset: 0));
   }
 
   Future<void> loadMore() async {
     final current = state.value;
     if (current == null || !current.hasMore || state.isLoading) return;
-    state = await AsyncValue.guard(() async {
+    await loadState(() async {
       final next = await _fetch(
         current.filters,
         offset: current.projects.length,

@@ -30,6 +30,8 @@ from common.tasks import clear_rls_context, set_rls_context
 
 logger = logging.getLogger(__name__)
 
+LATEST_REMINDER = timedelta(days=7)
+
 
 def overdue_candidates(org, today):
     """The invoices ``check_overdue_invoices`` marks Overdue on ``today``."""
@@ -625,8 +627,11 @@ def _queue_reminders(org):
                 last_sent = None  # that was the one before it was due
             if after and days_overdue >= after:
                 first_day = invoice.due_date + timedelta(days=after)
+                # One that should have gone over a week ago is let go, so the
+                # job's first day does not write to every old customer.
+                since = max(back_on or date.min, today - LATEST_REMINDER)
                 should_send = today >= _reminder_day(
-                    first_day, last_sent, reminder_interval_days, back_on
+                    first_day, last_sent, reminder_interval_days, since
                 )
 
         if should_send:

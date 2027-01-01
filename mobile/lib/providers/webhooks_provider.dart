@@ -4,6 +4,7 @@ import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
 import '../data/models/webhook.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// Outbound webhooks, mirroring `/settings/webhooks` on the web.
 ///
@@ -64,7 +65,7 @@ class WebhooksNotifier extends AsyncNotifier<WebhooksState> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<WebhooksState> _fetch() async {

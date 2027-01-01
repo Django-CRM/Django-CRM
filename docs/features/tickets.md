@@ -421,6 +421,7 @@ Portal tokens are rejected outside `/api/portal/` with `403`, and deactivating t
 changing their email invalidates active tokens on the next request. Because the email opens the
 contact's tickets, only an admin can change it, or merge the contact, while the contact has a ticket
 the person editing cannot open.
+A **Sign out** button on every signed-in portal page ends the session in that browser.
 
 Portal contacts see only active tickets they are named on (`PortalBaseView._my_cases` in
 `backend/cases/portal_views.py`, contact-scoped rather than account-scoped). They can create

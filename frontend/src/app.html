@@ -9,7 +9,6 @@
       rel="stylesheet"
     />
     <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-JNWHD22PPN"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag() {
@@ -19,6 +18,15 @@
 
       // Tab titles carry customer names, so Google gets this one instead.
       gtag('config', 'G-JNWHD22PPN', { page_title: 'BottleCRM' });
+
+      // Not on a page whose address is a credential (`#lib/public-links.ts`):
+      // Google is sent the address.
+      if (!/\/(login\/verify|portal\/(invoice|estimate)|csat)(\/|$)/.test(location.pathname)) {
+        const tag = document.createElement('script');
+        tag.async = true;
+        tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-JNWHD22PPN';
+        document.head.append(tag);
+      }
     </script>
     <meta charset="utf-8" />
     <link rel="icon" href="%sveltekit.assets%/logo.png" />
