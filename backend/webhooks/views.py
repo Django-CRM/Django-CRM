@@ -35,6 +35,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from common.audit_log import audit_log
+from common.locks import lock_org
 from common.lookups import get_scoped_or_404
 from common.pagination import CappedLimitOffsetPagination
 from common.permissions import HasOrgContext, IsOrgAdmin
@@ -119,8 +120,10 @@ class WebhookListCreateView(WebhookBaseView):
         request=WebhookEndpointSerializer,
         responses={201: WebhookEndpointCreatedSerializer},
     )
+    @transaction.atomic
     def post(self, request):
         org = request.profile.org
+        lock_org(org)
         if _admin_endpoints(org).count() >= MAX_ENDPOINTS_PER_ORG:
             return _error(
                 f"An organization can have at most {MAX_ENDPOINTS_PER_ORG} webhooks."

@@ -340,12 +340,12 @@ class CaseRequestApprovalView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-        # Reject when a still-open request exists for the same case+rule.
-        existing = (
-            Approval.objects.select_for_update()
-            .filter(case=case, rule=rule, state="pending")
-            .first()
-        )
+        # Reject when a still-open request exists for the same case+rule. The
+        # lock is on the case: a request not made yet has no row to hold.
+        type(case).objects.select_for_update(no_key=True).get(pk=case.pk)
+        existing = Approval.objects.filter(
+            case=case, rule=rule, state="pending"
+        ).first()
         if existing is not None:
             return Response(
                 {

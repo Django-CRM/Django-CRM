@@ -155,9 +155,12 @@ def _copy(records):
 def delete(record, also=()):
     """Delete `record`, and the `also` of its own kind with it, into the bin.
 
-    Raises `ProtectedError` where a plain delete would."""
+    Raises `ProtectedError` where a plain delete would. Does nothing when a
+    request at the same moment has already deleted it."""
     from common.signals import get_entity_name
 
+    if not type(record)._base_manager.select_for_update().filter(pk=record.pk):
+        return
     sweep(record.org_id, limit=_SWEEP)
     records = [record, *also]
     rows, links = _copy(records)
@@ -380,10 +383,18 @@ def purge(entry):
             continue
         if not isinstance(model._meta.pk, models.UUIDField):
             continue
+        ids = {str(values[model._meta.pk.attname]) for values in saved}
+        # A record that is live again keeps its own.
+        ids -= {
+            str(pk)
+            for pk in model._base_manager.filter(pk__in=ids).values_list(
+                "pk", flat=True
+            )
+        }
         of_these = {
             "org_id": entry.org_id,
             "content_type": ContentType.objects.get_for_model(model),
-            "object_id__in": [values[model._meta.pk.attname] for values in saved],
+            "object_id__in": ids,
         }
         Comment.objects.filter(**of_these).delete()
         files += Attachments.objects.filter(**of_these)

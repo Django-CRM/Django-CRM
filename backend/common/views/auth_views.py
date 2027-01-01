@@ -7,6 +7,7 @@ from datetime import timedelta
 import requests
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
+from django.db import transaction
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
@@ -16,6 +17,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from common import serializer
+from common.locks import lock_key
 from common.lookups import active_memberships
 from common.models import Org, Profile, User
 from common.permissions import is_org_admin
@@ -827,7 +829,6 @@ class OrgAwareTokenRefreshView(APIView):
         },
     )
     def post(self, request):
-        from django.db import transaction
         from rest_framework_simplejwt.exceptions import TokenError
         from rest_framework_simplejwt.tokens import RefreshToken as BaseRefreshToken
 
@@ -883,7 +884,10 @@ class OrgAwareTokenRefreshView(APIView):
             # `profile` is None when there is no org context, which is exactly
             # what for_user_and_org expects.
             with transaction.atomic():
-                token.blacklist()
+                _, first = token.blacklist()
+                if not first:
+                    # Spent by another request since it was read above.
+                    raise TokenError("Token is blacklisted")
                 new_token = OrgAwareRefreshToken.for_user_and_org(user, org, profile)
 
             audit_log.token_refresh(user, org, request)
@@ -1067,8 +1071,6 @@ class OrgSwitchView(APIView):
         },
     )
     def post(self, request):
-        from django.db import transaction
-
         from common.audit_log import audit_log
 
         org_id = request.data.get("org_id")
@@ -1175,35 +1177,39 @@ class MagicLinkRequestView(FirstRefusalThrottleMixin, APIView):
         email = serializer_obj.validated_data["email"].lower()
         delivery = serializer_obj.validated_data.get("delivery", "link")
 
-        # Rate limit: max 5 tokens per email per hour
-        one_hour_ago = timezone.now() - timedelta(hours=1)
-        recent_count = MagicLinkToken.objects.filter(
-            email=email, created_at__gte=one_hour_ago
-        ).count()
-        if recent_count >= 5:
-            return generic_response
+        with transaction.atomic():
+            lock_key(f"sign-in:{email}")
+            # Rate limit: max 5 tokens per email per hour, however many ask at once.
+            one_hour_ago = timezone.now() - timedelta(hours=1)
+            recent_count = MagicLinkToken.objects.filter(
+                email=email, created_at__gte=one_hour_ago
+            ).count()
+            if recent_count >= 5:
+                return generic_response
 
-        # Invalidate any existing unused tokens for this email
-        MagicLinkToken.objects.filter(email=email, is_used=False).update(is_used=True)
+            # Invalidate any existing unused tokens for this email
+            MagicLinkToken.objects.filter(email=email, is_used=False).update(
+                is_used=True
+            )
 
-        # For code delivery, generate a 6-digit OTP. Plaintext stays in memory
-        # only long enough to ship to the Celery task; the row stores only the
-        # PBKDF2 hash.
-        raw_code = None
-        code_hash = ""
-        if delivery == "code":
-            raw_code = f"{secrets.randbelow(10**6):06d}"
-            code_hash = make_password(raw_code)
+            # For code delivery, generate a 6-digit OTP. Plaintext stays in memory
+            # only long enough to ship to the Celery task; the row stores only the
+            # PBKDF2 hash.
+            raw_code = None
+            code_hash = ""
+            if delivery == "code":
+                raw_code = f"{secrets.randbelow(10**6):06d}"
+                code_hash = make_password(raw_code)
 
-        # Create new token
-        token_obj = MagicLinkToken.objects.create(
-            email=email,
-            token=secrets.token_hex(32),
-            delivery=delivery,
-            code_hash=code_hash,
-            expires_at=timezone.now() + timedelta(minutes=10),
-            ip_address=client_ip(request),
-        )
+            # Create new token
+            token_obj = MagicLinkToken.objects.create(
+                email=email,
+                token=secrets.token_hex(32),
+                delivery=delivery,
+                code_hash=code_hash,
+                expires_at=timezone.now() + timedelta(minutes=10),
+                ip_address=client_ip(request),
+            )
 
         # Send email via Celery. Pass raw_code only when delivery is "code".
         send_magic_link_email.delay(str(token_obj.id), raw_code=raw_code)
@@ -1406,7 +1412,6 @@ class MagicLinkVerifyCodeView(APIView):
     )
     def post(self, request):
         from django.contrib.auth.hashers import check_password
-        from django.db import transaction
 
         from common.audit_log import audit_log
         from common.models import MagicLinkToken
