@@ -6,10 +6,12 @@
   import { enhance } from '#lib/enhance.js';
 
   import imgGoogle from '#lib/assets/images/google.svg';
+  import imgMicrosoft from '#lib/assets/images/microsoft.svg';
   import imgLogo from '#lib/assets/images/logo.png';
   import { Mail, Check, Columns3, LifeBuoy, Receipt } from '@lucide/svelte';
 
-  let { data = {} }: { data?: { google_url?: string | null } } = $props();
+  let { data = {} }: { data?: { google_url?: string | null; microsoft_url?: string | null } } =
+    $props();
 
   let isLoading = $state(false);
   let email = $state('');
@@ -17,7 +19,7 @@
   let isSendingLink = $state(false);
   let magicLinkError = $state('');
 
-  function handleGoogleLogin() {
+  function handleProviderLogin() {
     isLoading = true;
   }
 
@@ -76,24 +78,46 @@
           <p>Welcome back. Choose how you'd like to continue.</p>
         </div>
 
-        {#if data.google_url}
-          <!-- Google's mark keeps a white tile so it stays legible on Accent. -->
-          <a
-            href={data.google_url}
-            rel="external"
-            onclick={handleGoogleLogin}
-            class="v2-btn v2-btn-primary v2-btn-block"
-            style:pointer-events={isLoading ? 'none' : null}
-            style:opacity={isLoading ? '0.85' : null}
-          >
-            {#if isLoading}
-              <span class="v2-spin"></span>
-              <span>Redirecting…</span>
-            {:else}
-              <img src={imgGoogle} alt="" class="v2-auth-gicon" />
-              <span>Continue with Google</span>
-            {/if}
-          </a>
+        {#if data.google_url || data.microsoft_url}
+          {#if data.google_url}
+            <!-- Google's mark keeps a white tile so it stays legible on Accent. -->
+            <a
+              href={data.google_url}
+              rel="external"
+              onclick={handleProviderLogin}
+              class="v2-btn v2-btn-primary v2-btn-block"
+              style:pointer-events={isLoading ? 'none' : null}
+              style:opacity={isLoading ? '0.85' : null}
+            >
+              {#if isLoading}
+                <span class="v2-spin"></span>
+                <span>Redirecting…</span>
+              {:else}
+                <img src={imgGoogle} alt="" class="v2-auth-gicon" />
+                <span>Continue with Google</span>
+              {/if}
+            </a>
+          {/if}
+
+          {#if data.microsoft_url}
+            <a
+              href={data.microsoft_url}
+              rel="external"
+              onclick={handleProviderLogin}
+              class="v2-btn v2-btn-block"
+              class:v2-btn-primary={!data.google_url}
+              style:pointer-events={isLoading ? 'none' : null}
+              style:opacity={isLoading ? '0.85' : null}
+            >
+              {#if isLoading}
+                <span class="v2-spin"></span>
+                <span>Redirecting…</span>
+              {:else}
+                <img src={imgMicrosoft} alt="" class="v2-auth-gicon" />
+                <span>Continue with Microsoft</span>
+              {/if}
+            </a>
+          {/if}
 
           <div class="v2-auth-divider">or</div>
         {/if}
@@ -128,7 +152,7 @@
             <button
               type="submit"
               class="v2-btn v2-btn-block"
-              class:v2-btn-primary={!data.google_url}
+              class:v2-btn-primary={!data.google_url && !data.microsoft_url}
               disabled={isSendingLink}
             >
               {#if isSendingLink}

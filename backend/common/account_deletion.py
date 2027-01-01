@@ -457,6 +457,10 @@ def _forget_person(user):
     user.email = f"deleted-{user.pk}@deleted.invalid"
     user.name = DELETED_NAME
     user.profile_pic = None
+    # Freed with the email, so signing up again with the same Microsoft
+    # account starts a new user instead of landing in this anonymised row.
+    user.microsoft_tid = None
+    user.microsoft_oid = None
     user.activation_key = None
     user.key_expires = None
     user.last_login = None

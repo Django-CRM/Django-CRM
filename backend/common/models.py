@@ -56,6 +56,12 @@ class User(AbstractBaseUser, PermissionsMixin):
     # Set when the owner asked to delete the account (`common.account_deletion`).
     # Inactive without it means somebody else disabled the account.
     deletion_requested_at = models.DateTimeField(null=True, blank=True)
+    # Microsoft's permanent account identifier, stored on first Microsoft
+    # sign-in (`MicrosoftOAuthCallbackView`) so a returning user is recognised
+    # by it rather than by an email address that can change or pass to another
+    # person. Both or neither; never serialised.
+    microsoft_tid = models.CharField(max_length=64, null=True, blank=True)
+    microsoft_oid = models.CharField(max_length=64, null=True, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
@@ -67,6 +73,22 @@ class User(AbstractBaseUser, PermissionsMixin):
         verbose_name_plural = "Users"
         db_table = "users"
         ordering = ("-is_active",)
+        constraints = [
+            models.UniqueConstraint(
+                fields=["microsoft_tid", "microsoft_oid"],
+                condition=models.Q(
+                    microsoft_tid__isnull=False, microsoft_oid__isnull=False
+                ),
+                name="unique_microsoft_identity",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(microsoft_tid__isnull=True, microsoft_oid__isnull=True)
+                    | models.Q(microsoft_tid__isnull=False, microsoft_oid__isnull=False)
+                ),
+                name="microsoft_identity_both_or_neither",
+            ),
+        ]
 
     def save(self, *args, **kwargs):
         # On first save only, fall back to the email local-part when no name
