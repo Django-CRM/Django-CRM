@@ -15,7 +15,7 @@
  * is rebuilt through `URLSearchParams` onto this page's own path, so it cannot
  * send anyone anywhere else.
  */
-import { fail, redirect, type Cookies, type RequestEvent } from '@sveltejs/kit';
+import { error, fail, redirect, type Cookies, type RequestEvent } from '@sveltejs/kit';
 import { apiRequest } from '#lib/api-helpers.js';
 import { apiErrorBody, apiStatus, firstMessage, type ApiErrorBody } from '#lib/api-errors.js';
 import { pickFilters, type Spec } from '#lib/v2/saved-views.js';
@@ -118,13 +118,26 @@ export async function loadSavedViews(
   }
 }
 
+/** Longer than any list page's own address. */
+const QUERY_MAX = 8000;
+
+/**
+ * The list's filters as the form sent them. The length comes first: parsing
+ * slows with the square of it, and holds the whole server meanwhile.
+ */
+function sentQuery(form: FormData) {
+  const query = String(form.get('query') ?? '');
+  if (query.length > QUERY_MAX) error(413, 'Too many filters.');
+  return new URLSearchParams(query);
+}
+
 /**
  * The page URL a saved-view action returns to.
  *
  * @param url the action's URL; its path is the list page's
  */
 function backTo(url: URL, form: FormData) {
-  const qs = new URLSearchParams(String(form.get('query') ?? '')).toString();
+  const qs = sentQuery(form).toString();
   return qs ? `${url.pathname}?${qs}` : url.pathname;
 }
 
@@ -145,6 +158,7 @@ export function savedViewActions(list: keyof typeof SAVED_VIEW_KEYS | CustomList
     fallback: string
   ) {
     const form = await request.formData();
+    const next = backTo(url, form);
     try {
       const refusal = await send(form, cookies);
       if (typeof refusal === 'string') return fail(400, { savedViewError: refusal });
@@ -158,7 +172,7 @@ export function savedViewActions(list: keyof typeof SAVED_VIEW_KEYS | CustomList
             : (firstSentence(apiErrorBody(err)) ?? readableError(err, fallback))
       });
     }
-    redirect(303, backTo(url, form));
+    redirect(303, next);
   }
 
   const viewId = (form: FormData) => {
@@ -173,7 +187,7 @@ export function savedViewActions(list: keyof typeof SAVED_VIEW_KEYS | CustomList
         async (form, cookies) => {
           const name = String(form.get('name') ?? '').trim();
           if (!name) return 'Give the view a name.';
-          const query = new URLSearchParams(String(form.get('query') ?? ''));
+          const query = sentQuery(form);
           const { module, spec } =
             typeof list === 'function'
               ? await list(event)

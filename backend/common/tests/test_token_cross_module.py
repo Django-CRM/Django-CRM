@@ -6,6 +6,7 @@ Each test pairs the narrow token with one that holds the scope, or a session.
 """
 
 import json
+import uuid
 from datetime import timedelta
 
 import pytest
@@ -14,7 +15,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import Account
 from cases.models import Case, TimeEntry
-from common.models import Comment, PersonalAccessToken
+from common.models import Activity, Comment, PersonalAccessToken
 from common.scopes import required_scopes
 from contacts.models import Contact
 from invoices.models import Invoice
@@ -337,3 +338,55 @@ class TestListingAnotherModule:
         assert case["account"]["name"] == "Acme"
         assert case["contacts"][0]["email"] == "cee@example.com"
         assert case["time_summary"] is None
+
+
+@pytest.mark.django_db
+class TestActivityFeeds:
+    """A feed names records of every module."""
+
+    @pytest.fixture
+    def feed(self, org_a, admin_profile, records):
+        for kind in ("Lead", "Account", "Case"):
+            Activity.objects.create(
+                org=org_a,
+                user=admin_profile,
+                action="CREATE",
+                entity_type=kind,
+                entity_id=uuid.uuid4(),
+                entity_name=f"a {kind}",
+            )
+
+    def _kinds(self, client, url):
+        return {a["entity_type"] for a in client.get(url).json()["activities"]}
+
+    @pytest.mark.parametrize(
+        ("url", "scope"),
+        [
+            ("/api/activities/?limit=50", "activities:read"),
+            ("/api/dashboard/", "dashboard:read"),
+        ],
+    )
+    def test_only_what_the_token_may_read(self, admin_profile, feed, url, scope):
+        assert self._kinds(_token(admin_profile, scope), url) == set()
+        assert self._kinds(_token(admin_profile, scope, "leads:read"), url) == {"Lead"}
+        everything = {"Lead", "Account", "Case"}
+        assert everything <= self._kinds(_token(admin_profile, ALL), url)
+        assert everything <= self._kinds(_token(admin_profile), url)
+
+    def test_timesheet_names_no_ticket(self, admin_profile, records):
+        url = "/api/time-entries/timesheet/"
+
+        def cases(*scopes):
+            days = _token(admin_profile, *scopes).get(url).json()["days"]
+            return [e["case"] for day in days for e in day["entries"]]
+
+        now = timezone.now()
+        TimeEntry.objects.create(
+            case=records["case"],
+            org=admin_profile.org,
+            profile=admin_profile,
+            started_at=now - timedelta(minutes=1),
+        )
+        assert set(map(str, cases("time-entries:read"))) == {"None"}
+        named = cases("time-entries:read", "cases:read")
+        assert "Printer" in [c["name"] for c in named if c]

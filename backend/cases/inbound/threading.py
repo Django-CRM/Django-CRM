@@ -12,6 +12,9 @@ from cases.models import Case, EmailMessage
 
 from .parser import ParsedEmail
 
+# Ids looked up for one email. The sender writes the list.
+MAX_REFERENCES = 50
+
 # Subject-line fallback: `[Case #<short-id>]` where short-id is the first
 # 8 hex chars of the case UUID. Used only when RFC headers can't thread.
 _SUBJECT_FALLBACK_RE = re.compile(r"\[Case #([0-9a-f]{8})(?:[0-9a-f-]*)?\]", re.I)
@@ -60,7 +63,11 @@ def find_existing_case(parsed: ParsedEmail, org) -> Optional[ThreadMatch]:
     candidate_ids: list[str] = []
     if parsed.in_reply_to:
         candidate_ids.append(parsed.in_reply_to)
-    candidate_ids.extend(parsed.references)
+    references = parsed.references
+    if len(references) > MAX_REFERENCES:
+        # The first started the thread, and the last are the nearest replies.
+        references = [references[0], *references[1 - MAX_REFERENCES :]]
+    candidate_ids.extend(references)
     # de-dupe while preserving order
     seen: set[str] = set()
     candidate_ids = [c for c in candidate_ids if not (c in seen or seen.add(c))]

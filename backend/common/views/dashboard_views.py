@@ -23,7 +23,7 @@ from common.modules import (
 )
 from common.object_registry import BUILT_IN, all_objects
 from common.permissions import HasOrgContext, can_mass_import, is_org_admin
-from common.token_access import only_token_readable
+from common.token_access import only_token_readable, token_readable_entities
 from contacts.access import visible_contacts_qs
 from contacts.models import Contact
 from invoices.models import UNPAID_STATUSES, Invoice
@@ -142,9 +142,14 @@ def _readable_activities(profile):
     off (Event, Document and Team have no entry, and nothing writes them today)
     is hidden, and so is an activity whose record has since been deleted,
     because no read rule can match a row that no longer exists.
+
+    A narrow token gets only the types it may read, admin's or not.
     """
     org = profile.org
     qs = Activity.objects.filter(org=org)
+    named = token_readable_entities()
+    if named is not None:
+        qs = qs.filter(entity_type__in=named)
     if is_org_admin(profile):
         available = available_modules(org)
         off = [n for n, key in _MODEL_NAME_MODULES.items() if key not in available]
