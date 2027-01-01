@@ -9,7 +9,9 @@ async function send({
   type = FORM,
   params = {},
   user,
-  answer = 'text/html'
+  answer = 'text/html',
+  policy,
+  origin = 'http://app.test'
 }: {
   path?: string;
   body?: string;
@@ -17,9 +19,11 @@ async function send({
   params?: Record<string, string>;
   user?: object;
   answer?: string;
+  policy?: string;
+  origin?: string;
 }) {
   let seen: string | null = null;
-  const request = new Request(`http://app.test${path}`, {
+  const request = new Request(`${origin}${path}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: body === undefined ? {} : { 'content-type': type },
     body
@@ -27,7 +31,9 @@ async function send({
   const event = { request, params, url: new URL(request.url), locals: { user } } as any;
   const resolve = vi.fn(async () => {
     seen = await request.text();
-    return new Response('ok', { headers: { 'content-type': answer } });
+    return new Response('ok', {
+      headers: { 'content-type': answer, ...(policy && { 'content-security-policy': policy }) }
+    });
   });
   const response = await guardRequest({ event, resolve } as any);
   return { response, resolve, seen: () => seen };
@@ -97,11 +103,23 @@ describe('an id in the address', () => {
 describe('the headers of a page', () => {
   it('keep it out of other sites, and a signed-in one out of caches', async () => {
     const open = (await send({})).response.headers;
-    expect(open.get('content-security-policy')).toBe("frame-ancestors 'self'");
+    expect(open.get('content-security-policy')).toBe("script-src 'none'; frame-ancestors 'self'");
+    expect(open.get('strict-transport-security')).toBeNull();
     expect(open.get('x-content-type-options')).toBe('nosniff');
     expect(open.get('cache-control')).toBeNull();
     const mine = (await send({ user: { id: 'u' } })).response.headers;
     expect(mine.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('leave the policy SvelteKit wrote alone', async () => {
+    const policy = "script-src 'self' 'nonce-abc'";
+    const { response } = await send({ policy });
+    expect(response.headers.get('content-security-policy')).toBe(policy);
+  });
+
+  it('keep the browser on https once it is there', async () => {
+    const { response } = await send({ origin: 'https://app.test' });
+    expect(response.headers.get('strict-transport-security')).toBe('max-age=31536000');
   });
 
   it('are left off a download', async () => {

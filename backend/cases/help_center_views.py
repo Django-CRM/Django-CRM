@@ -24,7 +24,6 @@ from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
 from cases.kb_text import snippet, text_match
@@ -38,7 +37,7 @@ from common.modules import module_is_available
 from common.pagination import CappedLimitOffsetPagination
 from common.request_meta import client_ip
 from common.tasks import set_rls_context
-from common.throttles import FirstRefusalThrottleMixin
+from common.throttles import FirstRefusalThrottleMixin, SimpleRateThrottle
 
 # A search term longer than this is not a question anybody typed.
 SEARCH_MAX = 200

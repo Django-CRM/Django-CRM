@@ -36,7 +36,6 @@ from rest_framework.negotiation import BaseContentNegotiation
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
-from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
 from common.audit_log import audit_log
@@ -48,7 +47,7 @@ from common.org_time import activate_org_timezone
 from common.permissions import HasOrgContext
 from common.request_meta import client_ip
 from common.tasks import set_rls_context
-from common.throttles import FirstRefusalThrottleMixin
+from common.throttles import FirstRefusalThrottleMixin, SimpleRateThrottle
 from tasks.access import visible_tasks_qs
 
 # What the feed carries, all owner decisions: open tasks only, due from 90 days

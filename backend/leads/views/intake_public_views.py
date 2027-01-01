@@ -47,7 +47,6 @@ from rest_framework.negotiation import BaseContentNegotiation
 from rest_framework.permissions import AllowAny
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
-from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
 from common.models import PortalAccessToken
@@ -56,6 +55,7 @@ from common.org_time import activate_org_timezone
 from common.portal_tokens import resolve_portal_org
 from common.request_meta import client_ip
 from common.tasks import set_rls_context
+from common.throttles import SimpleRateThrottle
 from leads.campaigns import read_tags
 from leads.intake import IncomingLead, IntakeResult, receive_lead
 from leads.intake_presets import preset_for, read_post

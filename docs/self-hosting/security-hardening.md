@@ -27,6 +27,13 @@ elsewhere in Self-hosting. This page is the checklist, with pointers to the deta
 - **Redact public-link tokens from your reverse proxy's access log.** The application scrubs its
   own logs, but nginx, Caddy or a load balancer in front of it records every path it forwards. See
   [Public-link tokens in logs](#public-link-tokens-in-logs) below.
+- **Let the web app's script policy through your proxy.** Every page is sent with a
+  `Content-Security-Policy` that lets only the app's own scripts run (`csp` in
+  `frontend/vite.config.js`). A proxy or CDN feature that adds its own script to pages is refused by
+  the browser; turn that feature off, or add its address to `script-src` and rebuild. Over https the
+  app also sends `Strict-Transport-Security`.
+- **Set `CACHE_URL`** when more than one worker runs, or every rate limit is counted per worker. See
+  [Environment variables](environment-variables.md).
 - **Don't set `ENV_TYPE=prod` casually.** It's not just a flag: it makes `AWS_BUCKET_NAME`,
   `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SES_REGION_NAME`, `AWS_SES_REGION_ENDPOINT` and
   `SENTRY_DSN` mandatory (a `KeyError` at startup if any is missing), switches email to Amazon SES,

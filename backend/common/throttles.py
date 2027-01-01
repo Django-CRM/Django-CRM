@@ -20,16 +20,54 @@ it:
 All of them need the shared cache `crm/settings.py` builds from `CACHE_URL`.
 """
 
-from rest_framework.throttling import SimpleRateThrottle, UserRateThrottle
+from rest_framework import throttling
 
 from common.request_meta import client_ip
+
+
+class CountedThrottleMixin:
+    """Counts each request in one step of the cache.
+
+    DRF reads the list of past requests and then writes it back, so requests
+    sent at the same moment all read the same list and all pass, whatever the
+    limit. Here the count is of this period plus what is left of the last one,
+    weighted by how much of it still lies inside the window.
+    """
+
+    def allow_request(self, request, view):
+        key = self.get_cache_key(request, view)
+        if self.rate is None or key is None:
+            return True
+        now = self.timer()
+        period, into = divmod(now, self.duration)
+        period = int(period)
+        self.left_in_period = self.duration - into
+        before = min(self.cache.get(f"{key}:{period - 1}", 0), self.num_requests)
+        carried = before * self.left_in_period / self.duration
+        this = f"{key}:{period}"
+        self.cache.add(this, 0, self.duration * 2)
+        if self.cache.incr(this) + carried <= self.num_requests:
+            return True
+        self.cache.decr(this)  # A refused request uses up nothing.
+        return False
+
+    def wait(self):
+        return self.left_in_period
+
+
+class SimpleRateThrottle(CountedThrottleMixin, throttling.SimpleRateThrottle):
+    """Use these two, never DRF's own."""
+
+
+class UserRateThrottle(CountedThrottleMixin, throttling.UserRateThrottle):
+    pass
 
 
 class FirstRefusalThrottleMixin:
     """Stop at the first throttle that refuses, and list the per-client one first.
 
     DRF's `check_throttles` consults every throttle even after one refuses, and
-    a `SimpleRateThrottle` records each request it allows. So a request the
+    a throttle counts each request it allows. So a request the
     per-client limit refused still counted toward the shared one, and a single
     address could fill the shared bucket alone and lock every other visitor
     out of signing in.
