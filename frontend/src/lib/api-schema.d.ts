@@ -641,6 +641,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/microsoft/callback/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Handle Microsoft authorization code exchange with PKCE (web). */
+        post: operations["auth_microsoft_callback_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/profile/": {
         parameters: {
             query?: never;
@@ -650,6 +667,29 @@ export interface paths {
         };
         /** @description Profile for the current user in the organization their token names. Org context comes from the token, not from a parameter. */
         get: operations["auth_profile_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/providers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Which optional sign-in providers this deployment has configured.
+         *
+         *     The login page shows a provider's button only when the server has both
+         *     its client ID and secret, which the frontend cannot see for itself: the
+         *     secret never leaves the backend. Booleans only, nothing about the values.
+         */
+        get: operations["auth_providers_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7961,6 +8001,10 @@ export interface components {
             role?: components["schemas"]["ProfileRoleEnum"];
             is_organization_admin?: boolean;
         };
+        AuthProvidersResponse: {
+            google: boolean;
+            microsoft: boolean;
+        };
         AutomationButtonListResponse: {
             results: components["schemas"]["Button"][];
         };
@@ -13854,6 +13898,29 @@ export interface components {
             message: string;
             /** Format: uuid */
             id: string;
+        };
+        MicrosoftOAuthError: {
+            error: string;
+        };
+        MicrosoftOAuthRequestRequest: {
+            code: string;
+            code_verifier: string;
+            redirect_uri: string;
+            nonce: string;
+        };
+        MicrosoftOAuthResponse: {
+            access_token: string;
+            refresh_token: string;
+            user: components["schemas"]["MicrosoftOAuthUser"];
+        };
+        MicrosoftOAuthUnavailable: {
+            error: string;
+        };
+        MicrosoftOAuthUser: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
         };
         /**
          * @description * `status` - status
@@ -20652,6 +20719,55 @@ export interface operations {
             };
         };
     };
+    auth_microsoft_callback_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MicrosoftOAuthRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MicrosoftOAuthRequestRequest"];
+                "multipart/form-data": components["schemas"]["MicrosoftOAuthRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MicrosoftOAuthResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MicrosoftOAuthError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionPending"];
+                };
+            };
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MicrosoftOAuthUnavailable"];
+                };
+            };
+        };
+    };
     auth_profile_retrieve: {
         parameters: {
             query?: never;
@@ -20667,6 +20783,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileDetail"];
+                };
+            };
+        };
+    };
+    auth_providers_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthProvidersResponse"];
                 };
             };
         };

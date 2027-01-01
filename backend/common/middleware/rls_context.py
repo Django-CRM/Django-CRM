@@ -49,6 +49,11 @@ class RequireOrgContext:
         "/api/auth/me/",
         "/api/auth/switch-org/",
         "/api/auth/google/",
+        # Microsoft web sign-in and the provider list the login page reads
+        # before anyone has an org claim. Both touch only `users`, which has
+        # no RLS policy, like the Google paths above.
+        "/api/auth/microsoft/",
+        "/api/auth/providers/",
         "/api/auth/magic-link/request/",
         "/api/auth/magic-link/verify/",
         "/api/auth/magic-link/verify-code/",

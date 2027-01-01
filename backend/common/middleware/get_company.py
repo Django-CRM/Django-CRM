@@ -95,6 +95,8 @@ class GetProfileAndOrg:
         # Skip JWT validation for authentication endpoints that don't need org context
         auth_skip_paths = [
             "/api/auth/google/",
+            "/api/auth/microsoft/callback/",
+            "/api/auth/providers/",
             "/api/auth/refresh-token/",
             "/api/auth/me/",
             "/api/auth/switch-org/",

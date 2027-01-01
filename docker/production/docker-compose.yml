@@ -57,6 +57,7 @@ services:
       PUBLIC_DJANGO_API_URL: http://backend:8000
       RELAY_SECRET: ${RELAY_SECRET:?run create-env.sh first}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
       ADDRESS_HEADER: X-Forwarded-For
       XFF_DEPTH: "1"
     healthcheck:

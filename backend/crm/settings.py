@@ -769,6 +769,12 @@ if not IS_DEV_ENV:
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
 
+# Microsoft sign-in (web), off unless both are set: the login page asks
+# `GET /api/auth/providers/` before showing the button, and the callback
+# refuses while either is blank. See docs/self-hosting/microsoft-sign-in.md.
+MICROSOFT_CLIENT_ID = os.environ.get("MICROSOFT_CLIENT_ID", "")
+MICROSOFT_CLIENT_SECRET = os.environ.get("MICROSOFT_CLIENT_SECRET", "")
+
 # Phone pushes through Firebase Cloud Messaging (`common.push`): the path of a
 # Firebase service-account JSON file. Empty or unreadable leaves push off, and
 # in-app notifications still work. Only phones built with the same Firebase

@@ -7,10 +7,11 @@ API keys exist alongside the JWT. See [Architecture: Authentication](../architec
 which this page does not repeat or contradict. For a guided walkthrough of picking a sign-in path
 locally, see [First sign-in](../getting-started/first-sign-in.md).
 
-All three interactive sign-in paths below, Google OAuth, Google ID token, and both magic-link
-verify endpoints, mint tokens through the same `OrgAwareRefreshToken.for_user_and_org()` helper and
-are public: `permission_classes = []`, `authentication_classes = []`
-(`backend/common/views/auth_views.py`). None of them require an existing token to call.
+The interactive sign-in paths below, Google OAuth, Microsoft OAuth, Google ID token, and both
+magic-link verify endpoints, mint tokens through the same
+`OrgAwareRefreshToken.for_user_and_org()` helper and are public: `permission_classes = []`,
+`authentication_classes = []` (`backend/common/views/auth_views.py`). None of them require an
+existing token to call.
 
 Everything on this page signs in somebody on **your** side of the org. A customer signing in to the
 support portal uses a different set of endpoints and a different credential entirely, and neither
@@ -55,6 +56,55 @@ The token is minted with no org claim (`OrgAwareRefreshToken.for_user_and_org(us
 Failure responses: `400` for a missing `code`/`code_verifier`/`redirect_uri`, an invalid ID token,
 a missing email, or an unverified email; `502` if Google's token endpoint could not be reached at
 all (`requests.RequestException`, `:110-114`); `403` if the resulting user account is deactivated.
+
+## Microsoft OAuth (web)
+
+`POST /api/auth/microsoft/callback/` (`MicrosoftOAuthCallbackView`) completes a PKCE
+authorization-code exchange with Microsoft's identity platform (`common` endpoint, so work and
+personal accounts both work) for the SvelteKit frontend. See
+[Microsoft sign-in](../self-hosting/microsoft-sign-in.md) for registering the app and the settings.
+
+Request body:
+
+```json
+{
+  "code": "<authorization code from Microsoft's redirect>",
+  "code_verifier": "<PKCE verifier the frontend generated>",
+  "redirect_uri": "<the redirect_uri used in the initial authorize request>",
+  "nonce": "<nonce the frontend bound to the visitor's session cookies>"
+}
+```
+
+The view refuses before contacting Microsoft when `MICROSOFT_CLIENT_ID` or
+`MICROSOFT_CLIENT_SECRET` is unset. It verifies the returned ID token's signature against
+Microsoft's JWKS and pins the audience to the client ID, the issuer to the token's tenant, and the
+`nonce` claim to the value in the request. A returning user is recognised by the `tid` and `oid`
+pair stored at first sign-in. A first sign-in links or creates an account by email only when the
+`xms_edov` claim marks the address verified; an unverified address is refused outright. On success
+the reply matches the Google web flow, an org-less token pair:
+
+```json
+{
+  "access_token": "<jwt>",
+  "refresh_token": "<jwt>",
+  "user": {"id": "<uuid>", "email": "user@example.com"}
+}
+```
+
+Failure responses: `400` for missing parameters, Microsoft sign-in not being configured, a rejected
+code, an ID token that does not verify (wrong audience, signature, expiry or nonce), a missing or
+unverified email on a first sign-in, or an account already linked to a different Microsoft
+account; `502` if Microsoft's token endpoint could not be reached; `403` if the account is
+deactivated.
+
+`GET /api/auth/providers/` (`AuthProvidersView`) answers which optional providers the server has
+configured, so the login page can hide a button whose backend half is missing. Booleans only:
+
+```json
+{"google": true, "microsoft": false}
+```
+
+Each is `true` only when both that provider's client ID and secret are set on the API.
 
 ## Google ID token (mobile)
 
