@@ -10004,7 +10004,6 @@ class Estimate {
     this.signatureKind,
     this.signatureStrokes,
     this.acceptedEmailConfirmed,
-    this.signingSecret,
     this.introduction,
     this.depositPercent,
     this.startProject,
@@ -10072,7 +10071,6 @@ class Estimate {
     signatureKind: _string(json['signature_kind']),
     signatureStrokes: _any(json['signature_strokes']),
     acceptedEmailConfirmed: _bool(json['accepted_email_confirmed']),
-    signingSecret: _any(json['signing_secret']),
     introduction: _string(json['introduction']),
     depositPercent: _string(json['deposit_percent']),
     startProject: _bool(json['start_project']),
@@ -10134,7 +10132,6 @@ class Estimate {
   final String? signatureKind;
   final Object? signatureStrokes;
   final bool? acceptedEmailConfirmed;
-  final Object? signingSecret;
   final String? introduction;
   final String? depositPercent;
   final bool? startProject;
@@ -16025,32 +16022,19 @@ class OpportunityMentionUser {
 }
 
 class OpportunityMinimal {
-  const OpportunityMinimal(
-    this.json, {
-    this.id,
-    this.name,
-    this.amount,
-    this.stage,
-    this.currency,
-  });
+  const OpportunityMinimal(this.json, {this.id, this.name});
 
   factory OpportunityMinimal.fromJson(Map<String, dynamic> json) =>
       OpportunityMinimal(
         json,
         id: _string(json['id']),
         name: _string(json['name']),
-        amount: _string(json['amount']),
-        stage: _string(json['stage']),
-        currency: _string(json['currency']),
       );
 
   /// The object as received, for handing it to its own model.
   final Map<String, dynamic> json;
   final String? id;
   final String? name;
-  final String? amount;
-  final String? stage;
-  final String? currency;
 }
 
 class OpportunityMoveResponse {

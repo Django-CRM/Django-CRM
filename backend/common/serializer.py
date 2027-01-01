@@ -33,7 +33,12 @@ from common.models import (
 from common.modules import module_is_available, module_off_message
 from common.object_registry import BUILT_IN, object_module
 from common.permissions import is_org_admin
-from common.utils import CURRENCY_SYMBOLS, ROLES, validate_upload_size
+from common.utils import (
+    CURRENCY_SYMBOLS,
+    ROLES,
+    validate_logo_upload,
+    validate_upload_size,
+)
 from common.validators import flexible_phone_validator, validate_help_center_slug
 
 # Safe at module level: contacts.models imports common.models and common.base,
@@ -247,7 +252,7 @@ class OrgSettingsSerializer(serializers.ModelSerializer):
         return attrs
 
     def validate_logo(self, logo):
-        return validate_upload_size(logo)
+        return validate_logo_upload(logo)
 
     def update(self, instance, validated_data):
         # Only off to on: a change of minutes keeps the leads already waiting

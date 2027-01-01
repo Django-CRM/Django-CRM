@@ -36,14 +36,37 @@ from rest_framework.views import APIView
 
 from common.models import Notification
 from common.serializer import NotificationSerializer
+from common.token_access import token_may_read
 from common.validators import datetime_param
 
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 100
 
 
+# The scope resource a record an alert names is read under. An alert about
+# anything else takes `*:read`.
+_ENTITY_RESOURCES = {
+    "Account": "accounts",
+    "Case": "cases",
+    "Contact": "contacts",
+    "Estimate": "invoices",
+    "Invoice": "invoices",
+    "Lead": "leads",
+    "Opportunity": "opportunities",
+    "Project": "projects",
+    "RecurringInvoice": "invoices",
+    "Task": "tasks",
+}
+
+
 def _user_qs(request):
-    return Notification.objects.filter(recipient=request.profile)
+    alerts = Notification.objects.filter(recipient=request.profile)
+    if token_may_read("*"):
+        return alerts
+    readable = [
+        name for name, root in _ENTITY_RESOURCES.items() if token_may_read(root)
+    ]
+    return alerts.filter(entity_type__in=["", *readable])
 
 
 def _parse_int(raw, default, *, lo=1, hi=MAX_LIMIT):

@@ -299,11 +299,11 @@ class TestPDF:
         )
         _pay(october, "100.00", datetime.date(2026, 10, 20))
 
-        with patch("invoices.pdf_render.HTML") as html:
+        with patch("invoices.pdf._render_apart", return_value=b"%PDF-") as render:
             response = admin_client.get(_url(account.id, pdf=True))
 
         assert response.status_code == 200
-        rendered = html.call_args.kwargs["string"]
+        rendered = render.call_args.args[0]
         assert "&lt;b&gt;Acme&lt;/b&gt;" in rendered
         assert "&lt;i&gt;Build&lt;/i&gt;" in rendered
         assert "<b>Acme" not in rendered and "<i>Build" not in rendered

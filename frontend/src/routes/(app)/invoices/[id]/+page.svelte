@@ -5,6 +5,8 @@
   import NextAction from '#lib/v2/components/NextAction.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import CustomFieldsCard from '#lib/v2/components/CustomFieldsCard.svelte';
+  import ReminderFields from '#lib/v2/components/ReminderFields.svelte';
+  import { reminderError, reminderSummary, type Reminders } from '#lib/v2/reminders.js';
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
   import { money, longDate, relativeDays, daysSince, plural } from '#lib/v2/format.js';
   import { INVOICE_STATUS_TONE, invoiceStatusLabel } from '#lib/v2/enums.js';
@@ -20,6 +22,24 @@
   let busy = $state(false);
   // A link opens the fields form, so it works without JavaScript; a refused save keeps it open.
   let editingFields = $derived(data.editFields || Boolean(form?.fieldsError));
+
+  let saved: Reminders = $derived({
+    enabled: invoice.reminder_enabled,
+    before: invoice.reminder_days_before,
+    after: invoice.reminder_days_after,
+    repeat: invoice.reminder_frequency
+  });
+  /** The copy being edited; null when the form is closed. */
+  let editing: Reminders | null = $state(null);
+
+  const saveReminders: SubmitFunction = () => {
+    busy = true;
+    return async ({ result, update }) => {
+      await update({ reset: false });
+      busy = false;
+      if (result.type === 'success') editing = null;
+    };
+  };
 
   /** The real INVOICE_STATUS progression, up to whatever this invoice is. */
   const PATH = ['Draft', 'Sent', 'Viewed', 'Paid'];
@@ -306,9 +326,39 @@
     </a>
 
     <div class="v2-label v2-rail-head">Reminders</div>
-    <dl class="v2-kv">
-      <dt>Automatic</dt>
-      <dd>{invoice.reminder_enabled ? (invoice.reminder_frequency ?? 'On') : 'Off'}</dd>
+    {#if editing}
+      <form method="POST" action="?/reminders" use:enhance={saveReminders}>
+        <!-- The fields below carry no names: what is sent is this copy. -->
+        <input type="hidden" name="enabled" value={editing.enabled} />
+        <input type="hidden" name="before" value={editing.before ?? ''} />
+        <input type="hidden" name="after" value={editing.after ?? ''} />
+        <input type="hidden" name="repeat" value={editing.repeat} />
+        <ReminderFields bind:value={editing} />
+        {#if form?.remindersError}
+          <p class="rem-error" role="alert">{form.remindersError}</p>
+        {/if}
+        <div class="inv-fields-actions">
+          <button class="v2-btn v2-btn-primary" disabled={busy || Boolean(reminderError(editing))}>
+            Save
+          </button>
+          <button type="button" class="v2-btn" onclick={() => (editing = null)}>Cancel</button>
+        </div>
+      </form>
+    {:else}
+      <p class="v2-sub rem-text">
+        {invoice.is_settled ? 'No more reminders are sent.' : reminderSummary(saved)}
+      </p>
+      {#if !invoice.is_settled}
+        <button
+          type="button"
+          class="v2-btn v2-btn-sm inv-tap"
+          onclick={() => (editing = { ...saved })}
+        >
+          Change reminders
+        </button>
+      {/if}
+    {/if}
+    <dl class="v2-kv" style="margin-top:12px">
       <dt>Sent</dt>
       <dd class="v2-num">{invoice.reminder_count}</dd>
       {#if invoice.last_reminder_sent}
@@ -322,6 +372,16 @@
 <style>
   .inv-fields {
     margin-top: 22px;
+  }
+  .rem-text {
+    margin: 0 0 8px;
+    font-size: var(--v2-text-sm);
+    line-height: 1.5;
+  }
+  .rem-error {
+    margin: 8px 0 0;
+    font-size: var(--v2-text-sm);
+    color: var(--v2-clay);
   }
   .inv-fields-actions {
     display: flex;

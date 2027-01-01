@@ -90,3 +90,37 @@ class AutomationButtonThrottle(UserRateThrottle):
     """Clicks on record buttons, per signed-in user across every button."""
 
     scope = "automation_button"
+
+
+class PublicPdfThrottle(SimpleRateThrottle):
+    """PDF downloads of one shared invoice or estimate, across every caller:
+    each one is seconds of a worker, and the link needs no sign-in."""
+
+    scope = "public_pdf"
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {"scope": self.scope, "ident": view.kwargs["token"]}
+
+
+class SentEmailThrottle(UserRateThrottle):
+    """Emails one person sends to customers by hand, across account mail,
+    invoices and estimates."""
+
+    scope = "sent_email"
+
+
+class OrgSentEmailThrottle(SimpleRateThrottle):
+    """The same emails, per org. Every org on a server sends from one address,
+    so one that spams spoils delivery for all of them."""
+
+    scope = "sent_email_org"
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {
+            "scope": self.scope,
+            "ident": str(request.profile.org_id),
+        }
+
+
+class LimitsSentEmail(FirstRefusalThrottleMixin):
+    throttle_classes = (SentEmailThrottle, OrgSentEmailThrottle)

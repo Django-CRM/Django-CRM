@@ -17,6 +17,9 @@ Everything that went with the record: its notes, files, tags, assignees, calls a
 and the links other records had to it. An account brings back the deals and tickets that were
 deleted with it, and a task the subtasks. The record keeps its id, so old links to it work again.
 
+A member who deletes an account they created is refused when it has tickets or deals somebody else
+created, since those would go with it. An admin can delete it.
+
 Restoring sends no email and sets off no automation rule. Connected apps get the record's `created`
 webhook, since they were told it was deleted.
 

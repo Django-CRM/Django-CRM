@@ -188,7 +188,9 @@ signature will not match.
 
 ## Delivery, retries and the log
 
-- A delivery is attempted as soon as the change is committed, with a 10 second timeout.
+- A delivery is attempted as soon as the change is committed. Your server has 10 seconds to send its
+  whole answer.
+- Three deliveries of an organization are sent at once; more wait for the next minute.
 - Any `2xx` is success. Redirects are **not** followed and count as a failure.
 - Anything else (a non-2xx status, a timeout, a refused connection) is retried after 1 minute,
   5 minutes, 30 minutes, 2 hours and 6 hours: six attempts over about eight and a half hours, then

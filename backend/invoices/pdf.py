@@ -9,6 +9,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -23,24 +24,28 @@ from invoices.pdf_render import (
     FETCH_SETTINGS,
     OUT_OF_MEMORY,
     WEASYPRINT_AVAILABLE,
-    render_pdf,
 )
 from invoices.proposals import estimate_deposit
 from invoices.signatures import signature_image
 
 logger = logging.getLogger(__name__)
 
-CUSTOM_RENDER_SECONDS = 15
-CUSTOM_RENDER_MEMORY = 1024 * 1024 * 1024
-# How long a template that hit a limit is refused without trying. Editing it
+RENDER_SECONDS = 15
+RENDER_MEMORY = 1024 * 1024 * 1024
+# How long a download waits for the one before it in the same worker.
+WAIT_SECONDS = 5
+# How long a document that hit a limit is refused without trying. Editing it
 # lifts that at once.
 TOO_HEAVY_SECONDS = 600
-_custom_render = threading.Lock()
+# Far past any real invoice, and small enough to build and hand over.
+MAX_HTML = 5_000_000
+_render = threading.Lock()
 
-_TOO_HEAVY = (
+_TEMPLATE_TOO_HEAVY = (
     "This invoice's template takes too long to turn into a PDF. "
     "Simplify its HTML or CSS."
 )
+_TOO_HEAVY = "This document is too large to turn into a PDF."
 _BUSY = "Another PDF is being made. Try again in a few seconds."
 
 
@@ -452,7 +457,7 @@ def generate_invoice_pdf(invoice, include_payments=True):
     css_content = _with_template_colors(css_content, template)
     if template and (template.template_html or template.template_css):
         return _render_apart(html_content, css_content, template)
-    return render_pdf(html_content, css_content)
+    return _render_apart(html_content, css_content)
 
 
 def _with_template_colors(css_content, template):
@@ -473,24 +478,31 @@ def _default_css_for(org, css_content=None):
     return _with_template_colors(css_content or get_default_css(), template)
 
 
-def _render_apart(html_content, css_content, template):
-    """Render an organization's own HTML in a process with a time and a memory
-    limit, one at a time in each worker. What a page costs depends on its
-    markup, not its size, so nothing cheaper can tell."""
-    source = f"{template.template_html}\0{template.template_css}"
+def _render_apart(html_content, css_content, template=None):
+    """Render in a process with a time and a memory limit, one at a time in
+    each worker. What a page costs depends on its markup, its rows and its
+    logo's pixels, all of which an organization chooses, so nothing cheaper
+    can tell. ``template`` is the custom one the HTML or CSS came from."""
+    too_heavy = _TEMPLATE_TOO_HEAVY if template else _TOO_HEAVY
+    if len(html_content) > MAX_HTML:
+        raise PdfRefused(too_heavy)
+    if template:
+        source = f"{template.template_html}\0{template.template_css}"
+    else:
+        source = f"{html_content}\0{css_content}"
     key = f"pdf-too-heavy:{hashlib.sha256(source.encode()).hexdigest()}"
     if cache.get(key):
-        raise PdfRefused(_TOO_HEAVY)
+        raise PdfRefused(too_heavy)
     job = {
         "html": html_content,
         "css": css_content,
-        "seconds": CUSTOM_RENDER_SECONDS,
-        "memory": CUSTOM_RENDER_MEMORY,
+        "seconds": RENDER_SECONDS,
+        "memory": RENDER_MEMORY,
         "settings": {
             name: str(getattr(settings, name, "") or "") for name in FETCH_SETTINGS
         },
     }
-    if not _custom_render.acquire(blocking=False):
+    if not _render.acquire(timeout=WAIT_SECONDS):
         raise PdfRefused(_BUSY)
     try:
         done = subprocess.run(
@@ -498,18 +510,20 @@ def _render_apart(html_content, css_content, template):
             input=json.dumps(job).encode(),
             capture_output=True,
             cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-            timeout=CUSTOM_RENDER_SECONDS,
+            timeout=RENDER_SECONDS,
             check=False,
         )
     except subprocess.TimeoutExpired:
         done = None
     finally:
-        _custom_render.release()
+        _render.release()
     if done is None or done.returncode < 0 or done.returncode == OUT_OF_MEMORY:
         # Out of time, or killed by one of its own limits.
         cache.set(key, True, TOO_HEAVY_SECONDS)
-        logger.warning("Invoice template %s is too heavy to render", template.pk)
-        raise PdfRefused(_TOO_HEAVY)
+        logger.warning(
+            "A PDF was too heavy to render (template %s)", template and template.pk
+        )
+        raise PdfRefused(too_heavy)
     if done.returncode or not done.stdout.startswith(b"%PDF-"):
         raise RuntimeError(done.stderr.decode(errors="replace")[-2000:])
     return done.stdout
@@ -573,7 +587,9 @@ def generate_estimate_pdf(estimate, signing_record=False):
 
     # Use default template, in the org's default template's colors
     html_content = render_to_string("invoices/pdf/estimate.html", context)
-    return render_pdf(html_content, _default_css_for(estimate.org, get_fallback_css()))
+    return _render_apart(
+        html_content, _default_css_for(estimate.org, get_fallback_css())
+    )
 
 
 def generate_statement_pdf(account, statement):
@@ -622,7 +638,7 @@ def generate_statement_pdf(account, statement):
         "sections": sections,
     }
     html_content = render_to_string("invoices/pdf/statement.html", context)
-    return render_pdf(html_content, _default_css_for(account.org))
+    return _render_apart(html_content, _default_css_for(account.org))
 
 
 def render_invoice_template(template_html, context):
@@ -678,10 +694,17 @@ def render_invoice_template(template_html, context):
     for field in address_fields:
         replacements[f"{{{{invoice.{field}}}}}"] = getattr(invoice, field, "") or ""
 
-    for placeholder, value in replacements.items():
-        template_html = template_html.replace(placeholder, escape(value))
+    size = len(template_html)
 
-    return template_html
+    def fill(match):
+        nonlocal size
+        value = escape(replacements.get(match[0], match[0]))
+        size += len(value)
+        if size > MAX_HTML:
+            raise PdfRefused(_TEMPLATE_TOO_HEAVY)
+        return value
+
+    return re.sub(r"\{\{[a-z_.]{1,60}\}\}", fill, template_html)
 
 
 def generate_invoice_filename(invoice):

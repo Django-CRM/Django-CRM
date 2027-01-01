@@ -27,7 +27,9 @@ class AccountBulkUpdateView(BulkUpdateView):
 class AccountBulkDeleteView(BulkDeleteView):
     visible = staticmethod(visible_accounts_qs)
     may_delete = staticmethod(may_delete_account)
-    remove = staticmethod(delete_account)
+
+    def remove(self, record):
+        return delete_account(record, self.request.profile)
 
     @bulk_delete_schema("Accounts")
     def post(self, request):

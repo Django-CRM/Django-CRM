@@ -14,6 +14,7 @@ import '../../widgets/common/badge.dart';
 import '../../widgets/common/custom_fields_display.dart';
 import 'invoice_fields_sheet.dart';
 import 'invoice_format.dart';
+import 'payment_reminders_section.dart';
 import 'record_payment_sheet.dart';
 
 /// One invoice: what is owed, what it is for, and what has been paid.
@@ -129,6 +130,7 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
                   if (invoice.payments.isNotEmpty) _payments(invoice),
                   if (CustomFieldsDisplay.shows(invoice.customFieldDefinitions))
                     _customFields(invoice),
+                  if (!invoice.isSettled) _reminders(invoice),
                   _actions(invoice),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -468,6 +470,46 @@ class _InvoiceDetailScreenState extends ConsumerState<InvoiceDetailScreen> {
           .read(invoicesProvider.notifier)
           .updateCustomFields(invoice.id, values),
       'Fields saved',
+    );
+  }
+
+  Widget _reminders(Invoice invoice) {
+    final sent = invoice.remindersSent;
+    return _section('Payment reminders', [
+      Text(
+        [
+          invoice.reminders.summary,
+          if (sent > 0) '$sent sent so far.',
+        ].join(' '),
+        style: AppTypography.caption.copyWith(color: AppColors.textPrimary),
+      ),
+      const SizedBox(height: 12),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: SizedBox(
+          width: double.infinity,
+          height: 46,
+          child: OutlinedButton.icon(
+            onPressed: _busy ? null : () => _editReminders(invoice),
+            icon: const Icon(LucideIcons.bell, size: 16),
+            label: const Text('Change reminders'),
+          ),
+        ),
+      ),
+    ]);
+  }
+
+  Future<void> _editReminders(Invoice invoice) async {
+    final reminders = await showPaymentRemindersSheet(
+      context,
+      invoice.reminders,
+    );
+    if (reminders == null || !mounted) return;
+    await _run(
+      () => ref
+          .read(invoicesProvider.notifier)
+          .updateReminders(invoice.id, reminders),
+      'Reminders saved',
     );
   }
 

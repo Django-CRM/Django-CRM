@@ -20,6 +20,7 @@ from common.modules import module_is_available
 from common.pagination import CappedLimitOffsetPagination
 from common.permissions import HasOrgContext
 from common.serializer import CustomFieldDefinitionSerializer
+from common.throttles import LimitsSentEmail
 from common.validators import uuid_param
 from invoices.api_views.invoices import NO_RECIPIENT, _pdf_response
 from invoices.api_views.schemas import (
@@ -394,7 +395,7 @@ class EstimateConvertView(APIView):
         )
 
 
-class EstimateSendView(APIView):
+class EstimateSendView(LimitsSentEmail, APIView):
     """Send estimate to client via email"""
 
     permission_classes = (IsAuthenticated, HasOrgContext)

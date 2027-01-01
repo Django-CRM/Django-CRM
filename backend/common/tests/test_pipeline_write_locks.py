@@ -72,7 +72,7 @@ def _race(admin_user, org, profile, module, sends, pauses):
             client = _make_authenticated_client(admin_user, org, profile)
             barrier.wait()
             statuses[n] = send(client).status_code
-        except Exception as exc:  # recorded and asserted on below
+        except Exception as exc:  # raised below, in the test thread
             errors.append(exc)
         finally:
             connection.close()
@@ -86,7 +86,10 @@ def _race(admin_user, org, profile, module, sends, pauses):
             thread.start()
         for thread in threads:
             thread.join(timeout=30)
-    return statuses, errors
+    if errors:
+        # Raised rather than compared, so a failure shows where it came from.
+        raise errors[0]
+    return statuses
 
 
 @pytest.mark.postgres_only
@@ -103,7 +106,7 @@ def test_a_rename_during_make_default_keeps_both(
     pipeline = model.objects.create(name="Before", org=org_a)
     url = f"/api/{app}/pipelines/{pipeline.id}/"
 
-    statuses, errors = _race(
+    statuses = _race(
         admin_user,
         org_a,
         admin_profile,
@@ -115,7 +118,6 @@ def test_a_rename_during_make_default_keeps_both(
         pauses=(0.8, 0.2),
     )
 
-    assert errors == []
     assert statuses == {0: 200, 1: 200}
     pipeline.refresh_from_db()
     assert (pipeline.name, pipeline.is_default) == ("After", True)
@@ -135,7 +137,7 @@ def test_a_rename_during_a_delete_does_not_bring_it_back(
     pipeline = model.objects.create(name="Before", org=org_a)
     url = f"/api/{app}/pipelines/{pipeline.id}/"
 
-    statuses, errors = _race(
+    statuses = _race(
         admin_user,
         org_a,
         admin_profile,
@@ -147,7 +149,6 @@ def test_a_rename_during_a_delete_does_not_bring_it_back(
         pauses=(0.8, 0.2),
     )
 
-    assert errors == []
     # Whichever went first, the rename either landed before the delete or
     # found the pipeline gone; it never undid the delete.
     assert statuses[1] == 204

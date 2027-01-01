@@ -476,6 +476,12 @@ REST_FRAMEWORK = {
         "portal_login_org": os.environ.get("PORTAL_LOGIN_THROTTLE_ORG", "100/hour"),
         # Contact and lead spreadsheet import (preview and commit), per user.
         "csv_import": os.getenv("IMPORT_THROTTLE", "30/minute"),
+        # PDF downloads of one shared invoice or estimate (`common.throttles`).
+        "public_pdf": os.environ.get("PUBLIC_PDF_THROTTLE", "60/hour"),
+        # Account mail, invoices and estimates sent by hand, per person and
+        # per org.
+        "sent_email": os.environ.get("SENT_EMAIL_THROTTLE", "100/hour"),
+        "sent_email_org": os.environ.get("SENT_EMAIL_THROTTLE_ORG", "500/day"),
         # Clicks on record buttons (`automation.buttons`), per user, so one
         # person cannot spend the org's hourly automation runs.
         "automation_button": "300/hour",

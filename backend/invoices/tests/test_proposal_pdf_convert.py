@@ -53,7 +53,7 @@ def _accepted(estimate):
 def _html(estimate):
     with (
         mock.patch.object(pdf, "check_weasyprint"),
-        mock.patch.object(pdf, "render_pdf", return_value=b"%PDF-") as write,
+        mock.patch.object(pdf, "_render_apart", return_value=b"%PDF-") as write,
     ):
         assert pdf.generate_estimate_pdf(estimate) == b"%PDF-"
     return write.call_args.args[0]

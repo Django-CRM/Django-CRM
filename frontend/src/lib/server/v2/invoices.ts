@@ -38,6 +38,7 @@
  * invoice list to the real API did not bring them, exactly as wiring the task
  * list did not wire the board.
  */
+import { reminderBody, type Reminders } from '#lib/v2/reminders.js';
 import { error, type Cookies } from '@sveltejs/kit';
 import { apiRequest, type FormBody } from '#lib/api-helpers.js';
 import { apiStatus } from '#lib/api-errors.js';
@@ -150,7 +151,10 @@ function toDetail(inv: Schemas['Invoice']) {
     is_settled: SETTLED.includes(inv.status),
     // Real reminder state, settings and counters, no fabricated log.
     reminder_enabled: Boolean(inv.reminder_enabled),
-    reminder_frequency: inv.reminder_frequency ?? null,
+    reminder_days_before: inv.reminder_days_before ?? 0,
+    reminder_days_after: inv.reminder_days_after ?? 0,
+    // CUSTOM is a value no form offers; the job treats it as weekly.
+    reminder_frequency: inv.reminder_frequency === 'ONCE' ? 'ONCE' : 'WEEKLY',
     reminder_count: inv.reminder_count ?? 0,
     last_reminder_sent: inv.last_reminder_sent ?? null,
     notes: inv.notes ?? '',
@@ -256,6 +260,19 @@ export async function updateInvoiceFields(
   return apiRequest(
     `/invoices/${id}/`,
     { method: 'PUT', body: { custom_fields: customFields } },
+    { cookies }
+  );
+}
+
+/** Save the payment reminder settings alone. Allowed on a sent invoice too. */
+export async function updateInvoiceReminders(
+  { cookies }: { cookies: Cookies },
+  id: string,
+  reminders: Reminders
+): Promise<Schemas['InvoiceSaved']> {
+  return apiRequest(
+    `/invoices/${id}/`,
+    { method: 'PUT', body: reminderBody(reminders) },
     { cookies }
   );
 }

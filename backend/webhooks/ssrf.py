@@ -22,9 +22,11 @@ Redirects are never followed, since a 3xx to an internal address would undo
 all of the above.
 """
 
+import contextlib
 import ipaddress
 import re
 import socket
+import threading
 from urllib.parse import urlsplit
 
 import certifi
@@ -32,6 +34,7 @@ import urllib3
 from django.conf import settings
 
 DEFAULT_PORTS = {"https": 443, "http": 80}
+TOO_SLOW = "The whole answer took too long."
 _HOSTNAME = re.compile(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?")
 _CGNAT = ipaddress.ip_network("100.64.0.0/10")
 _NAT64 = ipaddress.ip_network("64:ff9b::/96")
@@ -144,8 +147,44 @@ def validate_url(url):
     resolve(host, port)
 
 
+def _cut_off(pool, seconds):
+    """Close every connection `pool` opens `seconds` after it connected.
+
+    urllib3's own timeout is per read, so a receiver sending a byte now and
+    then would hold the worker for as long as it liked. The timer works on a
+    duplicate handle, since the TLS handshake takes the first one over.
+    Returns what to call when done: whether the time ran out.
+    """
+    timers, ran_out = [], threading.Event()
+
+    def watch(handle):
+        ran_out.set()
+        with contextlib.suppress(OSError):
+            handle.shutdown(socket.SHUT_RDWR)
+
+    class Connection(pool.ConnectionCls):
+        def _new_conn(self):
+            sock = super()._new_conn()
+            handle = sock.dup()
+            timer = threading.Timer(seconds, watch, [handle])
+            timer.daemon = True
+            timers.append((timer, handle))
+            timer.start()
+            return sock
+
+    def finish():
+        for timer, handle in timers:
+            timer.cancel()
+            handle.close()
+        return ran_out.is_set()
+
+    pool.ConnectionCls = Connection
+    return finish
+
+
 def post(url, body, headers, timeout):
     """POST `body` to `url` through the checks above; return the HTTP status.
+    `timeout` is the seconds for connecting, and again for everything after it.
 
     Raises `UnsafeDestination` for a refused URL and urllib3's own exceptions
     for a network failure. The response body is never read.
@@ -168,6 +207,7 @@ def post(url, body, headers, timeout):
     host_header = f"[{host}]" if ":" in host else host
     if port != DEFAULT_PORTS[scheme]:
         host_header = f"{host_header}:{port}"
+    finish = _cut_off(pool, timeout)
     try:
         response = pool.urlopen(
             "POST",
@@ -182,6 +222,16 @@ def post(url, body, headers, timeout):
         )
         status = response.status
         response.close()
+        # An answer cut off in its headers reads as a whole one.
+        if finish():
+            raise urllib3.exceptions.ReadTimeoutError(pool, target, TOO_SLOW)
         return status
+    except urllib3.exceptions.TimeoutError:
+        raise
+    except urllib3.exceptions.HTTPError as exc:
+        if finish():
+            raise urllib3.exceptions.ReadTimeoutError(pool, target, TOO_SLOW) from exc
+        raise
     finally:
+        finish()
         pool.close()

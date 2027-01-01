@@ -5,8 +5,10 @@ import {
   markInvoicePaid,
   cancelInvoice,
   duplicateInvoice,
-  updateInvoiceFields
+  updateInvoiceFields,
+  updateInvoiceReminders
 } from '#lib/server/v2/invoices.js';
+import { reminderError } from '#lib/v2/reminders.js';
 import { readableError } from '#lib/server/v2/form-errors.js';
 import { apiStatus } from '#lib/api-errors.js';
 import { readCustomFields, saveRefusal } from '#lib/server/v2/record-custom-fields.js';
@@ -54,6 +56,31 @@ export const actions: Actions = {
       }
     }
     redirect(303, `/invoices/${params.id}`);
+  },
+
+  /** The payment reminder settings, and nothing else. */
+  reminders: async ({ cookies, params, request }) => {
+    const form = await request.formData();
+    const days = (name: string) => {
+      const text = form.get(name)?.toString().trim();
+      return text ? Number(text) : null;
+    };
+    const reminders = {
+      enabled: form.get('enabled') === 'true',
+      before: days('before'),
+      after: days('after'),
+      repeat: form.get('repeat') === 'WEEKLY' ? 'WEEKLY' : 'ONCE'
+    };
+    const problem = reminderError(reminders);
+    if (problem) return fail(400, { remindersError: problem });
+    try {
+      await updateInvoiceReminders({ cookies }, params.id, reminders);
+    } catch (err) {
+      return fail(apiStatus(err) === 404 ? 404 : 400, {
+        remindersError: readableError(err, 'Could not save the reminders.')
+      });
+    }
+    return { remindersSaved: true };
   },
 
   /** Send it, or re-send an overdue one. 400 if it is Paid or Cancelled. */

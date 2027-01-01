@@ -212,6 +212,17 @@ already behind and you do not want the missed ones created:
 uv run python manage.py generate_recurring_invoices
 ```
 
+## run_daily_invoice_jobs
+
+Marks past-due invoices Overdue and past-date estimates Expired, and sends the
+[payment reminders](../features/invoices.md#payment-reminders) due today. Celery beat does these
+daily; use the command on a server without beat, from cron once a day. A Celery worker sends the
+emails:
+
+```bash
+uv run python manage.py run_daily_invoice_jobs
+```
+
 ## send_due_webhooks
 
 Queues the [webhook deliveries](../integrations/webhooks.md#delivery-retries-and-the-log) that are

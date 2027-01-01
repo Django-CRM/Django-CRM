@@ -29,6 +29,7 @@ from common.serializer import (
     CommentSerializer,
     CustomFieldDefinitionSerializer,
 )
+from common.throttles import LimitsSentEmail
 from common.validators import date_param, uuid_param
 from invoices.api_views.schemas import (
     _INVOICE_DETAIL,
@@ -400,7 +401,7 @@ class InvoiceDetailView(APIView):
 NO_RECIPIENT = "There is no email address to send this to. Add one to its contact."
 
 
-class InvoiceSendView(APIView):
+class InvoiceSendView(LimitsSentEmail, APIView):
     """Send invoice to client via email"""
 
     permission_classes = (IsAuthenticated, HasOrgContext)

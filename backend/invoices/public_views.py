@@ -24,6 +24,7 @@ from common.org_time import activate_org_timezone
 from common.portal_tokens import resolve_portal_org
 from common.request_meta import client_ip, user_agent
 from common.tasks import set_rls_context
+from common.throttles import PublicPdfThrottle
 from invoices.models import Estimate, Invoice, InvoiceTemplate
 from invoices.pdf import (
     PdfRefused,
@@ -297,6 +298,7 @@ class PublicInvoicePDFView(APIView):
 
     authentication_classes = []
     permission_classes = []
+    throttle_classes = [PublicPdfThrottle]
 
     @extend_schema(
         tags=["Public"], responses={(200, "application/pdf"): OpenApiTypes.BINARY}
@@ -468,6 +470,7 @@ class PublicEstimatePDFView(APIView):
 
     authentication_classes = []
     permission_classes = []
+    throttle_classes = [PublicPdfThrottle]
 
     @extend_schema(
         tags=["Public"], responses={(200, "application/pdf"): OpenApiTypes.BINARY}
@@ -492,6 +495,11 @@ class PublicEstimatePDFView(APIView):
             response = HttpResponse(pdf_content, content_type="application/pdf")
             response["Content-Disposition"] = f'attachment; filename="{filename}"'
             return response
+        except PdfRefused as refused:
+            return Response(
+                {"error": True, "message": str(refused)},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         except ImportError:
             logger.exception("PDF generation library not available")
             return Response(

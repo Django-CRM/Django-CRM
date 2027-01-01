@@ -11360,8 +11360,6 @@ export interface components {
             signature_kind: components["schemas"]["SignatureKindEnum"] | components["schemas"]["BlankEnum"];
             signature_strokes: unknown;
             accepted_email_confirmed: boolean;
-            /** Signing Code */
-            signing_secret: unknown;
             introduction: string;
             /**
              * Deposit (%)
@@ -14320,17 +14318,14 @@ export interface components {
         /**
          * @description A document's deal, defined here to avoid a circular import.
          *
-         *     Null while Deals is off; `keep_hidden_deal` keeps that null from erasing it.
+         *     Only what names it: whoever opens the document may not be able to open the
+         *     deal, so its amount and stage are left to the deal itself. Null while Deals is off; `keep_hidden_deal` keeps that null from erasing it.
          */
         OpportunityMinimal: {
             /** Format: uuid */
             readonly id: string;
             /** Opportunity Name */
             name: string;
-            /** Format: decimal */
-            amount: string | null;
-            stage: string;
-            currency: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
         };
         OpportunityMoveResponse: {
             error: boolean;

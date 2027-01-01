@@ -271,7 +271,7 @@ void main() {
       tester,
     ) async {
       await pump(tester, const NewInvoiceScreen(), textScale: scale);
-      await scrollTo(tester, find.text('Shipping'));
+      await scrollTo(tester, find.text('No discount'));
       await tester.tap(find.text('No discount'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Fixed amount').last);

@@ -13,6 +13,22 @@ from rest_framework.exceptions import PermissionDenied
 
 from common import scopes
 
+# The scope resource each object in `common.object_registry` is read under.
+RESOURCES = {
+    "lead": "leads",
+    "contact": "contacts",
+    "account": "accounts",
+    "deal": "opportunities",
+    "ticket": "cases",
+    "task": "tasks",
+    "invoice": "invoices",
+}
+
+
+def resource_of(object_key):
+    """`*` for an object no scope is named after."""
+    return RESOURCES.get(object_key, "*")
+
 
 def _token_scopes():
     """The scopes of the credential behind the request, or None without one."""

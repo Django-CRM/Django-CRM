@@ -396,14 +396,15 @@ already expired for an org in `Asia/Kolkata` and still acceptable for an org in 
   client-facing fields, billing address, line items and payment history. First view stamps `viewed_at`
   and flips `Sent` → `Viewed`.
 - `GET /api/public/invoice/{token}/pdf/` (`PublicInvoicePDFView.get`, `:166-206`), same PDF the
-  authenticated endpoint generates, `include_payments=True`.
+  authenticated endpoint generates, `include_payments=True`. One link makes 60 PDFs an hour
+  (`PUBLIC_PDF_THROTTLE`), then answers `429`.
 - `GET /api/public/estimate/{token}/` (`PublicEstimateView.get`), same shape, for
   estimates; also stamps `viewed_at` on first view. It carries `introduction` (`""` when none) and
   `deposit` (`{"percent", "amount", "currency"}`, or `null`), and nothing about projects. Once the
   client accepts, `acceptance` is `{"name", "accepted_at", "signature_kind", "signature_strokes"}`; it is
   `null` before. From django-crm 1.75.0 it also carries `version`, which names the text shown, and
   `confirm_email`: the masked address a code goes to before accepting, or `null` when none is needed.
-- `GET /api/public/estimate/{token}/pdf/` (`PublicEstimatePDFView.get`, `:304-344`).
+- `GET /api/public/estimate/{token}/pdf/` (`PublicEstimatePDFView.get`, `:304-344`), with the same limit.
 - `POST /api/public/estimate/{token}/accept/` (`PublicEstimateAcceptView.post`, `:347-430`). The
   authenticated `status` write does not exist for the anonymous caller, so acceptance is its own
   endpoint with its own rules, all enforced server-side because "the frontend is not a trust boundary"
@@ -467,7 +468,9 @@ and `PUT /api/invoices/{id}/` accept.
 | `issue_date` | date | optional | Defaults to today in the org's timezone (`Org.timezone`), not the server's UTC day |
 | `due_date` | date | optional | |
 | `payment_terms` | one of `PAYMENT_TERMS` | optional | Defaults `NET_30` |
-| `reminder_enabled`, `reminder_days_before`, `reminder_days_after`, `reminder_frequency` |, | optional | |
+| `reminder_enabled` | boolean | optional | [Payment reminders](../features/invoices.md#payment-reminders); defaults `true`. These four may change on a sent invoice |
+| `reminder_days_before`, `reminder_days_after` | integer, 0 to 365 | optional | Default `3` and `7`; `0` is none on that side |
+| `reminder_frequency` | one of `ONCE`, `WEEKLY`, `CUSTOM` | optional | Defaults `ONCE`: once on each side of the due date. `CUSTOM` behaves as `WEEKLY` |
 | `public_link_enabled` | boolean | optional | Gates the portal endpoints independently of the token; defaults `true` |
 | `notes`, `terms` | text | optional | |
 | `billing_period`, `po_number` | string | optional | |

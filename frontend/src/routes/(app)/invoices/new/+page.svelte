@@ -40,10 +40,12 @@
   import SectionTabs from '#lib/v2/components/SectionTabs.svelte';
   import PortalLineItems from '#lib/v2/components/PortalLineItems.svelte';
   import LineItemsEditor from '#lib/v2/components/LineItemsEditor.svelte';
+  import ReminderFields from '#lib/v2/components/ReminderFields.svelte';
   import { PAYMENT_TERMS_LABEL } from '#lib/v2/enums.js';
   import { CURRENCY_CODES } from '#lib/constants/filters.js';
   import { longDate } from '#lib/v2/format.js';
   import { todayIn } from '#lib/v2/dates.js';
+  import { NEW_REMINDERS, reminderBody, reminderError } from '#lib/v2/reminders.js';
   import { numberPattern } from '#lib/v2/document-numbers.js';
   import {
     blankLine,
@@ -94,6 +96,7 @@
   let taxRate = $state(0);
   let shipping = $state(0);
   let notes = $state('');
+  let reminders = $state({ ...NEW_REMINDERS });
 
   let items = $state([blankLine()]);
 
@@ -143,7 +146,8 @@
       usableLines.length > 0 &&
       !discountError &&
       !taxError &&
-      !shipError
+      !shipError &&
+      !reminderError(reminders)
   );
 
   /* True from submit until the response lands. The button lives outside the
@@ -164,7 +168,8 @@
       currency,
       issue_date: issueDate,
       payment_terms: paymentTerms,
-      line_items: linePayload(usableLines)
+      line_items: linePayload(usableLines),
+      ...reminderBody(reminders)
     };
     // Required by the API (Invoice.invoice_title is not blank), so always sent;
     // `ready` blocks submit until it has a value.
@@ -377,6 +382,11 @@
             rows="3"
             bind:value={notes}
             placeholder="Appears on the invoice"></textarea>
+        </div>
+
+        <div class="v2-card" style="padding:16px 18px;margin-top:14px">
+          <div class="v2-label" style="margin-bottom:8px">Payment reminders</div>
+          <ReminderFields bind:value={reminders} />
         </div>
         {#if data.customFields?.length}
           <div class="v2-card" style="padding:16px 18px;margin-top:14px">

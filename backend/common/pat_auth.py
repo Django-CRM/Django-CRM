@@ -42,7 +42,9 @@ def resolve_valid_pat(raw):
         raise AuthenticationFailed("Invalid token") from exc
     if not pat.is_valid():
         raise AuthenticationFailed("Token revoked or expired")
-    if not pat.profile.is_active or not pat.org.is_active:
+    # An app member's user is never active: it cannot sign in.
+    user_off = not pat.profile.user.is_active and not pat.profile.is_app
+    if user_off or not pat.profile.is_active or not pat.org.is_active:
         raise AuthenticationFailed("Token owner or org is inactive")
     return pat
 
