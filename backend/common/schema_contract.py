@@ -16,6 +16,7 @@ import copy
 import json
 import re
 import sys
+import threading
 from functools import cache
 from pathlib import Path
 
@@ -58,8 +59,18 @@ def _to_json_schema(node):
     return node
 
 
-@cache
+_building = threading.Lock()
+
+
 def _spec():
+    # A test that sends from two threads would otherwise build it in both at
+    # once, and drf-spectacular is not safe for that.
+    with _building:
+        return _build_spec()
+
+
+@cache
+def _build_spec():
     from drf_spectacular.generators import SchemaGenerator
     from drf_spectacular.renderers import OpenApiJsonRenderer
 
