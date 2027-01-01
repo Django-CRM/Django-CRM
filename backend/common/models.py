@@ -378,6 +378,9 @@ class EmailBlock(models.Model):
     email = models.EmailField(blank=True)
     reason = models.CharField(max_length=16, choices=REASONS)
     org = models.ForeignKey(Org, on_delete=models.CASCADE, null=True, related_name="+")
+    # An admin may clear a bounce once; the row stays to remember that.
+    active = models.BooleanField(default=True)
+    retried = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

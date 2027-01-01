@@ -2362,6 +2362,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/contacts/{id}/unblock-email/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description `POST /api/contacts/<id>/unblock-email/`: try an address that bounced
+         *     again. An admin's, once per address.
+         */
+        post: operations["contacts_unblock_email"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contacts/attachment/{id}/": {
         parameters: {
             query?: never;
@@ -9955,6 +9975,7 @@ export interface components {
             custom_field_definitions: components["schemas"]["CustomFieldDefinition"][];
             can_delete: boolean;
             email_blocked: (components["schemas"]["EmailBlockedEnum"] | components["schemas"]["NullEnum"]) | null;
+            can_unblock_email: boolean;
         };
         ContactImportCommitRequestRequest: {
             /** @description "auto" to guess, or JSON of column index to field name. */
@@ -10089,6 +10110,10 @@ export interface components {
             readonly id: string;
             first_name: string;
             last_name: string;
+        };
+        ContactUnblockEmailResponse: {
+            error: boolean;
+            message: string;
         };
         ContactUpdateResponse: {
             error: boolean;
@@ -24509,6 +24534,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonErasureResponse"];
+                };
+            };
+        };
+    };
+    contacts_unblock_email: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactUnblockEmailResponse"];
                 };
             };
         };

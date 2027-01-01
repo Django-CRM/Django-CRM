@@ -63,6 +63,13 @@ When creating a Contact from an Account, the Account is preselected automaticall
 
 You can also mark a Contact as inactive using the **Still works here** setting.
 
+### When Email Does Not Reach a Contact
+
+If an email to a contact came back, or they unsubscribed from your optional emails, their page says so
+under the email address. Check the address with them and correct it. If the address was right, for
+example because their mail server was down, an admin can choose **Try this address again**. This works
+once per address.
+
 ## Editing an Account
 
 1. Open **Accounts**.

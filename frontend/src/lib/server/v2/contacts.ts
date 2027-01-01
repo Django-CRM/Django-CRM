@@ -221,7 +221,8 @@ export async function getContact({ cookies }: { cookies: Cookies }, id: string) 
     customFields: fieldsForDetail(response, response.contact_obj.custom_fields),
     // The API's delete rule for this caller, so Delete is offered only when it would work.
     canDelete: Boolean(response.can_delete),
-    emailBlocked: response.email_blocked ?? null
+    emailBlocked: response.email_blocked ?? null,
+    canUnblockEmail: Boolean(response.can_unblock_email)
   };
 }
 
@@ -519,6 +520,14 @@ export async function deleteContact(
   id: string
 ): Promise<Schemas['ContactDetailDeleteResponse']> {
   return await apiRequest(`/contacts/${id}/`, { method: 'DELETE' }, { cookies });
+}
+
+/** Send to an address that bounced again. The API allows an admin this once per address. */
+export async function unblockEmail(
+  { cookies }: { cookies: Cookies },
+  id: string
+): Promise<Schemas['ContactUnblockEmailResponse']> {
+  return await apiRequest(`/contacts/${id}/unblock-email/`, { method: 'POST' }, { cookies });
 }
 
 /**

@@ -122,6 +122,11 @@ Invoices, estimates, ticket replies and sign-in codes still reach somebody who u
 an invoice or estimate to an address that bounced answers with the reason instead, and a contact's
 page shows it. The morning email has [its own switch](../features/morning-email.md).
 
+An admin can choose **Try this address again** on the contact's page after a bounce (from
+django-crm 1.80.0), once per address. If it bounces again it stays blocked, and a spam report cannot
+be undone. SES keeps its own suppression list, so the key that sends email also needs
+`ses:GetSuppressedDestination` and `ses:DeleteSuppressedDestination`.
+
 To have SES report bounces and complaints:
 
 1. Create an SNS topic.
