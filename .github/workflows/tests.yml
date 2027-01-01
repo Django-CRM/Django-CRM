@@ -480,6 +480,8 @@ jobs:
               exit 1
             fi
             sudo ss -tanp '( sport = :80 or sport = :443 )'
+            # A container that lost its port would start again without it.
+            docker compose down
             sleep 10
           done
           docker compose exec -T backend python manage.py manage_rls --verify-user

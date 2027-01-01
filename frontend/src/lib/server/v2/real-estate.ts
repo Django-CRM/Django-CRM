@@ -29,7 +29,9 @@ const asRows = (value: MatchRow[] | undefined): MatchRow[] =>
     facts: (Array.isArray(row?.facts) ? row.facts : []).map((fact) => ({
       label: String(fact?.label ?? ''),
       value: String(fact?.value ?? '')
-    }))
+    })),
+    // An API that does not say yet refuses the click itself.
+    can_dismiss: row?.can_dismiss !== false
   }));
 
 async function fetchMatches(event: Event, id: string, dismissed: boolean): Promise<MatchesAnswer> {

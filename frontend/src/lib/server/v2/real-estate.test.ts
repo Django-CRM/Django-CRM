@@ -16,7 +16,12 @@ const ANSWER = {
   side: 'property',
   object: { key: 'requirement', label: 'Requirement', label_plural: 'Requirements' },
   matches: [
-    { id: OTHER, name: 'Family home', facts: [{ label: 'Budget', value: 'up to 250,000' }] }
+    {
+      id: OTHER,
+      name: 'Family home',
+      facts: [{ label: 'Budget', value: 'up to 250,000' }],
+      can_dismiss: false
+    }
   ],
   dismissed_count: 2
 };
@@ -48,7 +53,9 @@ describe('loadMatches', () => {
     expect(apiRequest.mock.calls.map((c) => c[0])).toContain(
       `/real-estate/matches/${ID}/?dismissed=true`
     );
-    expect(view).toMatchObject({ dismissed: [{ id: ID, name: 'Old', facts: [] }] });
+    expect(view).toMatchObject({
+      dismissed: [{ id: ID, name: 'Old', facts: [], can_dismiss: true }]
+    });
   });
 
   it('turns any failure into a quiet failed state', async () => {

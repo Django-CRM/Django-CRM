@@ -9,11 +9,19 @@ class MatchFact {
 }
 
 class MatchRow {
-  const MatchRow({required this.id, this.name = '', this.facts = const []});
+  const MatchRow({
+    required this.id,
+    this.name = '',
+    this.facts = const [],
+    this.canDismiss = true,
+  });
 
   final String id;
   final String name;
   final List<MatchFact> facts;
+
+  /// The caller may edit one of the two records.
+  final bool canDismiss;
 }
 
 /// The answer of `GET /api/real-estate/matches/<id>/`.
@@ -56,6 +64,7 @@ class RecordMatches {
             MatchRow(
               id: m.id!,
               name: m.name ?? '',
+              canDismiss: m.canDismiss ?? true,
               facts: [
                 for (final f
                     in m.facts ?? const <enterprise.RealEstateMatchFact>[])
