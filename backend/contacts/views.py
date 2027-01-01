@@ -8,6 +8,7 @@ from drf_spectacular.utils import (
     inline_serializer,
 )
 from rest_framework import serializers, status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -16,7 +17,7 @@ from cases.access import visible_cases_qs
 from common import recycle_bin
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
-from common.email_blocks import contact_block
+from common.email_blocks import clear_bounce, contact_block, may_clear_bounce
 from common.lookups import get_on_visible_record_or_404
 from common.marketing_consent import with_consent
 from common.models import (
@@ -30,12 +31,13 @@ from common.models import (
 from common.modules import only_available
 from common.money import currency_block, deal_currency, group_by_currency
 from common.pagination import CappedLimitOffsetPagination
-from common.permissions import HasOrgContext, is_org_admin
+from common.permissions import HasOrgContext, is_org_admin, may_configure
 from common.serializer import (
     AttachmentsSerializer,
     CommentSerializer,
     CustomFieldDefinitionSerializer,
 )
+from common.token_access import refuse_token
 from common.utils import COUNTRIES, create_attachment, validate_attachment
 from common.validators import date_param, payload_id_list, uuid_list_param
 from contacts import access, swagger_params
@@ -617,6 +619,7 @@ class ContactDetailView(APIView):
                     "email_blocked": serializers.ChoiceField(
                         choices=["undeliverable", "unsubscribed"], allow_null=True
                     ),
+                    "can_unblock_email": serializers.BooleanField(),
                 },
             )
         },
@@ -720,6 +723,9 @@ class ContactDetailView(APIView):
         # So a client offers Delete only to someone the delete rule admits.
         # The DELETE itself asks the same rule again.
         context["email_blocked"] = contact_block(contact_obj.email, request.profile.org)
+        context["can_unblock_email"] = may_configure(
+            request.profile
+        ) and may_clear_bounce(contact_obj.email)
         context["can_delete"] = access.may_delete_contact(
             self.request.profile, contact_obj
         )
@@ -877,6 +883,42 @@ class ContactDetailView(APIView):
         return Response(
             {"error": False, "message": "Contact Updated Successfully"},
             status=status.HTTP_200_OK,
+        )
+
+
+class ContactUnblockEmailView(ContactDetailView):
+    """`POST /api/contacts/<id>/unblock-email/`: try an address that bounced
+    again. An admin's, once per address."""
+
+    http_method_names = ("post", "options")
+
+    @extend_schema(
+        operation_id="contacts_unblock_email",
+        tags=["contacts"],
+        parameters=swagger_params.organization_params,
+        request=None,
+        responses={
+            200: inline_serializer(
+                name="ContactUnblockEmailResponse",
+                fields={
+                    "error": serializers.BooleanField(),
+                    "message": serializers.CharField(),
+                },
+            )
+        },
+    )
+    def post(self, request, pk, **kwargs):
+        refuse_token("An API token cannot unblock an address.")
+        contact = self.get_object(pk)
+        if not may_configure(request.profile):
+            raise PermissionDenied("Only an admin can unblock an address.")
+        if not contact.email or not clear_bounce(contact.email):
+            return Response(
+                {"error": True, "errors": "This address cannot be unblocked."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(
+            {"error": False, "message": "Email will be sent to this address again."}
         )
 
 

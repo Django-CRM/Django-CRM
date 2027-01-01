@@ -711,6 +711,14 @@
             >
               {EMAIL_BLOCKED[data.emailBlocked]}
             </span>
+            {#if data.canUnblockEmail}
+              <form method="POST" action="?/unblockEmail" use:enhance style="margin-top:8px">
+                <button class="v2-btn">Try this address again</button>
+              </form>
+            {/if}
+            {#if form?.unblockError}
+              <p class="v2-error" role="alert" style="margin:8px 0 0">{form.unblockError}</p>
+            {/if}
           {/if}
         {:else}Not recorded{/if}
       </dd>

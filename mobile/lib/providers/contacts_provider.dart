@@ -125,6 +125,7 @@ class ContactsNotifier extends AsyncNotifier<ContactsListData> {
       contact.json,
       canDelete: body.canDelete ?? false,
       emailBlocked: body.emailBlocked,
+      canUnblockEmail: body.canUnblockEmail ?? false,
       customFieldDefinitions: customFieldDefinitionsIn(response.data),
     );
   }
@@ -152,6 +153,15 @@ class ContactsNotifier extends AsyncNotifier<ContactsListData> {
     if (!response.success) return _message(response);
     await refresh();
     return null;
+  }
+
+  /// Null when email will be sent to them again, else why not.
+  Future<String?> unblockEmail(String id) async {
+    final response = await _api.post(
+      '${ApiConfig.contacts}$id/unblock-email/',
+      const {},
+    );
+    return response.success ? null : _message(response);
   }
 
   Future<String?> deleteContact(String id) async {

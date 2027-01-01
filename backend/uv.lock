@@ -760,7 +760,7 @@ wheels = [
 
 [[package]]
 name = "django-crm"
-version = "1.79.0"
+version = "1.80.0"
 source = { editable = "." }
 dependencies = [
     { name = "cairocffi" },

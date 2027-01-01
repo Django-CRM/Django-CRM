@@ -249,6 +249,89 @@ class TestTheContactPage:
             assert said() == "undeliverable"
 
 
+class TestTheSecondChance:
+    @pytest.fixture
+    def pat(self, org_a):
+        return Contact.objects.create(
+            first_name="Pat", last_name="S", email=PAT, org=org_a
+        )
+
+    def _detail(self, client, pat):
+        return client.get(f"/api/contacts/{pat.pk}/").json()
+
+    def _unblock(self, client, pat):
+        return client.post(f"/api/contacts/{pat.pk}/unblock-email/")
+
+    def test_an_admin_can_clear_a_bounce_once(self, admin_client, pat):
+        block(PAT, "bounced")
+        assert self._detail(admin_client, pat)["can_unblock_email"] is True
+        assert self._unblock(admin_client, pat).status_code == 200
+        assert _send(PAT) == 1
+        assert self._detail(admin_client, pat)["email_blocked"] is None
+
+        block(PAT, "bounced")
+        assert _send(PAT) == 0
+        assert self._detail(admin_client, pat)["can_unblock_email"] is False
+        assert self._unblock(admin_client, pat).status_code == 400
+        assert _send(PAT) == 0
+
+    def test_a_spam_report_stays(self, admin_client, pat):
+        block(PAT, "bounced")
+        block(PAT, "complained")
+        assert self._detail(admin_client, pat)["can_unblock_email"] is False
+        assert self._unblock(admin_client, pat).status_code == 400
+        assert _send(PAT) == 0
+
+    def test_an_unsubscribe_stays(self, admin_client, pat, org_a):
+        block(PAT, "bounced")
+        block(PAT, "unsubscribed", org=org_a)
+        assert self._unblock(admin_client, pat).status_code == 200
+        assert _send(PAT, optional_for=org_a) == 0
+
+    def test_a_member_cannot(self, user_client, pat, user_profile):
+        pat.assigned_to.add(user_profile)
+        block(PAT, "bounced")
+        assert self._detail(user_client, pat)["can_unblock_email"] is False
+        assert self._unblock(user_client, pat).status_code == 403
+        assert _send(PAT) == 0
+
+    def test_another_orgs_contact_is_not_found(self, admin_client, org_b):
+        other = Contact.objects.create(
+            first_name="Pat", last_name="S", email=PAT, org=org_b
+        )
+        block(PAT, "bounced")
+        assert self._unblock(admin_client, other).status_code == 404
+        assert _send(PAT) == 0
+
+    @pytest.mark.parametrize(
+        "amazon, status",
+        [("BOUNCE", 200), ("none", 200), ("COMPLAINT", 400), ("down", 400)],
+    )
+    def test_amazons_own_list(self, admin_client, pat, settings, amazon, status):
+        from botocore.exceptions import ClientError
+
+        settings.AWS_SES_CONFIGURATION_SET = "set"
+        settings.AWS_SES_REGION_NAME = "ap-south-1"
+        block(PAT, "bounced")
+        with patch("common.email_blocks.boto3.client") as client:
+            ses = client.return_value
+            if amazon in ("none", "down"):
+                code = "NotFoundException" if amazon == "none" else "Throttling"
+                ses.get_suppressed_destination.side_effect = ClientError(
+                    {"Error": {"Code": code}}, "GetSuppressedDestination"
+                )
+            else:
+                ses.get_suppressed_destination.return_value = {
+                    "SuppressedDestination": {"Reason": amazon}
+                }
+            assert self._unblock(admin_client, pat).status_code == status
+        assert ses.delete_suppressed_destination.called is (amazon == "BOUNCE")
+        assert _send(PAT) == (1 if status == 200 else 0)
+        # A refusal does not use up the one chance.
+        if amazon == "down":
+            assert self._detail(admin_client, pat)["can_unblock_email"] is True
+
+
 class TestTheInvite:
     def _add(self, client, email="new@example.com"):
         with patch("common.views.user_views.send_added_to_org_email.delay") as queued:

@@ -1,5 +1,10 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { addContactNote, deleteContact, getContact } from '#lib/server/v2/contacts.js';
+import {
+  addContactNote,
+  deleteContact,
+  getContact,
+  unblockEmail
+} from '#lib/server/v2/contacts.js';
 import { readableError } from '#lib/server/v2/form-errors.js';
 import { apiStatus } from '#lib/api-errors.js';
 import { eraseAction } from '#lib/server/v2/personal-data.js';
@@ -89,6 +94,14 @@ export const actions: Actions = {
       return fail(code, { deleteError: readableError(err, 'Could not delete this contact.') });
     }
     redirect(303, '/contacts');
+  },
+  unblockEmail: async ({ cookies, params }) => {
+    try {
+      await unblockEmail({ cookies }, params.id);
+    } catch (err) {
+      return fail(400, { unblockError: readableError(err, 'Could not unblock this address.') });
+    }
+    return { unblocked: true };
   },
   erase: (event) => eraseAction('contact', event)
 };

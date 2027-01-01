@@ -45,6 +45,7 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen>
   bool _loading = true;
   String? _error;
   bool _deleting = false;
+  bool _unblocking = false;
 
   @override
   void initState() {
@@ -387,6 +388,22 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen>
     );
   }
 
+  Future<void> _unblockEmail(Contact contact) async {
+    setState(() => _unblocking = true);
+    final failure = await ref
+        .read(contactsProvider.notifier)
+        .unblockEmail(contact.id);
+    if (!mounted) return;
+    setState(() => _unblocking = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(failure ?? 'Email will be sent to them again.'),
+        backgroundColor: failure == null ? null : AppColors.danger600,
+      ),
+    );
+    if (failure == null) _load();
+  }
+
   Widget _details(Contact contact) {
     final rows = <(String, String?)>[
       ('Email', contact.email),
@@ -452,6 +469,11 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen>
                   Expanded(child: Text(row.$2!, style: AppTypography.body)),
                 ],
               ),
+            ),
+          if (contact.canUnblockEmail)
+            OutlinedButton(
+              onPressed: _unblocking ? null : () => _unblockEmail(contact),
+              child: const Text('Try this email again'),
             ),
         ],
       ),

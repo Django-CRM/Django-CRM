@@ -122,6 +122,10 @@ the uncapped number of deals naming the contact that the caller may open, open o
 `Account.contacts` in step the same way create does. Success:
 `{"error": false, "message": "Contact Updated Successfully"}`.
 
+`POST /api/contacts/<id>/unblock-email/` (from django-crm 1.80.0) lets email go again to an address
+that bounced. It is for admins, not for API tokens, and works once per address; after that it answers
+`400`. The detail response's `can_unblock_email` says whether the caller may.
+
 The detail response also carries `email_blocked` (from django-crm 1.79.0): `undeliverable` when
 no email reaches the address, `unsubscribed` when the contact turned off optional email, else `null`. It carries `can_delete`: whether this caller's `DELETE` would be accepted, so a
 client offers the action only then.

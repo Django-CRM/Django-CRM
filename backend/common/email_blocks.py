@@ -14,7 +14,12 @@ import logging
 from email.utils import parseaddr
 from html import escape
 
+import boto3
+from botocore.config import Config
+from botocore.exceptions import BotoCoreError, ClientError
+from django.conf import settings
 from django.core import signing
+from django.db import transaction
 from django.db.models import Q
 from django.urls import reverse
 
@@ -39,11 +44,12 @@ def block(address, reason, org=None):
     """List ``address``. An unsubscribe is for one org and a bounce for all."""
     if not _bare(address):
         return
-    EmailBlock.objects.get_or_create(
+    EmailBlock.objects.update_or_create(
         digest=digest_of(address),
         reason=reason,
         org=org,
-        defaults={"email": _bare(address)},
+        defaults={"active": True},
+        create_defaults={"email": _bare(address)},
     )
 
 
@@ -51,7 +57,7 @@ def _applying(digests, org_id):
     applies = Q(reason__in=LASTING)
     if org_id is not None:
         applies |= Q(reason=EmailBlock.UNSUBSCRIBED, org_id=org_id)
-    return EmailBlock.objects.filter(applies, digest__in=digests)
+    return EmailBlock.objects.filter(applies, active=True, digest__in=digests)
 
 
 def blocked_reason(address, org=None):
@@ -65,6 +71,52 @@ def contact_block(address, org):
     same, because either can come from another org's email."""
     reason = blocked_reason(address, org) if address else None
     return "undeliverable" if reason in LASTING else reason
+
+
+def _clearable(address):
+    """The bounce that may be cleared, if nothing else stops ``address``."""
+    lasting = _applying([digest_of(address)], None)
+    if lasting.filter(reason=EmailBlock.COMPLAINED).exists():
+        return EmailBlock.objects.none()
+    return lasting.filter(reason=EmailBlock.BOUNCED, retried=False)
+
+
+def may_clear_bounce(address):
+    return bool(address) and _clearable(address).exists()
+
+
+def clear_bounce(address):
+    """Let email go to ``address`` again. Once: if it bounces after this it stays
+    blocked, since every bounce costs the sender all orgs share. False when it
+    is not ours to clear."""
+    with transaction.atomic():
+        cleared = _clearable(address).update(active=False, retried=True)
+        if cleared and not _clear_at_amazon(_bare(address)):
+            transaction.set_rollback(True)
+            return False
+    return bool(cleared)
+
+
+def _clear_at_amazon(address):
+    """SES keeps its own list and drops email to it. False if the address is
+    there for a spam report, or SES did not answer."""
+    if not getattr(settings, "AWS_SES_CONFIGURATION_SET", None):
+        return True
+    ses = boto3.client(
+        "sesv2",
+        region_name=settings.AWS_SES_REGION_NAME,
+        config=Config(connect_timeout=5, read_timeout=5, retries={"max_attempts": 1}),
+    )
+    try:
+        found = ses.get_suppressed_destination(EmailAddress=address)
+        if found["SuppressedDestination"]["Reason"] != "BOUNCE":
+            return False
+        ses.delete_suppressed_destination(EmailAddress=address)
+    except ClientError as exc:
+        return exc.response["Error"]["Code"] == "NotFoundException"
+    except BotoCoreError:
+        return False
+    return True
 
 
 def undeliverable(address):
