@@ -10,6 +10,7 @@ import '../data/models/task.dart';
 import '../services/api_service.dart';
 import '../services/org_date.dart';
 import 'dashboard_provider.dart';
+import 'session_load.dart';
 
 export '../services/api_service.dart' show ApiResponse;
 
@@ -213,7 +214,7 @@ class TasksNotifier extends AsyncNotifier<TasksListData> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _fetchPage(offset: 0));
+    await loadState(() => _fetchPage(offset: 0));
   }
 
   Future<void> loadMore() async {
@@ -221,7 +222,7 @@ class TasksNotifier extends AsyncNotifier<TasksListData> {
     if (current == null || !current.hasMore) return;
     if (state.isLoading) return;
 
-    state = await AsyncValue.guard(() async {
+    await loadState(() async {
       final next = await _fetchPage(offset: current.currentOffset);
       return current.copyWith(
         tasks: [...current.tasks, ...next.tasks],

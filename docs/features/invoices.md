@@ -57,7 +57,8 @@ on the phone:
   repeats it every 7 days.
 
 Reminders go to the same address as the invoice: its contact's, unless the invoice has its own client
-email. They stop when the invoice is paid or cancelled. A daily job sends them, so a self-hosted server
+email. They stop when the invoice is paid or cancelled. A single reminder after the due date that is more than
+a week late is not sent, so switching the job on does not write to every old customer. A daily job sends them, so a self-hosted server
 needs [Celery beat](../self-hosting/email-and-celery.md) or the
 [`run_daily_invoice_jobs`](../reference/management-commands.md#run_daily_invoice_jobs) command.
 

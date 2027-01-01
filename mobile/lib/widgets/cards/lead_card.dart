@@ -288,7 +288,12 @@ class LeadCard extends StatelessWidget {
   }
 
   Future<void> _launch(BuildContext context, Uri uri) async {
-    final ok = await launchUrl(uri);
+    var ok = false;
+    try {
+      ok = await launchUrl(uri);
+    } catch (_) {
+      // No app takes it. Uncaught, the crash report would carry the address.
+    }
     if (!ok && context.mounted) {
       ScaffoldMessenger.of(
         context,

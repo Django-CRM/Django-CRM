@@ -6,6 +6,7 @@ import '../data/models/automation.dart';
 import '../services/api_service.dart';
 import '../services/automation_text.dart';
 import 'auth_provider.dart';
+import 'session_load.dart';
 
 final automationCatalogueProvider =
     FutureProvider.autoDispose<AutomationCatalogue>((ref) async {
@@ -47,7 +48,7 @@ class AutomationRulesNotifier extends AsyncNotifier<AutomationRulesAnswer> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   bool _moving = false;

@@ -11,6 +11,7 @@ import '../data/models/deal_pipeline.dart';
 import '../services/api_service.dart';
 import 'deal_pipelines_provider.dart';
 import 'leads_provider.dart' show AssignableUser;
+import 'session_load.dart';
 
 /// How the list view sorts deals within a stage. Backend doesn't expose a
 /// sort param so we apply this client-side over the loaded page.
@@ -282,7 +283,7 @@ class DealsNotifier extends AsyncNotifier<DealsListData> {
   Future<void> refresh() async {
     ref.invalidate(dealBoardProvider);
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _fetchPage(offset: 0));
+    await loadState(() => _fetchPage(offset: 0));
   }
 
   /// Append the next page if there's more and we're not already loading.
@@ -291,7 +292,7 @@ class DealsNotifier extends AsyncNotifier<DealsListData> {
     if (current == null || !current.hasMore) return;
     if (state.isLoading) return;
 
-    state = await AsyncValue.guard(() async {
+    await loadState(() async {
       final next = await _fetchPage(offset: current.currentOffset);
       return current.copyWith(
         deals: [...current.deals, ...next.deals],
@@ -768,7 +769,7 @@ class DealBoardNotifier extends AsyncNotifier<DealBoard> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(fetch);
+    await loadState(fetch);
   }
 
   /// Move [deal] into [stage] through the move endpoint

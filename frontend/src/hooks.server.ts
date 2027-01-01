@@ -16,6 +16,7 @@ import * as env from '$app/env/public';
 import { isOrgAdmin } from '#lib/admin.js';
 import { rememberPage } from '#lib/server/after-login.js';
 import { describeError } from '#lib/server/log-safe.js';
+import { guardRequest } from '#lib/server/request-guard.js';
 import { moduleOffError } from '#lib/server/v2/modules.js';
 import { relayHeaders } from '#lib/server/relay.js';
 import type { components } from '#lib/api-schema.js';
@@ -238,6 +239,7 @@ export const handleError = (input: Parameters<typeof reportError>[0]) =>
 
 // Sentry 11.7's typings import `Handle` from `@sveltejs/kit`; Kit 3 moved it to `/hooks`.
 export const handle = sequence(
+  guardRequest,
   Sentry.sentryHandle() as Handle,
   async function _handle({ event, resolve }) {
     // Get tokens from cookies

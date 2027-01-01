@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/api_config.dart';
 import '../data/models/dashboard_data.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// Async notifier owning the dashboard fetch.
 ///
@@ -17,7 +18,7 @@ class DashboardNotifier extends AsyncNotifier<DashboardData> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<DashboardData> _fetch() async {

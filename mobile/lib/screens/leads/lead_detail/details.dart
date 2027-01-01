@@ -353,10 +353,8 @@ mixin _LeadDetails on _LeadDetailBase {
   }
 
   Future<void> _launchWeb(String url) async {
-    var normalized = url.trim();
-    if (!normalized.contains('://')) normalized = 'https://$normalized';
-    final uri = Uri.tryParse(normalized);
-    if (uri == null) return;
-    await _launch(uri);
+    final uri = webUri(url);
+    if (uri == null) return _sayNotOpened('This is not a web address.');
+    await _launch(uri, failureLabel: 'Could not open the link');
   }
 }

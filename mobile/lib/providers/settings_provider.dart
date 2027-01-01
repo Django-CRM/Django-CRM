@@ -14,6 +14,7 @@ import '../data/models/reopen_policy.dart';
 import '../data/models/routing_rule.dart';
 import '../data/models/tag.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// The org settings cluster: every page of it, on the phone.
 ///
@@ -99,7 +100,7 @@ class CustomFieldsNotifier extends AsyncNotifier<CustomFieldsState> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   /// No `active_only`, because this is the screen that turns a field back on
@@ -229,7 +230,7 @@ class MacrosNotifier extends AsyncNotifier<MacrosState> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   /// Unfiltered on purpose. The reply-box picker asks for `?active=true`, but
@@ -410,7 +411,7 @@ class TagsNotifier extends AsyncNotifier<TagsState> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   /// `include_archived=true`, because this screen offers turning a tag back on
@@ -542,7 +543,7 @@ class RoutingRulesNotifier extends AsyncNotifier<RoutingRulesState> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<RoutingRulesState> _fetch() async {
@@ -631,7 +632,7 @@ class EscalationNotifier extends AsyncNotifier<EscalationState> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<EscalationState> _fetch() async {
@@ -701,7 +702,7 @@ class BusinessHoursNotifier extends AsyncNotifier<BusinessCalendar> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   /// The GET creates the calendar if the org has none, so a first read is a
@@ -813,7 +814,7 @@ class ReopenPolicyNotifier extends AsyncNotifier<ReopenPolicy> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<ReopenPolicy> _fetch() async {
@@ -871,7 +872,7 @@ class AccessTokensNotifier extends AsyncNotifier<AccessTokensState> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<AccessTokensState> _fetch() async {
@@ -992,7 +993,7 @@ class MyAccessTokensNotifier extends AsyncNotifier<List<AccessToken>> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<List<AccessToken>> _fetch() async {
@@ -1078,7 +1079,7 @@ class OrgSettingsNotifier extends AsyncNotifier<OrgSettings> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<OrgSettings> _fetch() async {
@@ -1188,7 +1189,7 @@ class MailboxesNotifier extends AsyncNotifier<MailboxesState> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<MailboxesState> _fetch() async {
@@ -1294,7 +1295,7 @@ class ApprovalRulesNotifier extends AsyncNotifier<ApprovalRulesState> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<ApprovalRulesState> _fetch() async {

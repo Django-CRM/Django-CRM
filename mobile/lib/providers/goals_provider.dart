@@ -5,6 +5,7 @@ import '../data/api/schema.g.dart' as api;
 import '../data/models/sales_goal.dart';
 import '../services/api_service.dart';
 import '../services/org_date.dart';
+import 'session_load.dart';
 
 export '../services/api_service.dart' show ApiResponse;
 
@@ -132,7 +133,7 @@ class GoalsNotifier extends AsyncNotifier<GoalsData> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   /// Narrow the list. The API does the filtering, so this refetches rather than

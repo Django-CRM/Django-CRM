@@ -5,6 +5,7 @@ import '../data/api/schema.g.dart' as api;
 import '../data/models/deal_pipeline.dart';
 import '../services/api_service.dart';
 import 'deals_provider.dart';
+import 'session_load.dart';
 
 /// The org's deal pipelines with their stages, and every write on them.
 ///
@@ -65,7 +66,7 @@ class DealPipelinesNotifier extends AsyncNotifier<List<DealPipeline>> {
   /// Reload without passing through a loading state, so what is on screen
   /// stays there while a write's follow-up read is in flight.
   Future<void> refresh() async {
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   /// Each returns null on success, else the sentence to show.

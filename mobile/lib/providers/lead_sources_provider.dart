@@ -4,6 +4,7 @@ import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
 import '../data/models/lead_source.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// The org's lead sources. Every member reads them; every write is admin-only
 /// server-side, so the settings screen hiding its controls is UX.
@@ -33,7 +34,7 @@ class LeadSourcesNotifier extends AsyncNotifier<LeadSourcesAnswer> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   /// Each write returns null on success, else the sentence to show.

@@ -5,6 +5,7 @@ import '../data/api/schema.g.dart' as api;
 import '../data/models/lead_pipeline.dart';
 import '../services/api_service.dart';
 import 'lead_board_provider.dart';
+import 'session_load.dart';
 
 /// Lead pipeline administration: the list, one pipeline's stages, and every
 /// write on them.
@@ -74,7 +75,7 @@ class LeadPipelinesNotifier extends AsyncNotifier<List<LeadPipeline>> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   /// Returns null on success, else the sentence to show.
@@ -127,7 +128,7 @@ class LeadPipelineDetailNotifier extends AsyncNotifier<LeadPipelineDetail> {
   /// Reload without passing through a loading state, so the stages stay on
   /// screen while a write's follow-up read is in flight.
   Future<void> refresh() async {
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<String?> createStage(Map<String, dynamic> payload) => _write(

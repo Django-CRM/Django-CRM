@@ -4,6 +4,7 @@ import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
 import '../data/models/ticket_board.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 export '../services/api_service.dart' show ApiResponse;
 
@@ -78,7 +79,7 @@ class TicketBoardNotifier extends AsyncNotifier<TicketBoardData> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   /// Open a pipeline, or the board by status for null. A no-op for the one

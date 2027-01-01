@@ -6,6 +6,7 @@ import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
 import '../data/models/crm_document.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 export '../services/api_service.dart' show ApiResponse;
 
@@ -91,7 +92,7 @@ class DocumentsNotifier extends AsyncNotifier<DocumentsData> {
   Future<void> refresh() async {
     final includeArchived = ref.read(documentsArchivedProvider);
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _fetch(includeArchived));
+    await loadState(() => _fetch(includeArchived));
   }
 
   /// `POST /api/documents/` as multipart, because it carries a file.

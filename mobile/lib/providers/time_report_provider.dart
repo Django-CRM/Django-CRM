@@ -4,6 +4,7 @@ import '../config/api_config.dart';
 import '../data/models/time_report.dart';
 import '../services/api_service.dart';
 import '../services/org_date.dart';
+import 'session_load.dart';
 
 /// What the report is being asked for: a window, a grouping, a billable
 /// filter.
@@ -137,7 +138,7 @@ class TimeReportNotifier extends AsyncNotifier<TimeReport> {
   Future<void> refresh() async {
     final filters = ref.read(timeReportFiltersProvider);
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _fetch(filters));
+    await loadState(() => _fetch(filters));
   }
 }
 

@@ -57,6 +57,11 @@ def _sent(days_ago):
         (-30, {"last_reminder_sent": 23}, False),
         (-14, {"reminder_frequency": "WEEKLY", "last_reminder_sent": 7}, True),
         (-13, {"reminder_frequency": "WEEKLY", "last_reminder_sent": 6}, False),
+        # One missed by over a week is let go; a weekly one keeps its days.
+        (-14, {}, True),
+        (-15, {}, False),
+        (-120, {}, False),
+        (-119, {"reminder_frequency": "WEEKLY"}, True),
         # No days on a side is no reminder on that side.
         (2, {"reminder_days_before": 0}, False),
         (-30, {"reminder_days_after": 0}, False),

@@ -163,7 +163,12 @@
           <ArrowLeft size={13} /> Back to organisations
         </a>
       {:else}
-        <a href={resolve('logout')} style="display:inline-flex;align-items:center;gap:5px">
+        <!-- Reload, or hovering preloads the page, which signs out. -->
+        <a
+          href={resolve('logout')}
+          data-sveltekit-reload
+          style="display:inline-flex;align-items:center;gap:5px"
+        >
           <LogOut size={13} /> Sign out
         </a>
         <span class="v2-auth-dot"></span>

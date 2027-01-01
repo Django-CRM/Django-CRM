@@ -4,6 +4,7 @@ import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
 import '../data/models/web_form.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// Embeddable web forms (issue #634).
 ///
@@ -51,7 +52,7 @@ class WebFormsNotifier extends AsyncNotifier<WebFormsState> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<WebFormsState> _fetch() async {

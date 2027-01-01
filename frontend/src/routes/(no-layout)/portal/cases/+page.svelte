@@ -68,7 +68,7 @@
   <title>Your support requests</title>
 </svelte:head>
 
-<PortalShell>
+<PortalShell signedIn>
   <header class="head">
     <h1>Your requests</h1>
     <div class="actions">

@@ -6,6 +6,7 @@ import '../data/models/custom_field_definition.dart';
 import '../data/models/invoice.dart';
 import '../data/models/payment_reminders.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// Invoices, the module.
 ///
@@ -66,7 +67,7 @@ class InvoicesNotifier extends AsyncNotifier<InvoicesListData> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _fetch(offset: 0));
+    await loadState(() => _fetch(offset: 0));
   }
 
   Future<void> search(String term) async {

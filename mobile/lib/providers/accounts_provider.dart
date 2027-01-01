@@ -5,6 +5,7 @@ import '../data/api/schema.g.dart' as api;
 import '../data/models/account.dart';
 import '../data/models/custom_field_definition.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// Accounts, the module rather than the picker.
 ///
@@ -67,7 +68,7 @@ class AccountsNotifier extends AsyncNotifier<AccountsListData> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _fetch(offset: 0));
+    await loadState(() => _fetch(offset: 0));
   }
 
   Future<void> search(String term) async {

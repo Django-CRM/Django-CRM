@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/api_config.dart';
 import '../data/models/help_center_settings.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// The public help center switch. Readable by any member; the write is
 /// admin-only server-side (`HelpCenterSettingsView.patch`), and the slug rules
@@ -16,7 +17,7 @@ class HelpCenterSettingsNotifier extends AsyncNotifier<HelpCenterSettings> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<HelpCenterSettings> _fetch() async {
