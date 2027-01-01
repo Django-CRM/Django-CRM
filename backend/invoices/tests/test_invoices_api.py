@@ -4253,6 +4253,7 @@ class TestPublicEstimatePDFView:
 
 
 @pytest.mark.django_db
+@pytest.mark.usefixtures("no_signing_code")
 class TestPublicEstimateAcceptDecline:
     """Tests for PublicEstimateAcceptView and PublicEstimateDeclineView."""
 

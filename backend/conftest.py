@@ -114,3 +114,12 @@ def pytest_sessionfinish(session, exitstatus):
         for key in missing:
             report.write_line(f"  {key}", red=True)
         session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
+@pytest.fixture
+def no_signing_code(request):
+    """`org_a` lets a client accept an estimate without the emailed code, for
+    tests about what accepting does (`invoices.signing` has its own)."""
+    org = request.getfixturevalue("org_a")
+    org.confirm_signer_email = False
+    org.save(update_fields=["confirm_signer_email"])

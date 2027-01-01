@@ -1,0 +1,18 @@
+<!doctype html>
+<html>
+  <body style="font-family: Arial, Helvetica, sans-serif; color: #1f2933; line-height: 1.5">
+    {% if for_client %}
+    <p>Hello {{ estimate.accepted_by_name }},</p>
+    <p>You {{ verb }} estimate #{{ estimate.estimate_number }} from {{ org_name }} on {{ estimate.accepted_at|date:"F d, Y" }}, for {{ estimate.currency }} {{ estimate.total_amount }}.</p>
+    {% else %}
+    <p>{{ estimate.accepted_by_name }} {{ verb }} estimate #{{ estimate.estimate_number }} on {{ estimate.accepted_at|date:"F d, Y" }}, for {{ estimate.currency }} {{ estimate.total_amount }}.</p>
+    {% endif %}
+    {% if attached %}
+    <p>The {{ verb }} copy is attached. Its last page records who accepted it, and when. Please keep it.</p>
+    {% endif %}
+    {% if public_url %}
+    <p><a href="{{ public_url }}">View it online</a></p>
+    <p style="color: #6b7280; font-size: 13px">If this was not you, please tell {{ org_name }} straight away.</p>
+    {% endif %}
+  </body>
+</html>

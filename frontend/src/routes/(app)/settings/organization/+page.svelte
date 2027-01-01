@@ -149,7 +149,7 @@
         </div>
 
         {#if invoicesOn}
-          <div class="v2-label" style="margin-bottom:10px">Invoice numbers</div>
+          <div class="v2-label" style="margin-bottom:10px">Invoices and estimates</div>
           <div class="v2-card" style="overflow:hidden;margin-bottom:20px">
             <div class="v2-setting">
               <div class="v2-setting-body">
@@ -172,6 +172,17 @@
               <span class="v2-num" style="font-size:var(--v2-text-md)">
                 {exampleNumber(org, 'estimate', today)}
               </span>
+            </div>
+            <div class="v2-setting">
+              <div class="v2-setting-body">
+                <b>Email code before signing</b>
+                <span class="v2-sub" style="font-size:var(--v2-text-xs)">
+                  A client confirms their email with a code before accepting an estimate.
+                </span>
+              </div>
+              <Pill tone={org.confirm_signer_email ? 'moss' : 'slate'}>
+                {org.confirm_signer_email ? 'On' : 'Off'}
+              </Pill>
             </div>
           </div>
         {/if}

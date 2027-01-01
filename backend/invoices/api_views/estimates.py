@@ -502,6 +502,6 @@ class EstimatePDFView(APIView):
             return error
 
         return _pdf_response(
-            lambda: generate_estimate_pdf(estimate),
+            lambda: generate_estimate_pdf(estimate, signing_record=True),
             generate_estimate_filename(estimate),
         )

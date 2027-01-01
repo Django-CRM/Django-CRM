@@ -119,7 +119,7 @@ void main() {
         find.textContaining('The default for new records that carry an amount'),
         findsOneWidget,
       );
-      expect(find.text('INVOICE NUMBERS'), findsNothing);
+      expect(find.text('INVOICES AND ESTIMATES'), findsNothing);
       expect(find.text('New invoices'), findsNothing);
       expect(find.text('New estimates'), findsNothing);
       expect(find.text('BEHAVIOUR'), findsOneWidget);
@@ -131,7 +131,7 @@ void main() {
       expect(find.text('BEHAVIOUR'), findsNothing);
       expect(find.text('Satisfaction surveys'), findsNothing);
       expect(find.text('Close child tickets with the parent'), findsNothing);
-      expect(find.text('INVOICE NUMBERS'), findsOneWidget);
+      expect(find.text('INVOICES AND ESTIMATES'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -146,7 +146,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('INVOICE NUMBERS'), findsOneWidget);
+      expect(find.text('INVOICES AND ESTIMATES'), findsOneWidget);
       expect(find.text('BEHAVIOUR'), findsOneWidget);
       expect(find.text('Satisfaction surveys'), findsOneWidget);
     });

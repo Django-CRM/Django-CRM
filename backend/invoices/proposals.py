@@ -185,7 +185,7 @@ def start_on_acceptance(estimate):
     estimate.deposit_invoice = deposit
 
 
-def _recipients(estimate):
+def recipients(estimate):
     people = estimate_people(estimate)
     if people:
         return people
@@ -196,7 +196,7 @@ def _recipients(estimate):
 def _notify(estimate, verb, link, data, answer):
     client = one_line(data["client_name"]) or "The client"
     tell(
-        _recipients(estimate),
+        recipients(estimate),
         verb,
         estimate,
         link,

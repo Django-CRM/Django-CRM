@@ -48,12 +48,13 @@ const List<String> editableOrgFields = [
   'lead_reminder_minutes',
 ];
 
-/// The two org-wide behaviour switches. Kept apart from the text fields because
+/// The org-wide switches. Kept apart from the text fields because
 /// they are booleans and always travel explicitly: "off" is a real value, not
 /// the "absent, so leave alone" convention a blank text field uses.
 const List<String> orgBooleanFields = [
   'csat_enabled',
   'auto_close_children_on_parent_close',
+  'confirm_signer_email',
 ];
 
 class OrgSettings {
@@ -82,6 +83,7 @@ class OrgSettings {
     this.numberDatePart = 'DAY',
     this.numberPadding = 4,
     this.invoiceNumberStart = 1,
+    this.confirmSignerEmail = true,
     this.leadReminderMinutes,
     this.leadReminderBusinessHours,
     this.logoUrl,
@@ -136,6 +138,9 @@ class OrgSettings {
   /// The lowest counter the next invoice may take. Undated numbers only.
   final int invoiceNumberStart;
 
+  /// A client enters a code emailed to them before accepting an estimate.
+  final bool confirmSignerEmail;
+
   /// Remind the assignee when a lead has waited this many minutes for a first
   /// reply: one of [leadReminderChoices], or null for off.
   final int? leadReminderMinutes;
@@ -175,6 +180,7 @@ class OrgSettings {
       numberDatePart: w.numberDatePart ?? 'DAY',
       numberPadding: w.numberPadding ?? 4,
       invoiceNumberStart: w.invoiceNumberStart ?? 1,
+      confirmSignerEmail: w.confirmSignerEmail ?? true,
       leadReminderMinutes: w.leadReminderMinutes,
       leadReminderBusinessHours: w.leadReminderBusinessHours,
       logoUrl: w.logoUrl,
@@ -267,6 +273,7 @@ Map<String, dynamic> orgSettingsPayload({
   required String numberDatePart,
   required int numberPadding,
   required int invoiceNumberStart,
+  required bool confirmSignerEmail,
   int? leadReminderMinutes,
   bool sendLeadReminder = false,
   bool? leadReminderBusinessHours,
@@ -292,6 +299,7 @@ Map<String, dynamic> orgSettingsPayload({
   'number_date_part': numberDatePart,
   'number_padding': numberPadding,
   'invoice_number_start': numberDatePart == 'NONE' ? invoiceNumberStart : 1,
+  'confirm_signer_email': confirmSignerEmail,
   if (sendLeadReminder) 'lead_reminder_minutes': leadReminderMinutes,
   if (sendLeadReminder && leadReminderBusinessHours != null)
     'lead_reminder_business_hours': leadReminderBusinessHours,

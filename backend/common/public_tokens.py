@@ -27,7 +27,7 @@ TOKEN_PATH_PREFIXES = (
     FEED_PATH_PREFIX,  # the task calendar feed, /api/public/calendar/<token>.ics
     "/api/public/csat/",  # a satisfaction survey
     "/api/public/invoice/",  # an invoice's portal link, and its /pdf/
-    "/api/public/estimate/",  # an estimate's, and its /pdf/, /accept/, /decline/
+    "/api/public/estimate/",  # an estimate's, and its /pdf/, /code/, /accept/, /decline/
     "/api/public/daily-email/unsubscribe/",  # the morning email's off link
 )
 

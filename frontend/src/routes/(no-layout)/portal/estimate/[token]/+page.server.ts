@@ -60,11 +60,17 @@ export const actions: Actions = {
     // acceptance record reflects the customer, not this SvelteKit server.
     const formData = await request.formData();
     const name = (formData.get('name') || '').toString().trim();
+    // One of the two: the code sent to the estimate's address, or, when the
+    // estimate asks for none, the email they type.
     const email = (formData.get('email') || '').toString().trim();
+    const code = (formData.get('code') || '').toString().trim();
+    const version = (formData.get('version') || '').toString();
 
-    if (!name || !email) {
+    if (!name || !(email || code)) {
       return fail(400, {
-        error: 'Please enter your name and email to accept this estimate.',
+        error: formData.has('code')
+          ? 'Please enter your name and the code we emailed you.'
+          : 'Please enter your name and email to accept this estimate.',
         values: { name, email }
       });
     }
@@ -87,7 +93,9 @@ export const actions: Actions = {
         },
         body: JSON.stringify({
           name,
-          email,
+          ...(email && { email }),
+          ...(code && { code }),
+          ...(version && { version }),
           signature
         } satisfies Schemas['PublicEstimateAcceptRequest'])
       });
@@ -104,6 +112,23 @@ export const actions: Actions = {
     } catch (err) {
       console.error('Error accepting estimate:', err);
       return fail(500, { error: 'Failed to accept estimate' });
+    }
+  },
+
+  /** Email a code to the estimate's own address, to confirm it before accepting. */
+  code: async ({ params, fetch }) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/public/estimate/${params.token}/code/`, {
+        method: 'POST'
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { message?: string };
+        return fail(response.status, { error: data.message || 'Could not send the code.' });
+      }
+      return { success: true, action: 'code' };
+    } catch (err) {
+      console.error('Error sending the signing code:', err);
+      return fail(500, { error: 'Could not send the code.' });
     }
   },
 

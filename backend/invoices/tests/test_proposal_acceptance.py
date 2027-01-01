@@ -19,6 +19,8 @@ from opportunity.models import Opportunity
 from projects.access import visible_projects_qs
 from projects.models import Project, ProjectRate
 
+pytestmark = pytest.mark.usefixtures("no_signing_code")
+
 ACCEPTOR = {"name": "Nora Fitz", "email": "nora@client.example"}
 
 

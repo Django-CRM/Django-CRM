@@ -106,7 +106,7 @@ class OrganizationScreen extends ConsumerWidget {
                     'mean what your team expects.',
               ),
               if (invoicesOn) ...[
-                const _SectionHeader('Invoice numbers'),
+                const _SectionHeader('Invoices and estimates'),
                 _Field(
                   label: 'New invoices',
                   value: exampleNumber(
@@ -129,6 +129,13 @@ class OrganizationScreen extends ConsumerWidget {
                     today: orgToday(),
                   ),
                   detail: 'Same format, own prefix.',
+                ),
+                _Field(
+                  label: 'Email code before signing',
+                  value: org.confirmSignerEmail ? 'On' : 'Off',
+                  detail:
+                      'A client confirms their email with a code before '
+                      'accepting an estimate.',
                 ),
               ],
               if (ticketsOn) ...[

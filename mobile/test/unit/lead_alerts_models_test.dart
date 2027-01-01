@@ -264,6 +264,7 @@ void main() {
             numberDatePart: 'DAY',
             numberPadding: 4,
             invoiceNumberStart: 1,
+            confirmSignerEmail: true,
             leadReminderMinutes: minutes,
             sendLeadReminder: send,
           );

@@ -224,6 +224,26 @@
             <p>{{ org.name }}</p>
             {% endif %}
         </div>
+        {% if signing_record %}
+        <div class="signing-record" style="page-break-before: always;">
+            <h2 style="margin-bottom: 4px;">Signing record</h2>
+            <p style="color: #666; margin-bottom: 16px;">Estimate #{{ estimate.estimate_number }}{% if estimate.title %}, {{ estimate.title }}{% endif %}</p>
+            <table class="line-items">
+                <tbody>
+                    <tr><td style="width: 30%">Total accepted</td><td>{{ total_amount }}</td></tr>
+                    <tr><td>Name</td><td>{{ estimate.accepted_by_name }}</td></tr>
+                    <tr><td>Email</td><td>{{ estimate.accepted_by_email }}<br><small>{% if estimate.accepted_email_confirmed %}Confirmed with a code sent to this address{% else %}Typed by the signer, not confirmed{% endif %}</small></td></tr>
+                    <tr><td>Signature</td><td>{{ estimate.get_signature_kind_display|default:"None, accepted by name" }}</td></tr>
+                    <tr><td>Accepted</td><td>{{ estimate.accepted_at|date:"F d, Y, H:i:s T (O)" }}</td></tr>
+                    {% if estimate.sent_at %}<tr><td>Last emailed</td><td>{{ estimate.sent_at|date:"F d, Y, H:i:s T (O)" }}</td></tr>{% endif %}
+                    {% if estimate.viewed_at %}<tr><td>Link first opened</td><td>{{ estimate.viewed_at|date:"F d, Y, H:i:s T (O)" }}</td></tr>{% endif %}
+                    <tr><td>IP address</td><td>{{ estimate.accepted_ip|default:"Not recorded" }}</td></tr>
+                    <tr><td>Browser</td><td style="word-break: break-word;">{{ estimate.accepted_user_agent|default:"Not recorded" }}</td></tr>
+                </tbody>
+            </table>
+            <p style="color: #666; font-size: 9pt;">This records a simple electronic signature. It does not prove the identity of the person who signed.</p>
+        </div>
+        {% endif %}
     </div>
 </body>
 </html>

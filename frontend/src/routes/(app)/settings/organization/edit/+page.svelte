@@ -101,7 +101,8 @@
       estimate_number_prefix: org.estimate_number_prefix ?? 'EST-',
       number_date_part: org.number_date_part || 'DAY',
       number_padding: org.number_padding ?? 4,
-      invoice_number_start: org.invoice_number_start ?? 1
+      invoice_number_start: org.invoice_number_start ?? 1,
+      confirm_signer_email: String(org.confirm_signer_email ?? true)
     }))
   );
 
@@ -547,6 +548,24 @@
           <b class="v2-num example">{exampleNumber(form, 'invoice', today)}</b>, estimates like
           <b class="v2-num example">{exampleNumber(form, 'estimate', today)}</b>.
         </p>
+
+        <div class="v2-label" style="margin:24px 0 12px">Estimate signing</div>
+        <div class="v2-field">
+          <label for="f-signer">Confirm the client's email before they sign</label>
+          <select
+            id="f-signer"
+            name="confirm_signer_email"
+            class="v2-input"
+            bind:value={form.confirm_signer_email}
+          >
+            <option value="true">On. They enter a code we email them</option>
+            <option value="false">Off. They type any email address</option>
+          </select>
+          <p class="v2-hint">
+            The code goes to the client email on the estimate, or to its contact's. An estimate with
+            no email address is signed without one.
+          </p>
+        </div>
       {/if}
 
       {#if ticketsOn}

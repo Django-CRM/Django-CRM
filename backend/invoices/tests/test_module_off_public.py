@@ -14,6 +14,8 @@ from rest_framework.test import APIClient
 from common.testing import set_modules_off
 from invoices.models import Estimate, Invoice
 
+pytestmark = pytest.mark.usefixtures("no_signing_code")
+
 INVOICE_GONE = {"error": True, "message": "Invoice not found or link expired"}
 ESTIMATE_GONE = {"error": True, "message": "Estimate not found or link expired"}
 ACCEPT = {"name": "Dana Buyer", "email": "dana@buyer.example"}

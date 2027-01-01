@@ -310,6 +310,7 @@ Interactive versions of the same schema are served by a running backend at
 | `/api/public/csat/{token}/` | GET, POST |
 | `/api/public/estimate/{token}/` | GET |
 | `/api/public/estimate/{token}/accept/` | POST |
+| `/api/public/estimate/{token}/code/` | POST |
 | `/api/public/estimate/{token}/decline/` | POST |
 | `/api/public/estimate/{token}/pdf/` | GET |
 | `/api/public/forms/{org_id}/{form_id}/embed.js` | GET |
