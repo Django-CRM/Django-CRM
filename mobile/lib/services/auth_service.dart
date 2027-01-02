@@ -35,6 +35,10 @@ class AuthService {
   static const String _organizationsKey = 'organizations';
   static const String _selectedOrgKey = 'selected_organization';
 
+  /// The ticket list's saved filters: a search may name a customer, so they go
+  /// with the session and with the organization.
+  static const String ticketFiltersKey = 'tickets_filters_v1';
+
   // State
   String? _accessToken;
   String? _refreshToken;
@@ -43,16 +47,25 @@ class AuthService {
   Organization? _selectedOrganization;
 
   // Getters
-  bool get isLoggedIn => _accessToken != null && !_isTokenExpired;
+  bool get isLoggedIn =>
+      _accessToken != null && (!_isTokenExpired || _offlineSession);
+
+  /// The server could not be asked for a new access token, and the refresh
+  /// token still has time: signed in, offline. Showing the sign-in page would
+  /// look like a sign-out that never happened.
+  bool get _offlineSession => _refreshUnreachable && !_isExpired(_refreshToken);
+  bool _refreshUnreachable = false;
   AuthUser? get currentUser => _currentUser;
   List<Organization>? get organizations => _organizations;
   Organization? get selectedOrganization => _selectedOrganization;
   String? get accessToken => _accessToken;
 
-  bool get _isTokenExpired {
-    if (_accessToken == null) return true;
+  bool get _isTokenExpired => _isExpired(_accessToken);
+
+  static bool _isExpired(String? token) {
+    if (token == null) return true;
     try {
-      return JwtDecoder.isExpired(_accessToken!);
+      return JwtDecoder.isExpired(token);
     } catch (e) {
       return true;
     }
@@ -226,6 +239,7 @@ class AuthService {
   /// code and a restored account are both answered with.
   Future<void> _startSession(Map<String, dynamic> body) async {
     final data = api.MagicLinkVerifyCodeResponse.fromJson(body);
+    await _endPreviousSession();
     _accessToken = data.accessToken;
     _refreshToken = data.refreshToken;
 
@@ -334,6 +348,7 @@ class AuthService {
   /// Handle the Google sign-in answer, a `GoogleIdTokenResponse`.
   Future<void> _handleAuthResponse(Map<String, dynamic> body) async {
     final data = api.GoogleIdTokenResponse.fromJson(body);
+    await _endPreviousSession();
     // Backend returns JWTtoken (matching old app response format) and a
     // refresh_token alongside it, without the refresh token, the access
     // token would die in 1 hour with no way to refresh until the user picks
@@ -377,9 +392,16 @@ class AuthService {
     await CrashReporting.applyFromAuth(this);
   }
 
+  /// A session still held when somebody signs in was never signed out of: end
+  /// it on the server and drop its push alerts, which may be another person's.
+  Future<void> _endPreviousSession() async {
+    if (_refreshToken != null) await signOut();
+  }
+
   /// Refresh the access token
   Future<bool> refreshAccessToken() async {
-    if (_refreshToken == null) {
+    final held = _refreshToken;
+    if (held == null) {
       debugPrint('AuthService: No refresh token available');
       return false;
     }
@@ -388,8 +410,10 @@ class AuthService {
       debugPrint('AuthService: Refreshing access token...');
 
       final response = await _apiService.post(ApiConfig.refreshToken, {
-        'refresh': _refreshToken,
+        'refresh': held,
       }, requiresAuth: false);
+      _refreshUnreachable =
+          response.statusCode == 0 || response.statusCode >= 500;
 
       if (!response.success || response.data == null) {
         debugPrint('AuthService: Token refresh failed: ${response.message}');
@@ -401,6 +425,15 @@ class AuthService {
       final newRefresh = data.refresh;
       if (newAccess == null) {
         debugPrint('AuthService: Refresh response missing access token');
+        return false;
+      }
+      if (_refreshToken != held) {
+        // Signed out, or into something else, while this was on its way.
+        if (newRefresh != null) {
+          await _apiService.post(ApiConfig.logout, {
+            'refresh': newRefresh,
+          }, requiresAuth: false);
+        }
         return false;
       }
       _accessToken = newAccess;
@@ -472,6 +505,8 @@ class AuthService {
       // Persist to storage
       await _saveToStorage();
       await _saveSelectedOrganization();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(ticketFiltersKey);
 
       debugPrint('AuthService: Switched to organization: ${org.name}');
       await CrashReporting.applyFromAuth(this);
@@ -693,6 +728,7 @@ class AuthService {
       await prefs.remove(_userKey);
       await prefs.remove(_organizationsKey);
       await prefs.remove(_selectedOrgKey);
+      await prefs.remove(ticketFiltersKey);
 
       debugPrint('AuthService: Storage cleared');
     } catch (e) {

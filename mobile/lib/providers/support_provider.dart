@@ -6,6 +6,7 @@ import '../data/api/enterprise_schema.g.dart' as enterprise;
 import '../data/models/support_ticket.dart';
 import '../services/api_service.dart';
 import '../services/attachment_upload.dart';
+import 'session_load.dart';
 
 class SupportTicketListData {
   const SupportTicketListData({this.tickets = const [], this.count = 0});
@@ -162,7 +163,7 @@ class SupportTicketsNotifier extends AsyncNotifier<SupportTicketListData> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<SupportMutationResult> getTicket(String id) => _repository.detail(id);

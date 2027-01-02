@@ -4,6 +4,7 @@ import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
 import '../data/models/board.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 export '../services/api_service.dart' show ApiResponse;
 
@@ -94,7 +95,7 @@ class BoardNotifier extends AsyncNotifier<BoardData> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   /// Open another board. A no-op when it is already the open one, so tapping

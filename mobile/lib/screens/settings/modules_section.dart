@@ -8,6 +8,7 @@ import '../../data/models/org_module.dart';
 import '../../providers/org_apps_provider.dart';
 import '../../providers/org_modules_provider.dart';
 import '../../routes/app_router.dart';
+import '../../widgets/common/button_wrap.dart';
 
 const _groupTitles = {'sell': 'Sell', 'serve': 'Serve', 'bill': 'Bill'};
 
@@ -310,7 +311,7 @@ class _RefusalBox extends StatelessWidget {
               ),
             ),
           if (forms || mail)
-            Wrap(
+            ButtonWrap(
               spacing: 8,
               children: [
                 if (forms)

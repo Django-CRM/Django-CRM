@@ -8,6 +8,7 @@ import '../../data/models/ticket.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/common/badge.dart';
+import '../../widgets/common/button_wrap.dart';
 import 'escalation_policy_form_sheet.dart';
 
 /// What happens when a ticket blows its target.
@@ -340,7 +341,7 @@ class _PolicyCard extends StatelessWidget {
           ],
           if (canEdit) ...[
             const SizedBox(height: 12),
-            Wrap(
+            ButtonWrap(
               spacing: 8,
               runSpacing: 8,
               children: [

@@ -7,6 +7,7 @@ import '../../data/models/lead_source.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/lead_sources_provider.dart';
 import '../../widgets/common/badge.dart';
+import '../../widgets/common/button_wrap.dart';
 import 'organization_edit_screen.dart' show withCurrentMinutes;
 
 /// Where leads come from: the org's list, which every lead, contact and deal
@@ -316,7 +317,7 @@ class _SourceRow extends StatelessWidget {
             ),
           if (canEdit) ...[
             const SizedBox(height: 8),
-            Wrap(
+            ButtonWrap(
               spacing: 8,
               runSpacing: 8,
               children: [

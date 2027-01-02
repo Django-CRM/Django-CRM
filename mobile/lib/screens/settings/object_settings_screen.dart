@@ -8,6 +8,7 @@ import '../../data/models/custom_object.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/custom_objects_provider.dart';
 import '../../widgets/common/badge.dart';
+import '../../widgets/common/button_wrap.dart';
 import 'object_field_sheet.dart';
 import 'objects_settings_screen.dart';
 
@@ -568,7 +569,7 @@ class _Details extends StatelessWidget {
           ],
           if (actions.isNotEmpty) ...[
             const SizedBox(height: 14),
-            Wrap(
+            ButtonWrap(
               spacing: 8,
               runSpacing: 8,
               children: [
@@ -664,7 +665,7 @@ class _FieldRow extends StatelessWidget {
           ),
           if (canWrite) ...[
             const SizedBox(height: 10),
-            Wrap(
+            ButtonWrap(
               spacing: 8,
               runSpacing: 8,
               children: [

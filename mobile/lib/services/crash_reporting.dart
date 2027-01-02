@@ -14,7 +14,8 @@ class CrashReporting {
     return Firebase.apps.isNotEmpty;
   }
 
-  /// Reflect the current auth state into Crashlytics. User id + email + org.
+  /// Reflect the current auth state into Crashlytics: ids only, never a name
+  /// or an email.
   /// Call after sign-in, org switch, or restore-from-storage.
   static Future<void> applyFromAuth(AuthService auth) async {
     if (!_enabled) return;
@@ -22,9 +23,7 @@ class CrashReporting {
     final org = auth.selectedOrganization;
     final c = FirebaseCrashlytics.instance;
     await c.setUserIdentifier(user?.id ?? '');
-    await c.setCustomKey('user_email', user?.email ?? '');
     await c.setCustomKey('org_id', org?.id ?? '');
-    await c.setCustomKey('org_name', org?.name ?? '');
   }
 
   /// Clear identity on sign-out so subsequent crashes aren't attributed to the
@@ -33,8 +32,6 @@ class CrashReporting {
     if (!_enabled) return;
     final c = FirebaseCrashlytics.instance;
     await c.setUserIdentifier('');
-    await c.setCustomKey('user_email', '');
     await c.setCustomKey('org_id', '');
-    await c.setCustomKey('org_name', '');
   }
 }

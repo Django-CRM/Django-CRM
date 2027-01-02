@@ -4,6 +4,7 @@ import '../config/api_config.dart';
 import '../data/models/profile.dart';
 import '../services/api_service.dart';
 import 'auth_provider.dart';
+import 'session_load.dart';
 
 /// Owns the current user's profile fetched from /auth/profile/.
 ///
@@ -17,7 +18,7 @@ class ProfileNotifier extends AsyncNotifier<Profile> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<Profile> _fetch() async {

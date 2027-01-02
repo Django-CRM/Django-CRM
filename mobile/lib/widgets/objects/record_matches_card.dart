@@ -227,16 +227,17 @@ class _RecordMatchesCardState extends ConsumerState<RecordMatchesCard> {
               ),
             ),
           ),
-          TextButton(
-            style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-            onPressed: busy || _loading
-                ? null
-                : () => _change(row, dismiss: !_showDismissed),
-            child: Text(
-              _showDismissed ? 'Undo' : 'Dismiss',
-              semanticsLabel: '${_showDismissed ? 'Undo' : 'Dismiss'} $name',
+          if (row.canDismiss)
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+              onPressed: busy || _loading
+                  ? null
+                  : () => _change(row, dismiss: !_showDismissed),
+              child: Text(
+                _showDismissed ? 'Undo' : 'Dismiss',
+                semanticsLabel: '${_showDismissed ? 'Undo' : 'Dismiss'} $name',
+              ),
             ),
-          ),
         ],
       ),
     );

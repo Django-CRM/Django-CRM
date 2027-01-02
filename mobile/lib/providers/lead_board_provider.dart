@@ -4,6 +4,7 @@ import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
 import '../data/models/lead_board.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 export '../services/api_service.dart' show ApiResponse;
 
@@ -89,7 +90,7 @@ class LeadBoardNotifier extends AsyncNotifier<LeadBoardData> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   /// Open another pipeline. A no-op for the one already open.

@@ -7,6 +7,7 @@ import '../../data/models/tag.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/common/badge.dart';
+import '../../widgets/common/button_wrap.dart';
 
 /// The labels shared across accounts, contacts, leads, deals, tickets and
 /// tasks.
@@ -362,7 +363,7 @@ class _DuplicateBanner extends StatelessWidget {
             // One control per tag being emptied rather than one Merge for the
             // group: the endpoint takes a pair, and a group of three needs a
             // person to say which two go where.
-            Wrap(
+            ButtonWrap(
               spacing: 8,
               runSpacing: 8,
               children: [

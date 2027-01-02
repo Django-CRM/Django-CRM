@@ -9,6 +9,7 @@ import '../../core/theme/theme.dart';
 import '../../data/models/support_ticket.dart';
 import '../../providers/support_provider.dart';
 import '../../services/attachment_upload.dart';
+import '../../widgets/common/button_wrap.dart';
 
 class SupportDetailScreen extends ConsumerStatefulWidget {
   const SupportDetailScreen({super.key, required this.ticketId});
@@ -161,7 +162,7 @@ class _SupportDetailScreenState extends ConsumerState<SupportDetailScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        Wrap(
+        ButtonWrap(
           spacing: 8,
           runSpacing: 8,
           alignment: WrapAlignment.spaceBetween,

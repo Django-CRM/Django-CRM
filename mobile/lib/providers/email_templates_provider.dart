@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// A lead or a contact, as the templates are filled in for them.
 typedef EmailPerson = ({String kind, String id});
@@ -17,7 +18,7 @@ class EmailTemplatesNotifier
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _fetch(_api));
+    await loadState(() => _fetch(_api));
   }
 
   /// Each write returns null on success, else the sentence to show.

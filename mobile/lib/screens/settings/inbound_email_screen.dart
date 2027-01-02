@@ -7,6 +7,7 @@ import '../../data/models/mailbox.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/common/badge.dart';
+import '../../widgets/common/button_wrap.dart';
 import 'mailbox_form_sheet.dart';
 
 /// The addresses that turn email into tickets.
@@ -398,7 +399,7 @@ class _MailboxRow extends StatelessWidget {
           ],
           if (canEdit) ...[
             const SizedBox(height: 10),
-            Wrap(
+            ButtonWrap(
               spacing: 8,
               runSpacing: 8,
               children: [

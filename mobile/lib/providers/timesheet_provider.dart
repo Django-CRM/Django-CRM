@@ -4,6 +4,7 @@ import '../config/api_config.dart';
 import '../data/models/timesheet.dart';
 import '../services/api_service.dart';
 import '../services/org_date.dart';
+import 'session_load.dart';
 
 export '../services/api_service.dart' show ApiResponse;
 
@@ -94,7 +95,7 @@ class TimesheetNotifier extends AsyncNotifier<TimesheetWeek> {
   Future<void> refresh() async {
     final range = ref.read(timesheetRangeProvider);
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _fetch(range));
+    await loadState(() => _fetch(range));
   }
 
   /// Stop a running timer.

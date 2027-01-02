@@ -10,6 +10,7 @@ import '../data/models/email_message.dart';
 import '../data/models/solution.dart';
 import '../data/models/time_entry.dart';
 import '../services/api_service.dart';
+import 'session_load.dart';
 
 /// Paginated tickets snapshot, wrapped by AsyncValue.
 class TicketsListData {
@@ -92,9 +93,7 @@ class TicketsNotifier extends AsyncNotifier<TicketsListData> {
     TicketListFilters filters = const TicketListFilters(),
   }) async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(
-      () => _fetchPage(offset: 0, filters: filters),
-    );
+    await loadState(() => _fetchPage(offset: 0, filters: filters));
   }
 
   Future<void> loadMore({
@@ -104,7 +103,7 @@ class TicketsNotifier extends AsyncNotifier<TicketsListData> {
     if (current == null || !current.hasMore) return;
     if (state.isLoading) return;
 
-    state = await AsyncValue.guard(() async {
+    await loadState(() async {
       final next = await _fetchPage(
         offset: current.currentOffset,
         filters: filters,
@@ -395,6 +394,32 @@ class TicketsNotifier extends AsyncNotifier<TicketsListData> {
       );
     } catch (_) {
       return null;
+    }
+  }
+
+  /// Say this ticket is on screen, and get who else has it open. Nobody when
+  /// the server cannot say: it is a hint beside the ticket.
+  Future<List<api.CaseViewer>> sayViewing(
+    String id, {
+    required bool replying,
+  }) async {
+    try {
+      final response = await _apiService.post(ApiConfig.ticketViewers(id), {
+        'replying': replying,
+      });
+      if (!response.success || response.data == null) return const [];
+      return api.CaseViewersResponse.fromJson(response.data!).viewers ??
+          const [];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> stopViewing(String id) async {
+    try {
+      await _apiService.delete(ApiConfig.ticketViewers(id));
+    } catch (_) {
+      // The server forgets on its own shortly.
     }
   }
 

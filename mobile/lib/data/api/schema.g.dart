@@ -171,7 +171,11 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'POST': <String>{'token'},
   },
   '/api/auth/me/': {'GET': <String>{}},
+  '/api/auth/microsoft/callback/': {
+    'POST': <String>{'code', 'code_verifier', 'nonce', 'redirect_uri'},
+  },
   '/api/auth/profile/': {'GET': <String>{}},
+  '/api/auth/providers/': {'GET': <String>{}},
   '/api/auth/refresh-token/': {
     'POST': <String>{'refresh'},
   },
@@ -655,6 +659,10 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/cases/{id}/time-summary/': {'GET': <String>{}},
   '/api/cases/{id}/tree/': {'GET': <String>{}},
   '/api/cases/{id}/unmerge/': {'POST': <String>{}},
+  '/api/cases/{id}/viewers/': {
+    'POST': <String>{'replying'},
+    'DELETE': <String>{},
+  },
   '/api/cases/{id}/watch/': {'POST': <String>{}, 'DELETE': <String>{}},
   '/api/cases/{id}/watchers/': {'GET': <String>{}},
   '/api/contacts/': {
@@ -785,6 +793,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'GET': <String>{},
     'POST': <String>{'confirm'},
   },
+  '/api/contacts/{id}/unblock-email/': {'POST': <String>{}},
   '/api/custom-fields/': {
     'GET': <String>{},
     'POST': <String>{
@@ -5129,6 +5138,22 @@ class AuthOrg {
   final bool? isOrganizationAdmin;
 }
 
+class AuthProvidersResponse {
+  const AuthProvidersResponse(this.json, {this.google, this.microsoft});
+
+  factory AuthProvidersResponse.fromJson(Map<String, dynamic> json) =>
+      AuthProvidersResponse(
+        json,
+        google: _bool(json['google']),
+        microsoft: _bool(json['microsoft']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? google;
+  final bool? microsoft;
+}
+
 class AutomationButtonListResponse {
   const AutomationButtonListResponse(this.json, {this.results});
 
@@ -7503,6 +7528,37 @@ class CaseUserOption {
   final String? userEmail;
 }
 
+class CaseViewer {
+  const CaseViewer(this.json, {this.id, this.name, this.replying});
+
+  factory CaseViewer.fromJson(Map<String, dynamic> json) => CaseViewer(
+    json,
+    id: _string(json['id']),
+    name: _string(json['name']),
+    replying: _bool(json['replying']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? name;
+  final bool? replying;
+}
+
+class CaseViewersResponse {
+  const CaseViewersResponse(this.json, {this.viewers});
+
+  factory CaseViewersResponse.fromJson(Map<String, dynamic> json) =>
+      CaseViewersResponse(
+        json,
+        viewers: _list(json['viewers'], (v) => _object(v, CaseViewer.fromJson)),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<CaseViewer>? viewers;
+}
+
 class CaseWatchResponse {
   const CaseWatchResponse(this.json, {this.watching, this.subscribedVia});
 
@@ -8106,6 +8162,8 @@ class ContactDetailResponse {
     this.colleagues,
     this.customFieldDefinitions,
     this.canDelete,
+    this.emailBlocked,
+    this.canUnblockEmail,
   });
 
   factory ContactDetailResponse.fromJson(Map<String, dynamic> json) =>
@@ -8144,6 +8202,8 @@ class ContactDetailResponse {
           (v) => _object(v, CustomFieldDefinition.fromJson),
         ),
         canDelete: _bool(json['can_delete']),
+        emailBlocked: _string(json['email_blocked']),
+        canUnblockEmail: _bool(json['can_unblock_email']),
       );
 
   /// The object as received, for handing it to its own model.
@@ -8163,6 +8223,8 @@ class ContactDetailResponse {
   final List<ContactColleague>? colleagues;
   final List<CustomFieldDefinition>? customFieldDefinitions;
   final bool? canDelete;
+  final String? emailBlocked;
+  final bool? canUnblockEmail;
 }
 
 class ContactImportCommitResponse {
@@ -8561,6 +8623,22 @@ class ContactPicker {
   final String? id;
   final String? firstName;
   final String? lastName;
+}
+
+class ContactUnblockEmailResponse {
+  const ContactUnblockEmailResponse(this.json, {this.error, this.message});
+
+  factory ContactUnblockEmailResponse.fromJson(Map<String, dynamic> json) =>
+      ContactUnblockEmailResponse(
+        json,
+        error: _bool(json['error']),
+        message: _string(json['message']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? error;
+  final String? message;
 }
 
 class ContactUpdateResponse {
@@ -10004,7 +10082,6 @@ class Estimate {
     this.signatureKind,
     this.signatureStrokes,
     this.acceptedEmailConfirmed,
-    this.signingSecret,
     this.introduction,
     this.depositPercent,
     this.startProject,
@@ -10072,7 +10149,6 @@ class Estimate {
     signatureKind: _string(json['signature_kind']),
     signatureStrokes: _any(json['signature_strokes']),
     acceptedEmailConfirmed: _bool(json['accepted_email_confirmed']),
-    signingSecret: _any(json['signing_secret']),
     introduction: _string(json['introduction']),
     depositPercent: _string(json['deposit_percent']),
     startProject: _bool(json['start_project']),
@@ -10134,7 +10210,6 @@ class Estimate {
   final String? signatureKind;
   final Object? signatureStrokes;
   final bool? acceptedEmailConfirmed;
-  final Object? signingSecret;
   final String? introduction;
   final String? depositPercent;
   final bool? startProject;
@@ -15001,6 +15076,67 @@ class MergeResponse {
   final String? id;
 }
 
+class MicrosoftOAuthError {
+  const MicrosoftOAuthError(this.json, {this.error});
+
+  factory MicrosoftOAuthError.fromJson(Map<String, dynamic> json) =>
+      MicrosoftOAuthError(json, error: _string(json['error']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? error;
+}
+
+class MicrosoftOAuthResponse {
+  const MicrosoftOAuthResponse(
+    this.json, {
+    this.accessToken,
+    this.refreshToken,
+    this.user,
+  });
+
+  factory MicrosoftOAuthResponse.fromJson(Map<String, dynamic> json) =>
+      MicrosoftOAuthResponse(
+        json,
+        accessToken: _string(json['access_token']),
+        refreshToken: _string(json['refresh_token']),
+        user: _object(json['user'], MicrosoftOAuthUser.fromJson),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? accessToken;
+  final String? refreshToken;
+  final MicrosoftOAuthUser? user;
+}
+
+class MicrosoftOAuthUnavailable {
+  const MicrosoftOAuthUnavailable(this.json, {this.error});
+
+  factory MicrosoftOAuthUnavailable.fromJson(Map<String, dynamic> json) =>
+      MicrosoftOAuthUnavailable(json, error: _string(json['error']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? error;
+}
+
+class MicrosoftOAuthUser {
+  const MicrosoftOAuthUser(this.json, {this.id, this.email});
+
+  factory MicrosoftOAuthUser.fromJson(Map<String, dynamic> json) =>
+      MicrosoftOAuthUser(
+        json,
+        id: _string(json['id']),
+        email: _string(json['email']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? email;
+}
+
 class NextActivity {
   const NextActivity(this.json, {this.id, this.title, this.dueDate});
 
@@ -16025,32 +16161,19 @@ class OpportunityMentionUser {
 }
 
 class OpportunityMinimal {
-  const OpportunityMinimal(
-    this.json, {
-    this.id,
-    this.name,
-    this.amount,
-    this.stage,
-    this.currency,
-  });
+  const OpportunityMinimal(this.json, {this.id, this.name});
 
   factory OpportunityMinimal.fromJson(Map<String, dynamic> json) =>
       OpportunityMinimal(
         json,
         id: _string(json['id']),
         name: _string(json['name']),
-        amount: _string(json['amount']),
-        stage: _string(json['stage']),
-        currency: _string(json['currency']),
       );
 
   /// The object as received, for handing it to its own model.
   final Map<String, dynamic> json;
   final String? id;
   final String? name;
-  final String? amount;
-  final String? stage;
-  final String? currency;
 }
 
 class OpportunityMoveResponse {

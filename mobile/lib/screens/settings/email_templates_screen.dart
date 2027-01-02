@@ -6,6 +6,7 @@ import '../../core/theme/theme.dart';
 import '../../data/api/schema.g.dart' as api;
 import '../../providers/email_templates_provider.dart';
 import '../../widgets/common/badge.dart';
+import '../../widgets/common/button_wrap.dart';
 
 /// Emails people send often, filled in for a lead or a contact when Email is
 /// pressed on their page. Anyone keeps their own; an admin shares one.
@@ -172,7 +173,7 @@ class _TemplateRow extends StatelessWidget {
             ),
           ),
           if (template.canEdit == true)
-            Wrap(
+            ButtonWrap(
               children: [
                 TextButton(onPressed: onEdit, child: const Text('Edit')),
                 TextButton(

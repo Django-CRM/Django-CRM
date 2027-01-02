@@ -19,13 +19,14 @@ import '../../providers/tickets_provider.dart';
 import '../../routes/app_router.dart';
 import '../../services/api_service.dart';
 import '../../widgets/cards/ticket_card.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/common/common.dart';
 import '../../widgets/common/export_csv_button.dart';
 import '../../widgets/common/saved_views_button.dart';
 import '../../widgets/forms/csv_import_sheet.dart';
 import '../../widgets/forms/multi_select_sheet.dart';
 
-const String _filtersPrefsKey = 'tickets_filters_v1';
+const String _filtersPrefsKey = AuthService.ticketFiltersKey;
 
 /// Tickets List Screen, paginated list with server- and client-side filters.
 class TicketsListScreen extends ConsumerStatefulWidget {

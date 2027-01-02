@@ -12,6 +12,7 @@ import '../../providers/lookup_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/common/badge.dart';
 import '../invoices/invoice_shell.dart';
+import '../../widgets/common/button_wrap.dart';
 
 /// Which estimates need a second person before they are sent. Every rule an
 /// estimate matches has to be approved, unlike the ticket rules, where only
@@ -212,7 +213,7 @@ class _RuleRow extends StatelessWidget {
           ],
           if (onEdit != null) ...[
             const SizedBox(height: 10),
-            Wrap(
+            ButtonWrap(
               spacing: 8,
               runSpacing: 8,
               children: [

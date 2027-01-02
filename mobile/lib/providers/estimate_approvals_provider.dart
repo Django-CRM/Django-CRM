@@ -5,6 +5,7 @@ import '../data/api/schema.g.dart' as api;
 import '../data/models/estimate_approval.dart';
 import '../services/api_service.dart';
 import 'invoice_extras_provider.dart';
+import 'session_load.dart';
 
 /// The requests this person may see: theirs to decide first, then the rest
 /// newest first. Deciding one changes where its estimate stands, so the
@@ -16,7 +17,7 @@ class EstimateApprovalsNotifier extends AsyncNotifier<List<EstimateApproval>> {
   Future<List<EstimateApproval>> build() => _fetch();
 
   Future<void> refresh() async {
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<List<EstimateApproval>> _fetch() async {
@@ -68,7 +69,7 @@ class EstimateApprovalRulesNotifier
   Future<List<EstimateApprovalRule>> build() => _fetch();
 
   Future<void> refresh() async {
-    state = await AsyncValue.guard(_fetch);
+    await loadState(_fetch);
   }
 
   Future<List<EstimateApprovalRule>> _fetch() async {

@@ -24,6 +24,7 @@ import '../../services/attachment_upload.dart';
 import '../../services/org_date.dart';
 import '../../services/campaign_text.dart';
 import '../../services/money_format.dart';
+import '../../utils/web_uri.dart';
 import '../../widgets/email/choose_email.dart';
 import '../../widgets/common/record_buttons.dart';
 import '../../widgets/common/personal_data_export.dart';
@@ -208,15 +209,20 @@ abstract class _LeadDetailBase extends ConsumerState<LeadDetailScreen>
     // canLaunchUrl returns false on Android 11+ for tel:/mailto:/sms: unless
     // <queries> is declared, so we skip the gate and surface failures via
     // the snackbar, matches the pattern used in LeadCard.
-    final ok = await launchUrl(uri);
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(failureLabel ?? 'Could not open ${uri.scheme}'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    var ok = false;
+    try {
+      ok = await launchUrl(uri);
+    } catch (_) {
+      // No app takes it. Uncaught, the crash report would carry the address.
     }
+    if (!ok) _sayNotOpened(failureLabel ?? 'Could not open ${uri.scheme}');
+  }
+
+  void _sayNotOpened(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
   }
 
   /// "Maria" in "Log this call to Maria?".

@@ -9,6 +9,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/deal_pipelines_provider.dart';
 import '../../routes/app_router.dart';
 import '../../widgets/common/badge.dart';
+import '../../widgets/common/button_wrap.dart';
 import 'deal_pipeline_sheets.dart';
 
 /// The org's deal pipelines: the boards deals move through, each with its own
@@ -230,7 +231,7 @@ class _PipelineRow extends StatelessWidget {
           if (canEdit)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Wrap(
+              child: ButtonWrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
