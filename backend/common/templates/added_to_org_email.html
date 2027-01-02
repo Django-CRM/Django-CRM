@@ -1,0 +1,23 @@
+{% extends "root_email_template_new.html" %}
+
+{% block preheader %}You can sign in now{% endblock preheader %}
+
+{% block heading %}You were added to {{ org_name }}{% endblock heading %}
+
+{% block content_body %}
+<p style="margin:0 0 8px 0;">{% if added_by %}{{ added_by }} ({{ added_by_email }}){% else %}{{ added_by_email }}{% endif %} added you to {{ org_name }} on BottleCRM, where they keep their customers, deals and tasks.</p>
+<p style="margin:0 0 8px 0;">Sign in with this email address, {{ email }}.</p>
+{% endblock content_body %}
+
+{% block button_link %}
+<a class="btn-link" href="{{ url }}"
+   style="display:inline-block;padding:14px 32px;background-color:#EA580C;color:#ffffff;text-decoration:none;border-radius:6px;font-size:16px;font-weight:600;line-height:1;">
+  Sign in to BottleCRM
+</a>
+{% endblock button_link %}
+
+{% block extra_content %}
+<p style="font-size:13px;color:#757575;margin:0;">
+  If you do not know them, you can ignore this email.
+</p>
+{% endblock extra_content %}

@@ -56,6 +56,12 @@ class User(AbstractBaseUser, PermissionsMixin):
     # Set when the owner asked to delete the account (`common.account_deletion`).
     # Inactive without it means somebody else disabled the account.
     deletion_requested_at = models.DateTimeField(null=True, blank=True)
+    # Microsoft's permanent account identifier, stored on first Microsoft
+    # sign-in (`MicrosoftOAuthCallbackView`) so a returning user is recognised
+    # by it rather than by an email address that can change or pass to another
+    # person. Both or neither; never serialised.
+    microsoft_tid = models.CharField(max_length=64, null=True, blank=True)
+    microsoft_oid = models.CharField(max_length=64, null=True, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
@@ -67,6 +73,22 @@ class User(AbstractBaseUser, PermissionsMixin):
         verbose_name_plural = "Users"
         db_table = "users"
         ordering = ("-is_active",)
+        constraints = [
+            models.UniqueConstraint(
+                fields=["microsoft_tid", "microsoft_oid"],
+                condition=models.Q(
+                    microsoft_tid__isnull=False, microsoft_oid__isnull=False
+                ),
+                name="unique_microsoft_identity",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(microsoft_tid__isnull=True, microsoft_oid__isnull=True)
+                    | models.Q(microsoft_tid__isnull=False, microsoft_oid__isnull=False)
+                ),
+                name="microsoft_identity_both_or_neither",
+            ),
+        ]
 
     def save(self, *args, **kwargs):
         # On first save only, fall back to the email local-part when no name
@@ -320,6 +342,64 @@ class Org(BaseModel):
         # not know the alias (see `common.org_time.canonical_timezone`).
         self.timezone = canonical_timezone(self.timezone)
         super().save(*args, **kwargs)
+
+
+class HelpCenterAddress(models.Model):
+    """Every help center address an org has used. It stays theirs, or old links
+    would open somebody else's help center. Not org-scoped: the check is across
+    orgs."""
+
+    slug = models.CharField(max_length=50, unique=True)
+    org = models.ForeignKey(Org, on_delete=models.SET_NULL, null=True, related_name="+")
+
+    class Meta:
+        db_table = "help_center_address"
+
+    def __str__(self):
+        return self.slug
+
+
+class EmailBlock(models.Model):
+    """An address that gets no email; `common.email_blocks` has the rules. Not
+    org-scoped: a bounce counts for every org."""
+
+    BOUNCED = "bounced"
+    COMPLAINED = "complained"
+    UNSUBSCRIBED = "unsubscribed"
+    REASONS = (
+        (BOUNCED, "Bounced"),
+        (COMPLAINED, "Marked as spam"),
+        (UNSUBSCRIBED, "Unsubscribed"),
+    )
+
+    # SHA-256 of the lowercased address. `email` is blank on an unsubscribe made
+    # from a link, which does not carry the address.
+    digest = models.CharField(max_length=64)
+    email = models.EmailField(blank=True)
+    reason = models.CharField(max_length=16, choices=REASONS)
+    org = models.ForeignKey(Org, on_delete=models.CASCADE, null=True, related_name="+")
+    # An admin may clear a bounce once; the row stays to remember that.
+    active = models.BooleanField(default=True)
+    retried = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "email_block"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["digest", "reason"],
+                condition=models.Q(org=None),
+                name="email_block_once",
+            ),
+            models.UniqueConstraint(
+                fields=["digest", "reason", "org"],
+                condition=models.Q(org__isnull=False),
+                name="email_block_once_per_org",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.reason} {self.pk}"
 
 
 class Tags(BaseModel):

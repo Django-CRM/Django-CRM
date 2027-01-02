@@ -49,6 +49,11 @@ class RequireOrgContext:
         "/api/auth/me/",
         "/api/auth/switch-org/",
         "/api/auth/google/",
+        # Microsoft web sign-in and the provider list the login page reads
+        # before anyone has an org claim. Both touch only `users`, which has
+        # no RLS policy, like the Google paths above.
+        "/api/auth/microsoft/",
+        "/api/auth/providers/",
         "/api/auth/magic-link/request/",
         "/api/auth/magic-link/verify/",
         "/api/auth/magic-link/verify-code/",
@@ -115,6 +120,10 @@ class RequireOrgContext:
         # token is the credential, and the view touches only `profile`, which
         # has no RLS policy.
         "/api/public/daily-email/",
+        # The unsubscribe link in optional email and the SNS webhook for bounces.
+        # Both prove themselves (a signed token, Amazon's signature) and touch
+        # only `email_block`, which has no RLS policy.
+        "/api/public/email/",
         # Customer portal sign-in. Anonymous by design: the caller has no org
         # claim yet, so the view takes the org from the URL and sets the RLS
         # context itself before it reads `contacts`.

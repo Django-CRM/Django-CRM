@@ -1,18 +1,22 @@
 import logging
+import re
+import secrets
 import uuid
 from datetime import timedelta
 
 from botocore.exceptions import ClientError
 from celery import shared_task
 from django.conf import settings
+from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError
 from django.core.mail import EmailMessage
 from django.core.validators import validate_email
-from django.db import connection
+from django.db import connection, transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
 
 from common.links import frontend_url
+from common.locks import lock_key
 from common.models import (
     MagicLinkToken,
     Notification,
@@ -148,6 +152,44 @@ def send_magic_link_email(token_id, raw_code=None):
         logger.exception("Failed to send email for magic link token %s", token_id)
 
 
+PORTAL_CODE_TTL = timedelta(minutes=10)
+PORTAL_CODES_PER_HOUR = 5
+
+
+@shared_task
+def start_portal_login(org_id, email, ip_address):
+    """Make and send a sign-in code, if ``email`` is an active contact's."""
+    org = Org.objects.filter(id=org_id, is_active=True).first()
+    if org is None:
+        return
+    set_rls_context(org_id)
+    contact = Contact.objects.filter(
+        org=org, email__iexact=email, is_active=True
+    ).first()
+    if contact is None:
+        return
+    now = timezone.now()
+    with transaction.atomic():
+        # Held, or requests at the same moment would all pass the limit.
+        lock_key(f"portal-sign-in:{contact.pk}")
+        codes = PortalLoginToken.objects.filter(contact=contact)
+        recent = codes.filter(created_at__gte=now - timedelta(hours=1)).count()
+        if recent >= PORTAL_CODES_PER_HOUR:
+            return
+        # A new request retires the previous one, so an older email somebody
+        # else has read stops working.
+        codes.filter(is_used=False).update(is_used=True, used_at=now)
+        raw_code = f"{secrets.randbelow(10**6):06d}"
+        token = PortalLoginToken.objects.create(
+            org=org,
+            contact=contact,
+            code_hash=make_password(raw_code),
+            expires_at=now + PORTAL_CODE_TTL,
+            ip_address=ip_address,
+        )
+    send_portal_login_email.delay(str(token.id), raw_code)
+
+
 @shared_task
 def send_portal_login_email(token_id, raw_code):
     """Deliver a customer portal sign-in code.
@@ -251,6 +293,40 @@ def send_email_user_status(
             )
             msg.content_subtype = "html"
             msg.send()
+
+
+# A name somebody typed goes out in an email from our address, so one that holds
+# a link or an address is left out of it.
+_LINKS = re.compile(r"\w\.\w{2,}|://|@")
+
+
+def _plain_name(name):
+    name = " ".join((name or "").split())[:80]
+    return "" if _LINKS.search(name) else name
+
+
+@shared_task
+def send_added_to_org_email(profile_id, added_by_id):
+    """Tell a person that somebody added them to an organization."""
+    profile = Profile.objects.filter(pk=profile_id, is_active=True).first()
+    added_by = User.objects.filter(pk=added_by_id).first()
+    if profile is None or added_by is None:
+        return
+    org_name = _plain_name(profile.org.name) or "an organization"
+    context = {
+        "org_name": org_name,
+        "added_by": _plain_name(added_by.name),
+        "added_by_email": added_by.email,
+        "email": profile.user.email,
+        "url": frontend_url("/login"),
+    }
+    msg = EmailMessage(
+        f"You were added to {org_name} on BottleCRM",
+        render_to_string("added_to_org_email.html", context=context),
+        to=[profile.user.email],
+    )
+    msg.content_subtype = "html"
+    msg.send()
 
 
 @shared_task

@@ -1,10 +1,12 @@
 import re
 
+import crum
 from disposable_email_domains import blocklist as disposable_domains
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+from rest_framework.exceptions import NotFound
 from rest_framework.validators import UniqueValidator
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -22,6 +24,7 @@ from common.models import (
     Comment,
     CustomFieldDefinition,
     Document,
+    HelpCenterAddress,
     Notification,
     Org,
     PersonalAccessToken,
@@ -33,7 +36,12 @@ from common.models import (
 from common.modules import module_is_available, module_off_message
 from common.object_registry import BUILT_IN, object_module
 from common.permissions import is_org_admin
-from common.utils import CURRENCY_SYMBOLS, ROLES, validate_upload_size
+from common.utils import (
+    CURRENCY_SYMBOLS,
+    ROLES,
+    validate_logo_upload,
+    validate_upload_size,
+)
 from common.validators import flexible_phone_validator, validate_help_center_slug
 
 # Safe at module level: contacts.models imports common.models and common.base,
@@ -112,7 +120,32 @@ class OrgAwareRefreshToken(RefreshToken):
         return token
 
 
-class OrganizationSerializer(serializers.ModelSerializer):
+class SaveSubmittedMixin:
+    """Save only the columns that were sent.
+
+    A plain save writes the whole row back as it was read, so an edit that
+    overlaps somebody else's change undoes it: a demoted admin is an admin
+    again, a replaced key works again, and a deleted member is back.
+    """
+
+    def update(self, instance, validated_data):
+        for name, value in validated_data.items():
+            setattr(instance, name, value)
+        columns = {*validated_data, *self.saved_with(validated_data)}
+        stamps = {"updated_at", "updated_by"}
+        columns |= stamps & {column.name for column in instance._meta.fields}
+        try:
+            instance.save(update_fields=columns)
+        except type(instance).NotUpdated:
+            raise NotFound() from None
+        return instance
+
+    def saved_with(self, validated_data):
+        """Columns the model's own save derives from the ones sent."""
+        return ()
+
+
+class OrganizationSerializer(SaveSubmittedMixin, serializers.ModelSerializer):
     """Public org representation, nested into most CRM records.
 
     `api_key` is deliberately excluded: it authenticates its bearer as the
@@ -132,7 +165,7 @@ class _TerminologyField(serializers.JSONField):
     the label map the pack applier writes."""
 
 
-class OrgSettingsSerializer(serializers.ModelSerializer):
+class OrgSettingsSerializer(SaveSubmittedMixin, serializers.ModelSerializer):
     """The org's own settings: company profile, locale, and case-handling switches.
 
     This is the ONLY writable representation of the org an admin edits through the
@@ -247,7 +280,7 @@ class OrgSettingsSerializer(serializers.ModelSerializer):
         return attrs
 
     def validate_logo(self, logo):
-        return validate_upload_size(logo)
+        return validate_logo_upload(logo)
 
     def update(self, instance, validated_data):
         # Only off to on: a change of minutes keeps the leads already waiting
@@ -273,10 +306,11 @@ class OrgSettingsSerializer(serializers.ModelSerializer):
         return obj.profiles.filter(is_active=True).count()
 
 
+HELP_CENTER_MAX_SLUGS = 10
 HELP_CENTER_SLUG_TAKEN = "That address is already taken. Choose another."
 
 
-class HelpCenterSettingsSerializer(serializers.ModelSerializer):
+class HelpCenterSettingsSerializer(SaveSubmittedMixin, serializers.ModelSerializer):
     """The two help center columns, and the only write path to them.
 
     Kept apart from `OrgSettingsSerializer` because this switch publishes org
@@ -317,9 +351,31 @@ class HelpCenterSettingsSerializer(serializers.ModelSerializer):
         taken = Org.objects.filter(help_center_slug__iexact=value)
         if self.instance is not None:
             taken = taken.exclude(pk=self.instance.pk)
-        if taken.exists():
+        held = HelpCenterAddress.objects.filter(slug=value)
+        if self.instance is not None:
+            held = held.exclude(org=self.instance)
+        if taken.exists() or held.exists():
             raise serializers.ValidationError(HELP_CENTER_SLUG_TAKEN)
+        # They are kept for good, so one org cannot collect them.
+        own = HelpCenterAddress.objects.filter(org=self.instance)
+        if own.count() >= HELP_CENTER_MAX_SLUGS and not own.filter(slug=value).exists():
+            raise serializers.ValidationError(
+                f"An organization can use {HELP_CENTER_MAX_SLUGS} addresses in all. "
+                "Choose one you used before."
+            )
         return value
+
+    def update(self, instance, validated_data):
+        slug = validated_data.get("help_center_slug")
+        if slug:
+            held, _ = HelpCenterAddress.objects.get_or_create(
+                slug=slug, defaults={"org": instance}
+            )
+            if held.org_id != instance.pk:
+                raise serializers.ValidationError(
+                    {"help_center_slug": [HELP_CENTER_SLUG_TAKEN]}
+                )
+        return super().update(instance, validated_data)
 
     def validate(self, attrs):
         instance = self.instance
@@ -816,7 +872,7 @@ class BillingAddressSerializer(serializers.ModelSerializer):
             self.fields["country"].required = True
 
 
-class CreateUserSerializer(serializers.ModelSerializer):
+class CreateUserSerializer(SaveSubmittedMixin, serializers.ModelSerializer):
     class Meta:
         model = User
         fields = (
@@ -832,6 +888,9 @@ class CreateUserSerializer(serializers.ModelSerializer):
         self._editing_self = kwargs.pop("editing_self", False)
         super().__init__(*args, **kwargs)
         self.fields["email"].required = True
+        # An account is the person's own, so an invite does not fill it in.
+        if self.instance is None:
+            del self.fields["profile_pic"]
         # Membership is per-org: one account can belong to several orgs, so the
         # model-level unique check would wrongly reject inviting someone who
         # already signed up elsewhere. validate_email enforces the real rule --
@@ -882,7 +941,7 @@ class CreateUserSerializer(serializers.ModelSerializer):
         )
 
 
-class CreateProfileSerializer(serializers.ModelSerializer):
+class CreateProfileSerializer(SaveSubmittedMixin, serializers.ModelSerializer):
     class Meta:
         model = Profile
         # `is_organization_admin` is deliberately absent. It is derived from
@@ -927,6 +986,9 @@ class CreateProfileSerializer(serializers.ModelSerializer):
                 # read_only and required are mutually exclusive in DRF, so this
                 # also drops role's requirement for the self-edit path.
                 self.fields[name].read_only = True
+
+    def saved_with(self, validated_data):
+        return ("is_organization_admin",) if "role" in validated_data else ()
 
     def validate(self, attrs):
         """Say no out loud when a privileged field was actually being changed.
@@ -1022,6 +1084,16 @@ class ProfileSerializer(serializers.ModelSerializer):
             "is_active",
             "created_at",
         )
+
+    def to_representation(self, instance):
+        """Records name their people to every member. How to reach them and when
+        they were last here is for admins and themselves."""
+        data = super().to_representation(instance)
+        viewer = getattr(crum.get_current_request(), "profile", None)
+        if viewer is None or not (viewer.pk == instance.pk or is_org_admin(viewer)):
+            data.update(phone=None, address=None, date_of_joining=None)
+            data["user_details"] = {**data["user_details"], "last_login": None}
+        return data
 
 
 class ProfileSelfUpdateSerializer(serializers.Serializer):
