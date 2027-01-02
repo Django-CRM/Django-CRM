@@ -244,6 +244,18 @@ export function hubGroups(data: HubData): {
                 value: leadCaptureValue,
                 warn: false
               },
+              // Hosted only, like connected apps above.
+              ...(data.customObjects !== null
+                ? [
+                    {
+                      href: '/profile/booking',
+                      title: 'Booking link',
+                      body: 'People pick a free time with you, and become a lead.',
+                      value: null,
+                      warn: false
+                    }
+                  ]
+                : []),
               ...(!ticketsOn && leadAddresses ? [inboundEmail] : [])
             ]
           }

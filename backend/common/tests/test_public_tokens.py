@@ -30,6 +30,8 @@ TOKEN_PATHS = [
     f"/api/public/invoice/{TOKEN}/",
     f"/api/public/invoice/{TOKEN}/pdf/",
     f"/api/public/estimate/{TOKEN}/",
+    f"/api/public/booking/manage/{TOKEN}/",
+    f"/api/public/booking/manage/{TOKEN}/cancel/",
     f"/api/public/estimate/{TOKEN}/pdf/",
     f"/api/public/estimate/{TOKEN}/accept/",
     f"/api/public/estimate/{TOKEN}/decline/",

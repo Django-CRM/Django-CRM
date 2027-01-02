@@ -2,6 +2,8 @@ import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/auth_response.dart';
 import 'package:bottle_crm/data/models/profile.dart';
 import 'package:bottle_crm/data/models/access_token.dart';
+import 'package:bottle_crm/data/models/custom_object.dart';
+import 'package:bottle_crm/providers/custom_objects_provider.dart';
 import 'package:bottle_crm/providers/profile_provider.dart';
 import 'package:bottle_crm/providers/settings_provider.dart';
 import 'package:bottle_crm/screens/settings/profile_screen.dart';
@@ -41,6 +43,7 @@ void main() {
           // The token count on this screen watches the self-scoped list. Left
           // real it would reach the network from a widget test.
           myAccessTokensProvider.overrideWith(_FakeMyTokens.new),
+          customObjectsProvider.overrideWith(_NoObjects.new),
         ],
         child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
       ),
@@ -290,6 +293,11 @@ class _FakeBareProfile extends ProfileNotifier {
     id: 'p1',
     user: AuthUser(id: 'u1', email: 'user@example.com', name: 'Ada Lovelace'),
   );
+}
+
+class _NoObjects extends CustomObjectsNotifier {
+  @override
+  Future<CustomObjectsAnswer?> build() async => null;
 }
 
 class _FakeMyTokens extends MyAccessTokensNotifier {

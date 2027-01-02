@@ -21,5 +21,7 @@ describe('CURRENCY_CHOICES', () => {
   it('includes the South African rand (issue #770)', () => {
     expect(CURRENCY_CHOICES).toContainEqual({ code: 'ZAR', label: 'ZAR, Rand' });
     expect(CURRENCY_SYMBOLS.ZAR).toBe('R');
+    expect(CURRENCY_CHOICES).toContainEqual({ code: 'QAR', label: 'QAR, Riyal' });
+    expect(CURRENCY_SYMBOLS.QAR).toBe('QAR');
   });
 });

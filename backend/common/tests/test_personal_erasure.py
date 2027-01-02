@@ -14,6 +14,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import Account, AccountEmail
 from cases.models import Case, CsatSurvey, EmailMessage
+from common import personal_data
 from common.audit_log import SecurityAuditLog
 from common.models import (
     Activity,
@@ -474,3 +475,26 @@ def test_a_failure_part_way_erases_nothing(admin_client, org_a, asha, monkeypatc
     assert admin_client.post(_url(asha), YES, format="json").status_code == 500
     assert Contact.objects.filter(pk=asha.pk).exists()
     assert file.attachment.storage.exists(file.attachment.name)
+
+
+def test_an_apps_own_rows_are_exported_and_erased(
+    admin_client, org_a, org_b, asha, monkeypatch
+):
+    """An installed app registers the table it keeps people in, by email."""
+    monkeypatch.setattr(personal_data, "_registered", [])
+    section = personal_data.Section("partners", "accounts.Account", email="email")
+    personal_data.register_section(section)
+    personal_data.register_section(section)
+    theirs = Account.objects.create(org=org_a, name="One", email=asha.email.upper())
+    others = [
+        Account.objects.create(org=org_a, name="Two", email="else@example.com"),
+        Account.objects.create(org=org_a, name="Three"),
+        Account.objects.create(org=org_b, name="Four", email=asha.email),
+    ]
+    data, _ = personal_data.collect(asha)
+    assert [row["name"] for row in data["partners"]] == ["One"]
+
+    _erase(admin_client, asha)
+    left = set(Account.objects.values_list("pk", flat=True))
+    assert theirs.pk not in left
+    assert {row.pk for row in others} <= left

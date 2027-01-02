@@ -76,7 +76,8 @@ export const CURRENCY_CODES: Option[] = [
   { value: 'AED', label: 'AED - Dirham' },
   { value: 'BRL', label: 'BRL - Real' },
   { value: 'MXN', label: 'MXN - Peso' },
-  { value: 'ZAR', label: 'ZAR - Rand' }
+  { value: 'ZAR', label: 'ZAR - Rand' },
+  { value: 'QAR', label: 'QAR - Riyal' }
 ];
 
 export const CURRENCY_SYMBOLS: Record<string, string> = {
@@ -93,5 +94,6 @@ export const CURRENCY_SYMBOLS: Record<string, string> = {
   AED: 'د.إ',
   BRL: 'R$',
   MXN: 'MX$',
-  ZAR: 'R'
+  ZAR: 'R',
+  QAR: 'QAR'
 };

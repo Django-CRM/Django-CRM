@@ -15,6 +15,8 @@ dependencies:
 
   http: ^1.6.0
   google_sign_in: ^7.2.0
+  # Microsoft's mobile library (MSAL) for Sign in with Microsoft.
+  msal_auth: ^3.5.3
   shared_preferences: ^2.5.5
   # Tokens live here, never in shared_preferences. Keystore-backed on Android,
   # Keychain on iOS. See lib/services/token_storage.dart.
@@ -85,3 +87,4 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/icon/
+    - assets/msal_config.json

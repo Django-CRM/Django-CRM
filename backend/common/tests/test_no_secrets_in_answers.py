@@ -31,6 +31,8 @@ EXPECTED = {
     "MagicLinkVerifyCodeResponse.refresh_token",
     "MagicLinkVerifyResponse.access_token",
     "MagicLinkVerifyResponse.refresh_token",
+    "MicrosoftIdTokenResponse.JWTtoken",
+    "MicrosoftIdTokenResponse.refresh_token",
     "MicrosoftOAuthResponse.access_token",
     "MicrosoftOAuthResponse.refresh_token",
     "OrgAccessToken.token_prefix",

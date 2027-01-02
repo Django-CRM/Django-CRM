@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/profile.dart';
+import '../../providers/custom_objects_provider.dart';
 import '../../providers/org_modules_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/settings_provider.dart';
@@ -399,6 +400,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           trailing: _tokenCount(),
           onTap: () => context.push(AppRoutes.profileTokens),
         ),
+        // Hosted only, like custom objects, whose answer says which this is.
+        if (shownCustomObjects(ref.watch(customObjectsProvider)) != null)
+          _LinkRow(
+            icon: LucideIcons.calendarClock,
+            label: 'Booking link',
+            detail: 'People pick a free time with you, and land in your CRM',
+            onTap: () => context.push(AppRoutes.profileBooking),
+          ),
         if (ref.watch(moduleOnProvider('tasks')))
           _LinkRow(
             icon: LucideIcons.calendarDays,

@@ -104,15 +104,18 @@ yet, and mint an org-unbound token (no `--org` equivalent here. See
 
 ## Microsoft OAuth
 
-One endpoint handles Microsoft sign-in, for the web client:
-**`POST /api/auth/microsoft/callback/`** (`MicrosoftOAuthCallbackView`). It is a PKCE
-authorization-code exchange against Microsoft's `common` endpoint (work and personal accounts).
-The backend verifies the ID token's signature, audience, issuer, expiry and nonce. A returning
-user is recognised by the Microsoft `tid` and `oid` pair stored at first sign-in; a first sign-in
-links or creates an account by email only when the `xms_edov` claim marks the address verified.
-The login page shows the Microsoft button only when the frontend has a client ID and the API
-reports its own client ID and secret set (`GET /api/auth/providers/`). Setup lives in
-[Microsoft sign-in](../self-hosting/microsoft-sign-in.md). There is no phone flow yet.
+Two endpoints handle Microsoft sign-in. The web client uses
+**`POST /api/auth/microsoft/callback/`** (`MicrosoftOAuthCallbackView`), a PKCE
+authorization-code exchange against Microsoft's `common` endpoint (work and personal accounts);
+the backend verifies the ID token's signature, audience, issuer, expiry and nonce. The phone
+app signs in with MSAL and posts the ID token to **`POST /api/auth/microsoft/`**
+(`MicrosoftIdTokenView`), verified the same way minus the session nonce MSAL does not expose.
+Either way, a returning user is recognised by the Microsoft `tid` and `oid` pair stored at
+first sign-in, and a first sign-in links or creates an account by email only when the
+`xms_edov` claim marks the address verified. A login page shows the Microsoft button only when
+that client has a client ID and the API reports its own client ID and secret set
+(`GET /api/auth/providers/`). Setup lives in
+[Microsoft sign-in](../self-hosting/microsoft-sign-in.md).
 
 ## Magic links
 

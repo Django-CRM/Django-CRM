@@ -21,7 +21,7 @@ from django.db.models.functions import Cast
 from django.utils import timezone
 
 from common import calculated
-from common.personal_data import moved_to_account, person_records
+from common.personal_data import moved_to_account, person_records, registered_rows
 from common.recycle_bin import forget_people
 
 logger = logging.getLogger(__name__)
@@ -344,6 +344,8 @@ def erase(record):
         )
 
     traces = _Traces(people)
+    for rows in registered_rows(org, contacts, leads):
+        rows.model.objects.filter(pk__in=rows.values("pk")).delete()
     kept = _kept(contacts)
     same = Q(contacts__in=contacts) | Q(primary_contacts__in=contacts)
     for person in people:

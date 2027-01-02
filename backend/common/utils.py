@@ -405,6 +405,7 @@ CURRENCY_CODES = (
     ("BRL", _("BRL, Real")),
     ("MXN", _("MXN, Peso")),
     ("ZAR", _("ZAR, Rand")),
+    ("QAR", _("QAR, Riyal")),
 )
 
 CURRENCY_SYMBOLS = {
@@ -422,6 +423,7 @@ CURRENCY_SYMBOLS = {
     "BRL": "R$",
     "MXN": "MX$",
     "ZAR": "R",
+    "QAR": "QAR",
 }
 
 

@@ -1,5 +1,6 @@
 """Limits on what one organization, or one stranger, can make the server do."""
 
+import contextlib
 import io
 import socket
 import threading
@@ -110,6 +111,30 @@ class TestWebhooks:
             self._post(_slow_receiver(lines=20, gap=0.3), timeout=1)
         assert time.perf_counter() - started < 3
         assert "Timed out" in tasks.describe_failure(caught.value)
+
+    def test_a_dripping_body_is_cut_off_too(self):
+        """A GET keeps what it reads, so its body must finish in time as well."""
+        server = socket.create_server(("127.0.0.1", 0))
+
+        def run():
+            client, _ = server.accept()
+            with contextlib.suppress(OSError), client, server:
+                client.recv(65536)
+                client.sendall(b"HTTP/1.1 200 OK\r\n\r\n")
+                for _ in range(20):
+                    time.sleep(0.3)
+                    client.sendall(b"x")
+
+        threading.Thread(target=run, daemon=True).start()
+        parts = ("http", "127.0.0.1", server.getsockname()[1], "/")
+        started = time.perf_counter()
+        with (
+            mock.patch.object(ssrf, "parse", return_value=parts),
+            mock.patch.object(ssrf, "resolve", return_value=["127.0.0.1"]),
+            pytest.raises(urllib3.exceptions.TimeoutError),
+        ):
+            ssrf.get("http://x/", {}, timeout=1, max_bytes=1000)
+        assert time.perf_counter() - started < 3
 
     def test_an_ordinary_answer_is_not(self):
         assert self._post(_slow_receiver(lines=2, gap=0.01), timeout=2) == 200

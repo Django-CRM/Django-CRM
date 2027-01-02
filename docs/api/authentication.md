@@ -7,7 +7,7 @@ API keys exist alongside the JWT. See [Architecture: Authentication](../architec
 which this page does not repeat or contradict. For a guided walkthrough of picking a sign-in path
 locally, see [First sign-in](../getting-started/first-sign-in.md).
 
-The interactive sign-in paths below, Google OAuth, Microsoft OAuth, Google ID token, and both
+The interactive sign-in paths below, Google OAuth, Microsoft OAuth, Google and Microsoft ID tokens, and both
 magic-link verify endpoints, mint tokens through the same
 `OrgAwareRefreshToken.for_user_and_org()` helper and are public: `permission_classes = []`,
 `authentication_classes = []` (`backend/common/views/auth_views.py`). None of them require an
@@ -105,6 +105,30 @@ configured, so the login page can hide a button whose backend half is missing. B
 ```
 
 Each is `true` only when both that provider's client ID and secret are set on the API.
+
+## Microsoft ID token (mobile)
+
+`POST /api/auth/microsoft/` (`MicrosoftIdTokenView`) is the mobile equivalent of the web
+callback: the phone app signs in with MSAL (Microsoft's mobile library) and hands over the ID
+token directly, rather than a code the server exchanges.
+
+Request body:
+
+```json
+{"idToken": "<ID token from MSAL>"}
+```
+
+Verification and the sign-in decision are the web flow's, shared in
+`_microsoft_user_from_claims`: signature against Microsoft's JWKS, audience pinned to
+`MICROSOFT_CLIENT_ID`, issuer pinned to the token's tenant, a returning user recognised by the
+stored `tid`/`oid` pair, and a first sign-in linked or created by email only when `xms_edov`
+marks the address verified. The one difference is the nonce: MSAL generates the token's nonce
+itself and does not expose it, so there is no session value to compare, as with Google's
+mobile flow. The view refuses before verifying when `MICROSOFT_CLIENT_ID` or
+`MICROSOFT_CLIENT_SECRET` is unset, so the button and the endpoint turn off together. On
+success the reply matches the Google mobile flow below. Failure responses: `400` for a missing
+`idToken`, Microsoft sign-in not being configured, a token that does not verify, or a missing
+or unverified email on a first sign-in; `403` if the account is deactivated.
 
 ## Google ID token (mobile)
 

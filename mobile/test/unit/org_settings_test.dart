@@ -359,6 +359,11 @@ void main() {
       expect(rand.symbol, 'R');
       expect(Currency.symbolFor('ZAR'), 'R');
     });
+
+    test('knows the Qatari riyal', () {
+      expect(Currency.fromString('QAR').value, 'QAR');
+      expect(Currency.fromString('QAR').symbol, 'QAR');
+    });
   });
 
   group('withCurrent', () {

@@ -28,6 +28,7 @@ TOKEN_PATH_PREFIXES = (
     "/api/public/csat/",  # a satisfaction survey
     "/api/public/invoice/",  # an invoice's portal link, and its /pdf/
     "/api/public/estimate/",  # an estimate's, and its /pdf/, /code/, /accept/, /decline/
+    "/api/public/booking/manage/",  # the link to change or cancel a meeting
     "/api/public/daily-email/unsubscribe/",  # the morning email's off link
     "/api/public/email/unsubscribe/",  # the one in optional email to customers
 )

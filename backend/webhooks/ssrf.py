@@ -44,6 +44,10 @@ class UnsafeDestination(Exception):
     """The URL may not be requested. The message is safe to show an admin."""
 
 
+class TooLarge(Exception):
+    """The answer to a `get` is over its size limit."""
+
+
 def _allowed_schemes():
     return ("https", "http") if settings.DEBUG else ("https",)
 
@@ -182,12 +186,12 @@ def _cut_off(pool, seconds):
     return finish
 
 
-def post(url, body, headers, timeout):
-    """POST `body` to `url` through the checks above; return the HTTP status.
+def _request(method, url, body, headers, timeout, read):
+    """Send one request through the checks above; give `read(response)`.
     `timeout` is the seconds for connecting, and again for everything after it.
 
     Raises `UnsafeDestination` for a refused URL and urllib3's own exceptions
-    for a network failure. The response body is never read.
+    for a network failure.
     """
     scheme, host, port, target = parse(url)
     address = str(resolve(host, port)[0])
@@ -210,7 +214,7 @@ def post(url, body, headers, timeout):
     finish = _cut_off(pool, timeout)
     try:
         response = pool.urlopen(
-            "POST",
+            method,
             target,
             body=body,
             headers={**headers, "Host": host_header},
@@ -220,12 +224,14 @@ def post(url, body, headers, timeout):
             preload_content=False,
             timeout=urllib3.Timeout(total=timeout),
         )
-        status = response.status
-        response.close()
+        try:
+            answer = read(response)
+        finally:
+            response.close()
         # An answer cut off in its headers reads as a whole one.
         if finish():
             raise urllib3.exceptions.ReadTimeoutError(pool, target, TOO_SLOW)
-        return status
+        return answer
     except urllib3.exceptions.TimeoutError:
         raise
     except urllib3.exceptions.HTTPError as exc:
@@ -235,3 +241,22 @@ def post(url, body, headers, timeout):
     finally:
         finish()
         pool.close()
+
+
+def post(url, body, headers, timeout):
+    """POST `body` to `url` and give the HTTP status. The answer's body is
+    never read."""
+    return _request("POST", url, body, headers, timeout, lambda r: r.status)
+
+
+def get(url, headers, timeout, max_bytes):
+    """`(status, body)` of `url`, or `TooLarge`. The body comes as it was sent:
+    a compressed one is not unpacked, since a small one can unpack to gigabytes."""
+
+    def read(response):
+        body = response.read(max_bytes + 1, decode_content=False)
+        if len(body) > max_bytes:
+            raise TooLarge
+        return response.status, body
+
+    return _request("GET", url, None, headers, timeout, read)

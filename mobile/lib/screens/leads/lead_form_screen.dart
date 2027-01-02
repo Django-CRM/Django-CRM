@@ -48,6 +48,7 @@ const List<({String code, String label})> _kCurrencies = [
   (code: 'BRL', label: 'BRL - Real'),
   (code: 'MXN', label: 'MXN - Peso'),
   (code: 'ZAR', label: 'ZAR - Rand'),
+  (code: 'QAR', label: 'QAR - Riyal'),
 ];
 
 String? _countryLabel(String? code) {

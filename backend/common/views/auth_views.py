@@ -369,7 +369,7 @@ def _microsoft_email_is_verified(claims):
     return verified is True or str(verified).strip().lower() in ("true", "1")
 
 
-def _verify_microsoft_id_token(id_token, nonce):
+def _verify_microsoft_id_token(id_token, nonce=None):
     """The claims of a Microsoft ID token this deployment may trust.
 
     Unlike the Google web flow, which decodes without verifying because the
@@ -381,6 +381,11 @@ def _verify_microsoft_id_token(id_token, nonce):
     from the unverified payload only to name the expected issuer; the
     signature check is what makes that ``tid`` trustworthy. Raises
     ``ValueError`` for anything that does not verify.
+
+    ``nonce`` is checked only when given: the web flow binds one to the
+    visitor's session, while MSAL on a phone generates its own and does
+    not expose it, so the mobile endpoint passes none (as with Google's
+    mobile ID-token flow).
     """
     import jwt
 
@@ -396,16 +401,109 @@ def _verify_microsoft_id_token(id_token, nonce):
             algorithms=["RS256"],
             audience=settings.MICROSOFT_CLIENT_ID,
             issuer=f"https://login.microsoftonline.com/{tid}/v2.0",
-            options={"require": ["exp", "iat", "iss", "aud", "tid", "oid", "nonce"]},
+            options={"require": ["exp", "iat", "iss", "aud", "tid", "oid"]},
         )
     except Exception as exc:
         raise ValueError("Microsoft ID token did not verify") from exc
-    token_nonce = claims.get("nonce")
-    if not isinstance(token_nonce, str) or not secrets.compare_digest(
-        token_nonce, nonce
-    ):
-        raise ValueError("Microsoft ID token nonce mismatch")
+    if nonce is not None:
+        token_nonce = claims.get("nonce")
+        if not isinstance(token_nonce, str) or not secrets.compare_digest(
+            token_nonce, nonce
+        ):
+            raise ValueError("Microsoft ID token nonce mismatch")
     return claims
+
+
+def _microsoft_user_from_claims(claims, request):
+    """The user a verified Microsoft ID token signs in, or a refusal.
+
+    Shared by the web callback and the mobile ID-token endpoint so both
+    decide the same way. Returns ``(user, created, error_response)``;
+    exactly one of ``user`` and ``error_response`` is set.
+    """
+    from django.db import IntegrityError
+
+    from common.audit_log import audit_log
+
+    tid = claims["tid"]
+    oid = claims["oid"]
+    email_claim = claims.get("email")
+    email = email_claim.strip().lower() if isinstance(email_claim, str) else ""
+    name_claim = claims.get("name")
+    microsoft_name = name_claim.strip()[:255] if isinstance(name_claim, str) else ""
+
+    # A returning user is recognised by the permanent identifier stored
+    # on first sign-in, whatever address the token carries now.
+    user = User.objects.filter(microsoft_tid=tid, microsoft_oid=oid).first()
+    created = False
+    if user is None:
+        # First sign-in: the email is the only link to an existing
+        # account, and only when Microsoft marks it verified. An
+        # unverified address neither matches nor provisions an account,
+        # as with Google.
+        if not email:
+            audit_log.login_failure("", "microsoft_no_email", request)
+            return (
+                None,
+                False,
+                Response(
+                    {"error": "No email in token"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                ),
+            )
+        if not _microsoft_email_is_verified(claims):
+            audit_log.login_failure(email, "microsoft_email_unverified", request)
+            return (
+                None,
+                False,
+                Response(
+                    {"error": "Microsoft account email is not verified"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                ),
+            )
+        user = next(iter(with_email(User.objects.all(), email)), None)
+        if user is not None and not user.is_active:
+            return None, False, _inactive_account_response(user, request)
+        if user is not None and user.microsoft_oid:
+            # Verified email, but a different Microsoft account is
+            # already linked here. Refuse rather than relink: which
+            # account owns this user is not this sign-in's to decide.
+            audit_log.login_failure(email, "microsoft_identity_mismatch", request)
+            return (
+                None,
+                False,
+                Response(
+                    {
+                        "error": "This account is already linked to a "
+                        "different Microsoft account"
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                ),
+            )
+        try:
+            if user is None:
+                user = User.objects.create(
+                    email=email,
+                    name=microsoft_name,
+                    password=make_password(secrets.token_urlsafe(32)),
+                    microsoft_tid=tid,
+                    microsoft_oid=oid,
+                )
+                created = True
+            else:
+                user.microsoft_tid = tid
+                user.microsoft_oid = oid
+                user.save(update_fields=["microsoft_tid", "microsoft_oid"])
+        except IntegrityError:
+            # A concurrent first sign-in linked this identity first.
+            user = User.objects.filter(microsoft_tid=tid, microsoft_oid=oid).first()
+            if user is None:
+                raise
+            created = False
+
+    if not user.is_active:
+        return None, False, _inactive_account_response(user, request)
+    return user, created, None
 
 
 class AuthProvidersView(APIView):
@@ -490,7 +588,6 @@ class MicrosoftOAuthCallbackView(APIView):
         },
     )
     def post(self, request):
-        from django.db import IntegrityError
         from django.utils import timezone
 
         from common.audit_log import audit_log
@@ -558,72 +655,14 @@ class MicrosoftOAuthCallbackView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        tid = claims["tid"]
-        oid = claims["oid"]
-        email_claim = claims.get("email")
-        email = email_claim.strip().lower() if isinstance(email_claim, str) else ""
-        name_claim = claims.get("name")
-        microsoft_name = name_claim.strip()[:255] if isinstance(name_claim, str) else ""
-
-        # A returning user is recognised by the permanent identifier stored
-        # on first sign-in, whatever address the token carries now.
-        user = User.objects.filter(microsoft_tid=tid, microsoft_oid=oid).first()
-        created = False
-        if user is None:
-            # First sign-in: the email is the only link to an existing
-            # account, and only when Microsoft marks it verified. An
-            # unverified address neither matches nor provisions an account,
-            # as with Google.
-            if not email:
-                audit_log.login_failure("", "microsoft_no_email", request)
-                return Response(
-                    {"error": "No email in token"},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            if not _microsoft_email_is_verified(claims):
-                audit_log.login_failure(email, "microsoft_email_unverified", request)
-                return Response(
-                    {"error": "Microsoft account email is not verified"},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            user = next(iter(with_email(User.objects.all(), email)), None)
-            if user is not None and not user.is_active:
-                return _inactive_account_response(user, request)
-            if user is not None and user.microsoft_oid:
-                # Verified email, but a different Microsoft account is
-                # already linked here. Refuse rather than relink: which
-                # account owns this user is not this sign-in's to decide.
-                audit_log.login_failure(email, "microsoft_identity_mismatch", request)
-                return Response(
-                    {
-                        "error": "This account is already linked to a "
-                        "different Microsoft account"
-                    },
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            try:
-                if user is None:
-                    user = User.objects.create(
-                        email=email,
-                        name=microsoft_name,
-                        password=make_password(secrets.token_urlsafe(32)),
-                        microsoft_tid=tid,
-                        microsoft_oid=oid,
-                    )
-                    created = True
-                else:
-                    user.microsoft_tid = tid
-                    user.microsoft_oid = oid
-                    user.save(update_fields=["microsoft_tid", "microsoft_oid"])
-            except IntegrityError:
-                # A concurrent first sign-in linked this identity first.
-                user = User.objects.filter(microsoft_tid=tid, microsoft_oid=oid).first()
-                if user is None:
-                    raise
-                created = False
-
-        if not user.is_active:
-            return _inactive_account_response(user, request)
+        user, created, error = _microsoft_user_from_claims(claims, request)
+        if error is not None:
+            return error
+        microsoft_name = (
+            (claims.get("name") or "").strip()[:255]
+            if isinstance(claims.get("name"), str)
+            else ""
+        )
 
         if not user.name and microsoft_name:
             user.name = microsoft_name
@@ -645,6 +684,118 @@ class MicrosoftOAuthCallbackView(APIView):
                 "access_token": str(token.access_token),
                 "refresh_token": str(token),
                 "user": {"id": str(user.id), "email": user.email},
+            }
+        )
+
+
+class MicrosoftIdTokenView(APIView):
+    """
+    Handle Microsoft Sign-In from mobile apps using an ID token.
+
+    The phone app signs in with MSAL (Microsoft's mobile library) and
+    sends the ID token it got; the backend verifies it the same way the
+    web callback does and returns the same shape as Google's mobile
+    endpoint. MSAL generates the token's nonce itself and does not
+    expose it, so there is no session nonce to check here.
+    """
+
+    permission_classes = []
+    authentication_classes = []
+
+    @extend_schema(
+        tags=["auth"],
+        request=inline_serializer(
+            name="MicrosoftIdTokenRequest",
+            fields={"idToken": serializers.CharField()},
+        ),
+        responses={
+            200: inline_serializer(
+                name="MicrosoftIdTokenResponse",
+                fields={
+                    "JWTtoken": serializers.CharField(),
+                    "refresh_token": serializers.CharField(),
+                    "user": inline_serializer(
+                        name="MicrosoftIdTokenUser",
+                        fields={
+                            "id": serializers.UUIDField(),
+                            "email": serializers.EmailField(),
+                            "name": serializers.CharField(),
+                            "profileImage": serializers.CharField(allow_null=True),
+                        },
+                    ),
+                    "organizations": AuthOrgSerializer(many=True),
+                },
+            ),
+            400: inline_serializer(
+                name="MicrosoftIdTokenError",
+                fields={"error": serializers.CharField()},
+            ),
+            403: DeletionPendingSerializer,
+        },
+    )
+    def post(self, request):
+        from django.utils import timezone
+
+        from common.audit_log import audit_log
+
+        id_token_str = request.data.get("idToken")
+        if not id_token_str or not isinstance(id_token_str, str):
+            return Response(
+                {"error": "Missing idToken"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not (settings.MICROSOFT_CLIENT_ID and settings.MICROSOFT_CLIENT_SECRET):
+            audit_log.login_failure("", "microsoft_not_configured", request)
+            return Response(
+                {"error": "Microsoft sign-in is not configured"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            claims = _verify_microsoft_id_token(id_token_str)
+        except ValueError:
+            audit_log.login_failure("", "microsoft_invalid_id_token", request)
+            return Response(
+                {"error": "Invalid ID token"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user, created, error = _microsoft_user_from_claims(claims, request)
+        if error is not None:
+            return error
+
+        name_claim = claims.get("name")
+        microsoft_name = name_claim.strip()[:255] if isinstance(name_claim, str) else ""
+        if not user.name and microsoft_name:
+            user.name = microsoft_name
+            user.save(update_fields=["name"])
+
+        user.last_login = timezone.now()
+        user.save(update_fields=["last_login"])
+
+        if created:
+            from common.tasks import send_welcome_email
+
+            send_welcome_email.delay(str(user.id))
+
+        profiles = active_memberships(user).select_related("org", "user")
+        organizations = [_org_payload(p.org, profile=p) for p in profiles]
+
+        token = OrgAwareRefreshToken.for_user_and_org(user, None)
+        audit_log.login_success(user, None, request)
+
+        return Response(
+            {
+                "JWTtoken": str(token.access_token),
+                "refresh_token": str(token),
+                "user": {
+                    "id": str(user.id),
+                    "email": user.email,
+                    "name": user.email.split("@")[0],
+                    "profileImage": user.profile_pic,
+                },
+                "organizations": organizations,
             }
         )
 

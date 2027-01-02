@@ -183,6 +183,7 @@ class AppRoutes {
   static const String profileTokens = '/more/profile/tokens';
 
   /// Your own task calendar feed, beside your tokens under profile.
+  static const String profileBooking = '/more/profile/booking';
   static const String profileCalendarFeed = '/more/profile/calendar-feed';
   static const String profileEmailLog = '/more/profile/email-log';
   static const String settingsOrganization = '/more/settings/organization';
