@@ -22,7 +22,7 @@ describe('a page whose address is a credential', () => {
 
   it('is the same list in app.html, which decides whether Google is loaded', () => {
     const html = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
-    const source = html.match(/!\/(.+)\/\.test\(location\.pathname\)/)?.[1];
+    const source = html.match(/!\/(.+)\/\.test\(\s*location\.pathname/)?.[1];
     expect(source).toBeDefined();
     const inPage = new RegExp(source as string);
     for (const [path, expected] of PAGES) expect(inPage.test(path), path).toBe(expected);
