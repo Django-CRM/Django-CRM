@@ -63,7 +63,7 @@ from common.import_mapping import (
     mapped_records,
 )
 from common.models import Profile, Tags, Teams
-from common.spreadsheet import Table
+from common.spreadsheet import Table, too_many_columns
 from common.utils import COUNTRIES
 from common.validators import normalize_phone
 from contacts.access import visible_contacts_qs
@@ -402,6 +402,9 @@ def parse_and_validate(file_bytes: bytes, org, profile) -> ImportResult:
         )
     if not rows:
         return ImportResult(valid=[], errors=[], header_error="CSV is empty")
+    wide = too_many_columns(rows[0])
+    if wide:
+        return ImportResult(valid=[], errors=[], header_error=wide)
 
     headers = _normalize_headers(rows[0])
     missing = [h for h in REQUIRED_HEADERS if h not in headers]

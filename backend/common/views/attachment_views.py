@@ -34,6 +34,7 @@ from common.lookups import get_on_visible_record_or_404, get_scoped_or_404
 from common.models import Attachments
 from common.object_registry import object_for_record
 from common.permissions import HasOrgContext
+from common.token_access import require_token_scopes, resource_of
 
 
 def get_readable_attachment_or_404(request, pk):
@@ -50,6 +51,7 @@ def get_readable_attachment_or_404(request, pk):
     entry = object_for_record(org, found.content_type, found.object_id)
     if entry is None or not entry.attachments:
         raise Http404(f"No such {Attachments._meta.verbose_name}.")
+    require_token_scopes(f"{resource_of(entry.key)}:read")
     return get_on_visible_record_or_404(
         Attachments, pk, org, entry.readable(request.profile)
     )

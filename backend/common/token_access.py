@@ -13,6 +13,22 @@ from rest_framework.exceptions import PermissionDenied
 
 from common import scopes
 
+# The scope resource each object in `common.object_registry` is read under.
+RESOURCES = {
+    "lead": "leads",
+    "contact": "contacts",
+    "account": "accounts",
+    "deal": "opportunities",
+    "ticket": "cases",
+    "task": "tasks",
+    "invoice": "invoices",
+}
+
+
+def resource_of(object_key):
+    """`*` for an object no scope is named after."""
+    return RESOURCES.get(object_key, "*")
+
 
 def _token_scopes():
     """The scopes of the credential behind the request, or None without one."""
@@ -53,6 +69,37 @@ def token_may_write(resource):
 
 def only_token_readable(resource, queryset):
     return queryset if token_may_read(resource) else queryset.none()
+
+
+# The scope resource a named record is read under. One of any other type takes
+# `*:read`.
+_ENTITY_RESOURCES = {
+    "Account": "accounts",
+    "Case": "cases",
+    "Contact": "contacts",
+    "Estimate": "invoices",
+    "Invoice": "invoices",
+    "Lead": "leads",
+    "Opportunity": "opportunities",
+    "Project": "projects",
+    "RecurringInvoice": "invoices",
+    "Task": "tasks",
+}
+
+
+def token_readable_entities():
+    """The record types a feed may name to this token, or None for all."""
+    if token_may_read("*"):
+        return None
+    return [name for name, root in _ENTITY_RESOURCES.items() if token_may_read(root)]
+
+
+def require_token_may_delete(models):
+    """Refuse a token that would delete records it may not write."""
+    roots = {**_ENTITY_RESOURCES, "TimeEntry": "time-entries"}
+    require_token_scopes(
+        *sorted({f"{roots[name]}:write" for name in models if name in roots})
+    )
 
 
 def require_token_scopes(*needed):

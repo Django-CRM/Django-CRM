@@ -11,12 +11,12 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
 from common.models import DeviceToken
 from common.permissions import HasOrgContext
 from common.push import DEVICES_PER_MEMBER
+from common.throttles import UserRateThrottle
 
 # Far above an FCM token (about 160 characters). FCM's alphabet is ASCII, so
 # this many characters are as many bytes, and the unique (org, token) index

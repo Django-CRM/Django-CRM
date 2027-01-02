@@ -14,6 +14,7 @@ from cases.models import Case
 from cases.serializer import CaseSerializer, parent_access_context
 from common import swagger_params
 from common.email_match import with_email
+from common.locks import lock_members
 from common.models import Comment, PersonalAccessToken, Profile, Teams, User
 from common.module_deletes import delete_refusal
 from common.modules import KEYS, MODEL_MODULES, may_show_module, only_available
@@ -29,7 +30,8 @@ from common.serializer import (
     UserCreateSwaggerSerializer,
     UserUpdateStatusSwaggerSerializer,
 )
-from common.tasks import send_email_user_delete
+from common.tasks import send_added_to_org_email, send_email_user_delete
+from common.throttles import LimitsSentEmail
 from common.token_access import (
     from_token,
     only_token_readable,
@@ -147,8 +149,12 @@ class UserListRowSerializer(ProfileSerializer):
         fields = (*ProfileSerializer.Meta.fields, "active_token_count")
 
 
-class UsersListView(APIView, CappedLimitOffsetPagination):
+class UsersListView(LimitsSentEmail, APIView, CappedLimitOffsetPagination):
     permission_classes = (IsAuthenticated, HasOrgContext)
+
+    def get_throttles(self):
+        # Adding somebody emails them; listing people does not.
+        return super().get_throttles() if self.request.method == "POST" else []
 
     @extend_schema(
         tags=["users"],
@@ -213,7 +219,7 @@ class UsersListView(APIView, CappedLimitOffsetPagination):
                     # gets a profile in their own org and no say over that
                     # person's account.
 
-                    Profile.objects.create(
+                    profile = Profile.objects.create(
                         user=user,
                         date_of_joining=timezone.localdate(),
                         role=profile_serializer.validated_data["role"],
@@ -225,6 +231,7 @@ class UsersListView(APIView, CappedLimitOffsetPagination):
                     {"error": True, "errors": "User already in organization"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+            send_added_to_org_email.delay(str(profile.pk), str(request.user.pk))
             return Response(
                 {"error": False, "message": "User Created Successfully"},
                 status=status.HTTP_201_CREATED,
@@ -468,10 +475,10 @@ class UserDetailView(APIView):
             )
         },
     )
+    @transaction.atomic
     def put(self, request, pk, format=None):
         params = request.data
         profile = self.get_object(pk)
-        address_obj = profile.address
         if (
             not may_configure(self.request.profile)
             and self.request.profile.id != profile.id
@@ -486,6 +493,10 @@ class UserDetailView(APIView):
                 {"error": True, "errors": "User company doesnot match with header...."},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        if self.request.profile.id != profile.id:
+            lock_members(request)
+            profile = self.get_object(pk)
+        address_obj = profile.address
         _refuse_access_change(params, profile)
         serializer = CreateUserSerializer(
             data=params,
@@ -546,6 +557,7 @@ class UserDetailView(APIView):
             )
         },
     )
+    @transaction.atomic
     def patch(self, request, pk, format=None):
         """Handle partial updates to a user."""
         params = request.data
@@ -568,6 +580,9 @@ class UserDetailView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        if self.request.profile.id != profile.id:
+            lock_members(request)
+            profile = self.get_object(pk)
         _refuse_access_change(params, profile)
         serializer = CreateUserSerializer(
             data=params,
@@ -613,12 +628,14 @@ class UserDetailView(APIView):
             )
         },
     )
+    @transaction.atomic
     def delete(self, request, pk, format=None):
         if not may_configure(self.request.profile):
             return Response(
                 {"error": True, "errors": "Permission Denied"},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        lock_members(request)
         self.object = self.get_object(pk)
         if self.object.id == request.profile.id:
             return Response(
@@ -672,6 +689,7 @@ class UserStatusView(APIView):
             )
         },
     )
+    @transaction.atomic
     def post(self, request, pk, format=None):
         if not may_configure(self.request.profile):
             return Response(
@@ -681,6 +699,7 @@ class UserStatusView(APIView):
                 },
                 status=status.HTTP_403_FORBIDDEN,
             )
+        lock_members(request)
         params = request.data
         profiles = Profile.objects.filter(org=request.profile.org)
         # Lookup by user ID since frontend sends user.id, not profile.id.
@@ -721,7 +740,14 @@ class UserStatusView(APIView):
                 )
             # The admin has decided, so restoring a deleted account must not undo it.
             profile.deletion_paused = False
-            profile.save()
+            profile.save(
+                update_fields=[
+                    "is_active",
+                    "deletion_paused",
+                    "updated_at",
+                    "updated_by",
+                ]
+            )
 
         context = {}
         active_profiles = profiles.filter(is_active=True)

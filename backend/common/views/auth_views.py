@@ -7,6 +7,7 @@ from datetime import timedelta
 import requests
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
+from django.db import transaction
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
@@ -16,6 +17,8 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from common import serializer
+from common.email_match import with_email
+from common.locks import lock_key
 from common.lookups import active_memberships
 from common.models import Org, Profile, User
 from common.permissions import is_org_admin
@@ -333,6 +336,319 @@ class GoogleOAuthCallbackView(APIView):
         )
 
 
+MICROSOFT_TOKEN_URL = "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+MICROSOFT_JWKS_URL = "https://login.microsoftonline.com/common/discovery/v2.0/keys"
+
+_microsoft_jwks_client = None
+
+
+def _microsoft_signing_key(id_token):
+    """Microsoft's public key for ``id_token``, from its JWKS endpoint.
+
+    One client for the process, so its key cache survives between sign-ins;
+    PyJWT refetches when Microsoft rotates keys and a new ``kid`` appears.
+    """
+    global _microsoft_jwks_client
+    if _microsoft_jwks_client is None:
+        import jwt
+
+        _microsoft_jwks_client = jwt.PyJWKClient(
+            MICROSOFT_JWKS_URL, cache_keys=True, timeout=10
+        )
+    return _microsoft_jwks_client.get_signing_key_from_jwt(id_token).key
+
+
+def _microsoft_email_is_verified(claims):
+    """Whether Microsoft asserts the caller controls the email in ``claims``.
+
+    Microsoft's ``email`` claim is not always verified, so it counts only
+    when the ``xms_edov`` optional claim says the address's domain owner
+    verified it. Fails closed: absent or anything but true is unverified.
+    """
+    verified = claims.get("xms_edov")
+    return verified is True or str(verified).strip().lower() in ("true", "1")
+
+
+def _verify_microsoft_id_token(id_token, nonce):
+    """The claims of a Microsoft ID token this deployment may trust.
+
+    Unlike the Google web flow, which decodes without verifying because the
+    token arrived directly from Google, this checks the signature against
+    Microsoft's JWKS and pins audience, issuer, expiry and the ``nonce`` the
+    frontend bound to the visitor's session cookies. The issuer is
+    tenant-specific (``.../<tid>/v2.0``) because the ``common`` endpoint
+    serves work and personal accounts from many tenants, so ``tid`` is read
+    from the unverified payload only to name the expected issuer; the
+    signature check is what makes that ``tid`` trustworthy. Raises
+    ``ValueError`` for anything that does not verify.
+    """
+    import jwt
+
+    try:
+        unverified = jwt.decode(id_token, options={"verify_signature": False})
+        tid = unverified.get("tid")
+        oid = unverified.get("oid")
+        if not isinstance(tid, str) or not tid or not isinstance(oid, str) or not oid:
+            raise ValueError("ID token has no tid/oid")
+        claims = jwt.decode(
+            id_token,
+            _microsoft_signing_key(id_token),
+            algorithms=["RS256"],
+            audience=settings.MICROSOFT_CLIENT_ID,
+            issuer=f"https://login.microsoftonline.com/{tid}/v2.0",
+            options={"require": ["exp", "iat", "iss", "aud", "tid", "oid", "nonce"]},
+        )
+    except Exception as exc:
+        raise ValueError("Microsoft ID token did not verify") from exc
+    token_nonce = claims.get("nonce")
+    if not isinstance(token_nonce, str) or not secrets.compare_digest(
+        token_nonce, nonce
+    ):
+        raise ValueError("Microsoft ID token nonce mismatch")
+    return claims
+
+
+class AuthProvidersView(APIView):
+    """Which optional sign-in providers this deployment has configured.
+
+    The login page shows a provider's button only when the server has both
+    its client ID and secret, which the frontend cannot see for itself: the
+    secret never leaves the backend. Booleans only, nothing about the values.
+    """
+
+    permission_classes = []
+    authentication_classes = []
+
+    @extend_schema(
+        tags=["auth"],
+        responses={
+            200: inline_serializer(
+                name="AuthProvidersResponse",
+                fields={
+                    "google": serializers.BooleanField(),
+                    "microsoft": serializers.BooleanField(),
+                },
+            )
+        },
+    )
+    def get(self, request):
+        return Response(
+            {
+                "google": bool(
+                    settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET
+                ),
+                "microsoft": bool(
+                    settings.MICROSOFT_CLIENT_ID and settings.MICROSOFT_CLIENT_SECRET
+                ),
+            }
+        )
+
+
+class MicrosoftOAuthCallbackView(APIView):
+    """
+    Handle Microsoft authorization code exchange with PKCE (web).
+    """
+
+    permission_classes = []
+    authentication_classes = []
+
+    @extend_schema(
+        tags=["auth"],
+        request=inline_serializer(
+            name="MicrosoftOAuthRequest",
+            fields={
+                "code": serializers.CharField(),
+                "code_verifier": serializers.CharField(),
+                "redirect_uri": serializers.CharField(),
+                "nonce": serializers.CharField(),
+            },
+        ),
+        responses={
+            200: inline_serializer(
+                name="MicrosoftOAuthResponse",
+                fields={
+                    "access_token": serializers.CharField(),
+                    "refresh_token": serializers.CharField(),
+                    "user": inline_serializer(
+                        name="MicrosoftOAuthUser",
+                        fields={
+                            "id": serializers.UUIDField(),
+                            "email": serializers.EmailField(),
+                        },
+                    ),
+                },
+            ),
+            400: inline_serializer(
+                name="MicrosoftOAuthError",
+                fields={"error": serializers.CharField()},
+            ),
+            403: DeletionPendingSerializer,
+            502: inline_serializer(
+                name="MicrosoftOAuthUnavailable",
+                fields={"error": serializers.CharField()},
+            ),
+        },
+    )
+    def post(self, request):
+        from django.db import IntegrityError
+        from django.utils import timezone
+
+        from common.audit_log import audit_log
+
+        code = request.data.get("code")
+        code_verifier = request.data.get("code_verifier")
+        redirect_uri = request.data.get("redirect_uri")
+        nonce = request.data.get("nonce")
+
+        if not all([code, code_verifier, redirect_uri, nonce]):
+            return Response(
+                {"error": "Missing required parameters"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not (settings.MICROSOFT_CLIENT_ID and settings.MICROSOFT_CLIENT_SECRET):
+            audit_log.login_failure("", "microsoft_not_configured", request)
+            return Response(
+                {"error": "Microsoft sign-in is not configured"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            token_response = requests.post(
+                MICROSOFT_TOKEN_URL,
+                data={
+                    "code": code,
+                    "client_id": settings.MICROSOFT_CLIENT_ID,
+                    "client_secret": settings.MICROSOFT_CLIENT_SECRET,
+                    "redirect_uri": redirect_uri,
+                    "grant_type": "authorization_code",
+                    "code_verifier": code_verifier,
+                    "scope": "openid profile email",
+                },
+                timeout=30,
+            )
+        except requests.RequestException:
+            audit_log.login_failure("", "microsoft_unreachable", request)
+            return Response(
+                {"error": "Failed to communicate with Microsoft"},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        if token_response.status_code != 200:
+            audit_log.login_failure("", "microsoft_code_rejected", request)
+            return Response(
+                {"error": "Token exchange failed"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        id_token = _json_object(token_response).get("id_token")
+        if not id_token or not isinstance(id_token, str):
+            audit_log.login_failure("", "microsoft_invalid_id_token", request)
+            return Response(
+                {"error": "No ID token received"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            claims = _verify_microsoft_id_token(id_token, nonce)
+        except ValueError:
+            audit_log.login_failure("", "microsoft_invalid_id_token", request)
+            return Response(
+                {"error": "Invalid ID token"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        tid = claims["tid"]
+        oid = claims["oid"]
+        email_claim = claims.get("email")
+        email = email_claim.strip().lower() if isinstance(email_claim, str) else ""
+        name_claim = claims.get("name")
+        microsoft_name = name_claim.strip()[:255] if isinstance(name_claim, str) else ""
+
+        # A returning user is recognised by the permanent identifier stored
+        # on first sign-in, whatever address the token carries now.
+        user = User.objects.filter(microsoft_tid=tid, microsoft_oid=oid).first()
+        created = False
+        if user is None:
+            # First sign-in: the email is the only link to an existing
+            # account, and only when Microsoft marks it verified. An
+            # unverified address neither matches nor provisions an account,
+            # as with Google.
+            if not email:
+                audit_log.login_failure("", "microsoft_no_email", request)
+                return Response(
+                    {"error": "No email in token"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if not _microsoft_email_is_verified(claims):
+                audit_log.login_failure(email, "microsoft_email_unverified", request)
+                return Response(
+                    {"error": "Microsoft account email is not verified"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            user = next(iter(with_email(User.objects.all(), email)), None)
+            if user is not None and not user.is_active:
+                return _inactive_account_response(user, request)
+            if user is not None and user.microsoft_oid:
+                # Verified email, but a different Microsoft account is
+                # already linked here. Refuse rather than relink: which
+                # account owns this user is not this sign-in's to decide.
+                audit_log.login_failure(email, "microsoft_identity_mismatch", request)
+                return Response(
+                    {
+                        "error": "This account is already linked to a "
+                        "different Microsoft account"
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            try:
+                if user is None:
+                    user = User.objects.create(
+                        email=email,
+                        name=microsoft_name,
+                        password=make_password(secrets.token_urlsafe(32)),
+                        microsoft_tid=tid,
+                        microsoft_oid=oid,
+                    )
+                    created = True
+                else:
+                    user.microsoft_tid = tid
+                    user.microsoft_oid = oid
+                    user.save(update_fields=["microsoft_tid", "microsoft_oid"])
+            except IntegrityError:
+                # A concurrent first sign-in linked this identity first.
+                user = User.objects.filter(microsoft_tid=tid, microsoft_oid=oid).first()
+                if user is None:
+                    raise
+                created = False
+
+        if not user.is_active:
+            return _inactive_account_response(user, request)
+
+        if not user.name and microsoft_name:
+            user.name = microsoft_name
+            user.save(update_fields=["name"])
+
+        user.last_login = timezone.now()
+        user.save(update_fields=["last_login"])
+
+        if created:
+            from common.tasks import send_welcome_email
+
+            send_welcome_email.delay(str(user.id))
+
+        token = OrgAwareRefreshToken.for_user_and_org(user, None)
+        audit_log.login_success(user, None, request)
+
+        return Response(
+            {
+                "access_token": str(token.access_token),
+                "refresh_token": str(token),
+                "user": {"id": str(user.id), "email": user.email},
+            }
+        )
+
+
 class GoogleIdTokenView(APIView):
     """
     Handle Google Sign-In from mobile apps using ID token.
@@ -514,7 +830,6 @@ class OrgAwareTokenRefreshView(APIView):
         },
     )
     def post(self, request):
-        from django.db import transaction
         from rest_framework_simplejwt.exceptions import TokenError
         from rest_framework_simplejwt.tokens import RefreshToken as BaseRefreshToken
 
@@ -570,7 +885,10 @@ class OrgAwareTokenRefreshView(APIView):
             # `profile` is None when there is no org context, which is exactly
             # what for_user_and_org expects.
             with transaction.atomic():
-                token.blacklist()
+                _, first = token.blacklist()
+                if not first:
+                    # Spent by another request since it was read above.
+                    raise TokenError("Token is blacklisted")
                 new_token = OrgAwareRefreshToken.for_user_and_org(user, org, profile)
 
             audit_log.token_refresh(user, org, request)
@@ -754,8 +1072,6 @@ class OrgSwitchView(APIView):
         },
     )
     def post(self, request):
-        from django.db import transaction
-
         from common.audit_log import audit_log
 
         org_id = request.data.get("org_id")
@@ -815,6 +1131,16 @@ class OrgSwitchView(APIView):
         )
 
 
+def _forget_old_sign_ins():
+    """Delete links and codes expired for over an hour. Sooner, and the limit on
+    how many an address may ask for in an hour would lose count of them."""
+    from common.models import MagicLinkToken
+
+    MagicLinkToken.objects.filter(
+        expires_at__lt=timezone.now() - timedelta(hours=1)
+    ).delete()
+
+
 class MagicLinkRequestView(FirstRefusalThrottleMixin, APIView):
     """
     Request a magic link for passwordless login/registration.
@@ -852,35 +1178,39 @@ class MagicLinkRequestView(FirstRefusalThrottleMixin, APIView):
         email = serializer_obj.validated_data["email"].lower()
         delivery = serializer_obj.validated_data.get("delivery", "link")
 
-        # Rate limit: max 5 tokens per email per hour
-        one_hour_ago = timezone.now() - timedelta(hours=1)
-        recent_count = MagicLinkToken.objects.filter(
-            email=email, created_at__gte=one_hour_ago
-        ).count()
-        if recent_count >= 5:
-            return generic_response
+        with transaction.atomic():
+            lock_key(f"sign-in:{email}")
+            # Rate limit: max 5 tokens per email per hour, however many ask at once.
+            one_hour_ago = timezone.now() - timedelta(hours=1)
+            recent_count = MagicLinkToken.objects.filter(
+                email=email, created_at__gte=one_hour_ago
+            ).count()
+            if recent_count >= 5:
+                return generic_response
 
-        # Invalidate any existing unused tokens for this email
-        MagicLinkToken.objects.filter(email=email, is_used=False).update(is_used=True)
+            # Invalidate any existing unused tokens for this email
+            MagicLinkToken.objects.filter(email=email, is_used=False).update(
+                is_used=True
+            )
 
-        # For code delivery, generate a 6-digit OTP. Plaintext stays in memory
-        # only long enough to ship to the Celery task; the row stores only the
-        # PBKDF2 hash.
-        raw_code = None
-        code_hash = ""
-        if delivery == "code":
-            raw_code = f"{secrets.randbelow(10**6):06d}"
-            code_hash = make_password(raw_code)
+            # For code delivery, generate a 6-digit OTP. Plaintext stays in memory
+            # only long enough to ship to the Celery task; the row stores only the
+            # PBKDF2 hash.
+            raw_code = None
+            code_hash = ""
+            if delivery == "code":
+                raw_code = f"{secrets.randbelow(10**6):06d}"
+                code_hash = make_password(raw_code)
 
-        # Create new token
-        token_obj = MagicLinkToken.objects.create(
-            email=email,
-            token=secrets.token_hex(32),
-            delivery=delivery,
-            code_hash=code_hash,
-            expires_at=timezone.now() + timedelta(minutes=10),
-            ip_address=client_ip(request),
-        )
+            # Create new token
+            token_obj = MagicLinkToken.objects.create(
+                email=email,
+                token=secrets.token_hex(32),
+                delivery=delivery,
+                code_hash=code_hash,
+                expires_at=timezone.now() + timedelta(minutes=10),
+                ip_address=client_ip(request),
+            )
 
         # Send email via Celery. Pass raw_code only when delivery is "code".
         send_magic_link_email.delay(str(token_obj.id), raw_code=raw_code)
@@ -931,8 +1261,7 @@ class MagicLinkVerifyView(APIView):
 
         token_value = serializer_obj.validated_data["token"]
 
-        # Opportunistic cleanup: delete expired tokens
-        MagicLinkToken.objects.filter(expires_at__lt=timezone.now()).delete()
+        _forget_old_sign_ins()
 
         # Atomically mark token as used (prevents race condition)
         updated = MagicLinkToken.objects.filter(
@@ -1084,7 +1413,6 @@ class MagicLinkVerifyCodeView(APIView):
     )
     def post(self, request):
         from django.contrib.auth.hashers import check_password
-        from django.db import transaction
 
         from common.audit_log import audit_log
         from common.models import MagicLinkToken
@@ -1099,8 +1427,7 @@ class MagicLinkVerifyCodeView(APIView):
         email = serializer_obj.validated_data["email"].lower()
         code = serializer_obj.validated_data["code"]
 
-        # Opportunistic cleanup of expired rows.
-        MagicLinkToken.objects.filter(expires_at__lt=timezone.now()).delete()
+        _forget_old_sign_ins()
 
         # Lock the most-recent unused code-delivery token for this email and
         # check the OTP. select_for_update protects against two concurrent

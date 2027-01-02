@@ -36,6 +36,7 @@ from rest_framework.views import APIView
 
 from common.models import Notification
 from common.serializer import NotificationSerializer
+from common.token_access import token_readable_entities
 from common.validators import datetime_param
 
 DEFAULT_LIMIT = 20
@@ -43,7 +44,11 @@ MAX_LIMIT = 100
 
 
 def _user_qs(request):
-    return Notification.objects.filter(recipient=request.profile)
+    alerts = Notification.objects.filter(recipient=request.profile)
+    readable = token_readable_entities()
+    if readable is None:
+        return alerts
+    return alerts.filter(entity_type__in=["", *readable])
 
 
 def _parse_int(raw, default, *, lo=1, hi=MAX_LIMIT):
