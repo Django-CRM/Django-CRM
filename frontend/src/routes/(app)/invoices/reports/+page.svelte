@@ -116,7 +116,11 @@
         label="Overdue"
         value={money(d.overdue_amount, cur)}
         tone={d.overdue_amount > 0 ? 'rust' : 'slate'}
-        detail="{count(aging.overdue_count)} invoices past their due date"
+        detail="{count(aging.overdue_count)} {plural(
+          aging.overdue_count,
+          'invoice',
+          'invoices'
+        )} past {plural(aging.overdue_count, 'its', 'their')} due date"
       />
       <StatCard
         label="Average time to pay"
@@ -209,7 +213,8 @@
                 {money(aging.not_yet_due.amount, cur)}
               </span>
               <span class="v2-sub" style="font-size:var(--v2-text-xs)">
-                across {count(aging.not_yet_due.count)} invoices, not late, not shown above
+                across {count(aging.not_yet_due.count)}
+                {plural(aging.not_yet_due.count, 'invoice', 'invoices')}, not late, not shown above
               </span>
             </div>
           </div>

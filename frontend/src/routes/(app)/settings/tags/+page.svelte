@@ -20,7 +20,7 @@
   import StatCard from '#lib/v2/components/StatCard.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
-  import { count } from '#lib/v2/format.js';
+  import { count, plural } from '#lib/v2/format.js';
   import { Plus, Merge, Tags as TagsIcon } from '@lucide/svelte';
   import type { components } from '#lib/api-schema.js';
   import type { PageProps } from './$types';
@@ -200,8 +200,9 @@
             {group.all.map((t) => t.name).join(' and ')} look like the same tag
           </div>
           <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 0;line-height:1.5">
-            {group.all.map((t) => `${t.name} is on ${used(t)} records`).join('; ')}. Anyone
-            filtering by one of them misses the other.
+            {group.all
+              .map((t) => `${t.name} is on ${used(t)} ${plural(used(t), 'record', 'records')}`)
+              .join('; ')}. Anyone filtering by one of them misses the other.
           </p>
         </div>
         {#if data.can_edit}

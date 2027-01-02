@@ -12,7 +12,7 @@
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import NextAction from '#lib/v2/components/NextAction.svelte';
-  import { count, longDate, relativeTime } from '#lib/v2/format.js';
+  import { count, longDate, plural, relativeTime } from '#lib/v2/format.js';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
@@ -24,7 +24,8 @@
   {#snippet crumb()}<SettingsCrumb />{/snippet}
   {#snippet sub()}
     {#if data.bin}
-      {admin ? 'Deleted records' : 'Records you deleted'} stay here for {data.bin.days} days
+      {admin ? 'Deleted records' : 'Records you deleted'} stay here for {data.bin.days}
+      {plural(data.bin.days, 'day', 'days')}
     {/if}
   {/snippet}
 </PageHeader>

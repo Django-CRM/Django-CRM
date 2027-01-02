@@ -32,7 +32,7 @@
   import Pill from '#lib/v2/components/Pill.svelte';
   import SettingsFormPanel from '#lib/v2/components/SettingsFormPanel.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
-  import { count } from '#lib/v2/format.js';
+  import { count, plural } from '#lib/v2/format.js';
   import { ROLE_LABEL } from '#lib/v2/enums.js';
   import { missingOptions, missingOption, inactiveOptionLabel } from '#lib/v2/pickers.js';
   import {
@@ -93,7 +93,8 @@
   {#snippet crumb()}<SettingsCrumb />{/snippet}
   {#snippet sub()}
     <span class="v2-num">{count(totals.active)}</span> active ·
-    <span class="v2-num">{count(totals.pending)}</span> approvals waiting on them right now
+    <span class="v2-num">{count(totals.pending)}</span>
+    {plural(totals.pending, 'approval', 'approvals')} waiting on them right now
   {/snippet}
   {#snippet actions()}
     {#if data.can_edit && !editing}
@@ -376,7 +377,7 @@
                   label="Delete"
                   confirmLabel="Delete"
                   explain={r.pending_count > 0
-                    ? `${r.pending_count} approvals are waiting on this rule. A rule that has ever gated a close is turned off rather than deleted, because the record has to be kept.`
+                    ? `${count(r.pending_count)} ${plural(r.pending_count, 'approval is', 'approvals are')} waiting on this rule. A rule that has ever gated a close is turned off rather than deleted, because the record has to be kept.`
                     : 'A rule that has never gated a close is deleted for good. One with any approval history is turned off instead, because the record has to be kept.'}
                   hidden={{ id: r.id }}
                 />
