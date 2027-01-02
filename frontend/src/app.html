@@ -21,7 +21,11 @@
 
       // Not on a page whose address is a credential (`#lib/public-links.ts`):
       // Google is sent the address.
-      if (!/\/(login\/verify|portal\/(invoice|estimate)|csat)(\/|$)/.test(location.pathname)) {
+      if (
+        !/\/(login\/verify|portal\/(invoice|estimate)|csat|book\/change)(\/|$)/.test(
+          location.pathname
+        )
+      ) {
         const tag = document.createElement('script');
         tag.async = true;
         tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-JNWHD22PPN';
