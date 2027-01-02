@@ -12,6 +12,7 @@ from django.core.cache import cache
 from django.test import override_settings
 from rest_framework.test import APIClient
 
+from common import tasks
 from common.models import MagicLinkToken, PortalLoginToken
 from common.request_meta import RELAY_CLIENT_IP_HEADER, RELAY_SECRET_HEADER
 from common.throttles import (
@@ -132,6 +133,12 @@ class TestMagicLink:
         # bucket, which is still fresh, and then shares it.
         assert relayed(4, "203.0.113.9", secret="wrong" * 10) == 200
         assert relayed(5, "203.0.113.10", secret="wrong" * 10) == 429
+
+
+@pytest.fixture(autouse=True)
+def _worker_runs_at_once(monkeypatch):
+    """The request only queues `start_portal_login`; here it runs in place."""
+    monkeypatch.setattr(tasks.start_portal_login, "delay", tasks.start_portal_login)
 
 
 class TestPortalLogin:

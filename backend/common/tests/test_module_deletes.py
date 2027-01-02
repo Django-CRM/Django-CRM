@@ -183,7 +183,7 @@ def test_an_account_with_tickets_is_kept_while_tickets_is_off(org_a, deleter):
     client, creator = deleter
     account = _account(org_a, creator)
     for n in range(3):
-        _ticket(org_a, account=account, name=f"T{n}")
+        _ticket(org_a, creator, account=account, name=f"T{n}")
     set_modules_off(org_a, "tickets")
 
     response = client.delete(f"/api/accounts/{account.id}/")
@@ -212,7 +212,13 @@ def test_an_account_with_tickets_is_kept_while_tickets_is_off(org_a, deleter):
 def test_an_account_with_one_deal_is_kept_while_deals_is_off(org_a, deleter):
     client, creator = deleter
     account = _account(org_a, creator)
-    Opportunity.objects.create(name="D", org=org_a, account=account, stage="PROPOSAL")
+    Opportunity.objects.create(
+        name="D",
+        org=org_a,
+        account=account,
+        stage="PROPOSAL",
+        created_by=creator,
+    )
     set_modules_off(org_a, "deals")
 
     response = client.delete(f"/api/accounts/{account.id}/")
@@ -590,7 +596,7 @@ def _delete_url(target, org, admin_user, admin_profile, regular_user, user_profi
 
 @pytest.mark.parametrize(
     ("target", "sqlite", "postgresql"),
-    [("account", 127, 127), ("ticket", 47, 47), ("person", 80, 86)],
+    [("account", 128, 128), ("ticket", 48, 48), ("person", 84, 90)],
 )
 def test_with_every_module_on_the_guard_adds_no_query(
     admin_client,

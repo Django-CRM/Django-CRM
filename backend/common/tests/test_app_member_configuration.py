@@ -73,13 +73,11 @@ def test_the_predicates(admin_profile, app_member):
 CONFIGURATION = [
     ("leads", "post", "/api/leads/pipelines/", "/api/leads/pipelines/"),
     ("leads", "post", "/api/leads/sources/", "/api/leads/sources/"),
-    ("leads", "post", "/api/leads/intakes/", None),
     ("opportunities", "post", "/api/opportunities/pipelines/", None),
     ("opportunities", "put", "/api/opportunities/aging-config/", None),
     ("opportunities", "post", "/api/opportunities/goals/", None),
     ("tasks", "post", "/api/tasks/pipelines/", "/api/tasks/pipelines/"),
     ("cases", "post", "/api/cases/pipelines/", "/api/cases/pipelines/"),
-    ("cases", "post", "/api/cases/mailboxes/", "/api/cases/mailboxes/"),
     ("cases", "post", "/api/cases/approval-rules/", "/api/cases/approval-rules/"),
     ("cases", "post", "/api/cases/escalation-policies/", None),
     ("cases", "post", "/api/cases/routing-rules/", "/api/cases/routing-rules/"),

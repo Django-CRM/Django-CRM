@@ -257,8 +257,7 @@ class TestMagicLinkVerify:
             VERIFY, {"token": link.token}, format="json"
         )
         assert response.status_code == 400
-        # The expired row is swept before the lookup, so no email survives.
-        _only_failure("magic_link_invalid")
+        _only_failure("magic_link_invalid", "ada@example.com")
 
     def test_disabled_account(self, unauthenticated_client):
         User.objects.create_user(

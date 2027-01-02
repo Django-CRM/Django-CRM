@@ -109,6 +109,7 @@ ROUTE_CASES = [
     ("api/profile/calendar-feed/", (CU, "api_common"), Requires(("tasks",))),
     ("api/public/calendar/<str:token>.ics", (CU, "api_common"), Requires(("tasks",))),
     ("api/public/daily-email/unsubscribe/<str:token>/", (), CORE),
+    ("api/public/email/unsubscribe/<str:token>/", (), CORE),
     ("api/public/csat/<str:token>/", (CU,), Requires(("tickets",))),
     ("api/org/help-center/", (CU, "api_common"), Requires(("knowledge_base",))),
     ("api/portal/cases/<uid:pk>/comment/", ("portal",), Requires(("tickets",))),
