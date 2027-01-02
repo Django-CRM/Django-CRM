@@ -20,7 +20,7 @@
   import StatCard from '#lib/v2/components/StatCard.svelte';
   import SettingsFormPanel from '#lib/v2/components/SettingsFormPanel.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
-  import { count } from '#lib/v2/format.js';
+  import { count, plural } from '#lib/v2/format.js';
   import { isOn, TARGET_MODULES } from '#lib/v2/modules.js';
   import { FIELD_TYPE_LABEL, FORMULA_TYPE, TARGET_MODEL_LABEL } from '#lib/v2/enums.js';
   import { Plus, TriangleAlert, Filter } from '@lucide/svelte';
@@ -121,8 +121,10 @@
 <PageHeader title="Custom fields">
   {#snippet crumb()}<SettingsCrumb />{/snippet}
   {#snippet sub()}
-    <span class="v2-num">{count(totals.active)}</span> fields across
-    <span class="v2-num">{count(totals.models_extended)}</span> record types
+    <span class="v2-num">{count(totals.active)}</span>
+    {plural(totals.active, 'field', 'fields')} across
+    <span class="v2-num">{count(totals.models_extended)}</span>
+    {plural(totals.models_extended, 'record type', 'record types')}
   {/snippet}
   {#snippet actions()}
     {#if data.can_edit && !editing}

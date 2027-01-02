@@ -36,7 +36,7 @@
   import Pill from '#lib/v2/components/Pill.svelte';
   import SettingsFormPanel from '#lib/v2/components/SettingsFormPanel.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
-  import { count } from '#lib/v2/format.js';
+  import { count, plural } from '#lib/v2/format.js';
   import {
     DEFAULT_SLA_HOURS,
     ESCALATION_ACTION_LABEL,
@@ -499,12 +499,13 @@
           <BellOff size={17} style="color:var(--v2-clay);flex:none;margin-top:1px" />
           <div>
             <div style="font-weight:600;font-size:var(--v2-text-md)">
-              <span class="v2-num">{count(unheard)}</span> breaches in the last 30 days told nobody
+              <span class="v2-num">{count(unheard)}</span>
+              {plural(unheard, 'breach', 'breaches')} in the last 30 days told nobody
             </div>
             <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 0">
               {deadCount === 0
                 ? 'Some halves of these policies resolve to no recipient.'
-                : `${deadCount} of ${policies.length} policies do nothing at all when a ticket breaches.`}
+                : `${deadCount} of ${policies.length} ${plural(policies.length, 'policy', 'policies')} ${plural(deadCount, 'does', 'do')} nothing at all when a ticket breaches.`}
               A policy that exists is not the same as a policy that fires.
             </p>
           </div>

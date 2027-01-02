@@ -53,7 +53,7 @@
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import { OPPORTUNITY_TYPE_LABEL, AGING_TONE, AGING_LABEL } from '#lib/v2/enums.js';
-  import { money, longDate } from '#lib/v2/format.js';
+  import { money, longDate, plural } from '#lib/v2/format.js';
   import { sourceOptions } from '#lib/v2/lead-sources.js';
   import { ChevronRight, TriangleAlert, Lock } from '@lucide/svelte';
   import type { PageData, PageProps, SubmitFunction } from './$types';
@@ -164,7 +164,8 @@
   {/snippet}
   {#snippet sub()}
     {deal.account.name} · <span class="v2-num">{money(deal.amount, deal.currency)}</span> ·
-    {deal.stage_label} for <span class="v2-num">{server.days_in_current_stage}</span> days
+    {deal.stage_label} for <span class="v2-num">{server.days_in_current_stage}</span>
+    {plural(server.days_in_current_stage, 'day', 'days')}
   {/snippet}
 </PageHeader>
 
@@ -304,7 +305,8 @@
           <p>
             The stage clock restarts. This deal currently reads
             <Pill tone={AGING_TONE[server.aging_status]} dot>
-              {AGING_LABEL[server.aging_status]} · {server.days_in_current_stage} days
+              {AGING_LABEL[server.aging_status]} · {server.days_in_current_stage}
+              {plural(server.days_in_current_stage, 'day', 'days')}
             </Pill>
             on the board; after saving it reads 0 days and On&nbsp;pace, because aging is measured from
             the last stage change and not from the last time anyone did anything.

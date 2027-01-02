@@ -18,7 +18,15 @@
   import Pill from '#lib/v2/components/Pill.svelte';
   import EmptyState from '#lib/v2/components/EmptyState.svelte';
   import { enhance } from '#lib/enhance.js';
-  import { money, moneyEach, sumByCurrency, count, daysSince, longDate } from '#lib/v2/format.js';
+  import {
+    money,
+    moneyEach,
+    sumByCurrency,
+    count,
+    daysSince,
+    longDate,
+    plural
+  } from '#lib/v2/format.js';
   import { isNarrowed } from '#lib/v2/filters.js';
   import { estimateLanes } from '#lib/v2/lanes.js';
   import { ESTIMATE_STATUS_TONE, invoiceStatusLabel } from '#lib/v2/enums.js';
@@ -205,7 +213,8 @@
 
 <PageHeader title="Estimates">
   {#snippet sub()}
-    <span class="v2-num">{count(totals.count)}</span> estimates ·
+    <span class="v2-num">{count(totals.count)}</span>
+    {plural(totals.count, 'estimate', 'estimates')} ·
     <span class="v2-num">{perCurrency(totals.awaiting_reply)}</span> awaiting a reply
   {/snippet}
   {#snippet actions()}

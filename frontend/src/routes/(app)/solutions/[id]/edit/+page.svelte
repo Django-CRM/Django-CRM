@@ -13,6 +13,7 @@
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import { SOLUTION_STATUS, SOLUTION_STATUS_LABEL } from '#lib/v2/enums.js';
   import { enhance } from '#lib/enhance.js';
+  import { plural } from '#lib/v2/format.js';
   import { untrack } from 'svelte';
   import { ChevronLeft } from '@lucide/svelte';
   import { isOn } from '#lib/v2/modules.js';
@@ -68,7 +69,8 @@
   {#snippet sub()}
     {data.article.author || 'Unknown author'}
     {#if ticketsOn}
-      · used on <span class="v2-num">{data.article.use_count}</span> tickets
+      · used on <span class="v2-num">{data.article.use_count}</span>
+      {plural(data.article.use_count, 'ticket', 'tickets')}
     {/if}
   {/snippet}
   {#snippet actions()}
