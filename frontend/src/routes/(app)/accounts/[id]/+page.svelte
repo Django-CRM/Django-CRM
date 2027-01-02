@@ -22,7 +22,7 @@
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import DuplicatesPanel from '#lib/v2/components/DuplicatesPanel.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
-  import { money, moneyEach, shortDate, longDate } from '#lib/v2/format.js';
+  import { money, moneyEach, shortDate, longDate, plural } from '#lib/v2/format.js';
   import { isOrgAdmin } from '#lib/admin.js';
   import {
     CLOSED_KINDS,
@@ -57,7 +57,7 @@
     stalled.length && pastDue.length
       ? `${stalled[0].name} is stalled and ${pastDue[0].invoice_number} is past due, same account, two problems.`
       : stalled.length
-        ? `${stalled[0].name} has not moved in ${stalled[0].days_in_current_stage} days.`
+        ? `${stalled[0].name} has not moved in ${stalled[0].days_in_current_stage} ${plural(stalled[0].days_in_current_stage, 'day', 'days')}.`
         : pastDue.length
           ? `${pastDue[0].invoice_number} is past due, ${money(pastDue[0].amount_due, pastDue[0].currency)}.`
           : null

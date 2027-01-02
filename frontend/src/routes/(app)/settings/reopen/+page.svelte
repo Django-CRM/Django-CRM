@@ -240,8 +240,8 @@
               <MailX size={16} style="color:var(--v2-clay);flex:none;margin-top:2px" />
               <div>
                 <div style="font-weight:600;font-size:var(--v2-text-md)">
-                  <span class="v2-num">{count(p.replies_after_window_30d)}</span> replies arrived too
-                  late
+                  <span class="v2-num">{count(p.replies_after_window_30d)}</span>
+                  {plural(p.replies_after_window_30d, 'reply', 'replies')} arrived too late
                 </div>
                 <p
                   class="v2-sub"

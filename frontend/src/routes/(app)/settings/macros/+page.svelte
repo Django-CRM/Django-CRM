@@ -33,7 +33,7 @@
   import StatCard from '#lib/v2/components/StatCard.svelte';
   import SettingsFormPanel from '#lib/v2/components/SettingsFormPanel.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
-  import { count, relativeDays } from '#lib/v2/format.js';
+  import { count, plural, relativeDays } from '#lib/v2/format.js';
   import { MACRO_SCOPE_LABEL, CASE_PRIORITIES } from '#lib/v2/enums.js';
   import { Plus, TriangleAlert } from '@lucide/svelte';
   import type { PageProps } from './$types';
@@ -312,7 +312,8 @@
       {#if !m.is_active}<Pill tone="slate">Off</Pill>{/if}
       {#if m.unknown_placeholders.length}<Pill tone="rust">Broken placeholder</Pill>{/if}
       <span class="v2-sub" style="font-size:var(--v2-text-xs);margin-left:auto">
-        used <span class="v2-num">{count(m.usage_count)}</span> times · {relativeDays(m.updated_at)}
+        used <span class="v2-num">{count(m.usage_count)}</span>
+        {plural(m.usage_count, 'time', 'times')} · {relativeDays(m.updated_at)}
       </span>
     </div>
 
@@ -337,7 +338,8 @@
           {m.unknown_placeholders.length === 1 ? 'it goes' : 'they go'} to the customer exactly as written.
           {#if m.usage_count > 0}
             This macro has been sent
-            <span class="v2-num">{count(m.usage_count)}</span> times.
+            <span class="v2-num">{count(m.usage_count)}</span>
+            {plural(m.usage_count, 'time', 'times')}.
           {/if}
         </span>
       </div>

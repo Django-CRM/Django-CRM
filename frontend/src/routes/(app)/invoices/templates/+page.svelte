@@ -44,7 +44,8 @@
 
 <PageHeader title="Invoices">
   {#snippet sub()}
-    <span class="v2-num">{count(totals.count)}</span> templates ·
+    <span class="v2-num">{count(totals.count)}</span>
+    {plural(totals.count, 'template', 'templates')} ·
     {current ? `${current.name} is used for new invoices` : 'no default set'}
   {/snippet}
   {#snippet actions()}
