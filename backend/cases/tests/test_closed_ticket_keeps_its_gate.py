@@ -75,3 +75,47 @@ def test_the_same_in_bulk(admin_client, org_a, case):
     assert response.status_code == 200, response.content
     case.refresh_from_db()
     assert case.priority == "Low"
+
+
+@pytest.mark.parametrize("method", ["patch", "put"])
+@pytest.mark.parametrize(
+    "spell",
+    [str, lambda pk: str(pk).upper(), lambda pk: pk.hex, lambda pk: f"{{{pk}}}"],
+    ids=["usual", "uppercase", "no hyphens", "braces"],
+)
+def test_a_team_rule_holds_however_the_id_is_spelled(
+    admin_client, org_a, case, spell, method
+):
+    team = Teams.objects.create(name="Finance", org=org_a)
+    case.teams.add(team)
+    _rule(org_a, match_team=team)
+    response = getattr(admin_client, method)(
+        f"/api/cases/{case.pk}/",
+        {
+            "name": "Refund",
+            "priority": "Urgent",
+            "status": "Closed",
+            "teams": [spell(team.pk)],
+        },
+        format="json",
+    )
+    assert response.status_code == 400, response.content
+    assert "approval" in str(response.json()).lower()
+    case.refresh_from_db()
+    assert case.status == "New"
+
+
+def test_a_team_rule_holds_in_bulk_however_the_id_is_spelled(admin_client, org_a, case):
+    team = Teams.objects.create(name="Finance", org=org_a)
+    case.teams.add(team)
+    _rule(org_a, match_team=team)
+    admin_client.post(
+        "/api/cases/bulk/update/",
+        {
+            "ids": [str(case.pk)],
+            "fields": {"status": "Closed", "teams": [str(team.pk).upper()]},
+        },
+        format="json",
+    )
+    case.refresh_from_db()
+    assert case.status == "New"

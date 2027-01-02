@@ -77,7 +77,7 @@ configured, shows no Microsoft button.
 
 The phone flow is shorter: MSAL signs the person in on the device and the app posts the ID
 token to `MicrosoftIdTokenView` (`POST /api/auth/microsoft/`), which verifies it exactly as
-step 3 below describes, except there is no session nonce to compare — MSAL generates the
+step 3 below describes, except there is no session nonce to compare. MSAL generates the
 token's nonce itself and does not expose it, the same position Google's mobile flow is in.
 Steps 4 to 6 then decide the sign-in identically, and the reply matches Google's mobile
 endpoint (an org-less token pair plus the user's organizations).

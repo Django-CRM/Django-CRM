@@ -641,6 +641,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/microsoft/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Handle Microsoft Sign-In from mobile apps using an ID token.
+         *
+         *     The phone app signs in with MSAL (Microsoft's mobile library) and
+         *     sends the ID token it got; the backend verifies it the same way the
+         *     web callback does and returns the same shape as Google's mobile
+         *     endpoint. MSAL generates the token's nonce itself and does not
+         *     expose it, so there is no session nonce to check here.
+         */
+        post: operations["auth_microsoft_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/microsoft/callback/": {
         parameters: {
             query?: never;
@@ -13980,6 +14005,26 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        MicrosoftIdTokenError: {
+            error: string;
+        };
+        MicrosoftIdTokenRequestRequest: {
+            idToken: string;
+        };
+        MicrosoftIdTokenResponse: {
+            JWTtoken: string;
+            refresh_token: string;
+            user: components["schemas"]["MicrosoftIdTokenUser"];
+            organizations: components["schemas"]["AuthOrg"][];
+        };
+        MicrosoftIdTokenUser: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            name: string;
+            profileImage: string | null;
+        };
         MicrosoftOAuthError: {
             error: string;
         };
@@ -20796,6 +20841,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserDetail"];
+                };
+            };
+        };
+    };
+    auth_microsoft_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MicrosoftIdTokenRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MicrosoftIdTokenRequestRequest"];
+                "multipart/form-data": components["schemas"]["MicrosoftIdTokenRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MicrosoftIdTokenResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MicrosoftIdTokenError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionPending"];
                 };
             };
         };
