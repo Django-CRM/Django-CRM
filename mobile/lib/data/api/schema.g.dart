@@ -171,6 +171,9 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'POST': <String>{'token'},
   },
   '/api/auth/me/': {'GET': <String>{}},
+  '/api/auth/microsoft/': {
+    'POST': <String>{'idToken'},
+  },
   '/api/auth/microsoft/callback/': {
     'POST': <String>{'code', 'code_verifier', 'nonce', 'redirect_uri'},
   },
@@ -15074,6 +15077,72 @@ class MergeResponse {
   final bool? error;
   final String? message;
   final String? id;
+}
+
+class MicrosoftIdTokenError {
+  const MicrosoftIdTokenError(this.json, {this.error});
+
+  factory MicrosoftIdTokenError.fromJson(Map<String, dynamic> json) =>
+      MicrosoftIdTokenError(json, error: _string(json['error']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? error;
+}
+
+class MicrosoftIdTokenResponse {
+  const MicrosoftIdTokenResponse(
+    this.json, {
+    this.jWTtoken,
+    this.refreshToken,
+    this.user,
+    this.organizations,
+  });
+
+  factory MicrosoftIdTokenResponse.fromJson(Map<String, dynamic> json) =>
+      MicrosoftIdTokenResponse(
+        json,
+        jWTtoken: _string(json['JWTtoken']),
+        refreshToken: _string(json['refresh_token']),
+        user: _object(json['user'], MicrosoftIdTokenUser.fromJson),
+        organizations: _list(
+          json['organizations'],
+          (v) => _object(v, AuthOrg.fromJson),
+        ),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? jWTtoken;
+  final String? refreshToken;
+  final MicrosoftIdTokenUser? user;
+  final List<AuthOrg>? organizations;
+}
+
+class MicrosoftIdTokenUser {
+  const MicrosoftIdTokenUser(
+    this.json, {
+    this.id,
+    this.email,
+    this.name,
+    this.profileImage,
+  });
+
+  factory MicrosoftIdTokenUser.fromJson(Map<String, dynamic> json) =>
+      MicrosoftIdTokenUser(
+        json,
+        id: _string(json['id']),
+        email: _string(json['email']),
+        name: _string(json['name']),
+        profileImage: _string(json['profileImage']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? email;
+  final String? name;
+  final String? profileImage;
 }
 
 class MicrosoftOAuthError {
