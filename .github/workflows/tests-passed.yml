@@ -1,0 +1,52 @@
+name: Tests passed
+
+# The check a pull request needs before it can be merged. CI itself cannot be
+# that check: it does not start for files it has nothing to say about, and a
+# required check that never reports blocks a merge for good.
+on:
+  pull_request:
+    branches: [master]
+
+permissions:
+  actions: read
+
+concurrency:
+  group: tests-passed-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  tests-passed:
+    name: Tests passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      # A branch of this repository is tested when it is pushed, and a push that
+      # changes nothing CI covers leaves its last run standing. A fork's branch
+      # is tested by the pull request.
+      - name: Wait for CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OURS: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$OURS" = true ]; then
+            query=(-f event=push -f "branch=$BRANCH")
+          else
+            query=(-f event=pull_request -f "head_sha=$SHA")
+          fi
+          sleep 20 # a run takes a moment to be listed
+          while true; do
+            if run="$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs" \
+                "${query[@]}" -f per_page=1 \
+                --jq '.workflow_runs[0] // empty | "\(.status) \(.conclusion) \(.html_url)"')"; then
+              case "$run" in
+                "") echo "Nothing here that CI tests"; exit 0 ;;
+                "completed success "*) echo "CI passed: ${run##* }"; exit 0 ;;
+                completed*)
+                  echo "::error::CI did not pass: ${run##* }. Fix it, or re-run it and then this check."
+                  exit 1 ;;
+              esac
+            fi
+            sleep 10
+          done
