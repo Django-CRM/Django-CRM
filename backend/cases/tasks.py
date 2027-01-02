@@ -31,6 +31,7 @@ from cases.notifications import (
 )
 from cases.workflow import TERMINAL_STATUSES
 from common.alerts import members, one_line
+from common.email_blocks import blocked_reason, make_optional
 from common.email_match import with_email
 from common.links import frontend_url
 from common.models import Activity, Comment, Org, Profile
@@ -440,6 +441,10 @@ def send_csat_survey(case_id, org_id):
         logger.info("send_csat_survey: case=%s has no contact email, skipping", case_id)
         return None
 
+    if blocked_reason(contact.email, case.org):
+        logger.info("send_csat_survey: case=%s contact gets no email", case_id)
+        return None
+
     now = timezone.now()
     raw_token = csat_signer().sign(str(case.id))
     survey = CsatSurvey.objects.create(
@@ -484,6 +489,7 @@ def send_csat_survey(case_id, org_id):
         to=[contact.email],
     )
     msg.content_subtype = "html"
+    make_optional(msg, case.org)
     try:
         msg.send(fail_silently=False)
     except Exception:
@@ -691,7 +697,9 @@ def _send_case_email(
     )
     msg.content_subtype = "html"
     try:
-        msg.send(fail_silently=False)
+        if msg.send(fail_silently=False) == 0:
+            logger.info("Nothing sent on case=%s: the address is blocked", case.id)
+            return 0
     except Exception as exc:
         # Only the exception type is logged: an SMTP or SES error message
         # usually quotes the recipient's address.

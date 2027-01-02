@@ -39,7 +39,7 @@ from common import calculated, history
 from common.actor import current_actor
 from common.alerts import tell_assigned
 from common.models import Activity, Comment, PortalAccessToken
-from common.portal_tokens import register_portal_token
+from common.portal_tokens import portal_token_hash, register_portal_token
 
 REOPEN_TRIGGER_STATUS = "Closed"
 REOPEN_DEFAULTS = {
@@ -909,6 +909,27 @@ def inbound_mailbox_register_lookup(sender, instance, created, raw=False, **kwar
                 PortalAccessToken.INBOUND_MAILBOX,
                 instance.pk,
             )
+    if not raw and not instance.is_generated:
+        claim_address(instance)
+
+
+def claim_address(mailbox):
+    """Whether ``mailbox`` holds its typed address. The first org to use one
+    does, until that mailbox is deleted or changes address."""
+    wanted = portal_token_hash(lookup_token(mailbox.address))
+    own = PortalAccessToken.objects.filter(
+        resource_type=PortalAccessToken.INBOUND_MAILBOX, resource_id=mailbox.pk
+    )
+    own.exclude(token_hash__in=(wanted, portal_token_hash(str(mailbox.pk)))).delete()
+    held, _ = PortalAccessToken.objects.get_or_create(
+        token_hash=wanted,
+        defaults={
+            "org_id": mailbox.org_id,
+            "resource_type": PortalAccessToken.INBOUND_MAILBOX,
+            "resource_id": mailbox.pk,
+        },
+    )
+    return held.org_id == mailbox.org_id
 
 
 @receiver(post_delete, sender=InboundMailbox)

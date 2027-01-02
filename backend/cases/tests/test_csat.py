@@ -286,6 +286,18 @@ class TestPublicCsatPost:
             )
             assert resp.status_code == 400
 
+    def test_a_comment_has_a_length_limit(self, client, closed_case):
+        survey, token = self._seed(closed_case)
+        for comment, status in (("x" * 5001, 400), ({"a": 1}, 400), ("x" * 5000, 200)):
+            resp = client.post(
+                f"/api/public/csat/{token}/",
+                data={"rating": 4, "comment": comment},
+                content_type="application/json",
+            )
+            assert resp.status_code == status
+        survey.refresh_from_db()
+        assert len(survey.comment) == 5000
+
     def test_edit_within_24h_allowed(self, client, closed_case):
         _, token = self._seed(closed_case)
         client.post(

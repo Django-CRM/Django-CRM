@@ -185,7 +185,9 @@ def request_deletion(user, delete_org_ids, request=None):
         profile, org = row["profile"], row["profile"].org
         if row["outcome"] != LEAVE:
             recipients = list(_others(profile).values_list("user__email", flat=True))
-            org.deletion_requested_by = user
+            # Whoever asked first keeps it: theirs is the restore that brings
+            # the organization back.
+            org.deletion_requested_by = org.deletion_requested_by or user
             if not recipients:
                 org.is_active = False
                 org.deletion_paused = True
@@ -291,6 +293,11 @@ def restore(token, request=None):
                     f"{org.name} stays as it is. There is nothing you need to do."
                 ],
             )
+    # Somebody else asked for these to be deleted, and still does, but this
+    # person worked in them until they left.
+    Org.objects.filter(
+        profiles__user=user, profiles__deletion_paused=True, deletion_paused=True
+    ).update(is_active=True, deletion_paused=False)
     for profile in Profile.objects.filter(user=user, deletion_paused=True):
         profile.is_active = True
         profile.deletion_paused = False
@@ -428,7 +435,7 @@ def _forget_person(user):
 
     email, name = user.email, user.name
     profiles = Profile.all_objects.filter(user=user)
-    addresses = []
+    addresses = {}
     for profile in profiles:
         set_rls_context(profile.org_id)
         Notification.objects.filter(recipient=profile).delete()
@@ -439,7 +446,7 @@ def _forget_person(user):
             model.objects.filter(profile=profile, is_shared=False).delete()
         DeviceToken.objects.filter(user=user, org_id=profile.org_id).delete()
         if profile.address_id:
-            addresses.append(profile.address_id)
+            addresses[profile.org_id] = profile.address_id
     profiles.update(
         phone=None,
         alternate_phone=None,
@@ -448,7 +455,9 @@ def _forget_person(user):
         deletion_paused=False,
     )
     # Only now: deleting an address deletes a profile still using it.
-    Address.objects.filter(pk__in=addresses).delete()
+    for org_id, address_id in addresses.items():
+        set_rls_context(org_id)
+        Address.objects.filter(pk=address_id).delete()
     # Each holds the email, inside the token itself.
     OutstandingToken.objects.filter(user=user).delete()
     MagicLinkToken.objects.filter(email__iexact=email).delete()
@@ -457,6 +466,10 @@ def _forget_person(user):
     user.email = f"deleted-{user.pk}@deleted.invalid"
     user.name = DELETED_NAME
     user.profile_pic = None
+    # Freed with the email, so signing up again with the same Microsoft
+    # account starts a new user instead of landing in this anonymised row.
+    user.microsoft_tid = None
+    user.microsoft_oid = None
     user.activation_key = None
     user.key_expires = None
     user.last_login = None
@@ -477,7 +490,10 @@ def _forget_person(user):
 
 def _clean_audit_log(user, email, name):
     """Security events stay, without saying who."""
-    pattern = re.compile(re.escape(email), re.IGNORECASE)
+    # The whole address: this one may be the end of somebody else's.
+    pattern = re.compile(
+        rf"(?<![\w.+-]){re.escape(email)}(?![\w-]|\.\w)", re.IGNORECASE
+    )
 
     def clean(value):
         if isinstance(value, dict):
@@ -495,6 +511,10 @@ def _clean_audit_log(user, email, name):
         | Q(text__icontains=str(user.pk))
         | Q(description__icontains=email)
     ).iterator():
+        text = f"{row.description}\n{row.text}"
+        if row.user_id != user.pk and str(user.pk) not in text:
+            if not pattern.search(text):
+                continue
         SecurityAuditLog.objects.filter(pk=row.pk).update(
             description=clean(row.description), metadata=clean(row.metadata)
         )

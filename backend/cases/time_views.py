@@ -56,10 +56,12 @@ from cases.serializer import (
 )
 from cases.time_reports import TimeReportParamError
 from common.csv_export import csv_response
+from common.locks import lock_key
 from common.models import Profile
 from common.modules import module_is_available
 from common.permissions import HasOrgContext, is_org_admin
 from common.renderers import CSV_RENDERERS
+from common.token_access import token_may_read
 from common.validators import uuid_param
 from projects.burn import check_budget_alerts
 from projects.entries import billable_on, rate_for, task_on_project
@@ -291,11 +293,11 @@ def create_entry(request, *, case=None, project=None):
             profile=request.profile,
             **data,
         )
-    except IntegrityError as exc:
-        # Most likely the partial unique on (profile) for active timers,
-        # or the end-after-start CheckConstraint as a defense-in-depth.
+    except IntegrityError:
+        # The one running timer a person may have: the serializer has already
+        # refused an end before its start.
         return Response(
-            {"detail": str(exc).splitlines()[0][:200]},
+            {"detail": "You already have a running timer. Stop it first."},
             status=status.HTTP_400_BAD_REQUEST,
         )
     if project is not None:
@@ -309,6 +311,8 @@ def start_timer(request, *, case=None, project=None):
     billable = _billable(request.data)
     if project is not None:
         billable = billable_on(project, billable)
+    # Two starts at once take turns, so the second is told about the first.
+    lock_key(f"timer:{request.profile.pk}")
     # Reject if this profile already has a running timer (anywhere). The
     # one_active_timer_per_profile partial unique would also catch this
     # at INSERT time, but a 409 naming the running entry is friendlier
@@ -639,7 +643,10 @@ class TimesheetView(APIView):
 
         now = timezone.now()
         running_count = 0
-        show_invoices = module_is_available(request.profile.org, "invoices")
+        show_cases = token_may_read("cases")
+        show_invoices = token_may_read("invoices") and module_is_available(
+            request.profile.org, "invoices"
+        )
         for entry in qs:
             day_key = timezone.localdate(entry.started_at).isoformat()
             bucket = days.get(day_key)
@@ -654,7 +661,7 @@ class TimesheetView(APIView):
             # no per-row queries.
             data["case"] = (
                 {"id": str(entry.case_id), "name": entry.case.name}
-                if entry.case_id
+                if entry.case_id and show_cases
                 else None
             )
             data["invoice"] = (

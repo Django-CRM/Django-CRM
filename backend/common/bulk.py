@@ -18,6 +18,7 @@ from drf_spectacular.utils import (
     inline_serializer,
 )
 from rest_framework import serializers, status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -305,8 +306,11 @@ class BulkDeleteView(_BulkView):
             if not self.may_delete(request.profile, record):
                 row["status"] = "no_access"
             else:
-                with transaction.atomic():
-                    refusal = self.remove(record)
+                try:
+                    with transaction.atomic():
+                        refusal = self.remove(record)
+                except PermissionDenied as exc:
+                    refusal = {"errors": str(exc.detail)}
                 if refusal:
                     row.update(status="blocked", detail=refusal["errors"])
                 else:
