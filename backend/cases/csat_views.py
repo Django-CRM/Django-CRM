@@ -40,6 +40,8 @@ from common.tasks import set_rls_context
 
 # How long after the first response a customer can edit their rating.
 EDIT_WINDOW_HOURS = 24
+# Anyone with the link writes it, and it is shown to the whole team.
+COMMENT_MAX_LENGTH = 5000
 
 
 def _load_survey(token: str) -> tuple[CsatSurvey | None, int | None, str | None]:
@@ -186,7 +188,13 @@ class PublicCsatView(APIView):
                 )
 
         rating = request.data.get("rating")
-        comment = (request.data.get("comment") or "").strip()
+        comment = request.data.get("comment") or ""
+        if not isinstance(comment, str) or len(comment) > COMMENT_MAX_LENGTH:
+            return Response(
+                {"error": f"Keep the comment under {COMMENT_MAX_LENGTH} characters."},
+                status=drf_status.HTTP_400_BAD_REQUEST,
+            )
+        comment = comment.strip()
         try:
             rating_int = int(rating)
         except (TypeError, ValueError):

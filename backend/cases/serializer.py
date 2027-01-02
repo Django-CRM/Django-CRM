@@ -52,7 +52,9 @@ from common.serializer import (
     TeamsSerializer,
     UserSerializer,
 )
+from common.token_access import token_may_read
 from common.utils import STATUS_CHOICE
+from common.validators import payload_id_list
 from contacts.serializer import ContactLinkSerializer
 from leads.source_rules import check_source
 
@@ -445,6 +447,7 @@ class CaseCreateSerializer(serializers.ModelSerializer):
             status=new_status,
             priority=attrs.get("priority", getattr(self.instance, "priority", None)),
             case_type=attrs.get("case_type", getattr(self.instance, "case_type", None)),
+            team_ids=self._sent_team_ids(),
         )
         if refusal:
             raise serializers.ValidationError(refusal)
@@ -452,6 +455,29 @@ class CaseCreateSerializer(serializers.ModelSerializer):
         if refusal:
             raise serializers.ValidationError(refusal)
         return attrs
+
+    def _sent_team_ids(self):
+        """The teams this write leaves on the ticket, or None if it names none."""
+        sent = getattr(self, "initial_data", {})
+        if "teams" not in sent:
+            return None
+        try:
+            return {str(pk) for pk in payload_id_list(sent.get("teams"), "teams")}
+        except serializers.ValidationError:
+            # The view refuses it, naming the field.
+            return None
+
+    def validate_is_active(self, active):
+        """Switching a ticket off hides it from every list, so it takes the
+        right to delete it."""
+        if active != getattr(self.instance, "is_active", True) and not (
+            is_org_admin(self.profile)
+            or getattr(self.instance, "created_by_id", None) == self.profile.user_id
+        ):
+            raise serializers.ValidationError(
+                "Only an admin or the person who created this ticket can do that."
+            )
+        return active
 
     def validate_name(self, name):
         """Refuse a name one of the caller's own tickets already carries.
@@ -1322,7 +1348,9 @@ class TimeEntrySerializer(serializers.ModelSerializer):
         return obj.invoice_id is not None
 
     def get_project_name(self, obj) -> str | None:
-        return obj.project.name if obj.project_id else None
+        return (
+            obj.project.name if obj.project_id and token_may_read("projects") else None
+        )
 
     def to_representation(self, instance):
         data = super().to_representation(instance)

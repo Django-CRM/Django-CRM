@@ -40,7 +40,6 @@ from __future__ import annotations
 import base64
 import binascii
 import copy
-import email.utils
 import hashlib
 import json
 import logging
@@ -64,7 +63,7 @@ from cases.inbound.generated import (
 )
 from cases.inbound.leads import ingest_lead, read_email
 from cases.inbound.limits import daily_limit
-from cases.inbound.parser import parse_raw_email
+from cases.inbound.parser import addresses_from, parse_raw_email
 from cases.inbound.personal import log_email
 from cases.inbound.pipeline import ingest
 from cases.inbound.providers import (
@@ -84,6 +83,7 @@ from cases.inbound.sns import (
 from cases.inbound.stored import StoredEmailUnavailable, stored_email
 from cases.models import EmailMessage, InboundMailbox
 from cases.serializer import InboundMailboxSerializer
+from cases.signals import claim_address
 from common.models import PortalAccessToken
 from common.modules import module_is_available
 from common.org_time import activate_org_timezone
@@ -272,8 +272,9 @@ def _addressed_to(mailbox, recipients):
     and display names. Exact otherwise: `support+x@` is a different address."""
     target = mailbox.address.strip().lower()
     return any(
-        addr.strip().lower() == target
-        for _, addr in email.utils.getaddresses(recipients)
+        addr == target
+        for recipient in recipients
+        for addr in addresses_from(str(recipient))
     )
 
 
@@ -542,7 +543,12 @@ class InboundMailboxWebhookView(APIView):
         parsed.spam_verdict = verdict
         if recipients is None:
             recipients = _header_recipients(parsed)
-        if not _addressed_to(mailbox, recipients):
+        # On a topic many orgs share, typing another org's address must not
+        # bring its mail here.
+        shared = topic_account_id(topic_arn) in settings.INBOUND_SNS_ACCOUNT_IDS
+        if not _addressed_to(mailbox, recipients) or (
+            shared and not mailbox.is_generated and not claim_address(mailbox)
+        ):
             # The topic also serves other mailboxes and this mail belongs to
             # one of them. Storing anything here, even a dropped audit row,
             # would copy another tenant's mail into this org. A 200 stops SNS
@@ -710,9 +716,10 @@ class InboundCatchAllView(APIView):
         if recipients is None:
             recipients = _header_recipients(parsed)
         addresses = dict.fromkeys(
-            addr.strip().lower()
-            for _, addr in email.utils.getaddresses(recipients)
-            if addr.strip() and address_domain(addr) == domain
+            addr
+            for recipient in recipients
+            for addr in addresses_from(str(recipient))
+            if address_domain(addr) == domain
         )
         reading = read_email(parsed) if addresses else None
         outcomes = Counter(_deliver_generated(parsed, a, reading) for a in addresses)

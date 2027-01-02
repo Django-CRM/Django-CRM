@@ -3,6 +3,7 @@
 from django.db import transaction
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -269,8 +270,12 @@ class BulkDeleteCasesView(APIView):
             elif refusal := delete_refusal(case, "This ticket"):
                 row.update(status="blocked", detail=refusal["errors"])
             else:
-                recycle_bin.delete(case)
-                deleted_count += 1
+                try:
+                    recycle_bin.delete(case)
+                except PermissionDenied as exc:
+                    row.update(status="blocked", detail=str(exc.detail))
+                else:
+                    deleted_count += 1
             results.append(row)
 
         return Response(

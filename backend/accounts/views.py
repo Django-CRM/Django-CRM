@@ -44,6 +44,7 @@ from cases.serializer import CaseSerializer, parent_access_context
 from cases.workflow import TERMINAL_STATUSES
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
+from common.email_blocks import blocked_reason
 from common.lookups import get_on_visible_record_or_404
 from common.models import (
     Attachments,
@@ -64,6 +65,7 @@ from common.serializer import (
     ProfileSerializer,
     TeamsSerializer,
 )
+from common.throttles import LimitsSentEmail
 from common.token_access import only_token_readable
 from common.utils import (
     CASE_TYPE,
@@ -710,7 +712,7 @@ class AccountDetailView(APIView):
                 },
                 status=status.HTTP_403_FORBIDDEN,
             )
-        refusal = delete_account(self.object)
+        refusal = delete_account(self.object, self.request.profile)
         if refusal:
             return Response(refusal, status=status.HTTP_409_CONFLICT)
         return Response(
@@ -1148,7 +1150,11 @@ class AccountAttachmentView(APIView):
         )
 
 
-class AccountCreateMailView(APIView):
+# One message counts once toward `LimitsSentEmail`, however many it goes to.
+MAX_MAIL_RECIPIENTS = 50
+
+
+class AccountCreateMailView(LimitsSentEmail, APIView):
     permission_classes = (IsAuthenticated, HasOrgContext)
     model = Account
     serializer_class = EmailWriteSerializer
@@ -1246,6 +1252,12 @@ class AccountCreateMailView(APIView):
             uuid.UUID(str(r))
             for r in payload_id_list(params.get("recipients"), "recipients")
         }
+        if len(recipients) > MAX_MAIL_RECIPIENTS:
+            refusal = f"Choose at most {MAX_MAIL_RECIPIENTS} people."
+            return Response(
+                {"error": True, "errors": {"recipients": [refusal]}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         valid = set()
         if recipients:
             valid = set(
@@ -1268,6 +1280,23 @@ class AccountCreateMailView(APIView):
                             ]
                         },
                     },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            blocked = [
+                address
+                for address in visible_contacts_qs(request.profile)
+                .filter(pk__in=valid)
+                .exclude(email=None)
+                .values_list("email", flat=True)
+                if blocked_reason(address, request.profile.org)
+            ]
+            if blocked:
+                refusal = "Unsubscribed, or the address does not work: " + ", ".join(
+                    sorted(blocked)
+                )
+                return Response(
+                    {"error": True, "errors": {"recipients": [refusal]}},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 

@@ -310,6 +310,13 @@ class TestCreateMailRecipientsBelongToTheAccount:
 
 
 @pytest.mark.django_db
+def _written(message):
+    """The member's part, without the unsubscribe line added after it."""
+    body, line, _ = message.body.partition('<p style="margin:24px')
+    assert line
+    return body
+
+
 class TestMailBodyIsNotATemplate:
     """The body is the sender's text with two placeholders, not a Django template.
 
@@ -335,14 +342,14 @@ class TestMailBodyIsNotATemplate:
 
     def test_placeholders_are_filled(self, org_a, account, contact_a, mailoutbox):
         self._send(org_a, account, contact_a, "Hi {{ name }} at {{email}}")
-        assert mailoutbox[0].body == "Hi Cee at c1@example.com"
+        assert _written(mailoutbox[0]) == "Hi Cee at c1@example.com"
 
     def test_placeholder_values_are_escaped(
         self, org_a, account, contact_a, mailoutbox
     ):
         Contact.objects.filter(pk=contact_a.pk).update(first_name="<b>Cee</b>")
         self._send(org_a, account, contact_a, "Hi {{ name }}")
-        assert mailoutbox[0].body == "Hi &lt;b&gt;Cee&lt;/b&gt;"
+        assert _written(mailoutbox[0]) == "Hi &lt;b&gt;Cee&lt;/b&gt;"
 
     @pytest.mark.parametrize(
         "body",
@@ -358,7 +365,7 @@ class TestMailBodyIsNotATemplate:
         self, org_a, account, contact_a, mailoutbox, body
     ):
         self._send(org_a, account, contact_a, body)
-        assert mailoutbox[0].body == body
+        assert _written(mailoutbox[0]) == body
 
     def test_body_that_is_not_template_syntax_is_still_sent(
         self, org_a, account, contact_a, mailoutbox
@@ -366,7 +373,7 @@ class TestMailBodyIsNotATemplate:
         """It raised inside the task and was swallowed, so the mail was dropped
         after the API had already answered "Email sent successfully"."""
         email = self._send(org_a, account, contact_a, "Use {% nope %} as is")
-        assert mailoutbox[0].body == "Use {% nope %} as is"
+        assert _written(mailoutbox[0]) == "Use {% nope %} as is"
         assert AccountEmailLog.objects.filter(
             email=email, contact=contact_a, is_sent=True
         ).exists()

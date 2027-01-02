@@ -15,12 +15,15 @@ from django.db.models.deletion import ProtectedError
 
 from accounts.serializer import AccountCreateSerializer
 from accounts.tasks import send_email_to_assigned_user
+from cases.models import Case
 from common import recycle_bin
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.models import Profile, Tags, Teams
 from common.module_deletes import delete_refusal
+from common.permissions import is_org_admin
 from common.validators import payload_id_list
 from contacts.access import replace_visible_contacts
+from opportunity.models import Opportunity
 
 
 def update_account(request, account, data):
@@ -106,11 +109,32 @@ def update_account(request, account, data):
     return None
 
 
-def delete_account(account):
+def _takes_others_records(profile, account):
+    """Whether deleting ``account`` would take a ticket or deal ``profile`` may
+    not delete."""
+    if is_org_admin(profile):
+        return False
+    return (
+        Case.objects.filter(account=account)
+        .exclude(created_by=profile.user_id)
+        .exists()
+        or Opportunity.objects.filter(account=account)
+        .exclude(created_by=profile.user_id)
+        .exists()
+    )
+
+
+def delete_account(account, profile):
     """Delete ``account``, or answer why not: the body a 409 carries."""
     refusal = delete_refusal(account, "This account")
     if refusal:
         return refusal
+    if _takes_others_records(profile, account):
+        return {
+            "error": True,
+            "errors": "This account has tickets or deals you can't delete, and "
+            "they would go with it. Ask an admin to delete it.",
+        }
     try:
         recycle_bin.delete(account)
     except ProtectedError:
