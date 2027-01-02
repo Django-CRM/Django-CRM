@@ -7,7 +7,7 @@
 const TOKEN_PAGE = /\/(login\/verify|portal\/(invoice|estimate)|csat|book\/change)(\/|$)/;
 
 const TOKEN_IN_PATH =
-  /(\/(?:(?:portal|public)\/(?:invoice|estimate|csat)|csat|book\/change|public\/booking\/manage)\/)[^/?#\s"'[]+/g;
+  /(\/(?:(?:portal|public)\/(?:invoice|estimate|csat)|csat|book\/change|public\/(?:booking\/manage|calendar|(?:daily-)?email\/unsubscribe))\/)[^/?#\s"'[]+/g;
 const TOKEN_IN_QUERY = /((?:^|[?&])(?:token|code|state|key)=)[^&#\s"']+/gi;
 
 export const isTokenPage = (pathname: string) => TOKEN_PAGE.test(pathname);

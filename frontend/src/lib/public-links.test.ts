@@ -48,6 +48,15 @@ describe('redactTokens', () => {
       'http://api/api/public/booking/manage/SECRET/move/',
       'http://api/api/public/booking/manage/[Filtered]/move/'
     ],
+    ['http://api/api/public/calendar/SECRET.ics', 'http://api/api/public/calendar/[Filtered]'],
+    [
+      'http://api/api/public/daily-email/unsubscribe/SECRET/',
+      'http://api/api/public/daily-email/unsubscribe/[Filtered]/'
+    ],
+    [
+      'http://api/api/public/email/unsubscribe/SECRET/',
+      'http://api/api/public/email/unsubscribe/[Filtered]/'
+    ],
     ['/book/some-person', '/book/some-person'],
     ['?token=SECRET', '?token=[Filtered]'],
     ['token=SECRET', 'token=[Filtered]'],
