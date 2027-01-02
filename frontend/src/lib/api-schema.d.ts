@@ -10462,9 +10462,10 @@ export interface components {
          *     * `BRL` - BRL, Real
          *     * `MXN` - MXN, Peso
          *     * `ZAR` - ZAR, Rand
+         *     * `QAR` - QAR, Riyal
          * @enum {string}
          */
-        CurrencyEnum: "USD" | "EUR" | "GBP" | "INR" | "CAD" | "AUD" | "JPY" | "CNY" | "CHF" | "SGD" | "AED" | "BRL" | "MXN" | "ZAR";
+        CurrencyEnum: "USD" | "EUR" | "GBP" | "INR" | "CAD" | "AUD" | "JPY" | "CNY" | "CHF" | "SGD" | "AED" | "BRL" | "MXN" | "ZAR" | "QAR";
         /**
          * @description Per-org custom-field definition. key/target_model/field_type are immutable
          *     after creation. Admins must create a new definition to change shape.
@@ -11002,9 +11003,10 @@ export interface components {
          *     * `BRL` - BRL, Real
          *     * `MXN` - MXN, Peso
          *     * `ZAR` - ZAR, Rand
+         *     * `QAR` - QAR, Riyal
          * @enum {string}
          */
-        DefaultCurrencyEnum: "USD" | "EUR" | "GBP" | "INR" | "CAD" | "AUD" | "JPY" | "CNY" | "CHF" | "SGD" | "AED" | "BRL" | "MXN" | "ZAR";
+        DefaultCurrencyEnum: "USD" | "EUR" | "GBP" | "INR" | "CAD" | "AUD" | "JPY" | "CNY" | "CHF" | "SGD" | "AED" | "BRL" | "MXN" | "ZAR" | "QAR";
         DeletedRecord: {
             /** Format: uuid */
             readonly id: string;

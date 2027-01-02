@@ -59,7 +59,8 @@ export const CURRENCY_CHOICES = [
   { code: 'AED', label: 'AED, Dirham' },
   { code: 'BRL', label: 'BRL, Real' },
   { code: 'MXN', label: 'MXN, Peso' },
-  { code: 'ZAR', label: 'ZAR, Rand' }
+  { code: 'ZAR', label: 'ZAR, Rand' },
+  { code: 'QAR', label: 'QAR, Riyal' }
 ];
 
 const CURRENCY_CODES = new Set(CURRENCY_CHOICES.map((c) => c.code));
