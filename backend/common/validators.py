@@ -35,7 +35,7 @@ flexible_phone_validator = RegexValidator(
 
 
 def validate_uuid(value, field: str) -> str:
-    """Return ``value`` if it is a usable id, otherwise raise a DRF 400.
+    """Return ``value`` in an id's usual spelling, otherwise raise a DRF 400.
 
     Id-valued filters (``tags``, ``assigned_to``, ``account``, ...) arrive as
     raw query-string text and go straight into an ``id`` lookup. Django parses
@@ -48,13 +48,12 @@ def validate_uuid(value, field: str) -> str:
     Parsing here with ``uuid.UUID`` deliberately mirrors what ``UUIDField``
     does, so this accepts exactly what the ORM accepts (hyphenated, bare hex,
     braced and URN forms alike) and cannot drift into rejecting requests that
-    used to work.
+    used to work. One spelling comes back, since callers compare ids as text.
     """
     try:
-        uuid_module.UUID(str(value))
+        return str(uuid_module.UUID(str(value)))
     except (AttributeError, TypeError, ValueError):
         raise DRFValidationError({field: [f"'{value}' is not a valid id."]}) from None
-    return value
 
 
 def validate_uuid_list(value, field: str) -> list:

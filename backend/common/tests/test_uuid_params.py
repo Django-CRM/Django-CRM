@@ -31,8 +31,8 @@ class TestValidateUuid:
     def test_returns_a_well_formed_value_unchanged(self):
         assert validate_uuid(GOOD, "tags") == GOOD
 
-    def test_accepts_uppercase(self):
-        assert validate_uuid(GOOD.upper(), "tags") == GOOD.upper()
+    def test_uppercase_comes_back_in_the_usual_spelling(self):
+        assert validate_uuid(GOOD.upper(), "tags") == GOOD
 
     @pytest.mark.parametrize(
         "bad", ["notauuid", "p1", "1", "abc-123", "profile-1", GOOD[:-1], GOOD + "0"]
@@ -60,9 +60,10 @@ class TestValidateUuid:
         parses with ``uuid.UUID``. A validator that took only the hyphenated
         form would start rejecting requests that work today, turning a crash
         fix into a behaviour change. This helper parses the same way for that
-        reason, so the two cannot drift apart.
+        reason, so the two cannot drift apart. What comes back is one spelling,
+        so a caller may compare it with a stored id as text.
         """
-        assert validate_uuid(spelling, "tags") == spelling
+        assert validate_uuid(spelling, "tags") == GOOD
 
 
 class TestValidateUuidList:
