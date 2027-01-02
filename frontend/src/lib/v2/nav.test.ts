@@ -89,18 +89,21 @@ describe('Reports', () => {
 });
 
 describe('quickAdds', () => {
-  it('offers one per module that is on, and none when all are off', () => {
+  it('offers one per module that is on, and a contact always', () => {
     expect(quickAdds(null).map((a) => a.label)).toEqual([
       'New deal',
       'New ticket',
       'New lead',
+      'New contact',
       'New task'
     ]);
     expect(quickAdds(rows(ALL, ['deals', 'leads'])).map((a) => a.href)).toEqual([
       '/tickets/new',
+      '/contacts/new',
       '/tasks/new'
     ]);
-    expect(quickAdds(rows(ALL, ['deals', 'tickets', 'leads', 'tasks']))).toEqual([]);
+    const off = quickAdds(rows(ALL, ['deals', 'tickets', 'leads', 'tasks']));
+    expect(off.map((a) => a.href)).toEqual(['/contacts/new']);
   });
 });
 

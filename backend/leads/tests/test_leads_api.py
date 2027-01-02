@@ -174,19 +174,19 @@ class TestLeadListView:
 
     @patch("leads.views.lead_views.send_email_to_assigned_user.delay")
     def test_create_lead_with_assigned_to(
-        self, mock_email, admin_client, admin_profile, org_a
+        self, mock_email, admin_client, user_profile, org_a
     ):
         """Creating a lead with assigned_to sets users and sends email."""
         payload = {
             "first_name": "Assigned",
             "last_name": "Lead",
             "email": "assigned@example.com",
-            "assigned_to": [str(admin_profile.id)],
+            "assigned_to": [str(user_profile.id)],
         }
         response = admin_client.post(LEADS_LIST_URL, payload, format="json")
         assert response.status_code == 200
         lead = Lead.objects.get(email="assigned@example.com")
-        assert admin_profile in lead.assigned_to.all()
+        assert user_profile in lead.assigned_to.all()
         mock_email.assert_called_once()
 
     @patch("leads.views.lead_views.send_email_to_assigned_user.delay")
@@ -548,7 +548,7 @@ class TestLeadDetailView:
 
     @patch("leads.views.lead_views.send_email_to_assigned_user.delay")
     def test_update_lead_with_assigned_to(
-        self, mock_email, admin_client, admin_user, admin_profile, org_a
+        self, mock_email, admin_client, admin_user, user_profile, org_a
     ):
         """PUT with assigned_to updates assignees and emails new ones."""
         lead = Lead.objects.create(
@@ -564,13 +564,13 @@ class TestLeadDetailView:
                 "first_name": "Assign",
                 "last_name": "Lead",
                 "email": "assignlead@example.com",
-                "assigned_to": [str(admin_profile.id)],
+                "assigned_to": [str(user_profile.id)],
             },
             format="json",
         )
         assert response.status_code == 200
         lead.refresh_from_db()
-        assert admin_profile in lead.assigned_to.all()
+        assert user_profile in lead.assigned_to.all()
         mock_email.assert_called_once()
 
     @patch("leads.views.lead_views.send_email_to_assigned_user.delay")
@@ -743,7 +743,7 @@ class TestLeadDetailView:
         mock_email,
         admin_client,
         admin_user,
-        admin_profile,
+        user_profile,
         org_a,
         django_capture_on_commit_callbacks,
     ):
@@ -758,12 +758,12 @@ class TestLeadDetailView:
         with django_capture_on_commit_callbacks(execute=True):
             response = admin_client.patch(
                 _detail_url(lead.id),
-                {"assigned_to": [str(admin_profile.id)]},
+                {"assigned_to": [str(user_profile.id)]},
                 format="json",
             )
         assert response.status_code == 200
         lead.refresh_from_db()
-        assert admin_profile in lead.assigned_to.all()
+        assert user_profile in lead.assigned_to.all()
         mock_email.assert_called_once()
 
     def test_patch_lead_non_admin_not_creator_forbidden(
@@ -1276,20 +1276,20 @@ class TestLeadCreateWithM2M:
 
     @patch("leads.views.lead_views.send_email_to_assigned_user.delay")
     def test_create_lead_email_notification_sent(
-        self, mock_email, admin_client, admin_profile, org_a
+        self, mock_email, admin_client, user_profile, org_a
     ):
         """Email notification sent to assigned users on create (lines 286-292)."""
         payload = {
             "first_name": "Notify",
             "last_name": "Lead",
             "email": "notify@example.com",
-            "assigned_to": [str(admin_profile.id)],
+            "assigned_to": [str(user_profile.id)],
         }
         response = admin_client.post(LEADS_LIST_URL, payload, format="json")
         assert response.status_code == 200
         mock_email.assert_called_once()
         call_args = mock_email.call_args
-        assert admin_profile.id in call_args[0][0]
+        assert user_profile.id in call_args[0][0]
 
     @patch("leads.views.lead_views.send_email_to_assigned_user.delay")
     @patch("leads.services.convert_lead_to_account")
@@ -1522,7 +1522,7 @@ class TestLeadUpdateWithContacts:
         mock_email,
         admin_client,
         admin_user,
-        admin_profile,
+        user_profile,
         org_a,
         django_capture_on_commit_callbacks,
     ):
@@ -1544,7 +1544,7 @@ class TestLeadUpdateWithContacts:
             created_by=admin_user,
             org=org_a,
         )
-        lead.assigned_to.add(admin_profile)
+        lead.assigned_to.add(user_profile)
         # Emails go out when the conversion commits.
         with django_capture_on_commit_callbacks(execute=True):
             response = admin_client.put(
@@ -1554,7 +1554,7 @@ class TestLeadUpdateWithContacts:
                     "last_name": "Lead",
                     "email": "convertput@example.com",
                     "status": "converted",
-                    "assigned_to": [str(admin_profile.id)],
+                    "assigned_to": [str(user_profile.id)],
                 },
                 format="json",
             )
@@ -1610,7 +1610,7 @@ class TestLeadPatchConversion:
         mock_email,
         admin_client,
         admin_user,
-        admin_profile,
+        user_profile,
         org_a,
         django_capture_on_commit_callbacks,
     ):
@@ -1632,7 +1632,7 @@ class TestLeadPatchConversion:
             created_by=admin_user,
             org=org_a,
         )
-        lead.assigned_to.add(admin_profile)
+        lead.assigned_to.add(user_profile)
         # Emails go out when the conversion commits.
         with django_capture_on_commit_callbacks(execute=True):
             response = admin_client.patch(

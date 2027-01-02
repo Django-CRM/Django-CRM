@@ -16,7 +16,7 @@ from leads.access import has_lead_access, may_delete_lead, visible_leads_qs
 from leads.campaigns import CampaignTagsField
 from leads.models import Lead, LeadPipeline, LeadStage
 from leads.source_rules import check_source
-from leads.workflow import IRREVERSIBLE_STATUSES
+from leads.workflow import IRREVERSIBLE_STATUSES, conversion_needs
 
 
 class LeadResponderSerializer(serializers.Serializer):
@@ -169,14 +169,23 @@ class LeadCreateSerializer(ConsentStampMixin, serializers.ModelSerializer):
     def __init__(self, *args, **kwargs):
         request_obj = kwargs.pop("request_obj", None)
         super().__init__(*args, **kwargs)
-        if self.initial_data and self.initial_data.get("status") == "converted":
-            self.fields["email"].required = True
         self.fields["first_name"].required = False
         self.fields["last_name"].required = False
         self.fields["salutation"].required = False
         self.profile = request_obj.profile
         self.org = request_obj.profile.org
         self.legacy_phone = is_legacy_phone(request_obj)
+
+    def validate(self, attrs):
+        # Checked against what this save leaves the lead with.
+        if attrs.get("status") == "converted":
+            missing = conversion_needs(
+                attrs.get("email", getattr(self.instance, "email", None)),
+                attrs.get("phone", getattr(self.instance, "phone", None)),
+            )
+            if missing:
+                raise serializers.ValidationError({"email": [missing]})
+        return super().validate(attrs)
 
     def validate_is_active(self, active):
         """Off takes a lead out of the board and the reminders, so switching it

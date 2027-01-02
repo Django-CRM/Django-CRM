@@ -9,9 +9,13 @@ list either way.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
+from functools import lru_cache
+from importlib.resources import files
 
 from django.db.models import F, Value
 from django.db.models.functions import Coalesce, NullIf
+
+from common.org_time import canonical_timezone
 
 CENT = Decimal("0.01")
 
@@ -86,3 +90,42 @@ def currency_block(groups, money=(), counts=()):
     block.update({f: sum(row[f] for row in rows) for f in counts})
     block["by_currency"] = rows
     return block
+
+
+# Where a currency the app offers is the everyday one, by ISO country code.
+_COUNTRY_CURRENCY = {
+    "IN": "INR",
+    "GB": "GBP",
+    "CA": "CAD",
+    "AU": "AUD",
+    "JP": "JPY",
+    "CN": "CNY",
+    "CH": "CHF",
+    "SG": "SGD",
+    "AE": "AED",
+    "BR": "BRL",
+    "MX": "MXN",
+    "ZA": "ZAR",
+    "QA": "QAR",
+    **dict.fromkeys(
+        "AT BE BG CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK".split(),
+        "EUR",
+    ),
+}
+
+
+@lru_cache(maxsize=1)
+def _zone_countries():
+    """Each zone's country, from the tz database's own table."""
+    text = (files("tzdata.zoneinfo") / "zone.tab").read_text(encoding="utf-8")
+    rows = (line.split("\t") for line in text.splitlines() if line[:1] != "#")
+    return {row[2]: row[0] for row in rows}
+
+
+def currency_for_timezone(name):
+    """What a new org starts with: the currency where it is, or USD."""
+    zones = _zone_countries()
+    # An alias is followed only when it is no zone of its own: Europe/Oslo
+    # points at Europe/Berlin, and Norway has no euro.
+    country = zones.get(name) or zones.get(canonical_timezone(name))
+    return _COUNTRY_CURRENCY.get(country, "USD")

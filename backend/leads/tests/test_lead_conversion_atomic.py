@@ -111,10 +111,10 @@ def test_the_assignee_email_waits_for_the_commit(admin_client, org_a, admin_prof
 
 
 def test_a_successful_conversion_commits_everything_and_emails(
-    admin_client, org_a, admin_profile, django_capture_on_commit_callbacks
+    admin_client, org_a, user_profile, django_capture_on_commit_callbacks
 ):
     lead = _lead(org_a)
-    lead.assigned_to.add(admin_profile)
+    lead.assigned_to.add(user_profile)
     with (
         mock.patch("leads.views.lead_views.send_email_to_assigned_user") as sender,
         django_capture_on_commit_callbacks(execute=True),

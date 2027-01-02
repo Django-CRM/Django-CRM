@@ -14,6 +14,7 @@ import '../../services/org_date.dart';
 import '../../widgets/common/common.dart';
 import '../../widgets/forms/unsaved_changes.dart';
 import '../../widgets/forms/custom_fields_form.dart';
+import '../../widgets/forms/quick_add.dart';
 
 part 'deal_form/fields.dart';
 part 'deal_form/picker_sheets.dart';

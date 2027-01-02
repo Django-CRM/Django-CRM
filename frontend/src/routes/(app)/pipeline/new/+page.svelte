@@ -3,6 +3,7 @@
   import { untrack, tick } from 'svelte';
   import { enhance } from '#lib/enhance.js';
   import { beginSubmit } from '#lib/v2/submission.js';
+  import QuickAdd from '#lib/v2/components/QuickAdd.svelte';
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import { OPPORTUNITY_TYPE_LABEL } from '#lib/v2/enums.js';
@@ -54,6 +55,10 @@
       ...(untrack(() => result?.values) ?? {})
     }))
   );
+
+  /* Accounts made from this form, offered beside the loaded ones. */
+  let addedAccounts = $state<{ id: string; name: string }[]>([]);
+  let accounts = $derived([...addedAccounts, ...data.accounts]);
 
   const pipelines = untrack(() => data.pipelines);
   /* A new deal cannot start closed, so only the chosen pipeline's open
@@ -205,10 +210,17 @@
         aria-describedby={show('account') ? 'e-account' : undefined}
       >
         <option value="">Choose an account…</option>
-        {#each data.accounts as a (a.id)}
+        {#each accounts as a (a.id)}
           <option value={a.id}>{a.name}</option>
         {/each}
       </select>
+      <QuickAdd
+        kind="account"
+        onadded={(row) => {
+          addedAccounts.push(row);
+          form.account = row.id;
+        }}
+      />
       {#if show('account')}<p class="v2-error" id="e-account">{errors.account}</p>{/if}
     </div>
 

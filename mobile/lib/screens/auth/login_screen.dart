@@ -209,7 +209,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         ),
         const SizedBox(height: 10),
         Text(
-          'Sign in to BottleCRM.',
+          'Sign in, or start a free account the same way.',
           textAlign: TextAlign.center,
           style: AppTypography.body.copyWith(
             color: AppColors.textSecondary,

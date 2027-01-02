@@ -34,24 +34,25 @@ class TestContactAssignmentNotification:
         self,
         admin_client,
         contact,
-        user_profile,
         admin_profile,
+        user_profile,
         org_a,
         method,
         django_capture_on_commit_callbacks,
     ):
+        contact.assigned_to.set([admin_profile])
         with patch(NOTIFY) as notify, django_capture_on_commit_callbacks(execute=True):
             response = getattr(admin_client, method)(
                 f"{URL}{contact.id}/",
                 {
                     **BODY,
-                    "assigned_to": [str(user_profile.id), str(admin_profile.id)],
+                    "assigned_to": [str(admin_profile.id), str(user_profile.id)],
                 },
                 format="json",
             )
 
         assert response.status_code == 200, response.data
-        notify.assert_called_once_with([admin_profile.id], contact.id, str(org_a.id))
+        notify.assert_called_once_with([user_profile.id], contact.id, str(org_a.id))
 
     def test_unchanged_assignees_notify_nobody(
         self,

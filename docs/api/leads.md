@@ -109,11 +109,9 @@ worth knowing about before you integrate:
 - **Email uniqueness is case-insensitive per org**, and only checked when an email is actually
   supplied (`validate_email`, `leads/serializer.py:107-134`):
   `{"error": true, "errors": {"email": ["Another lead in this organisation already uses that email address."]}}`.
-- **Email becomes required, but only when `status` is `"converted"`**: `LeadCreateSerializer.__init__`
-  flips `self.fields["email"].required = True` exactly in that case, having otherwise made
-  `first_name`, `last_name` and `salutation` optional regardless of what the `Lead` model itself
-  requires (`leads/serializer.py:100-104`). Every other field on this serializer is optional; see
-  [Fields](#fields).
+- **An email or a phone number is needed when `status` is `"converted"`**, on create, `PUT` and
+  `PATCH` alike: the contact is made from it. Until then `first_name`, `last_name`, `salutation` and
+  every other field on this serializer are optional; see [Fields](#fields).
 
 `tags`, `contacts`, `teams` and `assigned_to` are **not** part of `LeadCreateSerializer`. The view
 reads each straight off the request body after the serializer succeeds, resolved against

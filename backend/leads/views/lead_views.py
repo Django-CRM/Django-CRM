@@ -18,6 +18,7 @@ from rest_framework.views import APIView
 
 from automation.scoring import scored_by, scoring_on, with_score
 from common import recycle_bin
+from common.alerts import not_self_assigned
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.marketing_consent import with_consent
@@ -527,8 +528,8 @@ class LeadListView(APIView, CappedLimitOffsetPagination):
             # Send email to assigned users (after assignees are set)
             # Skip if status is "converted" - that branch handles its own email
             if data.get("status") != "converted":
-                recipients = list(
-                    lead_obj.assigned_to.all().values_list("id", flat=True)
+                recipients = not_self_assigned(
+                    lead_obj.assigned_to.values_list("id", flat=True), lead_obj.org_id
                 )
                 if recipients:
                     send_email_to_assigned_user.delay(
@@ -545,8 +546,8 @@ class LeadListView(APIView, CappedLimitOffsetPagination):
                 )
 
                 # Send email to assigned users for converted leads
-                recipients = list(
-                    lead_obj.assigned_to.all().values_list("id", flat=True)
+                recipients = not_self_assigned(
+                    lead_obj.assigned_to.values_list("id", flat=True), lead_obj.org_id
                 )
                 if recipients:
                     # After the commit: a conversion that rolls back sent nothing.
@@ -950,8 +951,9 @@ class LeadDetailView(APIView):
                     lead_obj.assigned_to.all().values_list("id", flat=True)
                 )
                 # Only email users who were newly assigned
-                recipients = list(
-                    set(current_assigned_users) - set(previous_assigned_to_users)
+                recipients = not_self_assigned(
+                    set(current_assigned_users) - set(previous_assigned_to_users),
+                    lead_obj.org_id,
                 )
                 if recipients:
                     send_email_to_assigned_user.delay(
@@ -968,8 +970,8 @@ class LeadDetailView(APIView):
                 )
 
                 # Send email to all assigned users for converted leads
-                recipients = list(
-                    lead_obj.assigned_to.all().values_list("id", flat=True)
+                recipients = not_self_assigned(
+                    lead_obj.assigned_to.values_list("id", flat=True), lead_obj.org_id
                 )
                 if recipients:
                     # After the commit: a conversion that rolls back sent nothing.
@@ -1077,24 +1079,6 @@ class LeadDetailView(APIView):
             partial=True,
         )
         if serializer.is_valid():
-            # convert_lead_to_account only creates a Contact when the lead has
-            # an email, so converting without one yields an account and an
-            # opportunity with nobody attached. Checked against the email this
-            # save leaves the lead with, before anything is written.
-            email = serializer.validated_data.get("email", self.lead_obj.email)
-            if not (email or "").strip():
-                return Response(
-                    {
-                        "error": True,
-                        "errors": {
-                            "email": [
-                                "This lead needs an email address before it can be "
-                                "converted. The contact record is created from it."
-                            ]
-                        },
-                    },
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
             save_kwargs = {}
             if "custom_fields" in params:
                 cf_payload = params.get("custom_fields")
@@ -1158,7 +1142,9 @@ class LeadDetailView(APIView):
             from leads.services import convert_lead_to_account
 
             account, contact, opportunity = convert_lead_to_account(lead_obj, request)
-            recipients = list(lead_obj.assigned_to.all().values_list("id", flat=True))
+            recipients = not_self_assigned(
+                lead_obj.assigned_to.values_list("id", flat=True), lead_obj.org_id
+            )
             if recipients:
                 # After the commit: a conversion that rolls back sent nothing.
                 transaction.on_commit(

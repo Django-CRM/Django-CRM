@@ -23,6 +23,8 @@
   <h3>{title}</h3>
   <p>{body}</p>
   {#if actions}
-    <div style="display:flex;gap:8px;justify-content:center">{@render actions()}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+      {@render actions()}
+    </div>
   {/if}
 </div>

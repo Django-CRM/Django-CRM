@@ -16493,6 +16493,9 @@ class OrgCreated {
     this.json, {
     this.id,
     this.name,
+    this.defaultCurrency,
+    this.currencySymbol,
+    this.defaultCountry,
     this.timezone,
     this.role,
     this.isOrganizationAdmin,
@@ -16502,6 +16505,9 @@ class OrgCreated {
     json,
     id: _string(json['id']),
     name: _string(json['name']),
+    defaultCurrency: _string(json['default_currency']),
+    currencySymbol: _string(json['currency_symbol']),
+    defaultCountry: _string(json['default_country']),
     timezone: _string(json['timezone']),
     role: _string(json['role']),
     isOrganizationAdmin: _bool(json['is_organization_admin']),
@@ -16511,6 +16517,9 @@ class OrgCreated {
   final Map<String, dynamic> json;
   final String? id;
   final String? name;
+  final String? defaultCurrency;
+  final String? currencySymbol;
+  final String? defaultCountry;
   final String? timezone;
   final String? role;
   final bool? isOrganizationAdmin;

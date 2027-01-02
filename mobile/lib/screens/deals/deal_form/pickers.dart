@@ -231,9 +231,25 @@ mixin _DealFormPickers on _DealFormBase {
               account.name.toLowerCase().contains(query.toLowerCase()),
           scrollController: scrollController,
           emptyMessage: 'No accounts found',
+          action: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: QuickAddButton(
+              label: 'New account',
+              onPressed: () {
+                Navigator.pop(context);
+                _addAccount();
+              },
+            ),
+          ),
         ),
       ),
     );
+  }
+
+  Future<void> _addAccount() async {
+    final account = await showNewAccountDialog(context);
+    if (account == null || !mounted) return;
+    setState(() => _selectedAccountId = account.id);
   }
 
   void _showContactsPicker() {

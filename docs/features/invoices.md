@@ -13,7 +13,7 @@ under `frontend/src/routes/(app)/invoices/` (including `estimates/`, `recurring/
 
 | Field / Area | Notes |
 | --- | --- |
-| `account` / `contact` | The billed client account and optional contact |
+| `account` / `contact` | The billed client account and the person it goes to, both required. **New account** and **New contact** under the pickers add one without leaving the form, here and on estimates and repeating invoices |
 | `opportunity` / `project` | Optional links when created from a won deal or project time entries |
 | `status` | `Draft`, `Sent`, `Viewed`, `Paid`, `Partially_Paid`, `Overdue`, `Pending`, `Cancelled` |
 | `payment_terms` | `DUE_ON_RECEIPT`, `NET_15`, `NET_30`, `NET_45`, `NET_60`, `CUSTOM` |

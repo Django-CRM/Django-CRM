@@ -232,11 +232,10 @@ def _round_robin(
         return pool[next_from(state.last_assigned_index if state else 0)]
 
     with transaction.atomic():
-        state = RoutingRuleState.objects.select_for_update().filter(rule=rule).first()
-        if state is None:
-            state = RoutingRuleState.objects.create(
-                rule=rule, org=rule.org, last_assigned_index=0
-            )
+        # Two first tickets at once: the second waits here for the first's row.
+        state, _ = RoutingRuleState.objects.select_for_update().get_or_create(
+            rule=rule, defaults={"org": rule.org}
+        )
         idx = next_from(state.last_assigned_index)
         chosen = pool[idx]
         state.last_assigned_index = (idx + 1) % len(pool)

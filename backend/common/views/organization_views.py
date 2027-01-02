@@ -11,6 +11,7 @@ from rest_framework_simplejwt.tokens import Token
 from common import serializer, swagger_params
 from common.lookups import active_memberships
 from common.models import Org, Profile
+from common.money import currency_for_timezone
 from common.permissions import is_org_admin, may_configure
 from common.serializer import (
     CreateProfileSerializer,
@@ -22,20 +23,14 @@ from common.serializer import (
 )
 from common.signup_source import clean_signup_source
 from common.utils import ROLES
+from common.views.auth_views import AuthOrgSerializer, _org_payload
 
 
-class OrgCreatedSerializer(OrgProfileCreateSerializer):
+class OrgCreatedSerializer(AuthOrgSerializer):
     """Response-only: the new org, with the creator's membership facts."""
 
-    role = serializers.ChoiceField(choices=ROLES, read_only=True)
-    is_organization_admin = serializers.BooleanField(read_only=True)
-
-    class Meta(OrgProfileCreateSerializer.Meta):
-        fields = [
-            *OrgProfileCreateSerializer.Meta.fields,
-            "role",
-            "is_organization_admin",
-        ]
+    role = serializers.ChoiceField(choices=ROLES)
+    is_organization_admin = serializers.BooleanField()
 
 
 class SignupSourceSerializer(serializers.Serializer):
@@ -108,10 +103,13 @@ class OrgProfileCreateView(APIView):
         )
         if serializer.is_valid():
             org_obj = serializer.save(
+                default_currency=currency_for_timezone(
+                    serializer.validated_data.get("timezone", "UTC")
+                ),
                 signup_source=clean_signup_source(
                     request.data.get("signup_source"),
                     request.headers.get("User-Agent", ""),
-                )
+                ),
             )
 
             # now creating the profile
@@ -125,15 +123,11 @@ class OrgProfileCreateView(APIView):
                 {
                     "error": False,
                     "message": "New Org is Created.",
-                    # The creator's membership facts ride on the org, in the
-                    # shape the auth endpoints use for each org they list, so a
-                    # client caching this org gates admin UI correctly at once.
-                    # Server-derived; nothing here is read from the request.
-                    "org": {
-                        **self.serializer_class(org_obj).data,
-                        "role": profile_obj.role,
-                        "is_organization_admin": is_org_admin(profile_obj),
-                    },
+                    # The shape the auth endpoints use for each org they list, so
+                    # a client caching this org prices records in its currency and
+                    # gates admin UI correctly at once. Server-derived; nothing
+                    # here is read from the request.
+                    "org": _org_payload(org_obj, profile_obj),
                     "status": status.HTTP_201_CREATED,
                 },
                 status=status.HTTP_201_CREATED,

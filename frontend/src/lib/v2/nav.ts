@@ -153,6 +153,7 @@ const ADD_CANDIDATES = [
   { key: 'deals', href: '/pipeline/new', label: 'New deal', icon: 'Plus' },
   { key: 'tickets', href: '/tickets/new', label: 'New ticket', icon: 'Plus' },
   { key: 'leads', href: '/leads/new', label: 'New lead', icon: 'Plus' },
+  { key: 'contacts', href: '/contacts/new', label: 'New contact', icon: 'Plus' },
   { key: 'tasks', href: '/tasks/new', label: 'New task', icon: 'Plus' }
 ];
 

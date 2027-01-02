@@ -119,8 +119,10 @@ void main() {
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     expect(find.text('Tasks'), findsOneWidget);
-    expect(find.text('Settings'), findsOneWidget);
-    expect(find.text('Reports'), findsOneWidget);
+    expect(find.text('All screens and settings'), findsOneWidget);
+    for (final l in ['Contacts', 'Accounts', 'Invoices', 'Reports']) {
+      expect(find.text(l), findsOneWidget, reason: l);
+    }
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
@@ -131,7 +133,7 @@ void main() {
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     expect(find.text('Tasks'), findsOneWidget, reason: 'only the bar has it');
-    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('All screens and settings'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
@@ -139,14 +141,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('branch 4'), findsOneWidget);
 
-    fake.show(modulesAnswer(off: ['tasks']));
+    fake.show(modulesAnswer(off: ['tasks', 'invoices']));
     await tester.pumpAndSettle();
     expect(find.text('Tasks'), findsNothing);
     expect(find.text('Deals'), findsOneWidget);
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     expect(find.text('Tasks'), findsNothing);
-    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Invoices'), findsNothing);
+    expect(find.text('Contacts'), findsOneWidget);
+    expect(find.text('All screens and settings'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

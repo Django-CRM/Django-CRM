@@ -153,16 +153,16 @@ class TestConversionSavesTheBodyFirst:
         mail,
         admin_client,
         lead,
-        admin_profile,
+        user_profile,
         django_capture_on_commit_callbacks,
     ):
         # Emails go out when the conversion commits.
         with django_capture_on_commit_callbacks(execute=True):
             response = admin_client.patch(
                 _url(lead),
-                {"assigned_to": [str(admin_profile.id)], "status": "converted"},
+                {"assigned_to": [str(user_profile.id)], "status": "converted"},
                 format="json",
             )
         assert response.status_code == 200, response.content
         mail.assert_called_once()
-        assert mail.call_args[0][0] == [admin_profile.id]
+        assert mail.call_args[0][0] == [user_profile.id]

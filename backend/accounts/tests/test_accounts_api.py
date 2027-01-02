@@ -779,14 +779,14 @@ class TestAccountCreateWithEmail:
 
     @patch("accounts.views.send_email_to_assigned_user.delay")
     def test_create_account_sends_email_to_assigned(
-        self, mock_email, admin_client, org_a, admin_profile
+        self, mock_email, admin_client, org_a, user_profile
     ):
         """Creating an account with assigned_to calls send_email_to_assigned_user."""
         response = admin_client.post(
             "/api/accounts/",
             {
                 "name": "Email Test Account",
-                "assigned_to": [str(admin_profile.id)],
+                "assigned_to": [str(user_profile.id)],
             },
             format="json",
         )
@@ -794,7 +794,7 @@ class TestAccountCreateWithEmail:
         assert response.json()["error"] is False
         mock_email.assert_called_once()
         args = mock_email.call_args[0]
-        assert admin_profile.id in args[0]  # recipients list
+        assert user_profile.id in args[0]  # recipients list
 
     @patch("accounts.views.send_email_to_assigned_user.delay")
     def test_create_account_with_contacts(self, mock_email, admin_client, org_a):
@@ -832,7 +832,7 @@ class TestAccountUpdateWithEmail:
 
     @patch("accounts.views.send_email_to_assigned_user.delay")
     def test_update_account_sends_email_on_new_assignee(
-        self, mock_email, admin_client, org_a, admin_profile
+        self, mock_email, admin_client, org_a, user_profile
     ):
         """PUT with new assigned_to triggers email for new recipients only."""
         account = Account.objects.create(name="Update Email Acct", org=org_a)
@@ -840,14 +840,14 @@ class TestAccountUpdateWithEmail:
             f"/api/accounts/{account.id}/",
             {
                 "name": "Update Email Acct",
-                "assigned_to": [str(admin_profile.id)],
+                "assigned_to": [str(user_profile.id)],
             },
             format="json",
         )
         assert response.status_code == 200
         mock_email.assert_called_once()
         args = mock_email.call_args[0]
-        assert admin_profile.id in args[0]
+        assert user_profile.id in args[0]
 
     @patch("accounts.views.send_email_to_assigned_user.delay")
     def test_update_account_with_contacts_as_json_list(

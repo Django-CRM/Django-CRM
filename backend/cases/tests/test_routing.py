@@ -6,10 +6,12 @@ See docs/cases/tier1/auto-routing.md.
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from datetime import timedelta
 
 import pytest
+from django.db import connection, transaction
 from django.utils import timezone
 
 from cases.inbound.parser import ParsedEmail
@@ -1044,3 +1046,43 @@ class TestOpenTicketLimit:
         assert answer.status_code == code, answer.content
         rule.refresh_from_db()
         assert rule.max_open_tickets == (limit if code == 200 else 2)
+
+
+@pytest.mark.postgres_only
+@pytest.mark.django_db(transaction=True)
+def test_a_new_rules_first_two_tickets_at_once_go_to_two_people(org_a):
+    """Neither ticket has committed when the other is routed, and the rule has
+    no place in the order saved yet, so there is no row to lock."""
+    if connection.vendor != "postgresql":
+        pytest.skip("row locks need PostgreSQL")
+
+    from common.tasks import set_rls_context
+
+    agents = [_profile(org_a, f"race{i}@example.com") for i in range(2)]
+    _rule(org_a, "RR", strategy="round_robin", target_assignees=agents)
+    barrier = threading.Barrier(2)
+    cases, errors = [], []
+
+    def worker(number):
+        try:
+            set_rls_context(org_a.id)
+            barrier.wait()
+            with transaction.atomic():
+                cases.append(_case(org_a, name=f"Race {number}"))
+                time.sleep(0.5)
+        except Exception as exc:  # recorded and asserted on below
+            errors.append(exc)
+        finally:
+            connection.close()
+
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=30)
+
+    assert errors == []
+    set_rls_context(org_a.id)
+    assigned = [pk for case in cases for pk in _assignees(case)]
+    assert len(cases) == 2
+    assert sorted(map(str, assigned)) == sorted(str(a.pk) for a in agents)

@@ -65,6 +65,8 @@
   let related = $derived(relatedView(data.related));
 
   let { lead, activity, duplicates, customFields } = $derived(data);
+  /* A contact is made from one or the other, and the API asks for the same. */
+  let reachable = $derived(Boolean(lead.email || lead.phone));
   let isConverted = $derived(lead.status === 'converted');
   let firstName = $derived(lead.first_name || 'this lead');
   let fullName = $derived(`${lead.first_name ?? ''} ${lead.last_name ?? ''}`.trim() || 'Lead');
@@ -343,7 +345,7 @@
                 </p>
               </div>
               <form method="POST" action="?/convert" use:enhance>
-                <!-- `disabled={!lead.email}` is a UX hint that mirrors the
+                <!-- `disabled={!reachable}` is a UX hint that mirrors the
                      server-side guard the backend enforces on this same PATCH.
                      It is not the enforcement: a request that skips this button
                      entirely still meets the same rule server-side. The reason
@@ -353,18 +355,18 @@
                 <button
                   class="v2-btn"
                   type="submit"
-                  disabled={!lead.email}
-                  title={lead.email
+                  disabled={!reachable}
+                  title={reachable
                     ? dealsOn
                       ? 'Creates an account, a contact and an opportunity from this lead'
                       : 'Creates an account and a contact from this lead'
-                    : 'Add an email address to this lead first. The contact record is created from it.'}
+                    : 'Add an email address or a phone number first. The contact is created from it.'}
                 >
                   Convert lead
                 </button>
-                {#if !lead.email}
+                {#if !reachable}
                   <p class="v2-sub" style="margin:4px 0 0;font-size:var(--v2-text-xs)">
-                    Add an email address first. The contact record is created from it.
+                    Add an email address or a phone number first. The contact is created from it.
                   </p>
                 {/if}
               </form>

@@ -75,8 +75,8 @@ def convert_lead_to_account(lead_obj, request, create_opportunity=True):
 
     This function:
     1. Creates an Account from lead data
-    2. Creates a Contact from lead data (if lead has email), or links the
-       existing one with that email if the converter may open it
+    2. Creates a Contact from lead data, or links the existing one with the
+       lead's email if the converter may open it
     3. Optionally creates an Opportunity (if create_opportunity=True and lead has opportunity_amount)
     4. Copies tags, assigned_to, teams
     5. Migrates Comments and Attachments, and moves interactions to the contact
@@ -149,53 +149,55 @@ def convert_lead_to_account(lead_obj, request, create_opportunity=True):
         org=request.profile.org,
     ).update(content_type=account_ct, object_id=account.id)
 
-    # Create or get existing Contact from Lead data (handles unique_contact_email_per_org constraint)
-    contact = None
+    # The lead's person becomes a contact. An email names one contact per org,
+    # so a match is used; a phone number may be shared, so it never is.
+    values = {
+        "first_name": lead_obj.first_name or "",
+        "last_name": lead_obj.last_name or "",
+        "email": lead_obj.email,
+        "phone": lead_obj.phone,
+        "source": lead_obj.source or "",
+        "source_detail": lead_obj.source_detail,
+        "source_ref": lead_obj.source_ref,
+        "campaign_tags": lead_obj.campaign_tags,
+        **{name: getattr(lead_obj, name) for name in marketing_consent.FIELDS},
+        "organization": lead_obj.company_name or "",
+        "title": lead_obj.job_title,
+        "description": lead_obj.description,
+        "address_line": lead_obj.address_line,
+        "city": lead_obj.city,
+        "state": lead_obj.state,
+        "postcode": lead_obj.postcode,
+        "country": lead_obj.country,
+        "created_by": request.profile.user,
+        "account": account,
+    }
     if lead_obj.email:
         contact, contact_created = Contact.objects.get_or_create(
-            email__iexact=lead_obj.email,
-            org=request.profile.org,
-            defaults={
-                "first_name": lead_obj.first_name or "",
-                "last_name": lead_obj.last_name or "",
-                "email": lead_obj.email,
-                "phone": lead_obj.phone,
-                "source": lead_obj.source or "",
-                "source_detail": lead_obj.source_detail,
-                "source_ref": lead_obj.source_ref,
-                "campaign_tags": lead_obj.campaign_tags,
-                **{name: getattr(lead_obj, name) for name in marketing_consent.FIELDS},
-                "organization": lead_obj.company_name or "",
-                "title": lead_obj.job_title,
-                "description": lead_obj.description,
-                "address_line": lead_obj.address_line,
-                "city": lead_obj.city,
-                "state": lead_obj.state,
-                "postcode": lead_obj.postcode,
-                "country": lead_obj.country,
-                "created_by": request.profile.user,
-                "account": account,
-            },
+            email__iexact=lead_obj.email, org=request.profile.org, defaults=values
         )
-        if contact_created:
-            contact.assigned_to.set(lead_obj.assigned_to.all())
-        elif not has_contact_access(request.profile, contact):
-            # The email matched a contact the converter may not open. Linking
-            # it to this account, which the lead's assignees now hold, would
-            # make it theirs to read, so it is left exactly as it was.
-            contact = None
-        else:
-            changed = marketing_consent.take_over(contact, lead_obj)
-            if not contact.account:
-                # Link existing contact to the account if not already linked
-                contact.account = account
-                changed.add("account")
-            if changed:
-                contact.save(update_fields=sorted(changed))
+    else:
+        contact = Contact.objects.create(org=request.profile.org, **values)
+        contact_created = True
+    if contact_created:
+        contact.assigned_to.set(lead_obj.assigned_to.all())
+    elif not has_contact_access(request.profile, contact):
+        # The email matched a contact the converter may not open. Linking
+        # it to this account, which the lead's assignees now hold, would
+        # make it theirs to read, so it is left exactly as it was.
+        contact = None
+    else:
+        changed = marketing_consent.take_over(contact, lead_obj)
+        if not contact.account:
+            # Link existing contact to the account if not already linked
+            contact.account = account
+            changed.add("account")
+        if changed:
+            contact.save(update_fields=sorted(changed))
 
-        # Also link contact to account via M2M (for backwards compatibility)
-        if contact is not None:
-            account.contacts.add(contact)
+    # Also link contact to account via M2M (for backwards compatibility)
+    if contact is not None:
+        account.contacts.add(contact)
 
     # Auto-link the lead's contacts to the new Account, the ones the converter
     # may open. The lead can carry others (a member's edit keeps what it

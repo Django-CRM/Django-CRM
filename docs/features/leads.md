@@ -46,12 +46,13 @@ From here a person can edit the lead, remove it, and convert it.
 
 **Convert lead** creates an account, a contact and, when the deals module is on, one deal (worth
 the lead's estimated amount, when it has one). An account with the same name is reused; the
-contact is made from the lead's email. Tags, assignees and teams are copied, and comments,
+contact is matched by the lead's email, or made new when there is no match. Tags, assignees and teams are copied, and comments,
 attachments and interactions move with the work.
 
 The lead itself stays linked and its status becomes converted, so it leaves the working list.
-The conversion cannot be undone, from the app or the API, and a lead needs an email address
-first, because the contact is made from it.
+The conversion cannot be undone, from the app or the API. A lead needs an email address or a phone
+number first, because the contact is made from it. With only a phone number a new contact is always
+made, since two people can share a number.
 
 ## Who sees and changes a lead
 
