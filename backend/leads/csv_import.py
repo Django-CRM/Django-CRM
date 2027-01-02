@@ -47,7 +47,7 @@ from common.import_mapping import (
     mapped_records,
 )
 from common.models import Profile, Tags, Teams
-from common.spreadsheet import SpreadsheetError, Table
+from common.spreadsheet import SpreadsheetError, Table, too_many_columns
 from common.validators import normalize_phone
 from contacts.services.csv_import import CONTACT_SYNONYMS
 from leads.access import visible_leads_qs
@@ -277,6 +277,9 @@ def parse_and_validate(file_bytes: bytes, request, legacy=False) -> ImportResult
         return _header_error(f"CSV could not be read: {exc}")
     if not rows:
         return _header_error("CSV is empty")
+    wide = too_many_columns(rows[0])
+    if wide:
+        return _header_error(wide)
 
     headers = [(h or "").strip().lower() for h in rows[0]]
     headers = [HEADER_ALIASES.get(h, h) for h in headers]

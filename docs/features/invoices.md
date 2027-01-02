@@ -31,9 +31,10 @@ under `frontend/src/routes/(app)/invoices/` (including `estimates/`, `recurring/
   available.
 - **Partially Paid / Paid:** Recording payments updates the paid balance; `mark-paid` settles the
   invoice as `Paid`.
-- **Overdue:** `mark_overdue_invoices` advances past-due unpaid invoices (`Sent`, `Viewed`,
+- **Overdue:** A daily job (`check_overdue_invoices`) moves past-due unpaid invoices (`Sent`, `Viewed`,
   `Partially_Paid`) to `Overdue`. Receivables totals and aging reports share `UNPAID_STATUSES`
-  (`Sent`, `Viewed`, `Partially_Paid`, `Overdue`).
+  (`Sent`, `Viewed`, `Partially_Paid`, `Overdue`). Giving an overdue invoice a later due date moves it
+  back to the status it had.
 - **Cancelled:** Cancels an invoice without deleting its history.
 
 Common actions on an invoice include **Send** (`POST /api/invoices/<id>/send/`), **Mark Paid**
@@ -43,6 +44,24 @@ Common actions on an invoice include **Send** (`POST /api/invoices/<id>/send/`),
 
 **Send** emails the invoice to its contact. If the contact has no email address, add one first:
 the invoice stays as it is until there is somebody to send it to.
+
+## Payment reminders
+
+An unpaid invoice you have sent can remind the customer by email. Set it under **Payment reminders**
+on the new invoice form, or change it later with **Change reminders** on the invoice, on the web and
+on the phone:
+
+- **On or off.** On for a new invoice.
+- **Days before due** and **days after due.** 3 and 7 to start with, at most 365. 0 sends none on
+  that side.
+- **How often.** **Once** sends one email on each side of the due date. **Every week until paid**
+  repeats it every 7 days.
+
+Reminders go to the same address as the invoice: its contact's, unless the invoice has its own client
+email. They stop when the invoice is paid or cancelled. A single reminder after the due date that is more than
+a week late is not sent, so switching the job on does not write to every old customer. A daily job sends them, so a self-hosted server
+needs [Celery beat](../self-hosting/email-and-celery.md) or the
+[`run_daily_invoice_jobs`](../reference/management-commands.md#run_daily_invoice_jobs) command.
 
 ## Related areas
 
@@ -58,6 +77,8 @@ the invoice stays as it is until there is somebody to send it to.
   HTML and its CSS may each be up to 200,000 characters. Its PDF is made in a separate process with
   15 seconds and 1 GB of memory; one that needs more is refused with `503` until the template is edited,
   or for 10 minutes. Each server worker makes one such PDF at a time.
+- **What reports count:** billed and owed figures leave out drafts, pending and cancelled invoices.
+  Money collected is every payment, part payments included, on its `payment_date`.
 - **Reports & Statements** (`/invoices/reports/`): Dashboard summary, revenue report, accounts
   receivable aging report, and per-account statements (including PDF).
 

@@ -12,3 +12,8 @@ overrides:
   # one breaking change makes insertion during iteration safe; typography only
   # removes nodes from a copied array, and the built CSS is byte-identical.
   'postcss-selector-parser@<7.1.6': '^7.1.6'
+  # Advisories in the file matching used by eslint and @sentry/bundler-plugins,
+  # at lint and build time only. Sentry still asks for glob 14, which has no fix.
+  'glob@<15.0.14': '^15.0.14'
+  'minimatch@>=11.0.0 <11.0.25': '^11.0.25'
+  '@isaacs/nonrecursive-glob-match@<1.1.11': '^1.1.14'

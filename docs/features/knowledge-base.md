@@ -53,7 +53,9 @@ If neither `status` nor `is_published` is included in a `PATCH`, validation leav
 unchanged so older published-draft rows can still have their text edited; the first edit that
 touches either field must land on a valid combination. Similarly, `_wants_release` treats approval
 and publication as *transitions*: an author fixing a typo on an already-`approved` article without
-changing `status` or `is_published` is not blocked by the admin release gate.
+changing `status` or `is_published` is not blocked by the admin release gate. Once the article is
+also published, customers read it, so only an org admin can change it: its author gets a `403`, and
+`can_edit` is false for them, until an admin unpublishes it.
 
 Tags are applied in `_apply_tags` (`backend/cases/solution_views.py`), filtered to active tags in
 the requester's org. Leaving `tags` out of a `PATCH` keeps existing tags; sending `"tags": []`
@@ -155,6 +157,9 @@ nullable). Any member can read `GET /api/org/help-center/`; only org admins (or 
 (`backend/common/serializer.py`) enforce these rules:
 
 - Whitespace is stripped and the slug is lowercased; a blank slug is stored as `NULL`.
+- From django-crm 1.78.4 an address stays with the organization that used it, even after it moves to
+  another one, so old links never open somebody else's help center. That organization may take it back. An
+  organization can use 10 addresses in all.
 - Length must be 3 to 50 characters (`HELP_CENTER_SLUG_MIN`, `HELP_CENTER_SLUG_MAX`).
 - Only lowercase ASCII letters, digits, and single internal hyphens are allowed
   (`^[a-z0-9]+(?:-[a-z0-9]+)*$`).

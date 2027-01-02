@@ -84,7 +84,7 @@ point `CACHE_URL` at the Redis you already run for Celery (a separate database, 
 and both have working defaults. The [lead webhooks](../features/lead-capture.md#limits-and-settings)
 depend on it the same way, through `LEAD_INTAKE_THROTTLE_MINUTE` and `LEAD_INTAKE_THROTTLE_DAY`, and
 so does a [Mailgun](../integrations/inbound-email.md#mailgun) mailbox, whose delivered tokens are
-remembered there.
+remembered there. So do the names of who else has a [ticket](../features/tickets.md) open.
 
 `INBOUND_EMAIL_DOMAIN` and `INBOUND_EMAIL_TOPIC_ARN` are empty by default, and admins then type
 their own inbound addresses. Set both to let admins generate addresses under your own inbound

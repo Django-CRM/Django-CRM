@@ -22,6 +22,7 @@ MAX_ROWS = 20_000
 MAX_AMOUNT = Decimal("9999999999.99")
 # A few lines of title come before Google's header.
 _HEADER_WITHIN = 10
+_HEADER_LENGTH = 100
 _HEADERS = {
     "campaign": ("campaign", "campaign name", "utm_campaign"),
     "day": ("day", "date", "reporting starts"),
@@ -36,6 +37,9 @@ def _columns(headers):
     """`({part: index}, currency named by the amount's header or None)`."""
     found, currency = {}, None
     for index, header in enumerate(headers):
+        # The pattern below is slow on a very long cell.
+        if len(header) > _HEADER_LENGTH:
+            continue
         name = header.strip().casefold()
         in_header = _MONEY_HEADER.match(name)
         if in_header:

@@ -2,17 +2,18 @@
 
 BottleCRM issues sessions as JWT access/refresh pairs (`rest_framework_simplejwt`), not
 server-side sessions or cookies set by a traditional username/password login endpoint. There is
-no such endpoint. `backend/common/urls.py` registers exactly three ways to obtain a token pair.
+no such endpoint. `backend/common/urls.py` registers four ways to obtain a token pair.
 
-## The three sign-in paths
+## The sign-in paths
 
 | Path | Where it's implemented | Typical use |
 |---|---|---|
 | `devlogin` management command | `backend/common/management/commands/devlogin.py` | Local development only |
 | Google OAuth | `GoogleOAuthCallbackView` (web, PKCE) and `GoogleIdTokenView` (mobile ID token), both in `backend/common/views/auth_views.py` | Self-hosted deployments with Google OAuth configured |
+| Microsoft OAuth | `MicrosoftOAuthCallbackView` (web, PKCE) in `backend/common/views/auth_views.py` | Self-hosted deployments with Microsoft sign-in configured |
 | Magic links (passwordless email) | `MagicLinkRequestView`, `MagicLinkVerifyView`, `MagicLinkVerifyCodeView`, all in `backend/common/views/auth_views.py` | Any deployment. Needs only outbound email |
 
-All three ultimately mint tokens through the same `OrgAwareRefreshToken.for_user_and_org()` helper,
+All of them ultimately mint tokens through the same `OrgAwareRefreshToken.for_user_and_org()` helper,
 so the resulting access/refresh pair behaves identically regardless of which path produced it.
 
 ## Local development: devlogin
@@ -100,6 +101,18 @@ yet, and mint an org-unbound token (no `--org` equivalent here. See
 [Choosing an organization](#choosing-an-organization)). Google OAuth is only usable once
 `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` are configured; in the Docker quick start's
 `.env.docker` both are blank, which disables it.
+
+## Microsoft OAuth
+
+One endpoint handles Microsoft sign-in, for the web client:
+**`POST /api/auth/microsoft/callback/`** (`MicrosoftOAuthCallbackView`). It is a PKCE
+authorization-code exchange against Microsoft's `common` endpoint (work and personal accounts).
+The backend verifies the ID token's signature, audience, issuer, expiry and nonce. A returning
+user is recognised by the Microsoft `tid` and `oid` pair stored at first sign-in; a first sign-in
+links or creates an account by email only when the `xms_edov` claim marks the address verified.
+The login page shows the Microsoft button only when the frontend has a client ID and the API
+reports its own client ID and secret set (`GET /api/auth/providers/`). Setup lives in
+[Microsoft sign-in](../self-hosting/microsoft-sign-in.md). There is no phone flow yet.
 
 ## Magic links
 

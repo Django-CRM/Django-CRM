@@ -176,7 +176,8 @@ already-closed case can still be edited. Two things happen on that move:
   rule and close it at once), an `Approval` row in state `approved` for that case and rule is
   required, or the answer is `400` with
   `{"errors": {"status": ["An approval is required before this case can be closed (rule: <name>)."]}}`
-  and nothing is written.
+  and nothing is written. From django-crm 1.78.4 the same `400` answers a change to a `Closed`
+  ticket's priority, case type or teams that would bring it under a rule it has no approval for.
 
 The same dating rule applies on every path that closes a ticket: `POST` (a case created as
 `"Closed"`), `PUT`, `PATCH`, the board move (`PATCH /api/cases/{id}/move/`), the bulk edit
@@ -447,7 +448,7 @@ there: see [Retrieve, update, delete](#retrieve-update-delete).
 | `case_type` | one of `CASE_TYPE` | optional | `Question`, `Incident`, `Problem` |
 | `closed_on` | date | optional | A Closed case always has one: a sent date wins, an absent or `null` one keeps the stored date, else today in the org's timezone. See [Retrieve, update, delete](#retrieve-update-delete) |
 | `description` | text | optional | |
-| `is_active` | boolean | optional | Defaults `true`; soft-delete flag, hidden from `GET /api/cases/` by default |
+| `is_active` | boolean | optional | Defaults `true`; soft-delete flag, hidden from `GET /api/cases/` by default. Only an admin or the person who created the ticket may change it |
 | `account` | uuid | optional on create; **write-once** | Must belong to the caller's org; silently `read_only` on `PUT`/`PATCH`. See [Retrieve, update, delete](#retrieve-update-delete) |
 | `custom_fields` | object | optional | Validated against the org's `CustomFieldDefinition` rows |
 | `parent` | uuid | optional | Same-org and readable by the caller; no self-parent, no cycle, at most 3 levels, nothing merged on either side. See [above](#retrieve-update-delete) |

@@ -345,6 +345,11 @@ ingests only its own mail. Before django-crm 1.13.0 there was no recipient check
 mailbox subscribed to a shared topic turned every other mailbox's mail, from every org on it,
 into its own tickets.
 
+On a topic in one of those accounts, an address belongs to the first organization that used it, from
+django-crm 1.78.4. A mailbox another organization makes with the same address gets no mail from the
+topic until the first one is deleted or changes its address. A mailbox on your own AWS account's topic
+is not affected.
+
 ## Generated addresses
 
 When the server sets [`INBOUND_EMAIL_DOMAIN`](../reference/environment-variables.md#inbound-email)

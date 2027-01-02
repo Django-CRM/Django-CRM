@@ -33,10 +33,11 @@ rules. See [Permissions and roles](../architecture/permissions-and-roles.md) for
 On the web, choose **Invite** on the Team page. On the phone, tap the **Invite** button. Enter the
 email address, pick a role (User by default) and choose **Send invite**.
 
-The app does not send an invitation email. The person is added to the organization straight away
-and appears in the list as a member who has never signed in. Tell them to sign in on the usual
-sign-in page with that email address, using Google or an email sign-in link or code. They can then
-open this organization.
+The person is added to the organization straight away and appears in the list as a member who has
+never signed in. From django-crm 1.79.0 they get an email that says who added them, with a link to
+the sign-in page; before it, you had to tell them yourself. They sign in with that email address,
+using Google or an email sign-in link or code, and can then open this organization. These emails
+count toward the [limit on emails a person sends](../reference/environment-variables.md).
 
 If the address already has a BottleCRM account, even one in another organization, the app adds a
 membership in this organization to the same account. It does not make a second account, and it

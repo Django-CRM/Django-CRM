@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-crm"
-version = "1.75.0"
+version = "1.80.0"
 # The one-line summary PyPI shows under the project title and in search results,
 # so it carries the terms people actually search for ("open source CRM",
 # "self-hosted CRM", "Django CRM") and names the modules rather than the
@@ -90,6 +90,10 @@ dependencies = [
     "faker>=40.83.0",
     "python-dateutil>=2.9.0.post0",
     "google-auth>=2.63.7",
+    # Verifying Microsoft ID tokens against Microsoft's JWKS
+    # (`MicrosoftOAuthCallbackView`). Already in the tree through simplejwt;
+    # declared because this code imports it directly.
+    "pyjwt>=2.15.1",
     # X.509 handling for inbound SNS webhook signature verification
     # (cases/inbound/sns.py). The API floor is 42, where the not_valid_*_utc
     # accessors landed; this pin sits higher only because floors here track the

@@ -12,7 +12,7 @@ from common.serializer import (
 )
 from common.utils import LEAD_STATUS
 from contacts.serializer import ContactPickerSerializer
-from leads.access import has_lead_access, visible_leads_qs
+from leads.access import has_lead_access, may_delete_lead, visible_leads_qs
 from leads.campaigns import CampaignTagsField
 from leads.models import Lead, LeadPipeline, LeadStage
 from leads.source_rules import check_source
@@ -174,8 +174,22 @@ class LeadCreateSerializer(ConsentStampMixin, serializers.ModelSerializer):
         self.fields["first_name"].required = False
         self.fields["last_name"].required = False
         self.fields["salutation"].required = False
+        self.profile = request_obj.profile
         self.org = request_obj.profile.org
         self.legacy_phone = is_legacy_phone(request_obj)
+
+    def validate_is_active(self, active):
+        """Off takes a lead out of the board and the reminders, so switching it
+        takes the right to delete it."""
+        if (
+            self.instance is not None
+            and active != self.instance.is_active
+            and not may_delete_lead(self.profile, self.instance)
+        ):
+            raise serializers.ValidationError(
+                "Only an admin or the person who created this lead can do that."
+            )
+        return active
 
     def validate_source(self, value):
         try:

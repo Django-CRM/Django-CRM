@@ -29,6 +29,7 @@ from datetime import timedelta
 
 import urllib3
 from celery import shared_task
+from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 
@@ -48,6 +49,9 @@ from webhooks.models import (
 logger = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 10
+SENDING_AT_ONCE = 3
+# Longer than an attempt can take, for a worker that dies in one.
+SLOT_SECONDS = 60
 BACKOFF = (
     timedelta(minutes=1),
     timedelta(minutes=5),
@@ -175,11 +179,19 @@ def attempt_delivery(delivery_id, org_id):
 
 @shared_task
 def deliver_webhook(delivery_id, org_id):
+    """Make one attempt, unless the org already has `SENDING_AT_ONCE` under way:
+    a slow receiver then holds that many workers and no more. The row stays due,
+    so `dispatch_due_deliveries` brings it back within a minute."""
+    slots = [f"webhook-sending:{org_id}:{n}" for n in range(SENDING_AT_ONCE)]
+    slot = next((key for key in slots if cache.add(key, True, SLOT_SECONDS)), None)
+    if slot is None:
+        return
     set_rls_context(org_id)
     try:
         attempt_delivery(delivery_id, org_id)
     finally:
         clear_rls_context()
+        cache.delete(slot)
 
 
 def _each_org():

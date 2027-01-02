@@ -60,7 +60,8 @@ Once a customer has accepted an estimate, it cannot be deleted, and its wording,
 
 Estimates accepted before signatures were added show "Accepted by" instead of "Signed by".
 
-An expired estimate cannot be accepted. Estimates that are not in an eligible status cannot be accepted or declined through the public actions.
+An expired estimate cannot be accepted. Only sent estimates expire; a draft stays a draft. Giving an expired one a later expiry date
+puts it back to the status it had. Estimates that are not in an eligible status cannot be accepted or declined through the public actions.
 
 ### What happens after acceptance?
 
@@ -74,7 +75,7 @@ These actions are optional and depend on the estimate configuration.
 
 ### Converting an estimate into an invoice
 
-An estimate can be converted into an invoice through the conversion action. The conversion process marks the estimate as Accepted and creates a draft invoice.
+An estimate can be converted into an invoice through the conversion action. The conversion process marks the estimate as Accepted and creates a draft invoice. An estimate that is Declined or Expired keeps that status (from django-crm 1.78.4).
 
 The resulting invoice is created as a draft and carries over the relevant customer, document, and line-item information from the estimate. The invoice can then be reviewed and managed through the normal invoice workflow.
 

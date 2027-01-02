@@ -98,6 +98,8 @@ Pooling uses psycopg 3's `psycopg_pool` through Django's PostgreSQL backend. It 
 | `ADMIN_EMAIL` | `admin@localhost` | No | Assigned to `settings.ADMIN_EMAIL` but not consumed anywhere else in `settings.py` itself. The one place it's read outside this module and `create_default_admin` (see below) is `common/views/user_views.py`, which returns it as `admin_email` in the user-list API response context. `create_default_admin` also reads `ADMIN_EMAIL` a second time, independently and with the same default, to name the bootstrap Django superuser account. |
 | `AWS_SES_REGION_NAME` | `ap-south-1` | No, unless `ENV_TYPE=prod` | Only read when `"django_ses"` appears in `MAILERS["default"]["BACKEND"]`. True if you set `EMAIL_BACKEND=django_ses.SESBackend` directly, or unconditionally true once `ENV_TYPE=prod` forces that backend. Under `ENV_TYPE=prod`, `server_settings.py` requires this variable outright (`os.environ[...]`, no default) before `settings.py`'s own conditional read ever runs, so the default above is effectively unreachable in that mode. |
 | `AWS_SES_REGION_ENDPOINT` | `email.<AWS_SES_REGION_NAME>.amazonaws.com` | No, unless `ENV_TYPE=prod` | Same condition and the same `ENV_TYPE=prod`-makes-it-required caveat as `AWS_SES_REGION_NAME` above. |
+| `AWS_SES_CONFIGURATION_SET` | *(empty, none)* | No | The SES configuration set emails are sent under. Needed for SES to report [bounces and complaints](../self-hosting/email-and-celery.md#addresses-that-get-no-email). New in django-crm 1.79.0 |
+| `EMAIL_EVENTS_TOPIC_ARN` | *(empty, the webhook answers `404`)* | No | The one SNS topic `POST /api/public/email/events/` accepts bounces and complaints from. New in django-crm 1.79.0 |
 
 ### Celery and Redis
 
@@ -130,6 +132,9 @@ Pooling uses psycopg 3's `psycopg_pool` through Django's PostgreSQL backend. It 
 | Variable | Default | Required | Purpose |
 | --- | --- | --- | --- |
 | `IMPORT_THROTTLE` | `30/minute` | No | Per-user rate limit (scope `csv_import`) shared by the preview and commit endpoints of the contacts, leads and tickets importers (`/api/contacts/import/`, `/api/leads/import/` and `/api/cases/import/`). Each upload parses up to 5,000 rows, so this stops one account from keeping a worker busy. |
+| `PUBLIC_PDF_THROTTLE` | `60/hour` | No | Rate limit for PDF downloads of one shared invoice or estimate, across everybody who has its link. |
+| `SENT_EMAIL_THROTTLE` | `100/hour` | No | Emails one person may send to customers by hand: account mail, invoices and estimates together. |
+| `SENT_EMAIL_THROTTLE_ORG` | `500/day` | No | The same emails, per organization. Every organization on a server sends from one address, so one that sends too many spoils delivery for all. |
 
 ### Frontend (SvelteKit server)
 
@@ -138,7 +143,8 @@ Pooling uses psycopg 3's `psycopg_pool` through Django's PostgreSQL backend. It 
 | `PUBLIC_DJANGO_API_URL` | unset | Yes, for a working frontend | The Django API origin the frontend server calls, without a trailing `/api`, for example `http://backend:8000` in Docker or `http://localhost:8000` locally. Declared in `frontend/src/env.ts` and read when the server starts. |
 | `PUBLIC_SENTRY_DSN` | unset | No | Sentry DSN for frontend error reporting. Unset disables Sentry. Declared in `frontend/src/env.ts`. |
 | `GOOGLE_CLIENT_ID` | unset | Only for Google sign-in | The same value as the API's `GOOGLE_CLIENT_ID`; see [Google OAuth](#google-oauth) below. Used by the frontend login page, and Google sign-in stays disabled until it and the backend `GOOGLE_CLIENT_SECRET` are set. |
-| `GOOGLE_LOGIN_DOMAIN` | unset | Only for Google sign-in | The frontend origin used to build the Google sign-in redirect URI (`<GOOGLE_LOGIN_DOMAIN>/login`), for example `http://localhost:5181` locally. |
+| `GOOGLE_LOGIN_DOMAIN` | unset | Only for Google or Microsoft sign-in | The frontend origin used to build the Google and Microsoft sign-in redirect URI (`<GOOGLE_LOGIN_DOMAIN>/login`), for example `http://localhost:5181` locally. |
+| `MICROSOFT_CLIENT_ID` | unset | Only for Microsoft sign-in | The same value as the API's `MICROSOFT_CLIENT_ID`; see [Microsoft sign-in](#microsoft-sign-in) below. Used by the frontend login page, which shows the Microsoft button only when this is set and the API reports its own client ID and secret set. |
 | `NODE_ENV` | unset; `production` in the published image | Yes, `production`, if you run the frontend outside the published image over HTTPS | When it is `production`, the session cookies are marked `Secure` (`frontend/src/hooks.server.ts`), so the browser only sends them over HTTPS. The published image already sets it to `production`; set it yourself when running the frontend outside the image over HTTPS. Locally, `development` or unset is fine. Declared in `frontend/src/env.ts`. |
 | `BODY_SIZE_LIMIT` | `512K` (adapter-node 6); `6M` in the published image and `.env.docker` | Yes, `6M` or more, if you run the frontend outside the published image and want spreadsheet imports | The largest request body the frontend server accepts. A contact or lead import can be 5 MB, so the adapter's default refuses it with a `413` before the API sees it. Read by the Node process at startup, not by `crm/settings.py`. |
 
@@ -173,6 +179,13 @@ Pooling uses psycopg 3's `psycopg_pool` through Django's PostgreSQL backend. It 
 | --- | --- | --- | --- |
 | `GOOGLE_CLIENT_ID` | *(empty)* | No, leaving it blank disables Google sign-in | OAuth client ID sent to Google's token endpoint and used as the expected audience when verifying a mobile ID token. See [Google OAuth](../self-hosting/google-oauth.md#backend-configuration). |
 | `GOOGLE_CLIENT_SECRET` | *(empty)* | No, leaving it blank disables Google sign-in | OAuth client secret, alongside `GOOGLE_CLIENT_ID` above. |
+
+### Microsoft sign-in
+
+| Variable | Default | Required | Purpose |
+| --- | --- | --- | --- |
+| `MICROSOFT_CLIENT_ID` | *(empty)* | No, leaving it blank disables Microsoft sign-in | Application (client) ID sent to Microsoft's token endpoint and used as the expected audience when verifying the ID token. See [Microsoft sign-in](../self-hosting/microsoft-sign-in.md#configuration). |
+| `MICROSOFT_CLIENT_SECRET` | *(empty)* | No, leaving it blank disables Microsoft sign-in | Client secret, alongside `MICROSOFT_CLIENT_ID` above. The login page shows the Microsoft button only when both are set on the API and the frontend has the client ID. |
 
 ### Phone push
 
