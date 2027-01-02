@@ -51,7 +51,7 @@
           }}
         >
           {#if plan.organizations.length}
-            <div class="v2-label" style="margin-bottom:8px">Your organisations</div>
+            <div class="v2-label" style="margin-bottom:8px">Your organizations</div>
             {#each plan.organizations as org (org.id)}
               <div class="org">
                 <b>{org.name}</b>
@@ -87,7 +87,7 @@
           {/if}
 
           <p class="v2-sub" style="margin:14px 0">
-            Your name, email, phone and photo are removed. In organisations that stay, your past
+            Your name, email, phone and photo are removed. In organizations that stay, your past
             work is kept under the name “Deleted user”.
           </p>
 

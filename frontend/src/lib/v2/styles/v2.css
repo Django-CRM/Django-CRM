@@ -1859,7 +1859,7 @@ a.v2-stat:hover {
    The four screens that live outside the shell, no sidebar, so they carry the
    tokens through .v2-root directly and centre one card on paper. Same ink,
    slate and Accent as the app: the single Accent per screen is the primary
-   action (Continue with Google, Create organisation), never the chrome.
+   action (Continue with Google, Create organization), never the chrome.
    Choosing an org is navigation, not an action, so those rows stay neutral. */
 .v2-auth {
   min-height: 100vh;
@@ -2049,7 +2049,7 @@ a.v2-stat:hover {
   flex: none;
 }
 
-/* A selectable organisation row on the picker. Neutral: it lifts to a slate
+/* A selectable organization row on the picker. Neutral: it lifts to a slate
    border on hover like every other card, and carries no Accent. */
 .v2-auth-org {
   display: flex;

@@ -4,7 +4,7 @@
    *
    * WHAT A FORM IS, AND WHY THIS PAGE IS CAREFUL
    * A published web form is an endpoint anyone on the internet can post to,
-   * and every accepted post writes a lead or a ticket into this organisation. That is
+   * and every accepted post writes a lead or a ticket into this organization. That is
    * closer to a credential than to a record, which is why creating, editing,
    * publishing and deleting are all admin-only, and why a member sees this
    * list read-only rather than not at all: knowing which forms are live is
@@ -177,7 +177,7 @@
         title="No web forms yet"
         body={data.canManage
           ? 'A web form is a page you embed on your own site. What people fill in becomes a lead or a ticket here, with no login and no copy-pasting.'
-          : 'Nobody has built a web form for this organisation yet. An admin can create one.'}
+          : 'Nobody has built a web form for this organization yet. An admin can create one.'}
       >
         {#snippet actions()}
           {#if data.canManage}

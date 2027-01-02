@@ -1,6 +1,6 @@
 /**
  * Delete your own account. Outside the app's shell, like `/org`, so somebody
- * who belongs to no organisation can still reach it.
+ * who belongs to no organization can still reach it.
  */
 import { fail, redirect } from '@sveltejs/kit';
 import { apiRequest } from '#lib/api-helpers.js';

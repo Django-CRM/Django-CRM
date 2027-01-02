@@ -199,7 +199,7 @@
         {#if show('email')}
           <p class="v2-error">{errors.email}</p>
         {:else}
-          <p class="v2-hint">Has to be unique in this organisation, ignoring capitals.</p>
+          <p class="v2-hint">Has to be unique in this organization, ignoring capitals.</p>
         {/if}
       </div>
       <div class="v2-field">

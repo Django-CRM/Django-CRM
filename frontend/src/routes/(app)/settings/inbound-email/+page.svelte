@@ -588,7 +588,7 @@
             Two checks, and mail has to clear both: AWS signs each notification, and the address has
             to be pinned to the exact SNS topic it was subscribed to. The signature alone proves
             only that some AWS account sent it, so without the pin anyone who learned an address's
-            id could have AWS sign forged mail into this organisation. An admin can enter the pin as
+            id could have AWS sign forged mail into this organization. An admin can enter the pin as
             the address's Topic ARN. Left blank, it is set by the first subscription AWS confirms
             from an AWS account this server allows; a subscription from any other account is
             refused. Only admins can see the ARN, because it carries the AWS account id.

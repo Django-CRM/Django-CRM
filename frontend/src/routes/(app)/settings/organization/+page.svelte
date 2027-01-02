@@ -1,7 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   /**
-   * The organisation itself (read view).
+   * The organization itself (read view).
    *
    * Most of this is the company profile, and the thing worth saying about it
    * is where it ends up: these fields are printed on every invoice and
@@ -252,10 +252,10 @@
             <ShieldAlert size={16} style="color:var(--v2-slate);flex:none;margin-top:2px" />
             <div>
               <div style="font-weight:600;font-size:var(--v2-text-md)">
-                The organisation API key is not here
+                The organization API key is not here
               </div>
               <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:5px 0 0;line-height:1.5">
-                It authenticates as the whole organisation, so it is never rendered on a page you
+                It authenticates as the whole organization, so it is never rendered on a page you
                 can reach by browsing. For per-person programmatic access, use
                 <a href={resolve('settings/api-tokens')} style="color:inherit">API tokens</a>, which
                 can be revoked one at a time.

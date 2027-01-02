@@ -84,7 +84,7 @@
       index anyone with the URL can load.
     -->
     <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:18px;max-width:64ch">
-      The organisation API key is not shown here. Credentials are never rendered on a page you can
+      The organization API key is not shown here. Credentials are never rendered on a page you can
       arrive at by browsing. See
       <a href={resolve('settings/api-tokens')} style="color:inherit">API tokens</a> for how token values
       are handled.

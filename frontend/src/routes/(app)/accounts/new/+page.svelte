@@ -132,7 +132,7 @@
       {#if show('name')}
         <p class="v2-error">{errors.name}</p>
       {:else}
-        <p class="v2-hint">Has to be unique in this organisation, ignoring capitals.</p>
+        <p class="v2-hint">Has to be unique in this organization, ignoring capitals.</p>
       {/if}
     </div>
 

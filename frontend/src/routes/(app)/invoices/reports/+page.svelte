@@ -95,7 +95,7 @@
       <strong>These reports are for administrators.</strong>
       <p>
         Invoiced and collected totals, revenue by month and accounts-receivable aging cover the
-        whole organisation's money, so they are limited to admins. Your own invoices and estimates
+        whole organization's money, so they are limited to admins. Your own invoices and estimates
         are on the <a href={resolve('invoices')}>Invoices</a> and
         <a href={resolve('invoices/estimates')}>Estimates</a> tabs.
       </p>

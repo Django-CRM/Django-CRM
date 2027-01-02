@@ -200,7 +200,7 @@
         <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 0">
           Anyone who has it can see the titles and priorities of your open tasks, without signing
           in. Share it with nobody but your calendar app, and regenerate it if it leaks. It stops
-          working on its own if you leave the organisation or your account is deactivated.
+          working on its own if you leave the organization or your account is deactivated.
         </p>
       </div>
     </div>
