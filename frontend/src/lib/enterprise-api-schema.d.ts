@@ -1078,6 +1078,7 @@ export interface components {
             upload: components["schemas"]["UploadSummary"];
         };
         RealEstateMatch: {
+            can_dismiss: boolean;
             facts: components["schemas"]["RealEstateMatchFact"][];
             /** Format: uuid */
             id: string;

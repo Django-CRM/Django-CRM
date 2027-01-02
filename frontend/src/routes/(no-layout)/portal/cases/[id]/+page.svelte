@@ -28,7 +28,7 @@
   <title>{data.case.name}</title>
 </svelte:head>
 
-<PortalShell>
+<PortalShell signedIn>
   <a class="back" href={resolve('portal/cases')}>Back to your requests</a>
 
   <header class="head">

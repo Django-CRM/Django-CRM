@@ -641,6 +641,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/microsoft/callback/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Handle Microsoft authorization code exchange with PKCE (web). */
+        post: operations["auth_microsoft_callback_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/profile/": {
         parameters: {
             query?: never;
@@ -650,6 +667,29 @@ export interface paths {
         };
         /** @description Profile for the current user in the organization their token names. Org context comes from the token, not from a parameter. */
         get: operations["auth_profile_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/providers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Which optional sign-in providers this deployment has configured.
+         *
+         *     The login page shows a provider's button only when the server has both
+         *     its client ID and secret, which the frontend cannot see for itself: the
+         *     secret never leaves the backend. Booleans only, nothing about the values.
+         */
+        get: operations["auth_providers_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1347,6 +1387,22 @@ export interface paths {
         put?: never;
         post: operations["cases_unmerge"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cases/{id}/viewers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cases_viewers_create"];
+        delete: operations["cases_viewers_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2300,6 +2356,26 @@ export interface paths {
         get: operations["contacts_personal_data_retrieve"];
         put?: never;
         post: operations["contacts_personal_data_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/{id}/unblock-email/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description `POST /api/contacts/<id>/unblock-email/`: try an address that bounced
+         *     again. An admin's, once per address.
+         */
+        post: operations["contacts_unblock_email"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5609,7 +5685,7 @@ export interface paths {
          * @description Stop at the first throttle that refuses, and list the per-client one first.
          *
          *     DRF's `check_throttles` consults every throttle even after one refuses, and
-         *     a `SimpleRateThrottle` records each request it allows. So a request the
+         *     a throttle counts each request it allows. So a request the
          *     per-client limit refused still counted toward the shared one, and a single
          *     address could fill the shared bucket alone and lock every other visitor
          *     out of signing in.
@@ -5805,7 +5881,7 @@ export interface paths {
          * @description Stop at the first throttle that refuses, and list the per-client one first.
          *
          *     DRF's `check_throttles` consults every throttle even after one refuses, and
-         *     a `SimpleRateThrottle` records each request it allows. So a request the
+         *     a throttle counts each request it allows. So a request the
          *     per-client limit refused still counted toward the shared one, and a single
          *     address could fill the shared bucket alone and lock every other visitor
          *     out of signing in.
@@ -5828,7 +5904,7 @@ export interface paths {
          * @description Stop at the first throttle that refuses, and list the per-client one first.
          *
          *     DRF's `check_throttles` consults every throttle even after one refuses, and
-         *     a `SimpleRateThrottle` records each request it allows. So a request the
+         *     a throttle counts each request it allows. So a request the
          *     per-client limit refused still counted toward the shared one, and a single
          *     address could fill the shared bucket alone and lock every other visitor
          *     out of signing in.
@@ -5853,7 +5929,7 @@ export interface paths {
          * @description Stop at the first throttle that refuses, and list the per-client one first.
          *
          *     DRF's `check_throttles` consults every throttle even after one refuses, and
-         *     a `SimpleRateThrottle` records each request it allows. So a request the
+         *     a throttle counts each request it allows. So a request the
          *     per-client limit refused still counted toward the shared one, and a single
          *     address could fill the shared bucket alone and lock every other visitor
          *     out of signing in.
@@ -6676,8 +6752,26 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description Stop at the first throttle that refuses, and list the per-client one first.
+         *
+         *     DRF's `check_throttles` consults every throttle even after one refuses, and
+         *     a throttle counts each request it allows. So a request the
+         *     per-client limit refused still counted toward the shared one, and a single
+         *     address could fill the shared bucket alone and lock every other visitor
+         *     out of signing in.
+         */
         get: operations["users_retrieve"];
         put?: never;
+        /**
+         * @description Stop at the first throttle that refuses, and list the per-client one first.
+         *
+         *     DRF's `check_throttles` consults every throttle even after one refuses, and
+         *     a throttle counts each request it allows. So a request the
+         *     per-client limit refused still counted toward the shared one, and a single
+         *     address could fill the shared bucket alone and lock every other visitor
+         *     out of signing in.
+         */
         post: operations["users_create"];
         delete?: never;
         options?: never;
@@ -7960,6 +8054,10 @@ export interface components {
             timezone: string;
             role?: components["schemas"]["ProfileRoleEnum"];
             is_organization_admin?: boolean;
+        };
+        AuthProvidersResponse: {
+            google: boolean;
+            microsoft: boolean;
         };
         AutomationButtonListResponse: {
             results: components["schemas"]["Button"][];
@@ -9356,6 +9454,19 @@ export interface components {
             /** Format: email */
             user__email: string;
         };
+        CaseViewer: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            replying: boolean;
+        };
+        CaseViewersResponse: {
+            viewers: components["schemas"]["CaseViewer"][];
+        };
+        CaseViewingRequest: {
+            /** @default false */
+            replying?: boolean;
+        };
         CaseWatchResponse: {
             watching: boolean;
             subscribed_via: string;
@@ -9863,6 +9974,8 @@ export interface components {
             colleagues: components["schemas"]["ContactColleague"][];
             custom_field_definitions: components["schemas"]["CustomFieldDefinition"][];
             can_delete: boolean;
+            email_blocked: (components["schemas"]["EmailBlockedEnum"] | components["schemas"]["NullEnum"]) | null;
+            can_unblock_email: boolean;
         };
         ContactImportCommitRequestRequest: {
             /** @description "auto" to guess, or JSON of column index to field name. */
@@ -9997,6 +10110,10 @@ export interface components {
             readonly id: string;
             first_name: string;
             last_name: string;
+        };
+        ContactUnblockEmailResponse: {
+            error: boolean;
+            message: string;
         };
         ContactUpdateResponse: {
             error: boolean;
@@ -11089,6 +11206,12 @@ export interface components {
         DuplicatesResponse: {
             duplicates: components["schemas"]["DuplicateHit"][];
         };
+        /**
+         * @description * `undeliverable` - undeliverable
+         *     * `unsubscribed` - unsubscribed
+         * @enum {string}
+         */
+        EmailBlockedEnum: "undeliverable" | "unsubscribed";
         EmailLogAddressResponse: {
             /** @description Whether this server can receive email for you. */
             available: boolean;
@@ -11360,8 +11483,6 @@ export interface components {
             signature_kind: components["schemas"]["SignatureKindEnum"] | components["schemas"]["BlankEnum"];
             signature_strokes: unknown;
             accepted_email_confirmed: boolean;
-            /** Signing Code */
-            signing_secret: unknown;
             introduction: string;
             /**
              * Deposit (%)
@@ -13857,6 +13978,29 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        MicrosoftOAuthError: {
+            error: string;
+        };
+        MicrosoftOAuthRequestRequest: {
+            code: string;
+            code_verifier: string;
+            redirect_uri: string;
+            nonce: string;
+        };
+        MicrosoftOAuthResponse: {
+            access_token: string;
+            refresh_token: string;
+            user: components["schemas"]["MicrosoftOAuthUser"];
+        };
+        MicrosoftOAuthUnavailable: {
+            error: string;
+        };
+        MicrosoftOAuthUser: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+        };
         /**
          * @description * `status` - status
          *     * `pipeline` - pipeline
@@ -14320,17 +14464,14 @@ export interface components {
         /**
          * @description A document's deal, defined here to avoid a circular import.
          *
-         *     Null while Deals is off; `keep_hidden_deal` keeps that null from erasing it.
+         *     Only what names it: whoever opens the document may not be able to open the
+         *     deal, so its amount and stage are left to the deal itself. Null while Deals is off; `keep_hidden_deal` keeps that null from erasing it.
          */
         OpportunityMinimal: {
             /** Format: uuid */
             readonly id: string;
             /** Opportunity Name */
             name: string;
-            /** Format: decimal */
-            amount: string | null;
-            stage: string;
-            currency: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
         };
         OpportunityMoveResponse: {
             error: boolean;
@@ -20657,6 +20798,55 @@ export interface operations {
             };
         };
     };
+    auth_microsoft_callback_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MicrosoftOAuthRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MicrosoftOAuthRequestRequest"];
+                "multipart/form-data": components["schemas"]["MicrosoftOAuthRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MicrosoftOAuthResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MicrosoftOAuthError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionPending"];
+                };
+            };
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MicrosoftOAuthUnavailable"];
+                };
+            };
+        };
+    };
     auth_profile_retrieve: {
         parameters: {
             query?: never;
@@ -20672,6 +20862,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileDetail"];
+                };
+            };
+        };
+    };
+    auth_providers_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthProvidersResponse"];
                 };
             };
         };
@@ -22270,6 +22479,53 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CaseUnmergeResponse"];
                 };
+            };
+        };
+    };
+    cases_viewers_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CaseViewingRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CaseViewingRequest"];
+                "multipart/form-data": components["schemas"]["CaseViewingRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseViewersResponse"];
+                };
+            };
+        };
+    };
+    cases_viewers_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -24278,6 +24534,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonErasureResponse"];
+                };
+            };
+        };
+    };
+    contacts_unblock_email: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactUnblockEmailResponse"];
                 };
             };
         };

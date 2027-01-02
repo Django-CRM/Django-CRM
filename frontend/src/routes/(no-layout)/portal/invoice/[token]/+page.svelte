@@ -33,7 +33,7 @@
    */
   import PortalShell from '#lib/v2/components/PortalShell.svelte';
   import PortalLineItems from '#lib/v2/components/PortalLineItems.svelte';
-  import { money, longDate } from '#lib/v2/format.js';
+  import { daysUntil, money, longDate } from '#lib/v2/format.js';
   import { Download, CheckCircle2 } from '@lucide/svelte';
   import type { PageProps } from './$types';
 
@@ -43,11 +43,7 @@
   let token = $derived(data.token);
 
   /** Whole days from today to the due date. Negative means it has passed. */
-  let daysToDue = $derived.by(() => {
-    if (!inv.due_date) return null;
-    const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-    return Math.round((startOfDay(new Date(inv.due_date)) - startOfDay(new Date())) / 86400000);
-  });
+  let daysToDue = $derived(daysUntil(inv.due_date));
 
   /**
    * The customer-facing state, derived from money and dates only, never from

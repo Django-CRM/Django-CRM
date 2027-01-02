@@ -14,10 +14,12 @@
    * the component and nowhere else, the sibling `(no-layout)` routes (login,
    * bounce) are untouched.
    */
+  import { resolve } from '$app/paths';
   import '#lib/v2/styles/v2.css';
   import type { Snippet } from 'svelte';
 
-  let { children }: { children: Snippet } = $props();
+  /** `signedIn` on the pages behind a portal sign-in, which offer a way out. */
+  let { children, signedIn = false }: { children: Snippet; signedIn?: boolean } = $props();
 </script>
 
 <svelte:head>
@@ -27,6 +29,11 @@
 
 <div class="v2-root v2-public">
   <main class="v2-public-main">
+    {#if signedIn}
+      <form method="POST" action={resolve('portal/logout')} class="v2-public-out">
+        <button type="submit">Sign out</button>
+      </form>
+    {/if}
     {@render children()}
   </main>
 </div>
@@ -45,6 +52,21 @@
     max-width: 720px;
     margin: 0 auto;
     padding: 40px 20px 64px;
+  }
+  .v2-public-out {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 4px;
+  }
+  .v2-public-out button {
+    min-height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--v2-ink);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
   }
   @media (max-width: 640px) {
     .v2-public-main {

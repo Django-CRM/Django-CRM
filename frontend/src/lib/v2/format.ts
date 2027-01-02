@@ -85,6 +85,17 @@ function parseIso(value: IsoInput) {
 }
 
 /**
+ * Whole days from today to a date, both on the reader's calendar. Negative once
+ * it has passed, null without one.
+ */
+export function daysUntil(iso: IsoInput, now = new Date()) {
+  const d = parseIso(iso);
+  if (!d) return null;
+  const startOfDay = (x: Date) => Date.UTC(x.getFullYear(), x.getMonth(), x.getDate());
+  return (startOfDay(d) - startOfDay(now)) / 86400000;
+}
+
+/**
  * ISO date → "8 Aug", or "8 Aug 2023" when it is not this year, otherwise a
  * deal closed three years ago reads as if it closed last week.
  * Returns an em dash for null so table cells never collapse.

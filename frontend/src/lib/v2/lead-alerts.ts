@@ -1,9 +1,10 @@
+import { plural } from '#lib/v2/format.js';
 import { missingOptions } from '#lib/v2/pickers.js';
 
 export const REMINDER_CHOICES = [5, 15, 30, 60];
 
 export function reminderLabel(minutes: number | null | undefined): string {
-  return minutes ? `${minutes} minutes` : 'Off';
+  return minutes ? `${minutes} ${plural(minutes, 'minute', 'minutes')}` : 'Off';
 }
 
 /**

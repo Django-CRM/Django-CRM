@@ -456,6 +456,14 @@ describe('the retainer panel', () => {
     expect(panel.ended).toBe('Ended after December 2026');
   });
 
+  it('uses singular hour when the allowance is 1', () => {
+    const panel = retainerPanel({
+      ...p,
+      usage: { ...p.usage, used_hours: 0.5, available_hours: 1, overage_hours: 0 }
+    });
+    expect(panel.usage).toBe('0.5 of 1 hour used in October 2026');
+  });
+
   it('has no usage line until the API sends a month', () => {
     expect(retainerPanel({ ...p, usage: null }).usage).toBeNull();
   });

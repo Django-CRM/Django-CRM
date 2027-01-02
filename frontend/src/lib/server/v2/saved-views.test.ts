@@ -231,6 +231,24 @@ describe('savedViewActions', () => {
     expect(apiRequest.mock.calls[1][1].body.filters).toEqual({ priority: ['High'] });
   });
 
+  it.each(['saveView', 'renameView', 'deleteView'] as const)(
+    '%s refuses filters no list page has, at once and before the API is asked',
+    async (action) => {
+      const form = new FormData();
+      form.set('name', 'x');
+      form.set('id', VIEW);
+      form.set('query', 'a&'.repeat(3_000_000));
+      const url = new URL(`http://app.test/leads?/${action}`);
+      const request = new Request(url, { method: 'POST', body: form });
+      const started = performance.now();
+      await expect(
+        savedViewActions('leads')[action]({ request, cookies, url } as any)
+      ).rejects.toMatchObject({ status: 413 });
+      expect(performance.now() - started).toBeLessThan(2000);
+      expect(apiRequest).not.toHaveBeenCalled();
+    }
+  );
+
   it('refuses a blank name without calling the API', async () => {
     const result = await actions.saveView(post({ name: '  ', query: '' }));
     expect(result.status).toBe(400);
