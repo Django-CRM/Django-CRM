@@ -36,6 +36,7 @@ const corePaths = {
   '/help/:id',
   '/more/profile',
   '/more/team',
+  '/more/profile/booking',
   '/more/profile/tokens',
   '/more/settings',
   '/more/settings/custom-fields',

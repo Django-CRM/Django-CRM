@@ -207,6 +207,12 @@ class ApiConfig {
   /// session-only server-side: no API token can reach it.
   static String get calendarFeed => '$apiBaseUrl/profile/calendar-feed/';
 
+  /// Your booking link and the meetings booked with it (hosted only).
+  static String get bookings => '$apiBaseUrl/bookings/';
+  static String get bookingPage => '$apiBaseUrl/bookings/page/';
+  static String get bookingNewLink => '$apiBaseUrl/bookings/page/new-link/';
+  static String bookingCancel(String id) => '$apiBaseUrl/bookings/$id/cancel/';
+
   /// Your private address that logs the email you copy to it.
   static String get emailLog => '$apiBaseUrl/profile/email-log/';
 
