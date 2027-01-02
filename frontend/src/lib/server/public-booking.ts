@@ -38,7 +38,7 @@ async function call<T>(event: Event, path: string, body?: object): Promise<Answe
     ...(body ? { body: JSON.stringify(body) } : {})
   });
   if (response.status === 404) throw error(404, 'This booking link does not work any more.');
-  const answer = await response.json().catch(() => null);
+  const answer: unknown = await response.json().catch(() => null);
   if (response.ok) return { ok: true, data: answer as T };
   const message =
     response.status === 429 ? BUSY : response.status < 500 ? sentence(answer) || FAILED : FAILED;
