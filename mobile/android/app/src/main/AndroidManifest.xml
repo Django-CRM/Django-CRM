@@ -1,6 +1,15 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Android 13 and later ask before showing lead alert pushes. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
+    <!-- MSAL's browser-delegated Microsoft sign-in -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+
+    <!-- MSAL declares NFC for its broker flows; this app never uses it. -->
+    <uses-permission android:name="android.permission.NFC"
+        tools:node="remove"/>
 
     <!--
         Auto Backup is off deliberately. It defaults to on, which uploaded the
@@ -37,6 +46,24 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <!-- MSAL returns from the browser/Authenticator to this activity.
+             The path is the base64 signature hash of the signing key,
+             supplied at build time (-PMSAL_SIGNATURE_HASH=...) because it
+             differs between debug and release keys; the same hash is in
+             the redirect URI registered in Entra ID. -->
+        <activity
+            android:name="com.microsoft.identity.client.BrowserTabActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:host="io.bottlecrm"
+                    android:path="/${msalSignatureHash}"
+                    android:scheme="msauth"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

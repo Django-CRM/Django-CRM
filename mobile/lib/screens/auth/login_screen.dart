@@ -4,13 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../config/api_config.dart';
 import '../../core/theme/theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../routes/app_router.dart';
+import '../../services/auth_service.dart';
 
 /// Login Screen
 ///
-/// Two passwordless paths: Google Sign-In or magic-link OTP code.
+/// Passwordless paths: Google Sign-In, Microsoft Sign-In when this build
+/// and the server both have it configured, or magic-link OTP code.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -21,6 +24,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen>
     with SingleTickerProviderStateMixin {
   bool _isLoading = false;
+  bool _microsoftAvailable = false;
 
   late AnimationController _animController;
   late Animation<double> _fadeAnimation;
@@ -49,6 +53,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
 
     _animController.forward();
+    _loadProviders();
+  }
+
+  /// The Microsoft button appears only when this build carries a client
+  /// ID and the server reports its own Microsoft settings filled in, the
+  /// same rule the web login page follows.
+  Future<void> _loadProviders() async {
+    if (ApiConfig.microsoftClientId.isEmpty) return;
+    final providers = await AuthService().configuredProviders();
+    if (mounted && providers.contains('microsoft')) {
+      setState(() => _microsoftAvailable = true);
+    }
   }
 
   @override
@@ -81,10 +97,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     return r;
   }
 
-  Future<void> _handleGoogleSignIn() async {
+  Future<void> _handleGoogleSignIn() =>
+      _handleProviderSignIn(
+        () => ref.read(authProvider.notifier).signInWithGoogle(),
+      );
+
+  Future<void> _handleMicrosoftSignIn() => _handleProviderSignIn(
+    () => ref.read(authProvider.notifier).signInWithMicrosoft(),
+  );
+
+  Future<void> _handleProviderSignIn(Future<bool> Function() signIn) async {
     setState(() => _isLoading = true);
 
-    final success = await ref.read(authProvider.notifier).signInWithGoogle();
+    final success = await signIn();
 
     if (mounted) {
       setState(() => _isLoading = false);
@@ -136,6 +161,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           _buildHeader(),
                           const Spacer(flex: 4),
                           _buildGoogleButton(),
+                          if (_microsoftAvailable) ...[
+                            const SizedBox(height: 12),
+                            _buildMicrosoftButton(),
+                          ],
                           const SizedBox(height: 12),
                           _buildMagicLinkButton(),
                           const Spacer(flex: 2),
@@ -243,6 +272,68 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   Text(
                     'Continue with Google',
                     style: AppTypography.button.copyWith(color: Colors.white),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _buildMicrosoftButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: OutlinedButton(
+        onPressed: _isLoading ? null : _handleMicrosoftSignIn,
+        style: ButtonStyle(
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.pressed)) {
+              return const BorderSide(color: AppColors.gray400);
+            }
+            return const BorderSide(color: AppColors.border);
+          }),
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.pressed)) return AppColors.gray50;
+            return Colors.transparent;
+          }),
+          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+        child: _isLoading
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Microsoft's four-square mark, drawn rather than shipped
+                  // as an asset the way the web button's SVG is.
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: GridView.count(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 2,
+                      crossAxisSpacing: 2,
+                      physics: const NeverScrollableScrollPhysics(),
+                      children: const [
+                        ColoredBox(color: Color(0xFFF25022)),
+                        ColoredBox(color: Color(0xFF7FBA00)),
+                        ColoredBox(color: Color(0xFF00A4EF)),
+                        ColoredBox(color: Color(0xFFFFB900)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    'Continue with Microsoft',
+                    style: AppTypography.button.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ],
               ),

@@ -175,6 +175,43 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  /// Sign in with Microsoft (MSAL on the phone, ID token to the API)
+  Future<bool> signInWithMicrosoft() async {
+    debugPrint('AuthNotifier: Starting Microsoft sign-in...');
+
+    state = state.copyWith(isLoading: true, clearError: true);
+
+    try {
+      final success = await _authService.signInWithMicrosoft();
+
+      if (success) {
+        state = state.copyWith(
+          isLoading: false,
+          isAuthenticated: true,
+          user: _authService.currentUser,
+          organizations: _authService.organizations,
+          clearSelectedOrganization: true,
+        );
+        debugPrint('AuthNotifier: Microsoft sign-in successful');
+        return true;
+      } else {
+        state = state.copyWith(
+          isLoading: false,
+          error: 'Sign-in was cancelled or failed. Please try again.',
+        );
+        debugPrint('AuthNotifier: Microsoft sign-in failed');
+        return false;
+      }
+    } catch (e) {
+      debugPrint('AuthNotifier: Microsoft sign-in error: $e');
+      state = state.copyWith(
+        isLoading: false,
+        error: 'An error occurred during sign-in: ${e.toString()}',
+      );
+      return false;
+    }
+  }
+
   /// See [AuthService.deactivated].
   api.DeletionPending? get deactivated => _authService.deactivated;
 

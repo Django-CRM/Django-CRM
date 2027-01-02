@@ -22,6 +22,7 @@ from common.views.auth_views import (
     MagicLinkVerifyCodeView,
     MagicLinkVerifyView,
     MeView,
+    MicrosoftIdTokenView,
     MicrosoftOAuthCallbackView,
     OrgAwareTokenRefreshView,
     OrgSwitchView,
@@ -135,6 +136,8 @@ urlpatterns = [
         MicrosoftOAuthCallbackView.as_view(),
         name="microsoft_oauth_callback",
     ),
+    # Microsoft ID token auth for mobile apps (MSAL)
+    path("auth/microsoft/", MicrosoftIdTokenView.as_view(), name="microsoft_id_token"),
     # Which optional providers are configured, for the login page's buttons
     path("auth/providers/", AuthProvidersView.as_view(), name="auth_providers"),
     # Magic link (passwordless) authentication

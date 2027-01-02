@@ -42,6 +42,13 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
+        // Base64 signature hash of the signing key, for MSAL's Android
+        // redirect URI (see AndroidManifest.xml). Empty until a build
+        // passes -PMSAL_SIGNATURE_HASH=<hash>; Microsoft sign-in stays
+        // off in builds without a client ID anyway.
+        manifestPlaceholders["msalSignatureHash"] =
+            providers.gradleProperty("MSAL_SIGNATURE_HASH").orElse("").get()
+
     }
 
     signingConfigs {
