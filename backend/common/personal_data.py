@@ -5,7 +5,8 @@ to it that share its email or phone, so a converted lead comes with the contact
 it became. Records of a switched-off module are included: they are still held.
 
 A new link to `Contact` or `Lead` must be added to `SECTIONS`; a test walks the
-models and fails until it is.
+models and fails until it is. An installed app adds its own with
+`register_section`.
 """
 
 import json
@@ -39,6 +40,8 @@ class Section:
     contact: str = ""
     lead: str = ""
     case: str = ""
+    # A column holding the person's email address, where the row may have no link.
+    email: str = ""
     # Rows that belong to each one, as {key: related name}.
     children: tuple[tuple[str, str], ...] = ()
 
@@ -74,6 +77,35 @@ SECTIONS = (
     Section("webhook_enquiries", "leads.LeadIntakeEvent", lead="lead"),
     Section("portal_sign_ins", "common.PortalLoginToken", contact="contact"),
 )
+
+_registered: list[Section] = []
+
+
+def register_section(section):
+    """Export an installed app's rows with the person, and delete them when the
+    person is erased. For its `AppConfig.ready`. Idempotent."""
+    if section not in _registered:
+        _registered.append(section)
+
+
+def _rows_of(section, org, held):
+    """The rows `section` holds on the people in `held`, `{kind: records}`."""
+    match = Q(pk__in=[])
+    for kind, records in held.items():
+        if link := getattr(section, kind):
+            match |= Q(**{f"{link}__in": records})
+    if section.email:
+        for person in (*held["contact"], *held["lead"]):
+            if person.email:
+                match |= Q(**{f"{section.email}__iexact": person.email})
+    model = apps.get_model(section.model)
+    return model.objects.filter(match, org=org).distinct()
+
+
+def registered_rows(org, contacts, leads):
+    """A queryset for each registered section, for `personal_erasure`."""
+    held = {"contact": contacts, "lead": leads}
+    return [_rows_of(section, org, held) for section in _registered]
 
 
 def person_records(record):
@@ -181,13 +213,8 @@ def collect(record):
         "tickets": _on(tickets, names),
     }
     held = {"contact": contacts, "lead": leads, "case": tickets}
-    for section in SECTIONS:
-        match = Q(pk__in=[])
-        for kind, records in held.items():
-            if link := getattr(section, kind):
-                match |= Q(**{f"{link}__in": records})
-        model = apps.get_model(section.model)
-        rows = model.objects.filter(match, org=org).distinct()
+    for section in (*SECTIONS, *_registered):
+        rows = _rows_of(section, org, held)
         data[section.name] = [
             {
                 **_plain(row, names),

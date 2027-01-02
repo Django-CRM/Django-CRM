@@ -68,6 +68,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bookings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bookings_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookings/page/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bookings_page_retrieve"];
+        put: operations["bookings_page_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookings/page/new-link/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["bookings_page_new_link_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bookings/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["bookings_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connected-apps/": {
         parameters: {
             query?: never;
@@ -452,6 +516,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/booking/manage/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_booking_manage_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/booking/manage/{token}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["public_booking_manage_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/booking/manage/{token}/move/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["public_booking_manage_move_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/booking/pages/{slug}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_booking_pages_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/booking/pages/{slug}/book/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["public_booking_pages_book_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/real-estate/matches/{record_id}/": {
         parameters: {
             query?: never;
@@ -606,6 +750,81 @@ export interface components {
         };
         /** @enum {string} */
         BillingStateCodeEnum: "free" | "past_due" | "ending" | "changing" | "active";
+        BookRequest: {
+            /** Format: email */
+            email: string;
+            name: string;
+            /** @default  */
+            note?: string;
+            /** @default  */
+            phone?: string;
+            /** Format: date-time */
+            start: string;
+            timezone: string;
+            /** @default  */
+            website?: string;
+        };
+        Booked: {
+            /** Format: date-time */
+            ends_at: string;
+            /** Format: date-time */
+            starts_at: string;
+        };
+        Booking: {
+            readonly can_cancel: boolean;
+            /** Format: uuid */
+            readonly contact: string | null;
+            /** Format: date-time */
+            readonly ends_at: string;
+            /** Format: email */
+            readonly guest_email: string;
+            readonly guest_name: string;
+            readonly guest_phone: string;
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly lead: string | null;
+            readonly note: string;
+            /** Format: date-time */
+            readonly starts_at: string;
+            readonly status: components["schemas"]["BookingStatusEnum"];
+        };
+        BookingListResponse: {
+            bookings: components["schemas"]["Booking"][];
+            count: number;
+        };
+        BookingPage: {
+            readonly available: boolean;
+            readonly calendar_error: string;
+            /** Format: date-time */
+            readonly calendar_read_at: string | null;
+            days_ahead: number;
+            duration_minutes: components["schemas"]["DurationMinutesEnum"];
+            readonly exists: boolean;
+            gap_minutes: components["schemas"]["GapMinutesEnum"];
+            readonly has_calendar: boolean;
+            hours: components["schemas"]["OpenHours"][];
+            is_active: boolean;
+            location: string;
+            message: string;
+            notice_hours: number;
+            timezone: string;
+            readonly url: string;
+        };
+        BookingPageRequest: {
+            calendar_url?: string;
+            days_ahead: number;
+            duration_minutes: components["schemas"]["DurationMinutesEnum"];
+            gap_minutes: components["schemas"]["GapMinutesEnum"];
+            hours: components["schemas"]["OpenHoursRequest"][];
+            is_active: boolean;
+            location: string;
+            message: string;
+            notice_hours: number;
+            timezone: string;
+        };
+        /** @enum {string} */
+        BookingStatusEnum: "booked" | "cancelled";
         /** @enum {string} */
         ColorEnum: "gray" | "red" | "orange" | "amber" | "yellow" | "lime" | "green" | "emerald" | "teal" | "cyan" | "sky" | "blue" | "indigo" | "violet" | "purple" | "fuchsia" | "pink" | "rose";
         Comment: {
@@ -910,6 +1129,8 @@ export interface components {
             id: string;
             name: string;
         };
+        /** @enum {integer} */
+        DurationMinutesEnum: 15 | 20 | 30 | 45 | 60 | 90 | 120;
         FieldCreateRequest: {
             /** @default 0 */
             display_order?: number;
@@ -922,6 +1143,8 @@ export interface components {
             options?: unknown;
             target?: string;
         };
+        /** @enum {integer} */
+        GapMinutesEnum: 0 | 5 | 10 | 15 | 30 | 60;
         ImportColumn: {
             field: string | null;
             header: string;
@@ -949,6 +1172,10 @@ export interface components {
             message: string;
             row: number;
         };
+        MoveRequest: {
+            /** Format: date-time */
+            start: string;
+        };
         /** @enum {unknown} */
         NullEnum: null;
         ObjectCreateRequest: {
@@ -958,6 +1185,18 @@ export interface components {
             label_plural: string;
             name_label?: string;
             record_access?: components["schemas"]["RecordAccessEnum"];
+        };
+        OpenHours: {
+            /** Format: time */
+            close: string | null;
+            /** Format: time */
+            open: string | null;
+        };
+        OpenHoursRequest: {
+            /** Format: time */
+            close: string | null;
+            /** Format: time */
+            open: string | null;
         };
         PatchedCustomRecordNoteRequest: {
             comment?: string;
@@ -1076,6 +1315,27 @@ export interface components {
         PrivateAppUploadResponse: {
             preview: components["schemas"]["Preview"];
             upload: components["schemas"]["UploadSummary"];
+        };
+        PublicBooking: {
+            can_cancel: boolean;
+            /** Format: date-time */
+            ends_at: string;
+            guest_timezone: string;
+            host_name: string;
+            location: string;
+            org_name: string;
+            starts: string[];
+            /** Format: date-time */
+            starts_at: string;
+            status: components["schemas"]["BookingStatusEnum"];
+        };
+        PublicPage: {
+            duration_minutes: number;
+            host_name: string;
+            message: string;
+            org_name: string;
+            starts: string[];
+            timezone: string;
         };
         RealEstateMatch: {
             can_dismiss: boolean;
@@ -1317,6 +1577,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillingRedirect"];
+                };
+            };
+        };
+    };
+    bookings_retrieve: {
+        parameters: {
+            query?: {
+                past?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingListResponse"];
+                };
+            };
+        };
+    };
+    bookings_page_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingPage"];
+                };
+            };
+        };
+    };
+    bookings_page_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingPageRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BookingPageRequest"];
+                "multipart/form-data": components["schemas"]["BookingPageRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingPage"];
+                };
+            };
+        };
+    };
+    bookings_page_new_link_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingPage"];
+                };
+            };
+        };
+    };
+    bookings_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
                 };
             };
         };
@@ -2258,6 +2623,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PrivateAppDetail"];
+                };
+            };
+        };
+    };
+    public_booking_manage_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicBooking"];
+                };
+            };
+        };
+    };
+    public_booking_manage_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicBooking"];
+                };
+            };
+        };
+    };
+    public_booking_manage_move_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MoveRequest"];
+                "multipart/form-data": components["schemas"]["MoveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicBooking"];
+                };
+            };
+        };
+    };
+    public_booking_pages_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPage"];
+                };
+            };
+        };
+    };
+    public_booking_pages_book_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["BookRequest"];
+                "multipart/form-data": components["schemas"]["BookRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booked"];
                 };
             };
         };

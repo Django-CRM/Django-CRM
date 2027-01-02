@@ -18,6 +18,24 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'POST': <String>{'plan'},
   },
   '/api/billing/portal/': {'POST': <String>{}},
+  '/api/bookings/': {'GET': <String>{}},
+  '/api/bookings/page/': {
+    'GET': <String>{},
+    'PUT': <String>{
+      'calendar_url',
+      'days_ahead',
+      'duration_minutes',
+      'gap_minutes',
+      'hours',
+      'is_active',
+      'location',
+      'message',
+      'notice_hours',
+      'timezone',
+    },
+  },
+  '/api/bookings/page/new-link/': {'POST': <String>{}},
+  '/api/bookings/{id}/cancel/': {'POST': <String>{}},
   '/api/connected-apps/': {
     'GET': <String>{},
     'POST': <String>{'kind', 'name', 'scopes'},
@@ -117,6 +135,23 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   },
   '/api/private-apps/{app_id}/remove/': {'POST': <String>{}},
   '/api/private-apps/{app_id}/replace-key/': {'POST': <String>{}},
+  '/api/public/booking/manage/{token}/': {'GET': <String>{}},
+  '/api/public/booking/manage/{token}/cancel/': {'POST': <String>{}},
+  '/api/public/booking/manage/{token}/move/': {
+    'POST': <String>{'start'},
+  },
+  '/api/public/booking/pages/{slug}/': {'GET': <String>{}},
+  '/api/public/booking/pages/{slug}/book/': {
+    'POST': <String>{
+      'email',
+      'name',
+      'note',
+      'phone',
+      'start',
+      'timezone',
+      'website',
+    },
+  },
   '/api/real-estate/matches/{record_id}/': {'GET': <String>{}},
   '/api/real-estate/matches/{record_id}/dismissed/{other_id}/': {
     'PUT': <String>{},
@@ -276,6 +311,141 @@ class BillingState {
   final Map<String, dynamic> json;
   final String? code;
   final String? sentence;
+}
+
+class Booked {
+  const Booked(this.json, {this.endsAt, this.startsAt});
+
+  factory Booked.fromJson(Map<String, dynamic> json) => Booked(
+    json,
+    endsAt: _string(json['ends_at']),
+    startsAt: _string(json['starts_at']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? endsAt;
+  final String? startsAt;
+}
+
+class Booking {
+  const Booking(
+    this.json, {
+    this.canCancel,
+    this.contact,
+    this.endsAt,
+    this.guestEmail,
+    this.guestName,
+    this.guestPhone,
+    this.id,
+    this.lead,
+    this.note,
+    this.startsAt,
+    this.status,
+  });
+
+  factory Booking.fromJson(Map<String, dynamic> json) => Booking(
+    json,
+    canCancel: _bool(json['can_cancel']),
+    contact: _string(json['contact']),
+    endsAt: _string(json['ends_at']),
+    guestEmail: _string(json['guest_email']),
+    guestName: _string(json['guest_name']),
+    guestPhone: _string(json['guest_phone']),
+    id: _string(json['id']),
+    lead: _string(json['lead']),
+    note: _string(json['note']),
+    startsAt: _string(json['starts_at']),
+    status: _string(json['status']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? canCancel;
+  final String? contact;
+  final String? endsAt;
+  final String? guestEmail;
+  final String? guestName;
+  final String? guestPhone;
+  final String? id;
+  final String? lead;
+  final String? note;
+  final String? startsAt;
+  final String? status;
+}
+
+class BookingListResponse {
+  const BookingListResponse(this.json, {this.bookings, this.count});
+
+  factory BookingListResponse.fromJson(Map<String, dynamic> json) =>
+      BookingListResponse(
+        json,
+        bookings: _list(json['bookings'], (v) => _object(v, Booking.fromJson)),
+        count: _int(json['count']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<Booking>? bookings;
+  final int? count;
+}
+
+class BookingPage {
+  const BookingPage(
+    this.json, {
+    this.available,
+    this.calendarError,
+    this.calendarReadAt,
+    this.daysAhead,
+    this.durationMinutes,
+    this.exists,
+    this.gapMinutes,
+    this.hasCalendar,
+    this.hours,
+    this.isActive,
+    this.location,
+    this.message,
+    this.noticeHours,
+    this.timezone,
+    this.url,
+  });
+
+  factory BookingPage.fromJson(Map<String, dynamic> json) => BookingPage(
+    json,
+    available: _bool(json['available']),
+    calendarError: _string(json['calendar_error']),
+    calendarReadAt: _string(json['calendar_read_at']),
+    daysAhead: _int(json['days_ahead']),
+    durationMinutes: _int(json['duration_minutes']),
+    exists: _bool(json['exists']),
+    gapMinutes: _int(json['gap_minutes']),
+    hasCalendar: _bool(json['has_calendar']),
+    hours: _list(json['hours'], (v) => _object(v, OpenHours.fromJson)),
+    isActive: _bool(json['is_active']),
+    location: _string(json['location']),
+    message: _string(json['message']),
+    noticeHours: _int(json['notice_hours']),
+    timezone: _string(json['timezone']),
+    url: _string(json['url']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? available;
+  final String? calendarError;
+  final String? calendarReadAt;
+  final int? daysAhead;
+  final int? durationMinutes;
+  final bool? exists;
+  final int? gapMinutes;
+  final bool? hasCalendar;
+  final List<OpenHours>? hours;
+  final bool? isActive;
+  final String? location;
+  final String? message;
+  final int? noticeHours;
+  final String? timezone;
+  final String? url;
 }
 
 class Comment {
@@ -1339,6 +1509,21 @@ class ImportSkippedRow {
   final int? row;
 }
 
+class OpenHours {
+  const OpenHours(this.json, {this.close, this.open});
+
+  factory OpenHours.fromJson(Map<String, dynamic> json) => OpenHours(
+    json,
+    close: _string(json['close']),
+    open: _string(json['open']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? close;
+  final String? open;
+}
+
 class Preview {
   const Preview(
     this.json, {
@@ -1681,6 +1866,77 @@ class PrivateAppUploadResponse {
   final Map<String, dynamic> json;
   final Preview? preview;
   final UploadSummary? upload;
+}
+
+class PublicBooking {
+  const PublicBooking(
+    this.json, {
+    this.canCancel,
+    this.endsAt,
+    this.guestTimezone,
+    this.hostName,
+    this.location,
+    this.orgName,
+    this.starts,
+    this.startsAt,
+    this.status,
+  });
+
+  factory PublicBooking.fromJson(Map<String, dynamic> json) => PublicBooking(
+    json,
+    canCancel: _bool(json['can_cancel']),
+    endsAt: _string(json['ends_at']),
+    guestTimezone: _string(json['guest_timezone']),
+    hostName: _string(json['host_name']),
+    location: _string(json['location']),
+    orgName: _string(json['org_name']),
+    starts: _list(json['starts'], _string),
+    startsAt: _string(json['starts_at']),
+    status: _string(json['status']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? canCancel;
+  final String? endsAt;
+  final String? guestTimezone;
+  final String? hostName;
+  final String? location;
+  final String? orgName;
+  final List<String>? starts;
+  final String? startsAt;
+  final String? status;
+}
+
+class PublicPage {
+  const PublicPage(
+    this.json, {
+    this.durationMinutes,
+    this.hostName,
+    this.message,
+    this.orgName,
+    this.starts,
+    this.timezone,
+  });
+
+  factory PublicPage.fromJson(Map<String, dynamic> json) => PublicPage(
+    json,
+    durationMinutes: _int(json['duration_minutes']),
+    hostName: _string(json['host_name']),
+    message: _string(json['message']),
+    orgName: _string(json['org_name']),
+    starts: _list(json['starts'], _string),
+    timezone: _string(json['timezone']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final int? durationMinutes;
+  final String? hostName;
+  final String? message;
+  final String? orgName;
+  final List<String>? starts;
+  final String? timezone;
 }
 
 class RealEstateMatch {

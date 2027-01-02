@@ -5,7 +5,10 @@ that smuggle an IPv4 address, and the rebinding case where DNS answers public
 at the check and private at the connect.
 """
 
+import gzip
 import ipaddress
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest import mock
 
 import pytest
@@ -204,3 +207,77 @@ def test_a_name_that_turned_private_since_it_was_saved_is_refused_at_send(
         with pytest.raises(ssrf.UnsafeDestination):
             ssrf.post("https://rebind.example.com/in", b"{}", {}, timeout=10)
     assert fake_pool.instances == []
+
+
+class _Answer(BaseHTTPRequestHandler):
+    status, body, length, headers_out = 200, b"", None, {}
+
+    def do_GET(self):
+        type(self).asked = self.path
+        self.send_response(self.status)
+        for name, value in self.headers_out.items():
+            self.send_header(name, value)
+        if self.length is not None:
+            self.send_header("Content-Length", str(self.length))
+        self.end_headers()
+        self.wfile.write(self.body)
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture
+def served():
+    """Serve one answer from a local server that `ssrf` is told is allowed."""
+
+    class Answer(_Answer):
+        pass
+
+    server = HTTPServer(("127.0.0.1", 0), Answer)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    parts = ("http", "127.0.0.1", server.server_port, "/cal.ics?k=1")
+    with (
+        mock.patch.object(ssrf, "parse", return_value=parts),
+        mock.patch.object(ssrf, "resolve", return_value=["127.0.0.1"]),
+    ):
+        yield Answer
+    server.shutdown()
+    server.server_close()
+
+
+def test_get_returns_the_status_and_the_body(served):
+    served.body = b"BEGIN:VCALENDAR"
+    answer = ssrf.get("https://x/", {}, timeout=5, max_bytes=100)
+    assert answer == (200, b"BEGIN:VCALENDAR")
+    assert served.asked == "/cal.ics?k=1"
+
+
+@pytest.mark.parametrize("said", [None, 101])
+def test_get_stops_at_the_size_limit(served, said):
+    served.body, served.length = b"x" * 101, said
+    with pytest.raises(ssrf.TooLarge):
+        ssrf.get("https://x/", {}, timeout=5, max_bytes=100)
+
+
+def test_get_takes_exactly_the_limit(served):
+    served.body = b"x" * 100
+    assert ssrf.get("https://x/", {}, timeout=5, max_bytes=100) == (200, b"x" * 100)
+
+
+def test_get_does_not_follow_a_redirect(served):
+    served.status = 302
+    served.headers_out = {"Location": "http://169.254.169.254/"}
+    assert ssrf.get("https://x/", {}, timeout=5, max_bytes=100)[0] == 302
+
+
+def test_get_does_not_unpack_a_compressed_body(served):
+    """A small gzip can unpack to gigabytes."""
+    served.body = gzip.compress(b"x" * 10_000)
+    served.headers_out = {"Content-Encoding": "gzip"}
+    _, body = ssrf.get("https://x/", {}, timeout=5, max_bytes=100)
+    assert body == served.body
+
+
+def test_get_refuses_an_inside_address():
+    with pytest.raises(ssrf.UnsafeDestination):
+        ssrf.get("https://10.0.0.7/", {}, timeout=5, max_bytes=100)
