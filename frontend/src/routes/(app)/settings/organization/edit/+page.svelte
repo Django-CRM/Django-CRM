@@ -1,7 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   /**
-   * Editing the organisation.
+   * Editing the organization.
    *
    * Admin-only. A non-admin who reaches this URL directly gets an "Admins only"
    * state, not the form, but that is the courtesy, not the control: the save
@@ -238,7 +238,7 @@
       <div class="v2-field">
         <label for="f-name">Trading name</label>
         <input id="f-name" name="name" class="v2-input" maxlength="100" bind:value={form.name} />
-        <p class="v2-hint">What this organisation is called across the app.</p>
+        <p class="v2-hint">What this organization is called across the app.</p>
       </div>
 
       <div class="pair">
@@ -386,7 +386,7 @@
           {/each}
         </select>
         <p class="v2-hint">
-          When a day starts for this organisation. Changing it moves what counts as due today and
+          When a day starts for this organization. Changing it moves what counts as due today and
           overdue, for everyone here.
         </p>
       </div>

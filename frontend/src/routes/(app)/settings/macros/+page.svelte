@@ -276,7 +276,7 @@
           {/each}
         </div>
         <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:11px">
-          Personal macros are visible only to you. Nobody else in the organisation, admins included,
+          Personal macros are visible only to you. Nobody else in the organization, admins included,
           sees this list.
         </p>
       </div>

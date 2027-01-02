@@ -339,7 +339,7 @@
             A token is the whole account
           </div>
           <p class="v2-sub" style="font-size:var(--v2-text-sm);margin:4px 0 0">
-            A token authenticates as its owner and inherits their role and organisation. There is no
+            A token authenticates as its owner and inherits their role and organization. There is no
             narrower permission to give it. Issue one per integration so a single revocation stops a
             single thing, set an expiry, and revoke anything you cannot name a use for. The value is
             shown once when the token is created and cannot be recovered afterwards.

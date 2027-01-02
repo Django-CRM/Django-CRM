@@ -107,8 +107,8 @@
       {:else}
         <!-- Worth saying up front, because it is an unusual rule for a
              helpdesk and the refusal is otherwise baffling: two tickets in one
-             organisation cannot share a subject, ignoring capitals. -->
-        <p class="v2-hint">Has to be unique in this organisation, ignoring capitals.</p>
+             organization cannot share a subject, ignoring capitals. -->
+        <p class="v2-hint">Has to be unique in this organization, ignoring capitals.</p>
       {/if}
     </div>
 

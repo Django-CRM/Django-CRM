@@ -405,7 +405,7 @@ export function hubGroups(data: HubData): {
         {
           href: '/settings/custom-fields',
           title: 'Custom fields',
-          body: 'Fields this organisation added to records.',
+          body: 'Fields this organization added to records.',
           value: `${data.fieldTotals.active} across ${data.fieldTotals.models_extended} ${plural(data.fieldTotals.models_extended, 'record type', 'record types')}`,
           warn: data.fieldTotals.required_with_gaps > 0
         },
@@ -414,7 +414,7 @@ export function hubGroups(data: HubData): {
               {
                 href: '/settings/objects',
                 title: 'Objects',
-                body: 'Record types this organisation defined.',
+                body: 'Record types this organization defined.',
                 value: `${data.customObjects?.objects.length ?? 0} active`,
                 warn: false
               }

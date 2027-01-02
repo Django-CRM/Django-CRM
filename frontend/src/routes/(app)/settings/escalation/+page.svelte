@@ -486,7 +486,7 @@
            absence means, and centres itself like every other empty state. -->
       <EmptyState
         title="No escalation policies yet"
-        body="An escalation policy decides what happens when a ticket misses its first-response or resolution target. One per priority. None are set for this organisation, so a breach currently escalates to nobody."
+        body="An escalation policy decides what happens when a ticket misses its first-response or resolution target. One per priority. None are set for this organization, so a breach currently escalates to nobody."
       >
         {#snippet icon()}<BellOff size={21} />{/snippet}
       </EmptyState>

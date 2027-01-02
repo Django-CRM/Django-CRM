@@ -1,7 +1,7 @@
 <script lang="ts">
   import { SvelteMap } from 'svelte/reactivity';
   /**
-   * Fields this organisation added to records that shipped without them.
+   * Fields this organization added to records that shipped without them.
    *
    * Grouped by the record they extend, because that is how anyone looks for
    * one; "what do we collect on a ticket" is the question, not "show me all

@@ -77,7 +77,7 @@ export const actions: Actions = {
   },
 
   /**
-   * Switch to another organisation you belong to. This is not a field edit: the
+   * Switch to another organization you belong to. This is not a field edit: the
    * backend re-issues the JWT with the new org claim (and only if you have an
    * active profile there, else 403), and we swap the httpOnly cookies the shell
    * reads so every later request is scoped to the new org. Mirrors the v1 /org
@@ -88,7 +88,7 @@ export const actions: Actions = {
     const orgId = form.get('org_id')?.toString() ?? '';
 
     if (!UUID_RE.test(orgId)) {
-      return fail(400, { scope: 'switch', message: 'Invalid organisation.' });
+      return fail(400, { scope: 'switch', message: 'Invalid organization.' });
     }
 
     // Sent so the backend retires the token we are replacing; it belongs to the
@@ -109,8 +109,8 @@ export const actions: Actions = {
       // 403 is the honest one: you asked for an org you are not a member of.
       const message =
         apiStatus(err) === 403
-          ? 'You are not a member of that organisation.'
-          : readableError(err, 'Could not switch organisation.');
+          ? 'You are not a member of that organization.'
+          : readableError(err, 'Could not switch organization.');
       return fail(apiStatus(err) === 403 ? 403 : 500, { scope: 'switch', message });
     }
 

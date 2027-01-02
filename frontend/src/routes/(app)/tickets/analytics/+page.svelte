@@ -101,7 +101,7 @@
       <strong>This dashboard is for administrators.</strong>
       <p>
         Opened and closed volume, response attainment, customer satisfaction and the queue breakdown
-        are whole-organisation figures, so they are limited to admins. Your own tickets are on the <a
+        are whole-organization figures, so they are limited to admins. Your own tickets are on the <a
           href={resolve('tickets')}
         >
           Tickets
@@ -299,7 +299,7 @@
                 href={resolve('settings/organization')}
                 style="color:inherit"
               >
-                organisation settings
+                organization settings
               </a>.
             </p>
           {:else}

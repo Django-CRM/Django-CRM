@@ -15,7 +15,7 @@
 </script>
 
 <svelte:head>
-  <title>Choose organisation · BottleCRM</title>
+  <title>Choose organization · BottleCRM</title>
 </svelte:head>
 
 <div class="v2-root v2-auth">
@@ -27,7 +27,7 @@
 
     <div class="v2-auth-card">
       <div class="v2-auth-head">
-        <h1>Choose an organisation</h1>
+        <h1>Choose an organization</h1>
         {#if orgs.length}<p>Pick the workspace you'd like to open.</p>{/if}
       </div>
 
@@ -72,13 +72,13 @@
 
         <a href={resolve('org/new')} class="v2-auth-add">
           <Plus />
-          Create new organisation
+          Create new organization
         </a>
       {:else if data.failed}
         <div class="v2-auth-note v2-auth-note-bad" role="alert">
           <AlertCircle />
           <div>
-            <b>We couldn't load your organisations</b>
+            <b>We couldn't load your organizations</b>
             <div style="font-weight:400;margin-top:2px">
               Nothing is lost. Please try again in a moment.
             </div>

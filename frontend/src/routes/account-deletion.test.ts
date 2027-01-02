@@ -133,7 +133,7 @@ describe('the deactivated page', () => {
 describe('deleting the account', () => {
   const session = () => jar({ jwt_access: 'a', jwt_refresh: 'b', org: 'o' });
 
-  it('sends every named organisation, signs out and shows the date', async () => {
+  it('sends every named organization, signs out and shows the date', async () => {
     apiRequest.mockResolvedValue({ delete_at: DELETE_AT });
     const cookies = session();
     const body = new FormData();

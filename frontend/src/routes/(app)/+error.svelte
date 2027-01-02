@@ -42,7 +42,7 @@
           ? {
               icon: Lock,
               title: 'You do not have access to this',
-              body: 'Ask an admin in your organisation to give you access, or head back to Today.'
+              body: 'Ask an admin in your organization to give you access, or head back to Today.'
             }
           : {
               icon: TriangleAlert,

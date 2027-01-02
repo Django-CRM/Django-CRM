@@ -123,7 +123,7 @@ describe('a refused organization', () => {
   it('asks for a name when there is none', async () => {
     expect(await createOrg({ org_name: '  ' })).toMatchObject({
       status: 400,
-      data: { nameError: 'Give your organisation a name.' }
+      data: { nameError: 'Give your organization a name.' }
     });
     expect(axios.post).not.toHaveBeenCalled();
   });

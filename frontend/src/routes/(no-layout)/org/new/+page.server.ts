@@ -81,9 +81,9 @@ export const actions: Actions = {
 
     const jwtAccess = cookies.get('jwt_access');
     if (!locals.user || !jwtAccess) {
-      return refuse(401, { error: 'Please sign in again to create an organisation.' });
+      return refuse(401, { error: 'Please sign in again to create an organization.' });
     }
-    if (!orgName) return refuse(400, { nameError: 'Give your organisation a name.' });
+    if (!orgName) return refuse(400, { nameError: 'Give your organization a name.' });
 
     try {
       const apiUrl = publicEnv.PUBLIC_DJANGO_API_URL;

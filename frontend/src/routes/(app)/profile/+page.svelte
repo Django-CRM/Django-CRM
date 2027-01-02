@@ -7,7 +7,7 @@
    * shown and cannot be changed from this page. The API refuses to let anyone
    * change their own role (ProfileSelfUpdateSerializer names only name and
    * phone), and an input that always fails is worse than no input. Same for the
-   * organisation: which org you are in decides which rows you can see at all,
+   * organization: which org you are in decides which rows you can see at all,
    * and it comes from the JWT, not from a form.
    *
    * Two things you CAN do: edit your name and phone (PATCH /profile/), and
@@ -180,7 +180,7 @@
           </div>
         {/if}
 
-        <div class="v2-label" style="margin-bottom:10px">Organisations</div>
+        <div class="v2-label" style="margin-bottom:10px">Organizations</div>
         <div class="v2-card" style="overflow:hidden">
           {#each p.orgs as o (o.id)}
             <div class="v2-setting">
@@ -210,7 +210,7 @@
           <p class="v2-error" style="margin-top:9px">{switchError}</p>
         {/if}
         <p class="v2-sub" style="font-size:var(--v2-text-xs);margin-top:11px">
-          Switching organisation signs you in again with a new token. Which org you are in decides
+          Switching organization signs you in again with a new token. Which org you are in decides
           which records exist for you at all, so it is not a filter you can toggle.
         </p>
       </div>

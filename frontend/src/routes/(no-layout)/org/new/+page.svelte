@@ -37,7 +37,7 @@
 </script>
 
 <svelte:head>
-  <title>Create organisation · BottleCRM</title>
+  <title>Create organization · BottleCRM</title>
 </svelte:head>
 
 <div class="v2-root v2-auth">
@@ -49,7 +49,7 @@
 
     <div class="v2-auth-card">
       <div class="v2-auth-head">
-        <h1>Create your organisation</h1>
+        <h1>Create your organization</h1>
         <p>
           It holds your contacts, leads and deals.
           {#if !data.hasOrgs}
@@ -73,7 +73,7 @@
         }}
       >
         <div class="v2-field">
-          <label for="org_name">Organisation name</label>
+          <label for="org_name">Organization name</label>
           <input
             type="text"
             id="org_name"
@@ -151,7 +151,7 @@
             <span class="v2-spin"></span>
             <span>Creating…</span>
           {:else}
-            <span>Create organisation</span>
+            <span>Create organization</span>
           {/if}
         </button>
       </form>
@@ -160,7 +160,7 @@
     <div class="v2-auth-foot">
       {#if data.hasOrgs}
         <a href={resolve('org')} style="display:inline-flex;align-items:center;gap:5px">
-          <ArrowLeft size={13} /> Back to organisations
+          <ArrowLeft size={13} /> Back to organizations
         </a>
       {:else}
         <!-- Reload, or hovering preloads the page, which signs out. -->
