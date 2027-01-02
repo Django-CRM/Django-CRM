@@ -47,7 +47,8 @@ enum Currency {
   aed('AED', 'AED', 'د.إ'),
   brl('BRL', 'BRL', 'R\$'),
   mxn('MXN', 'MXN', '\$'),
-  zar('ZAR', 'ZAR', 'R');
+  zar('ZAR', 'ZAR', 'R'),
+  qar('QAR', 'QAR', 'QAR');
 
   final String value;
   final String label;

@@ -596,6 +596,15 @@ class TestOrgSettingsView:
         assert org_a.default_country == "ZA"
         assert org_a.default_currency == "ZAR"
 
+    def test_patch_org_settings_qatari_riyal(self, admin_client, org_a):
+        response = admin_client.patch(
+            self.url, {"default_currency": "QAR"}, format="json"
+        )
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["currency_symbol"] == "QAR"
+        org_a.refresh_from_db()
+        assert org_a.default_currency == "QAR"
+
     # ── Validation: bad input is a clean 400, not a 500 ──────────────────────
 
     def test_patch_org_settings_invalid_currency_400(self, admin_client, org_a):
