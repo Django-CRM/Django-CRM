@@ -13,6 +13,7 @@ from django.utils.translation import gettext_lazy as _
 from accounts.models import Account
 from common.base import AssignableMixin, BaseModel
 from common.models import Org, Profile, Teams
+from common.money import CENT, line_discount, line_gross
 from common.utils import COUNTRIES, CURRENCY_CODES
 from contacts.models import Contact
 from invoices.signatures import KINDS as SIGNATURE_KINDS
@@ -44,6 +45,8 @@ INVOICE_STATUS = (
 # status on a daily schedule, so anything that only looked for "Overdue" would
 # report nothing at all on a day the task has not run yet.
 UNPAID_STATUSES = ("Sent", "Viewed", "Partially_Paid", "Overdue")
+# Nobody owes these, so no total of what was billed counts them.
+NOT_ISSUED = ("Draft", "Pending", "Cancelled")
 
 PAYMENT_TERMS = (
     ("DUE_ON_RECEIPT", "Due on Receipt"),
@@ -79,8 +82,6 @@ DISCOUNT_TYPES = (
     ("FIXED", "Fixed Amount"),
 )
 
-CENT = Decimal("0.01")
-
 
 def validate_tax_rate(value):
     """A tax rate is a percentage, 0 to 100. A negative one takes tax off the
@@ -108,25 +109,6 @@ def validate_deposit_percent(value):
         raise ValidationError("A deposit must be more than 0% and at most 100%.")
 
 
-def line_gross(quantity, unit_price):
-    """Quantity x unit price, to the cent."""
-    return (Decimal(quantity) * Decimal(unit_price)).quantize(CENT, ROUND_HALF_UP)
-
-
-def line_discount(gross, discount_type, discount_value):
-    """The discount a line takes off its ``gross`` (quantity x unit price).
-
-    PERCENTAGE takes that share of the gross. Any other type, blank included,
-    takes ``discount_value`` as a flat amount: that is how these lines and
-    ``OpportunityLineItem`` have always read it, and keeping the two the same
-    is what makes an invoice raised from a deal total what the deal does.
-    Rounded to the cent the way the database stores it.
-    """
-    value = Decimal(discount_value or 0)
-    amount = gross * value / Decimal("100") if discount_type == "PERCENTAGE" else value
-    return amount.quantize(CENT, ROUND_HALF_UP)
-
-
 def document_totals(
     subtotal, discount_type, discount_value, tax_rate, shipping=Decimal("0")
 ):
@@ -146,6 +128,10 @@ def document_totals(
     taxable = subtotal - discount
     tax = (taxable * tax_rate / Decimal("100")).quantize(CENT, ROUND_HALF_UP)
     return discount, tax, taxable + tax + shipping
+
+
+# Further than this from its due date, a reminder's day can be past any date.
+MAX_REMINDER_DAYS = 365
 
 
 class HasRecipient:
@@ -646,6 +632,12 @@ class Invoice(HasRecipient, AssignableMixin, BaseModel):
             start=org.invoice_number_start,
         )
 
+    def open_status(self):
+        """What a sent invoice with a balance is, leaving out its due date."""
+        if self.amount_paid > 0:
+            return "Partially_Paid"
+        return "Viewed" if self.viewed_at else "Sent"
+
     def calculate_due_date(self):
         """Calculate due date based on payment terms"""
         from datetime import timedelta
@@ -913,15 +905,20 @@ class Payment(BaseModel):
                     if not invoice.sent_at
                     else "Overdue"
                     if invoice.due_date and invoice.due_date < timezone.localdate()
-                    else "Viewed"
-                    if invoice.viewed_at
-                    else "Sent"
+                    else invoice.open_status()
                 )
             # paid_at is cleared whenever a balance is open again.
             if invoice.amount_due > 0:
                 invoice.paid_at = None
 
             invoice.save(update_fields=[*fields, "status", "paid_at"])
+
+
+def payments_of(invoices):
+    """The payments against ``invoices``, each with its invoice's currency."""
+    return Payment.objects.filter(invoice__in=invoices.values("pk")).annotate(
+        currency=models.F("invoice__currency")
+    )
 
 
 # =============================================================================

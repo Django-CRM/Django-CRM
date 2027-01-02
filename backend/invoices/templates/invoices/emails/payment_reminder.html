@@ -24,7 +24,7 @@
             <p>Dear {{ invoice.recipient_name }},</p>
 
             {% if days_overdue > 0 %}
-            <p>This is a friendly reminder that invoice <strong>#{{ invoice.invoice_number }}</strong> is now <span class="overdue">{{ days_overdue }} days overdue</span>.</p>
+            <p>This is a friendly reminder that invoice <strong>#{{ invoice.invoice_number }}</strong> is now <span class="overdue">{{ days_overdue }} day{{ days_overdue|pluralize }} overdue</span>.</p>
             {% else %}
             <p>This is a friendly reminder that invoice <strong>#{{ invoice.invoice_number }}</strong> is due soon.</p>
             {% endif %}
@@ -52,7 +52,7 @@
 
             {% if public_url %}
             <p style="text-align: center; margin: 30px 0;">
-                <a href="{{ public_url }}" class="button">View & Pay Invoice</a>
+                <a href="{{ public_url }}" class="button">View invoice</a>
             </p>
             {% endif %}
 

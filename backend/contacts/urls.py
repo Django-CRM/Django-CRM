@@ -34,6 +34,11 @@ urlpatterns = [
     ),
     path("<uid:pk>/", views.ContactDetailView.as_view()),
     path(
+        "<uid:pk>/unblock-email/",
+        views.ContactUnblockEmailView.as_view(),
+        name="contact_unblock_email",
+    ),
+    path(
         "<uid:pk>/personal-data/",
         ContactPersonalDataView.as_view(),
         name="contact_personal_data",

@@ -1,6 +1,7 @@
 import re
 from decimal import Decimal
 
+from django.db import transaction
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
@@ -15,12 +16,13 @@ from common.serializer import (
     TeamsSerializer,
     UserSerializer,
 )
-from common.token_access import token_may_read, token_may_write
-from common.utils import validate_upload_size
+from common.token_access import token_may_write
+from common.utils import validate_logo_upload
 from contacts.access import visible_contacts_qs
 from contacts.models import Contact
 from contacts.serializer import ContactPickerSerializer
 from invoices.models import (
+    MAX_REMINDER_DAYS,
     Estimate,
     EstimateLineItem,
     Invoice,
@@ -47,26 +49,18 @@ from opportunity.models import Opportunity
 class OpportunityMinimalSerializer(serializers.ModelSerializer):
     """A document's deal, defined here to avoid a circular import.
 
-    Null while Deals is off; `keep_hidden_deal` keeps that null from erasing it.
+    Only what names it: whoever opens the document may not be able to open the
+    deal, so its amount and stage are left to the deal itself. Null while Deals is off; `keep_hidden_deal` keeps that null from erasing it.
     """
 
     def to_representation(self, instance):
         if not module_is_available(org_of(instance), "deals"):
             return None
-        data = super().to_representation(instance)
-        if not token_may_read("opportunities"):
-            data["amount"] = None
-        return data
+        return super().to_representation(instance)
 
     class Meta:
         model = Opportunity
-        fields = (
-            "id",
-            "name",
-            "amount",
-            "stage",
-            "currency",
-        )
+        fields = ("id", "name")
 
 
 # =============================================================================
@@ -129,6 +123,7 @@ class ProductCreateSerializer(serializers.ModelSerializer):
             "is_active",
         )
 
+    @transaction.atomic
     def create(self, validated_data):
         request = self.context.get("request")
         if request and hasattr(request, "profile"):
@@ -302,8 +297,9 @@ class InvoiceTemplateCreateSerializer(serializers.ModelSerializer):
         return _validate_hex_color(value)
 
     def validate_logo(self, logo):
-        return validate_upload_size(logo)
+        return validate_logo_upload(logo)
 
+    @transaction.atomic
     def create(self, validated_data):
         request = self.context.get("request")
         if request and hasattr(request, "profile"):
@@ -363,6 +359,10 @@ class InvoiceLineItemSerializer(serializers.ModelSerializer):
         )
 
 
+# The most a stored amount (12 digits, 2 of them decimals) can hold.
+MAX_AMOUNT = Decimal("9999999999.99")
+
+
 class LineAmountsMixin:
     """The numbers on a written line that both clients already constrain.
 
@@ -415,6 +415,13 @@ class LineAmountsMixin:
         ):
             raise serializers.ValidationError(
                 {"discount_value": "A discount cannot exceed the line's amount."}
+            )
+        if (
+            value_of("quantity", Decimal("1")) * value_of("unit_price", Decimal("0"))
+            > MAX_AMOUNT
+        ):
+            raise serializers.ValidationError(
+                {"unit_price": "This line's amount is too large."}
             )
         return attrs
 
@@ -1056,6 +1063,12 @@ class InvoiceCreateSerializer(serializers.ModelSerializer):
         # no Payment behind it: corrupting AR, aging, and revenue. Read-only
         # closes that on both create and update.
         read_only_fields = ("status",)
+        # Bounded: the daily job counts these days back from the due date, and a
+        # date out of range there would stop every organization's reminders.
+        extra_kwargs = {
+            "reminder_days_before": {"max_value": MAX_REMINDER_DAYS},
+            "reminder_days_after": {"max_value": MAX_REMINDER_DAYS},
+        }
 
     def __init__(self, *args, **kwargs):
         request_obj = kwargs.pop("request_obj", None)
@@ -1121,6 +1134,7 @@ class InvoiceCreateSerializer(serializers.ModelSerializer):
         validate_document_discount(attrs, self.instance)
         return attrs
 
+    @transaction.atomic
     def create(self, validated_data):
         line_items_data = validated_data.pop("line_items", [])
 
@@ -1148,9 +1162,26 @@ class InvoiceCreateSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         line_items_data = validated_data.pop("line_items", None)
 
+        follows_terms = instance.due_date == instance.calculate_due_date()
+
         # Update invoice fields
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
+
+        # A due date worked out from the terms keeps following them until the
+        # invoice is issued. One somebody chose stays.
+        if (
+            instance.status == "Draft"
+            and follows_terms
+            and "due_date" not in validated_data
+        ):
+            instance.due_date = instance.calculate_due_date()
+        if (
+            instance.status == "Overdue"
+            and instance.due_date
+            and instance.due_date >= timezone.localdate()
+        ):
+            instance.status = instance.open_status()
 
         # Handle line items if provided
         if line_items_data is not None:
@@ -1423,7 +1454,7 @@ class EstimateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Estimate
-        exclude = ("public_token",)
+        exclude = ("public_token", "signing_secret")
 
 
 class EstimateCreateSerializer(serializers.ModelSerializer):
@@ -1570,6 +1601,7 @@ class EstimateCreateSerializer(serializers.ModelSerializer):
                     {name: "Only an admin can start a project from an estimate."}
                 )
 
+    @transaction.atomic
     def create(self, validated_data):
         line_items_data = validated_data.pop("line_items", [])
         validated_data["org"] = self.org
@@ -1593,6 +1625,16 @@ class EstimateCreateSerializer(serializers.ModelSerializer):
 
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
+
+        # A later expiry date reopens an estimate that had run out.
+        if instance.status == "Expired" and not instance.is_expired:
+            instance.status = (
+                "Draft"
+                if not instance.sent_at
+                else "Viewed"
+                if instance.viewed_at
+                else "Sent"
+            )
 
         if line_items_data is not None:
             instance.line_items.all().delete()
@@ -1873,6 +1915,7 @@ class RecurringInvoiceCreateSerializer(serializers.ModelSerializer):
             instance.tax_rate,
         )
 
+    @transaction.atomic
     def create(self, validated_data):
         line_items_data = validated_data.pop("line_items", [])
         validated_data["org"] = self.org

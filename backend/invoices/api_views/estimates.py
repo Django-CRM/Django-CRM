@@ -15,11 +15,13 @@ from rest_framework.views import APIView
 
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
+from common.email_blocks import undeliverable
 from common.models import CustomFieldDefinition
 from common.modules import module_is_available
 from common.pagination import CappedLimitOffsetPagination
 from common.permissions import HasOrgContext
 from common.serializer import CustomFieldDefinitionSerializer
+from common.throttles import LimitsSentEmail
 from common.validators import uuid_param
 from invoices.api_views.invoices import NO_RECIPIENT, _pdf_response
 from invoices.api_views.schemas import (
@@ -348,6 +350,8 @@ class EstimateConvertView(APIView):
                 terms=estimate.terms,
                 org=request.profile.org,
             )
+            invoice.assigned_to.set(estimate.assigned_to.all())
+            invoice.teams.set(estimate.teams.all())
 
             # Copy line items
             for item in estimate.line_items.all():
@@ -370,9 +374,11 @@ class EstimateConvertView(APIView):
             invoice.save()
 
             # Update estimate
-            estimate.status = "Accepted"
-            # The client's own acceptance keeps its date.
-            estimate.accepted_at = estimate.accepted_at or timezone.now()
+            # A client's refusal, and a date that passed, stay on record.
+            if estimate.status not in ("Declined", "Expired"):
+                estimate.status = "Accepted"
+                # The client's own acceptance keeps its date.
+                estimate.accepted_at = estimate.accepted_at or timezone.now()
             estimate.converted_to_invoice = invoice
             estimate.save()
 
@@ -394,7 +400,7 @@ class EstimateConvertView(APIView):
         )
 
 
-class EstimateSendView(APIView):
+class EstimateSendView(LimitsSentEmail, APIView):
     """Send estimate to client via email"""
 
     permission_classes = (IsAuthenticated, HasOrgContext)
@@ -459,6 +465,12 @@ class EstimateSendView(APIView):
                     ),
                 },
                 status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        dead = estimate.recipient_email and undeliverable(estimate.recipient_email)
+        if dead:
+            return Response(
+                {"error": True, "message": dead}, status=status.HTTP_400_BAD_REQUEST
             )
 
         unapproved = approval_refusal(estimate, "sent")

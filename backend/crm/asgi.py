@@ -26,10 +26,12 @@ import sys
 
 from django.core.asgi import get_asgi_application
 
+from common.body_limit import LimitBodyASGI
+
 PROJECT_DIR = os.path.abspath(__file__)
 sys.path.append(PROJECT_DIR)
 
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "crm.settings")
 
-application = get_asgi_application()
+application = LimitBodyASGI(get_asgi_application())

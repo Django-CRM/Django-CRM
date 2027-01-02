@@ -16,7 +16,13 @@ from common.money import currency_block, group_by_currency
 from common.permissions import HasOrgContext, is_org_admin
 from common.validators import date_param
 from invoices.api_views.schemas import _AGING_REPORT, _DASHBOARD, _REVENUE_REPORT
-from invoices.models import UNPAID_STATUSES, Estimate, Invoice
+from invoices.models import (
+    NOT_ISSUED,
+    UNPAID_STATUSES,
+    Estimate,
+    Invoice,
+    payments_of,
+)
 
 
 def _forbid_non_admin_reports(request, subject="invoice reports"):
@@ -77,6 +83,7 @@ class InvoiceDashboardView(APIView):
 
         # Total invoices
         all_invoices = Invoice.objects.filter(org=org)
+        issued = all_invoices.exclude(status__in=NOT_ISSUED)
 
         # Status counts
         status_counts = (
@@ -84,13 +91,15 @@ class InvoiceDashboardView(APIView):
         )
 
         # Financial summary, per currency (see currency_block).
+        summary = group_by_currency(all_invoices, total_paid=Sum("amount_paid"))
+        group_by_currency(
+            issued,
+            summary,
+            total_invoiced=Sum("total_amount"),
+            total_due=Sum("amount_due"),
+        )
         summary = currency_block(
-            group_by_currency(
-                all_invoices,
-                total_invoiced=Sum("total_amount"),
-                total_paid=Sum("amount_paid"),
-                total_due=Sum("amount_due"),
-            ),
+            summary,
             money=("total_invoiced", "total_paid", "total_due"),
         )
 
@@ -111,8 +120,15 @@ class InvoiceDashboardView(APIView):
         recent_invoices = all_invoices.filter(created_at__date__gte=thirty_days_ago)
         recent_paid = all_invoices.filter(paid_at__date__gte=thirty_days_ago)
 
-        recent = group_by_currency(recent_paid, revenue_30d=Sum("amount_paid"))
-        group_by_currency(recent_invoices, recent, invoiced_30d=Sum("total_amount"))
+        recent = group_by_currency(
+            payments_of(all_invoices).filter(payment_date__gte=thirty_days_ago),
+            revenue_30d=Sum("amount"),
+        )
+        group_by_currency(
+            recent_invoices.exclude(status__in=NOT_ISSUED),
+            recent,
+            invoiced_30d=Sum("total_amount"),
+        )
         recent = currency_block(recent, money=("revenue_30d", "invoiced_30d"))
 
         # Average days from issue to payment, over paid invoices that carry both
@@ -199,19 +215,22 @@ class RevenueReportView(APIView):
         }.get(group_by, TruncMonth)
 
         # Two series over the same window, on two different dates: money
-        # *collected* is grouped by paid_at, money *invoiced* by issue_date. They
+        # *collected* is grouped by payment date, money *invoiced* by issue_date. They
         # do not line up period to period -- an invoice raised in one month is
         # paid in another -- which is the whole point the chart is trying to
         # show, so both are returned and merged by period rather than divided.
-        paid_invoices = Invoice.objects.filter(
-            org=org,
-            paid_at__date__gte=start_date,
-            paid_at__date__lte=end_date,
+        # Every payment counts when it was made, part payments included.
+        payments = payments_of(Invoice.objects.filter(org=org)).filter(
+            payment_date__gte=start_date, payment_date__lte=end_date
         )
+        figures = {
+            "revenue": Sum("amount"),
+            "count": Count("invoice", distinct=True),
+        }
         paid_grouped = (
-            paid_invoices.annotate(period=trunc("paid_at"))
+            payments.annotate(period=trunc("payment_date"))
             .values("period", "currency")
-            .annotate(revenue=Sum("amount_paid"), count=Count("id"))
+            .annotate(**figures)
             .order_by()
         )
 
@@ -219,7 +238,7 @@ class RevenueReportView(APIView):
             org=org,
             issue_date__gte=start_date,
             issue_date__lte=end_date,
-        )
+        ).exclude(status__in=NOT_ISSUED)
         invoiced_grouped = (
             invoiced_invoices.annotate(period=trunc("issue_date"))
             .values("period", "currency")
@@ -242,9 +261,7 @@ class RevenueReportView(APIView):
             for key in sorted(periods, key=lambda k: (k is None, k))
         ]
 
-        total = group_by_currency(
-            paid_invoices, revenue=Sum("amount_paid"), count=Count("id")
-        )
+        total = group_by_currency(payments, **figures)
         group_by_currency(invoiced_invoices, total, invoiced=Sum("total_amount"))
 
         return Response(

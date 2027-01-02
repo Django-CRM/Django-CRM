@@ -20,6 +20,7 @@ from rest_framework.views import APIView
 
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
+from common.email_blocks import undeliverable
 from common.models import Attachments, Comment, CustomFieldDefinition
 from common.money import currency_block, group_by_currency
 from common.pagination import CappedLimitOffsetPagination
@@ -29,6 +30,7 @@ from common.serializer import (
     CommentSerializer,
     CustomFieldDefinitionSerializer,
 )
+from common.throttles import LimitsSentEmail
 from common.validators import date_param, uuid_param
 from invoices.api_views.schemas import (
     _INVOICE_DETAIL,
@@ -38,7 +40,7 @@ from invoices.api_views.schemas import (
     InvoiceBodySerializer,
     _page,
 )
-from invoices.models import UNPAID_STATUSES, Invoice, InvoiceLineItem
+from invoices.models import UNPAID_STATUSES, Invoice, InvoiceLineItem, payments_of
 from invoices.pdf import PdfRefused, generate_invoice_filename, generate_invoice_pdf
 from invoices.permissions import get_invoice_or_error, visible_invoices_qs
 from invoices.serializer import (
@@ -188,13 +190,15 @@ class InvoiceListView(APIView, CappedLimitOffsetPagination):
                 filter=unpaid
                 & Q(due_date__year=today.year, due_date__month=today.month),
             ),
-            paid_this_quarter=Sum(
-                "amount_paid", filter=Q(paid_at__date__gte=quarter_start)
-            ),
             draft=Sum("total_amount", filter=Q(status="Draft")),
             # A *count* (not an amount) for the sidebar badge: invoices waiting
             # on this person -- drafts to send, plus anything overdue to chase.
             action_needed=Count("id", filter=needs_action),
+        )
+        group_by_currency(
+            payments_of(scoped).filter(payment_date__gte=quarter_start),
+            groups,
+            paid_this_quarter=Sum("amount"),
         )
         return currency_block(
             groups,
@@ -400,7 +404,7 @@ class InvoiceDetailView(APIView):
 NO_RECIPIENT = "There is no email address to send this to. Add one to its contact."
 
 
-class InvoiceSendView(APIView):
+class InvoiceSendView(LimitsSentEmail, APIView):
     """Send invoice to client via email"""
 
     permission_classes = (IsAuthenticated, HasOrgContext)
@@ -436,6 +440,11 @@ class InvoiceSendView(APIView):
                 return Response(
                     {"error": True, "message": NO_RECIPIENT},
                     status=status.HTTP_400_BAD_REQUEST,
+                )
+            dead = undeliverable(invoice.recipient_email)
+            if dead:
+                return Response(
+                    {"error": True, "message": dead}, status=status.HTTP_400_BAD_REQUEST
                 )
 
             # Update status and sent_at
@@ -528,7 +537,7 @@ class InvoiceDuplicateView(APIView):
         with transaction.atomic():
             # Create duplicate invoice
             new_invoice = Invoice.objects.create(
-                invoice_title=f"Copy of {original.invoice_title}",
+                invoice_title=f"Copy of {original.invoice_title}"[:100],
                 status="Draft",
                 account=original.account,
                 contact=original.contact,
@@ -562,6 +571,8 @@ class InvoiceDuplicateView(APIView):
                 terms=original.terms,
                 org=request.profile.org,
             )
+            new_invoice.assigned_to.set(original.assigned_to.all())
+            new_invoice.teams.set(original.teams.all())
 
             # Copy line items
             for item in original.line_items.all():

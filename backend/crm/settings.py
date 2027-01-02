@@ -305,8 +305,15 @@ if "django_ses" in MAILERS["default"]["BACKEND"]:
     AWS_SES_REGION_ENDPOINT = os.environ.get(
         "AWS_SES_REGION_ENDPOINT", f"email.{AWS_SES_REGION_NAME}.amazonaws.com"
     )
+    # The SES configuration set emails are sent under, which is where SES
+    # publishes their bounces and spam reports from.
+    AWS_SES_CONFIGURATION_SET = os.environ.get("AWS_SES_CONFIGURATION_SET") or None
     # Uses AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY from env if set;
     # otherwise falls back to IAM role credentials.
+
+# The SNS topic that set publishes to. Messages from any other are refused, and
+# empty turns the webhook off (common/views/email_block_views.py).
+EMAIL_EVENTS_TOPIC_ARN = os.environ.get("EMAIL_EVENTS_TOPIC_ARN", "").strip()
 
 
 # celery Tasks
@@ -476,6 +483,12 @@ REST_FRAMEWORK = {
         "portal_login_org": os.environ.get("PORTAL_LOGIN_THROTTLE_ORG", "100/hour"),
         # Contact and lead spreadsheet import (preview and commit), per user.
         "csv_import": os.getenv("IMPORT_THROTTLE", "30/minute"),
+        # PDF downloads of one shared invoice or estimate (`common.throttles`).
+        "public_pdf": os.environ.get("PUBLIC_PDF_THROTTLE", "60/hour"),
+        # Account mail, invoices and estimates sent by hand, per person and
+        # per org.
+        "sent_email": os.environ.get("SENT_EMAIL_THROTTLE", "100/hour"),
+        "sent_email_org": os.environ.get("SENT_EMAIL_THROTTLE_ORG", "500/day"),
         # Clicks on record buttons (`automation.buttons`), per user, so one
         # person cannot spend the org's hourly automation runs.
         "automation_button": "300/hour",
@@ -762,6 +775,12 @@ if not IS_DEV_ENV:
 # nothing: the schema is served from whatever host serves the app.
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
+
+# Microsoft sign-in (web), off unless both are set: the login page asks
+# `GET /api/auth/providers/` before showing the button, and the callback
+# refuses while either is blank. See docs/self-hosting/microsoft-sign-in.md.
+MICROSOFT_CLIENT_ID = os.environ.get("MICROSOFT_CLIENT_ID", "")
+MICROSOFT_CLIENT_SECRET = os.environ.get("MICROSOFT_CLIENT_SECRET", "")
 
 # Phone pushes through Firebase Cloud Messaging (`common.push`): the path of a
 # Firebase service-account JSON file. Empty or unreadable leaves push off, and

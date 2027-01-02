@@ -57,7 +57,7 @@ def _public(estimate):
 def _html(estimate):
     with (
         mock.patch.object(pdf, "check_weasyprint"),
-        mock.patch.object(pdf, "render_pdf", return_value=b"%PDF-") as write,
+        mock.patch.object(pdf, "_render_apart", return_value=b"%PDF-") as write,
     ):
         pdf.generate_estimate_pdf(estimate)
     return write.call_args.args[0]
@@ -187,7 +187,7 @@ def test_the_pdf_stylesheet_styles_the_estimate(estimate):
     estimate went out unstyled."""
     with (
         mock.patch.object(pdf, "check_weasyprint"),
-        mock.patch.object(pdf, "render_pdf", return_value=b"%PDF-") as write,
+        mock.patch.object(pdf, "_render_apart", return_value=b"%PDF-") as write,
     ):
         pdf.generate_estimate_pdf(estimate)
     html, css = write.call_args.args
