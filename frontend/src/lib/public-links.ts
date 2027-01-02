@@ -1,12 +1,13 @@
 /**
  * Addresses that are themselves the credential: whoever holds an invoice,
- * estimate or survey link opens it without signing in, and a sign-in link
- * signs its holder in. None of them may reach analytics or Sentry.
+ * estimate, survey or meeting link opens it without signing in, and a sign-in
+ * link signs its holder in. None of them may reach analytics or Sentry.
  * `app.html` keeps its own copy of TOKEN_PAGE, which runs before any module.
  */
-const TOKEN_PAGE = /\/(login\/verify|portal\/(invoice|estimate)|csat)(\/|$)/;
+const TOKEN_PAGE = /\/(login\/verify|portal\/(invoice|estimate)|csat|book\/change)(\/|$)/;
 
-const TOKEN_IN_PATH = /(\/(?:(?:portal|public)\/(?:invoice|estimate|csat)|csat)\/)[^/?#\s"'[]+/g;
+const TOKEN_IN_PATH =
+  /(\/(?:(?:portal|public)\/(?:invoice|estimate|csat)|csat|book\/change|public\/booking\/manage)\/)[^/?#\s"'[]+/g;
 const TOKEN_IN_QUERY = /((?:^|[?&])(?:token|code|state|key)=)[^&#\s"']+/gi;
 
 export const isTokenPage = (pathname: string) => TOKEN_PAGE.test(pathname);

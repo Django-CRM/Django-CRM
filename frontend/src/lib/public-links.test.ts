@@ -7,6 +7,8 @@ const PAGES: [string, boolean][] = [
   ['/portal/invoice/SECRET', true],
   ['/portal/estimate/SECRET', true],
   ['/csat/SECRET', true],
+  ['/book/change/SECRET', true],
+  ['/book/some-person', false],
   ['/login', false],
   ['/portal/cases', false],
   ['/invoices/1', false],
@@ -20,7 +22,7 @@ describe('a page whose address is a credential', () => {
 
   it('is the same list in app.html, which decides whether Google is loaded', () => {
     const html = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
-    const source = html.match(/if \(!\/(.+)\/\.test\(location\.pathname\)\)/)?.[1];
+    const source = html.match(/!\/(.+)\/\.test\(\s*location\.pathname/)?.[1];
     expect(source).toBeDefined();
     const inPage = new RegExp(source as string);
     for (const [path, expected] of PAGES) expect(inPage.test(path), path).toBe(expected);
@@ -41,6 +43,12 @@ describe('redactTokens', () => {
       'http://api/api/public/estimate/SECRET/pdf/',
       'http://api/api/public/estimate/[Filtered]/pdf/'
     ],
+    ['/book/change/SECRET/__data.json', '/book/change/[Filtered]/__data.json'],
+    [
+      'http://api/api/public/booking/manage/SECRET/move/',
+      'http://api/api/public/booking/manage/[Filtered]/move/'
+    ],
+    ['/book/some-person', '/book/some-person'],
     ['?token=SECRET', '?token=[Filtered]'],
     ['token=SECRET', 'token=[Filtered]'],
     ['/csat/[token]', '/csat/[token]'],
