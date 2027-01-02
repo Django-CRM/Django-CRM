@@ -291,3 +291,127 @@ class TestAuthProvidersView:
         with override_settings(GOOGLE_CLIENT_ID="id", GOOGLE_CLIENT_SECRET="s"):
             response = unauthenticated_client.get(self.url)
         assert response.data["google"] is True
+
+
+def _post_mobile(client, id_token):
+    with (
+        patch(
+            "common.views.auth_views._microsoft_signing_key",
+            return_value=_KEY.public_key(),
+        ),
+        patch("common.tasks.send_welcome_email.delay"),
+    ):
+        return client.post("/api/auth/microsoft/", {"idToken": id_token}, format="json")
+
+
+@pytest.mark.django_db
+class TestMicrosoftIdTokenView:
+    """Mobile sign-in (#905 slice 2): MSAL hands the phone an ID token and
+    the backend decides exactly as the web callback does, minus the
+    session nonce MSAL does not expose."""
+
+    def test_first_sign_in_creates_user_and_stores_identity(
+        self, unauthenticated_client
+    ):
+        response = _post_mobile(unauthenticated_client, _id_token())
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["user"]["email"] == "person@example.com"
+        assert response.data["JWTtoken"]
+        assert response.data["refresh_token"]
+        assert response.data["organizations"] == []
+        user = User.objects.get(email="person@example.com")
+        assert (user.microsoft_tid, user.microsoft_oid) == (TID, OID)
+
+    def test_token_without_nonce_is_accepted(self, unauthenticated_client):
+        claims = _id_token()
+        import jwt as pyjwt
+
+        payload = pyjwt.decode(claims, options={"verify_signature": False})
+        del payload["nonce"]
+        token = pyjwt.encode(payload, _KEY, algorithm="RS256")
+
+        response = _post_mobile(unauthenticated_client, token)
+
+        assert response.status_code == status.HTTP_200_OK
+
+    def test_returning_user_recognised_by_identity_not_email(
+        self, unauthenticated_client
+    ):
+        user = User.objects.create(
+            email="old@example.com",
+            password="x",
+            microsoft_tid=TID,
+            microsoft_oid=OID,
+        )
+
+        response = _post_mobile(
+            unauthenticated_client,
+            _id_token(email="new@example.com", xms_edov=False),
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["user"]["id"] == str(user.id)
+        assert User.objects.count() == 1
+
+    def test_unverified_email_matching_existing_account_is_refused(
+        self, unauthenticated_client
+    ):
+        user = User.objects.create(email="person@example.com", password="x")
+
+        response = _post_mobile(unauthenticated_client, _id_token(xms_edov=False))
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        user.refresh_from_db()
+        assert user.microsoft_oid is None
+        assert user.last_login is None
+
+    def test_token_for_another_app_is_refused(self, unauthenticated_client):
+        response = _post_mobile(
+            unauthenticated_client, _id_token(aud="some-other-client-id")
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert not User.objects.exists()
+
+    def test_token_signed_by_another_key_is_refused(self, unauthenticated_client):
+        response = _post_mobile(unauthenticated_client, _id_token(key=_OTHER_KEY))
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert not User.objects.exists()
+
+    def test_expired_token_is_refused(self, unauthenticated_client):
+        now = int(time.time())
+        response = _post_mobile(
+            unauthenticated_client, _id_token(exp=now - 60, iat=now - 7200)
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert not User.objects.exists()
+
+    def test_disabled_account_is_refused(self, unauthenticated_client):
+        User.objects.create(
+            email="person@example.com",
+            password="x",
+            is_active=False,
+            microsoft_tid=TID,
+            microsoft_oid=OID,
+        )
+
+        response = _post_mobile(unauthenticated_client, _id_token())
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_missing_id_token(self, unauthenticated_client):
+        response = unauthenticated_client.post(
+            "/api/auth/microsoft/", {}, format="json"
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    @override_settings(MICROSOFT_CLIENT_SECRET="")
+    def test_not_configured_is_refused(self, unauthenticated_client):
+        response = _post_mobile(unauthenticated_client, _id_token())
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert not User.objects.exists()

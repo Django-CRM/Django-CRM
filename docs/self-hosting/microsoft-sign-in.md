@@ -1,9 +1,9 @@
 # Microsoft sign-in
 
-BottleCRM supports signing in with Microsoft (work and personal accounts) from the web app, beside
-Google and the emailed link or code. It is optional and off by default: the login page shows the
-Microsoft button only when the frontend has a client ID and the API reports its own client ID and
-secret set (`GET /api/auth/providers/`). Phone sign-in with Microsoft is not part of this yet.
+BottleCRM supports signing in with Microsoft (work and personal accounts) from the web app and
+the phone app, beside Google and the emailed link or code. It is optional and off by default: a
+login page shows the Microsoft button only when that client has a client ID and the API reports
+its own client ID and secret set (`GET /api/auth/providers/`).
 
 ## Registering the app in Microsoft Entra ID
 
@@ -13,14 +13,23 @@ secret set (`GET /api/auth/providers/`). Phone sign-in with Microsoft is not par
 2. Add a **Web** redirect URI: `https://<your-frontend-host>/login` (or
    `http://localhost:5181/login` for local development). Both Google and Microsoft return to
    `/login`; the page tells them apart by the `state` value.
+   For the phone app, also add the mobile platforms to the same registration:
+   **Android** with package name `io.bottlecrm` and the base64 signature hash of the key the
+   app is signed with (Entra shows the resulting redirect URI,
+   `msauth://io.bottlecrm/<signature-hash>`), and **iOS / macOS** with bundle ID
+   `io.bottlecrm` (the redirect URI `msauth.io.bottlecrm://auth` is generated for you).
+   Register the signature hash of every signing key you ship, debug and release alike, or
+   MSAL refuses to return to the app.
 3. Under **Token configuration**, add the optional ID-token claims `email` and `xms_edov`.
    Microsoft's `email` claim is not always verified, and BottleCRM trusts the address only when
    `xms_edov` says the email domain owner verified it. Without that claim, first sign-ins are
    refused as unverified.
 4. Create a client secret under **Certificates & secrets** and note the application (client) ID.
 
-No Microsoft Graph permissions are needed beyond the OpenID Connect scopes the flow requests
-(`openid profile email`).
+The web flow needs no Microsoft Graph permissions beyond the OpenID Connect scopes it requests
+(`openid profile email`). The phone flow signs in through MSAL, Microsoft's mobile library,
+which asks for the delegated `User.Read` Graph permission an app registration carries by
+default; the ID token returned alongside is what the API verifies.
 
 ## Configuration
 
@@ -45,7 +54,33 @@ Google flow uses despite its name, so a Microsoft-only deployment still sets it:
 Leaving any of these unset keeps Microsoft sign-in off: no button on the login page, and the
 callback endpoint refuses before contacting Microsoft.
 
+The phone app takes its client ID at build time, like the Google one, plus the Android
+redirect URI Entra issued for the signing key. The same signature hash goes to the Android
+build so MSAL can return to the app:
+
+```bash
+flutter build apk --release \
+  --dart-define=API_BASE_URL=https://<your-api-host> \
+  --dart-define=MICROSOFT_CLIENT_ID="your-application-client-id" \
+  --dart-define=MICROSOFT_ANDROID_REDIRECT_URI="msauth://io.bottlecrm/<signature-hash>" \
+  -PMSAL_SIGNATURE_HASH="<signature-hash>"
+```
+
+An iOS build needs only the `MICROSOFT_CLIENT_ID` define; MSAL derives the redirect URI from
+the bundle ID. The app's `Info.plist` already declares the `msauth.io.bottlecrm` URL scheme.
+One manual step remains in Xcode: add the keychain sharing group `com.microsoft.adalcache` to
+the Runner target's capabilities, which MSAL needs to reach the Authenticator app and to sign
+out cleanly. A build without the client ID, or against a server that does not report Microsoft
+configured, shows no Microsoft button.
+
 ## How a sign-in is decided
+
+The phone flow is shorter: MSAL signs the person in on the device and the app posts the ID
+token to `MicrosoftIdTokenView` (`POST /api/auth/microsoft/`), which verifies it exactly as
+step 3 below describes, except there is no session nonce to compare — MSAL generates the
+token's nonce itself and does not expose it, the same position Google's mobile flow is in.
+Steps 4 to 6 then decide the sign-in identically, and the reply matches Google's mobile
+endpoint (an org-less token pair plus the user's organizations).
 
 The web flow is the authorization-code flow with PKCE, split across the frontend and
 `MicrosoftOAuthCallbackView` (`POST /api/auth/microsoft/callback/`):

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:msal_auth/msal_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
 import '../config/api_config.dart';
@@ -177,6 +178,82 @@ class AuthService {
       return true;
     } catch (e, stack) {
       debugPrint('AuthService: Google Sign-In error: $e');
+      debugPrint('Stack: $stack');
+      return false;
+    }
+  }
+
+  /// Which optional providers the server has configured, by name.
+  /// Empty when the server cannot be asked: the login page then shows
+  /// only the paths that need no configuration.
+  Future<Set<String>> configuredProviders() async {
+    try {
+      final response = await _apiService.get(
+        ApiConfig.authProviders,
+        requiresAuth: false,
+      );
+      final data = response.data;
+      if (!response.success || data == null) return const {};
+      return {
+        for (final entry in data.entries)
+          if (entry.value == true) entry.key,
+      };
+    } catch (e) {
+      debugPrint('AuthService: configuredProviders error: $e');
+      return const {};
+    }
+  }
+
+  /// Sign in with Microsoft using MSAL, Microsoft's mobile library.
+  ///
+  /// MSAL opens the system browser (or the Authenticator app) and hands
+  /// back an ID token; the backend verifies it and answers with the
+  /// same shape as Google's mobile endpoint. Only called when this
+  /// build has a client ID and the server reports Microsoft configured.
+  Future<bool> signInWithMicrosoft() async {
+    _deactivated = null;
+    try {
+      debugPrint('AuthService: Initiating Microsoft Sign-In...');
+
+      final pca = await SingleAccountPca.create(
+        clientId: ApiConfig.microsoftClientId,
+        androidConfig: AndroidConfig(
+          configFilePath: 'assets/msal_config.json',
+          redirectUri: ApiConfig.microsoftAndroidRedirectUri,
+        ),
+        appleConfig: AppleConfig(authorityType: AuthorityType.aad),
+      );
+
+      // User.Read is the delegated permission an Entra app registration
+      // carries by default; the ID token MSAL returns alongside is what
+      // the backend actually verifies.
+      final result = await pca.acquireToken(
+        scopes: const ['https://graph.microsoft.com/User.Read'],
+        prompt: Prompt.login,
+      );
+
+      final idToken = result.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        debugPrint('AuthService: MSAL returned no ID token');
+        return false;
+      }
+
+      final response = await _apiService.post(ApiConfig.microsoftLogin, {
+        'idToken': idToken,
+      }, requiresAuth: false);
+
+      if (!response.success || response.data == null) {
+        _noteDeactivated(response.data);
+        debugPrint(
+          'AuthService: Backend authentication failed: ${response.statusCode}',
+        );
+        return false;
+      }
+
+      await _handleAuthResponse(response.data!);
+      return true;
+    } catch (e, stack) {
+      debugPrint('AuthService: Microsoft Sign-In error: $e');
       debugPrint('Stack: $stack');
       return false;
     }

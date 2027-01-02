@@ -101,4 +101,19 @@ void main() {
       );
     });
   });
+
+  group('Microsoft sign-in', () {
+    test('is off in an unconfigured build: no client id, no button', () {
+      // Unlike Google there is no shipped default. The login page hides
+      // the button while this is empty, and the server must also report
+      // Microsoft configured before it appears.
+      expect(ApiConfig.microsoftClientId, isEmpty);
+      expect(ApiConfig.microsoftAndroidRedirectUri, isEmpty);
+    });
+
+    test('points at the mobile ID-token endpoint and the providers list', () {
+      expect(ApiConfig.microsoftLogin, endsWith('/api/auth/microsoft/'));
+      expect(ApiConfig.authProviders, endsWith('/api/auth/providers/'));
+    });
+  });
 }
