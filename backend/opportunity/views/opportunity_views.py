@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from accounts.access import visible_accounts_qs
 from accounts.serializer import AccountPickerSerializer, TagsSerializer
 from common import recycle_bin
+from common.alerts import not_self_assigned
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.models import (
@@ -373,8 +374,9 @@ class OpportunityListView(APIView, CappedLimitOffsetPagination):
                     self.request.profile,
                 )
 
-            recipients = list(
-                opportunity_obj.assigned_to.all().values_list("id", flat=True)
+            recipients = not_self_assigned(
+                opportunity_obj.assigned_to.values_list("id", flat=True),
+                opportunity_obj.org_id,
             )
 
             send_email_to_assigned_user.delay(
@@ -515,7 +517,10 @@ class OpportunityDetailView(APIView):
             assigned_to_list = list(
                 opportunity_object.assigned_to.all().values_list("id", flat=True)
             )
-            recipients = list(set(assigned_to_list) - set(previous_assigned_to_users))
+            recipients = not_self_assigned(
+                set(assigned_to_list) - set(previous_assigned_to_users),
+                request.profile.org_id,
+            )
             send_email_to_assigned_user.delay(
                 recipients,
                 opportunity_object.id,

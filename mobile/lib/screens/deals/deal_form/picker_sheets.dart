@@ -114,6 +114,9 @@ class _SearchablePickerSheet<T> extends StatefulWidget {
   final ScrollController scrollController;
   final String emptyMessage;
 
+  /// Offered above the list, for a row that is not there yet.
+  final Widget? action;
+
   const _SearchablePickerSheet({
     required this.title,
     required this.searchHint,
@@ -122,6 +125,7 @@ class _SearchablePickerSheet<T> extends StatefulWidget {
     required this.searchMatcher,
     required this.scrollController,
     required this.emptyMessage,
+    this.action,
   });
 
   @override
@@ -198,6 +202,7 @@ class _SearchablePickerSheetState<T> extends State<_SearchablePickerSheet<T>> {
           ),
         ),
         const SizedBox(height: 8),
+        ?widget.action,
         Expanded(
           child: _filteredItems.isEmpty
               ? Center(

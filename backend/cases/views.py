@@ -49,6 +49,7 @@ from cases.solution_serializers import SolutionSerializer
 from cases.tasks import send_email_to_assigned_user
 from cases.updates import notify_newly_assigned, update_case
 from common import recycle_bin
+from common.alerts import not_self_assigned
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.lookups import get_on_visible_record_or_404
@@ -426,7 +427,9 @@ class CaseListView(APIView, CappedLimitOffsetPagination):
                     self.request.profile,
                 )
 
-            recipients = list(cases_obj.assigned_to.all().values_list("id", flat=True))
+            recipients = not_self_assigned(
+                cases_obj.assigned_to.values_list("id", flat=True), cases_obj.org_id
+            )
             send_email_to_assigned_user.delay(
                 recipients,
                 cases_obj.id,

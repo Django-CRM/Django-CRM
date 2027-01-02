@@ -14,7 +14,7 @@ import json
 
 from django.db import transaction
 
-from common.alerts import assigned_by
+from common.alerts import assigned_by, not_self_assigned
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.models import Profile, Tags, Teams
 from common.validators import payload_id_list
@@ -107,7 +107,9 @@ def update_lead(request, lead, data):
         current_assigned_users = list(
             lead.assigned_to.all().values_list("id", flat=True)
         )
-        recipients = list(set(current_assigned_users) - set(previous_assigned_to_users))
+        recipients = not_self_assigned(
+            set(current_assigned_users) - set(previous_assigned_to_users), org.id
+        )
         if recipients:
             lead_id = lead.id
             org_id = str(org.id)

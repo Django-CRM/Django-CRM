@@ -75,7 +75,7 @@
       <div class="v2-auth-card">
         <div class="v2-auth-head">
           <h1>Sign in</h1>
-          <p>Welcome back. Choose how you'd like to continue.</p>
+          <p>Or start a free account the same way.</p>
         </div>
 
         {#if data.google_url || data.microsoft_url}
@@ -128,10 +128,19 @@
             <div>
               <b>Check your email.</b>
               <div style="font-weight:400;margin-top:2px">
-                We sent a sign-in link. It expires in 10 minutes.
+                We sent a sign-in link to <b style="overflow-wrap:anywhere">{email}</b>. It expires
+                in 10 minutes. If it is not there, look in spam.
               </div>
             </div>
           </div>
+          <button
+            type="button"
+            class="v2-btn v2-btn-block"
+            style="margin-top:11px"
+            onclick={() => (magicLinkSent = false)}
+          >
+            Use a different email or send again
+          </button>
         {:else}
           <form
             method="POST"
@@ -172,9 +181,11 @@
         {/if}
       </div>
 
-      <p class="v2-sub" style="text-align:center;margin:14px 0 0">
-        New here? Enter your email above to get started.
-      </p>
+      {#if !magicLinkSent}
+        <p class="v2-sub" style="text-align:center;margin:14px 0 0">
+          New here? Enter your email above to get started.
+        </p>
+      {/if}
 
       <div class="v2-auth-foot">
         <a href="https://bottlecrm.io/privacy-policy">Privacy</a>

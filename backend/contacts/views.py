@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 
 from cases.access import visible_cases_qs
 from common import recycle_bin
+from common.alerts import not_self_assigned
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.email_blocks import clear_bounce, contact_block, may_clear_bounce
@@ -276,7 +277,9 @@ class ContactsListView(APIView, CappedLimitOffsetPagination):
             )
             contact_obj.tags.add(*tag_objs)
 
-        recipients = list(contact_obj.assigned_to.all().values_list("id", flat=True))
+        recipients = not_self_assigned(
+            contact_obj.assigned_to.values_list("id", flat=True), contact_obj.org_id
+        )
         send_email_to_assigned_user.delay(
             recipients,
             contact_obj.id,

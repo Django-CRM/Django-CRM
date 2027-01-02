@@ -216,7 +216,7 @@ void main() {
       Future<void> switchToMore() async {
         await tester.tap(find.text('More'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Settings'));
+        await tester.tap(find.text('All screens and settings'));
         await tester.pumpAndSettle();
         expect(find.text('Organization settings'), findsOneWidget);
       }

@@ -18,6 +18,7 @@ import '../../widgets/forms/custom_fields_section.dart';
 import 'document_adjustments.dart';
 import 'invoice_format.dart';
 import 'line_item_sheet.dart';
+import '../../widgets/forms/quick_add.dart';
 
 /// Raise an estimate, blank or from a deal.
 ///
@@ -154,6 +155,21 @@ class _NewEstimateScreenState extends ConsumerState<NewEstimateScreen> {
     return [EntityLookup(id: deal.id, label: deal.title), ...deals];
   }
 
+  Future<void> _addAccount() async {
+    final account = await showNewAccountDialog(context);
+    if (account == null || !mounted) return;
+    setState(() => _accountId = account.id);
+  }
+
+  Future<void> _addContact(AccountLookup account) async {
+    final contact = await showNewContactDialog(context, account);
+    if (contact == null || !mounted) return;
+    setState(() {
+      _contactId = contact.id;
+      _dealContactIds = const [];
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final accounts = ref.watch(accountsLookupProvider).value ?? const [];
@@ -238,7 +254,8 @@ class _NewEstimateScreenState extends ConsumerState<NewEstimateScreen> {
                     ],
                     onChanged: (value) => setState(() => _accountId = value),
                   ),
-                  const SizedBox(height: 12),
+                  QuickAddButton(label: 'New account', onPressed: _addAccount),
+                  const SizedBox(height: 4),
                   DropdownButtonFormField<String>(
                     initialValue: contactId,
                     isExpanded: true,
@@ -268,6 +285,13 @@ class _NewEstimateScreenState extends ConsumerState<NewEstimateScreen> {
                             _dealContactIds = const [];
                           }),
                   ),
+                  if (accountId != null)
+                    QuickAddButton(
+                      label: 'New contact',
+                      onPressed: () => _addContact(
+                        accounts.firstWhere((a) => a.id == accountId),
+                      ),
+                    ),
                   if (dealsOn) ...[
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(

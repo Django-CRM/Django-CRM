@@ -91,6 +91,8 @@ void _showMoreSheet(
   showModalBottomSheet(
     context: context,
     backgroundColor: AppColors.surface,
+    isScrollControlled: true,
+    useSafeArea: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -163,40 +165,55 @@ class _MoreSheet extends ConsumerWidget {
               ),
             ),
           const Divider(height: 1),
-          if (tasksBehindMore(modules))
-            _SheetItem(
-              icon: LucideIcons.checkSquare,
-              label: 'Tasks',
-              onTap: () {
-                Navigator.pop(context);
-                goBranch(4);
-              },
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  if (tasksBehindMore(modules))
+                    _SheetItem(
+                      icon: LucideIcons.checkSquare,
+                      label: 'Tasks',
+                      onTap: () {
+                        Navigator.pop(context);
+                        goBranch(4);
+                      },
+                    ),
+                  for (final (icon, label, route) in [
+                    (LucideIcons.users, 'Contacts', AppRoutes.contacts),
+                    (LucideIcons.building2, 'Accounts', AppRoutes.accounts),
+                    if (modules?.isOn('invoices') ?? true)
+                      (LucideIcons.receipt, 'Invoices', AppRoutes.invoices),
+                    (LucideIcons.chartColumn, 'Reports', AppRoutes.reports),
+                  ])
+                    _SheetItem(
+                      icon: icon,
+                      label: label,
+                      onTap: () {
+                        final router = GoRouter.of(context);
+                        Navigator.pop(context);
+                        router.push(route);
+                      },
+                    ),
+                  _SheetItem(
+                    icon: LucideIcons.settings,
+                    label: 'All screens and settings',
+                    onTap: () {
+                      Navigator.pop(context);
+                      goBranch(_moreBranch);
+                    },
+                  ),
+                  _SheetItem(
+                    icon: LucideIcons.logOut,
+                    label: 'Sign out',
+                    destructive: true,
+                    onTap: () {
+                      Navigator.pop(context);
+                      onSignOut();
+                    },
+                  ),
+                ],
+              ),
             ),
-          _SheetItem(
-            icon: LucideIcons.chartColumn,
-            label: 'Reports',
-            onTap: () {
-              final router = GoRouter.of(context);
-              Navigator.pop(context);
-              router.push(AppRoutes.reports);
-            },
-          ),
-          _SheetItem(
-            icon: LucideIcons.settings,
-            label: 'Settings',
-            onTap: () {
-              Navigator.pop(context);
-              goBranch(_moreBranch);
-            },
-          ),
-          _SheetItem(
-            icon: LucideIcons.logOut,
-            label: 'Sign out',
-            destructive: true,
-            onTap: () {
-              Navigator.pop(context);
-              onSignOut();
-            },
           ),
           const SizedBox(height: 8),
         ],

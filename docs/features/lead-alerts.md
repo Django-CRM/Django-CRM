@@ -27,7 +27,7 @@ notifications, by email as before, and on an Android phone. Everything here is i
   lead became, since they own the relationship now, and to nobody on the old lead. It names and
   opens the contact. With nobody active on the contact, nobody is told, as for the
   enquired-again email; a converted lead whose contact cannot be found (it is matched by the
-  lead's email address) tells the lead's assignees as before. A web form's submission email for
+  lead's email address, or by phone number and name when the lead has no email) tells the lead's assignees as before. A web form's submission email for
   a converted lead goes the same way: to the contact's owners, besides the form's own notify list,
   and it opens the contact.
 - From 1.42.0, the enquired-again email and a web form's submission email also skip an owner whose

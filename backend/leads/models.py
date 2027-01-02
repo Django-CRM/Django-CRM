@@ -19,6 +19,7 @@ from common.utils import (
 )
 from common.validators import flexible_phone_validator
 from contacts.models import Contact
+from leads.workflow import conversion_needs
 
 # Cleanup notes:
 # - Removed 'created_from_site' flag (over-engineered)
@@ -258,9 +259,10 @@ class Lead(AssignableMixin, BaseModel, MarketingConsentModel):
         super().clean()
         errors = {}
 
-        # Email required for conversion (need contact info to create Contact)
-        if self.status == "converted" and not self.email:
-            errors["email"] = _("Email is required to convert lead")
+        if self.status == "converted" and (
+            missing := conversion_needs(self.email, self.phone)
+        ):
+            errors["email"] = missing
 
         if errors:
             raise ValidationError(errors)

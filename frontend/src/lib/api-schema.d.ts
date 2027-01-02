@@ -14608,12 +14608,14 @@ export interface components {
         /** @description Response-only: the new org, with the creator's membership facts. */
         OrgCreated: {
             /** Format: uuid */
-            readonly id: string;
+            id: string;
             name: string;
-            /** @description IANA timezone (e.g. America/New_York). Sets the org's day. */
+            default_currency: string;
+            currency_symbol: string;
+            default_country: string | null;
             timezone: string;
-            readonly role: components["schemas"]["ProfileRoleEnum"];
-            readonly is_organization_admin: boolean;
+            role: components["schemas"]["ProfileRoleEnum"];
+            is_organization_admin: boolean;
         };
         OrgListResponse: {
             error: boolean;

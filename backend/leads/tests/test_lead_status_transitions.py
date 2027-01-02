@@ -7,6 +7,8 @@ and both are covered here in both directions.
 
 import pytest
 
+from contacts.models import Contact
+from leads.intake import converted_contact
 from leads.models import Lead
 from opportunity.models import Opportunity
 
@@ -138,15 +140,60 @@ class TestConvertedIsIrreversible:
 
 
 @pytest.mark.django_db
-class TestConvertOverPatchRequiresEmail:
-    """`LeadCreateSerializer.__init__` flips `email.required = True` when the
-    incoming status is `converted`, but a partial serializer does not enforce
-    `required` on an absent key. `LeadDetailView.patch` once converted without
-    any check, so an email-less lead converted over PATCH and produced an
-    Account and an Opportunity with nobody attached. It now checks the email
-    the save would leave the lead with."""
+class TestConvertingNeedsAWayToReachThePerson:
+    """An email or a phone number, checked against what the save would leave
+    the lead with, so a conversion never ends with nobody attached."""
 
-    def test_patch_convert_without_email_is_rejected(self, admin_client, org_a):
+    def test_a_phone_number_is_enough(self, admin_client, org_a, admin_profile):
+        lead = _lead(org_a, email=None, phone="+919876543210")
+        lead.assigned_to.add(admin_profile)
+        # Same number, another person: a shared phone is not a match.
+        other = Contact.objects.create(
+            org=org_a, first_name="Bea", last_name="Byron", phone="+919876543210"
+        )
+
+        response = admin_client.patch(
+            _detail_url(lead.id),
+            {"status": "converted"},
+            content_type="application/json",
+        )
+
+        assert response.status_code == 200, response.content
+        contact = Contact.objects.get(pk=response.json()["contact_id"])
+        assert contact != other
+        assert (contact.first_name, contact.phone) == ("Ada", "+919876543210")
+        assert not contact.email
+        assert str(contact.account_id) == response.json()["account_id"]
+        assert list(contact.assigned_to.all()) == [admin_profile]
+        assert converted_contact(lead) == contact
+
+    def test_put_and_create_without_either_are_rejected(self, admin_client, org_a):
+        lead = _lead(org_a, email=None)
+        body = {"first_name": "Ada", "last_name": "L", "status": "converted"}
+        for answer in (
+            admin_client.put(
+                _detail_url(lead.id), body, content_type="application/json"
+            ),
+            admin_client.post(LEADS_URL, body, content_type="application/json"),
+        ):
+            assert answer.status_code == 400, answer.content
+            assert "phone" in str(answer.json()).lower()
+        lead.refresh_from_db()
+        assert lead.status != "converted"
+        assert Lead.objects.count() == 1
+
+    def test_taking_the_last_one_away_while_converting_is_rejected(
+        self, admin_client, org_a
+    ):
+        lead = _lead(org_a, email=None, phone="+919876543210")
+        response = admin_client.patch(
+            _detail_url(lead.id),
+            {"status": "converted", "phone": ""},
+            content_type="application/json",
+        )
+        assert response.status_code == 400
+
+    def test_patch_convert_without_either_is_rejected(self, admin_client, org_a):
         lead = _lead(org_a, email="")
 
         response = admin_client.patch(

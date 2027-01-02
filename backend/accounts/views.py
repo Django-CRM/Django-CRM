@@ -42,6 +42,7 @@ from cases.access import visible_cases_qs
 from cases.models import Case
 from cases.serializer import CaseSerializer, parent_access_context
 from cases.workflow import TERMINAL_STATUSES
+from common.alerts import not_self_assigned
 from common.custom_fields import custom_field_filter
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.email_blocks import blocked_reason
@@ -547,8 +548,9 @@ class AccountsListView(APIView, CappedLimitOffsetPagination):
                     request.profile,
                 )
 
-            recipients = list(
-                account_object.assigned_to.all().values_list("id", flat=True)
+            recipients = not_self_assigned(
+                account_object.assigned_to.values_list("id", flat=True),
+                account_object.org_id,
             )
             send_email_to_assigned_user.delay(
                 recipients,
@@ -677,7 +679,10 @@ class AccountDetailView(APIView):
             assigned_to_list = list(
                 account_object.assigned_to.all().values_list("id", flat=True)
             )
-            recipients = list(set(assigned_to_list) - set(previous_assigned_to_users))
+            recipients = not_self_assigned(
+                set(assigned_to_list) - set(previous_assigned_to_users),
+                request.profile.org_id,
+            )
             send_email_to_assigned_user.delay(
                 recipients,
                 account_object.id,

@@ -22,6 +22,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.db.models.functions import Lower
 from django.utils import timezone
 
@@ -402,11 +403,20 @@ def _enquiry(org, lead, data, when, lines=(), contact=None):
 
 
 def converted_contact(lead):
-    """The contact a converted lead became: conversion keys it by email."""
-    if not lead.email:
+    """The contact a converted lead became: conversion keys it by email, and
+    one made without an email kept the lead's name and number."""
+    if lead.email:
+        same = Q(email__iexact=lead.email)
+    elif lead.phone:
+        same = Q(
+            phone=lead.phone,
+            first_name=lead.first_name or "",
+            last_name=lead.last_name or "",
+        )
+    else:
         return None
     return (
-        Contact.objects.filter(org_id=lead.org_id, email__iexact=lead.email)
+        Contact.objects.filter(same, org_id=lead.org_id)
         .select_related("account")
         .order_by("-created_at")
         .first()

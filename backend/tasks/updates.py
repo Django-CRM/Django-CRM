@@ -16,6 +16,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from common import recycle_bin
+from common.alerts import not_self_assigned
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.models import Profile, Tags, Teams
 from common.validators import payload_id_list
@@ -45,7 +46,10 @@ def notify_newly_assigned(request, task, previous_assignee_ids=()):
     commits, as `cases.updates.notify_newly_assigned` explains.
     """
     current = set(task.assigned_to.values_list("id", flat=True))
-    recipients = sorted(str(pk) for pk in current - set(previous_assignee_ids))
+    recipients = sorted(
+        str(pk)
+        for pk in not_self_assigned(current - set(previous_assignee_ids), task.org_id)
+    )
     if not recipients:
         return
     task_id = str(task.id)

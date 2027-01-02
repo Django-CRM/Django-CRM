@@ -8,6 +8,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from common.alerts import not_self_assigned
 from common.models import Profile
 from common.pagination import CappedLimitOffsetPagination
 from common.permissions import HasOrgContext
@@ -99,7 +100,9 @@ def _set_card_assignees(card, org, ids):
         .filter(Q(id=board.owner_id) | Q(board_memberships__board=board))
         .distinct()
     )
-    added = set(card.assigned_to.values_list("id", flat=True)) - previous
+    added = not_self_assigned(
+        set(card.assigned_to.values_list("id", flat=True)) - previous, org.id
+    )
     if added:
         send_board_card_email_to_assigned_user.delay(
             sorted(str(pk) for pk in added), str(card.id), str(org.id)

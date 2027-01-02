@@ -147,6 +147,13 @@ def _current_assigner(org_id):
     return named
 
 
+def not_self_assigned(profile_ids, org_id):
+    """`profile_ids` without whoever is assigning them, for the emails, which
+    follow the rule above: nobody is told what they did themselves."""
+    assigner = _current_assigner(org_id)
+    return [pk for pk in profile_ids if assigner is None or str(pk) != str(assigner.pk)]
+
+
 def newly_assigned(record, action, reverse, pk_set):
     """`(who to tell, who assigned them)` for an `m2m_changed` on
     `record.assigned_to`, or `([], None)` when it put nobody on it."""

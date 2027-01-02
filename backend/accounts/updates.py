@@ -17,6 +17,7 @@ from accounts.serializer import AccountCreateSerializer
 from accounts.tasks import send_email_to_assigned_user
 from cases.models import Case
 from common import recycle_bin
+from common.alerts import not_self_assigned
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.models import Profile, Tags, Teams
 from common.module_deletes import delete_refusal
@@ -96,7 +97,7 @@ def update_account(request, account, data):
                 *Profile.objects.filter(id__in=assigned_ids, org=org, is_active=True)
             )
         current = account.assigned_to.values_list("id", flat=True)
-        recipients = list(set(current) - previous)
+        recipients = not_self_assigned(set(current) - previous, org.id)
         if recipients:
             account_id = account.id
             org_id = str(org.id)

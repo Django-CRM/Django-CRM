@@ -219,10 +219,13 @@ class KanbanColumn extends StatelessWidget {
           Row(
             children: [
               Text(
-                formatCompactMoney(
-                  bucket.total,
-                  symbol: bucket.currency.symbol,
-                ),
+                // An empty stage has no currency to show a zero in.
+                total == 0
+                    ? ''
+                    : formatCompactMoney(
+                        bucket.total,
+                        symbol: bucket.currency.symbol,
+                      ),
                 style: AppTypography.caption.copyWith(
                   color: AppColors.textSecondary,
                 ),

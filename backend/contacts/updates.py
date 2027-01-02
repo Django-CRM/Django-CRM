@@ -12,6 +12,7 @@ import json
 
 from django.db import transaction
 
+from common.alerts import not_self_assigned
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.models import Profile, Tags, Teams
 from common.validators import payload_id_list
@@ -30,7 +31,7 @@ def notify_newly_assigned(request, contact, previous_assignee_ids):
     explains.
     """
     current = set(contact.assigned_to.all().values_list("id", flat=True))
-    recipients = list(current - set(previous_assignee_ids))
+    recipients = not_self_assigned(current - set(previous_assignee_ids), contact.org_id)
     if not recipients:
         return
     contact_id = contact.id

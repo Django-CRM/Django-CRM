@@ -25,9 +25,8 @@ separate:
     and "recycled" exists precisely so a lead can come back. These are listed
     for the list/kanban split, not for validation.
 
-`EMAIL_REQUIRED_STATUSES`: statuses that cannot be set without an email
-    address, because conversion has to create a Contact somebody can reach.
-    Also enforced in `Lead.clean()`.
+`conversion_needs`: a lead becomes a Contact somebody can reach, so it needs an
+    email address or a phone number first.
 """
 
 # Cannot be entered twice, and cannot be left.
@@ -36,5 +35,11 @@ IRREVERSIBLE_STATUSES = {"converted"}
 # Out of the working list, but reversible.
 CLOSING_STATUSES = {"closed"}
 
-# Status that requires email
-EMAIL_REQUIRED_STATUSES = {"converted"}
+
+def conversion_needs(email, phone):
+    """What is missing before a lead with these can be converted, or None."""
+    if (email or "").strip() or (phone or "").strip():
+        return None
+    return (
+        "Add an email address or a phone number first. The contact is created from it."
+    )

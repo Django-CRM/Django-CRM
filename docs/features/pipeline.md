@@ -20,7 +20,7 @@ The models are in `backend/opportunity/models.py` (`Opportunity`, `DealPipeline`
 | Field | Notes |
 | --- | --- |
 | `name` | Required, and unique in the org, ignoring case |
-| `account` | The company the deal is with. You can only pick an account you can open |
+| `account` | The company the deal is with. You can only pick an account you can open, or add one with **New account** under the picker |
 | `pipeline`, `stage` | Where the deal is. A new deal starts in the default pipeline, on its first open stage, unless you choose otherwise |
 | `amount` | What the deal is worth, 0 or more. Worked out from the [line items](#line-items) when there are any |
 | `currency` | The deal's currency. A deal with none counts in the org's default currency in the totals |

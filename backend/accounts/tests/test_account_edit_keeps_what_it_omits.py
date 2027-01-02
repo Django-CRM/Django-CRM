@@ -236,21 +236,21 @@ class TestPatchAnnouncesNewAssignees:
         mail,
         admin_client,
         world,
-        admin_profile,
         user_profile,
+        admin_profile,
         django_capture_on_commit_callbacks,
     ):
         account = world["account"]
-        account.assigned_to.add(user_profile)
+        account.assigned_to.add(admin_profile)
         with django_capture_on_commit_callbacks(execute=True):
             response = admin_client.patch(
                 _url(account),
-                {"assigned_to": [str(user_profile.id), str(admin_profile.id)]},
+                {"assigned_to": [str(admin_profile.id), str(user_profile.id)]},
                 format="json",
             )
         assert response.status_code == 200, response.content
         mail.assert_called_once()
-        assert mail.call_args[0][0] == [admin_profile.id]
+        assert mail.call_args[0][0] == [user_profile.id]
 
     @patch("accounts.views.send_email_to_assigned_user.delay")
     def test_nobody_is_emailed_when_nobody_is_new(

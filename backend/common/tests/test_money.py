@@ -3,7 +3,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from common.money import currency_block, org_currency
+from common.money import (
+    _COUNTRY_CURRENCY,
+    currency_block,
+    currency_for_timezone,
+    org_currency,
+)
+from common.utils import CURRENCY_CODES
 
 
 def test_currency_block_empty_groups():
@@ -59,3 +65,27 @@ def test_currency_block_treats_missing_fields_as_zero():
 )
 def test_org_currency(default_currency, expected):
     assert org_currency(SimpleNamespace(default_currency=default_currency)) == expected
+
+
+@pytest.mark.parametrize(
+    ("zone", "expected"),
+    [
+        ("Asia/Kolkata", "INR"),
+        ("Asia/Calcutta", "INR"),
+        ("Europe/London", "GBP"),
+        ("Europe/Berlin", "EUR"),
+        ("Australia/Perth", "AUD"),
+        ("America/Sao_Paulo", "BRL"),
+        # An alias of Europe/Berlin in the tz database, and no euro.
+        ("Europe/Oslo", "USD"),
+        ("America/New_York", "USD"),
+        ("UTC", "USD"),
+        ("nonsense", "USD"),
+    ],
+)
+def test_a_new_org_starts_in_the_currency_where_it_is(zone, expected):
+    assert currency_for_timezone(zone) == expected
+
+
+def test_every_starting_currency_is_one_the_app_offers():
+    assert set(_COUNTRY_CURRENCY.values()) <= {code for code, _ in CURRENCY_CODES}

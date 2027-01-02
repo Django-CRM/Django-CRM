@@ -104,7 +104,7 @@ def send_email_to_assigned_user(recipients, account_id, org_id):
             context["user"] = profile.user
             context["account"] = account
             context["created_by"] = created_by
-            subject = "Assigned a account for you."
+            subject = "Assigned an account for you."
             html_content = render_to_string(
                 "assigned_to/account_assigned.html", context=context
             )

@@ -915,20 +915,20 @@ class TestContactCreateM2MHandling:
 
     @patch("contacts.views.send_email_to_assigned_user.delay")
     def test_create_contact_email_notification(
-        self, mock_email, admin_client, admin_profile, org_a
+        self, mock_email, admin_client, user_profile, org_a
     ):
         """Email notification is sent on create (lines 201-206)."""
         payload = {
             "first_name": "EmailNotify",
             "last_name": "Contact",
             "email": "emailnotifyc@example.com",
-            "assigned_to": [str(admin_profile.id)],
+            "assigned_to": [str(user_profile.id)],
         }
         response = admin_client.post(CONTACTS_LIST_URL, payload, format="json")
         assert response.status_code == status.HTTP_200_OK
         mock_email.assert_called_once()
         call_args = mock_email.call_args
-        assert admin_profile.id in call_args[0][0]
+        assert user_profile.id in call_args[0][0]
 
     @patch("contacts.views.send_email_to_assigned_user.delay")
     def test_create_contact_with_attachment(self, mock_email, admin_client, org_a):

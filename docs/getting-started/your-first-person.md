@@ -1,5 +1,9 @@
 # Your first person
 
+An organization created in the app starts with the time zone of the browser or phone, and with the
+currency of that country when the app offers it (US dollars otherwise). Both can be changed in
+Settings.
+
 A new organization opens on **Add your first person**, on the web and in the phone app. Until the
 organization has a record, the home page shows a card that leads back to the same screen.
 

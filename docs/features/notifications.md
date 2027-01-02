@@ -34,6 +34,8 @@ The two ticket deadline notifications are new in 1.67.0.
   nobody in the app. The assignment emails for a bulk edit still go.
 - Someone who cannot sign in is not told about an assignment.
 - Cards on a task board send an email when assigned, and no notification.
+- From 1.83.0, the assignment emails follow the same rule as the notifications: you are not emailed
+  about a record you put on yourself. An automation rule still emails everyone it assigns.
 
 ## Choosing what reaches your phone
 

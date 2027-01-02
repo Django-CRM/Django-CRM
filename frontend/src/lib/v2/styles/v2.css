@@ -2304,7 +2304,7 @@ a.v2-stat:hover {
   max-width: 430px;
   margin: 0 auto;
   text-align: center;
-  padding: 40px 0;
+  padding: 40px 16px;
 }
 .v2-state-icon {
   width: 38px;

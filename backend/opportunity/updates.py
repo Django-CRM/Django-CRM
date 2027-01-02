@@ -12,6 +12,7 @@ import json
 
 from django.db import transaction
 
+from common.alerts import not_self_assigned
 from common.custom_fields import validate_payload as validate_custom_fields_payload
 from common.models import Profile, Tags, Teams
 from common.validators import payload_id_list
@@ -89,7 +90,7 @@ def update_deal(request, deal, data):
                 *Profile.objects.filter(id__in=assigned_ids, org=org, is_active=True)
             )
         current = deal.assigned_to.values_list("id", flat=True)
-        recipients = list(set(current) - previous)
+        recipients = not_self_assigned(set(current) - previous, org.id)
         if recipients:
             deal_id = deal.id
             org_id = str(org.id)

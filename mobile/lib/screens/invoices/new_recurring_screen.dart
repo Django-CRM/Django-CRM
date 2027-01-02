@@ -18,6 +18,7 @@ import '../../widgets/forms/custom_fields_section.dart';
 import 'document_adjustments.dart';
 import 'invoice_format.dart';
 import 'line_item_sheet.dart';
+import '../../widgets/forms/quick_add.dart';
 
 /// Set up a billing schedule.
 ///
@@ -183,6 +184,25 @@ class _NewRecurringScreenState extends ConsumerState<NewRecurringScreen> {
     );
   }
 
+  Future<void> _addAccount() async {
+    final account = await showNewAccountDialog(context);
+    if (account == null || !mounted) return;
+    setState(() {
+      _accountId = account.id;
+      _contactId = null;
+    });
+  }
+
+  Future<void> _addContact() async {
+    final account = (ref.read(accountsLookupProvider).value ?? const [])
+        .where((a) => a.id == _accountId)
+        .firstOrNull;
+    if (account == null) return;
+    final contact = await showNewContactDialog(context, account);
+    if (contact == null || !mounted) return;
+    setState(() => _contactId = contact.id);
+  }
+
   Widget _who(
     AsyncValue<List<AccountLookup>> accounts,
     AsyncValue<List<ContactLookup>> contacts,
@@ -212,7 +232,8 @@ class _NewRecurringScreenState extends ConsumerState<NewRecurringScreen> {
           }
         }),
       ),
-      const SizedBox(height: 12),
+      QuickAddButton(label: 'New account', onPressed: _addAccount),
+      const SizedBox(height: 4),
       DropdownButtonFormField<String>(
         initialValue: _contactId,
         isExpanded: true,
@@ -237,6 +258,8 @@ class _NewRecurringScreenState extends ConsumerState<NewRecurringScreen> {
             ? null
             : (value) => setState(() => _contactId = value),
       ),
+      if (_accountId != null)
+        QuickAddButton(label: 'New contact', onPressed: _addContact),
       const SizedBox(height: 12),
       TextField(
         controller: _title,

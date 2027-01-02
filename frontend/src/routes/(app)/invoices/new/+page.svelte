@@ -35,6 +35,7 @@
    */
   import { enhance } from '#lib/enhance.js';
   import { untrack } from 'svelte';
+  import QuickAdd from '#lib/v2/components/QuickAdd.svelte';
   import RecordFieldInputs from '#lib/v2/components/RecordFieldInputs.svelte';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import SectionTabs from '#lib/v2/components/SectionTabs.svelte';
@@ -100,6 +101,11 @@
 
   let items = $state([blankLine()]);
 
+  /* Made from this form, offered beside the loaded ones. */
+  let addedAccounts = $state<(typeof data.accounts)[number][]>([]);
+  let addedContacts = $state<(typeof data.contacts)[number][]>([]);
+  let accounts = $derived([...addedAccounts, ...data.accounts]);
+
   /**
    * Contacts whose primary account is this account, plus contacts with no
    * account (they attach to anyone). The server enforces the same rule. A
@@ -107,7 +113,7 @@
    * form from proposing a pairing the API will refuse.
    */
   let contactOptions = $derived(
-    data.contacts.filter((c) => !c.account_id || c.account_id === accountId)
+    [...addedContacts, ...data.contacts].filter((c) => !c.account_id || c.account_id === accountId)
   );
 
   /* Per-line totals and the ladder, shared with the estimate builder. */
@@ -238,27 +244,51 @@
           <div class="v2-label" style="margin-bottom:12px">Who and when</div>
 
           <div class="grid2">
-            <label class="f">
-              <span>Account</span>
-              <select bind:value={accountId} onchange={() => (contactId = '')}>
-                <option value="">Choose an account</option>
-                {#each data.accounts as a (a.id)}
-                  <option value={a.id}>{a.name}</option>
-                {/each}
-              </select>
-            </label>
+            <div>
+              <label class="f">
+                <span>Account</span>
+                <select bind:value={accountId} onchange={() => (contactId = '')}>
+                  <option value="">Choose an account</option>
+                  {#each accounts as a (a.id)}
+                    <option value={a.id}>{a.name}</option>
+                  {/each}
+                </select>
+              </label>
+              <QuickAdd
+                kind="account"
+                onadded={(row) => {
+                  addedAccounts.push(row);
+                  accountId = row.id;
+                  contactId = '';
+                }}
+              />
+            </div>
 
-            <label class="f">
-              <span>Contact</span>
-              <select bind:value={contactId} disabled={!accountId}>
-                <option value="">{accountId ? 'Choose a contact' : 'Pick an account first'}</option>
-                {#each contactOptions as c (c.id)}
-                  <option value={c.id}>
-                    {c.name}{c.account_name ? ` · ${c.account_name}` : ''}
+            <div>
+              <label class="f">
+                <span>Contact</span>
+                <select bind:value={contactId} disabled={!accountId}>
+                  <option value="">
+                    {accountId ? 'Choose a contact' : 'Pick an account first'}
                   </option>
-                {/each}
-              </select>
-            </label>
+                  {#each contactOptions as c (c.id)}
+                    <option value={c.id}>
+                      {c.name}{c.account_name ? ` · ${c.account_name}` : ''}
+                    </option>
+                  {/each}
+                </select>
+              </label>
+              {#if accountId}
+                <QuickAdd
+                  kind="contact"
+                  account={accountId}
+                  onadded={(row) => {
+                    addedContacts.push({ ...row, account_id: accountId, account_name: '' });
+                    contactId = row.id;
+                  }}
+                />
+              {/if}
+            </div>
 
             <label class="f">
               <span>Title</span>

@@ -685,7 +685,12 @@ class TestOrgTimezone:
         )
 
         assert response.status_code == status.HTTP_201_CREATED
-        assert Org.objects.get(name="Berlin Org").timezone == "Europe/Berlin"
+        org = Org.objects.get(name="Berlin Org")
+        assert org.timezone == "Europe/Berlin"
+        assert org.default_currency == "EUR"
+        # The phone keeps this answer as the org it is in.
+        answer = response.json()["org"]
+        assert (answer["default_currency"], answer["currency_symbol"]) == ("EUR", "€")
 
     def test_creating_an_org_without_one_gets_utc(self, admin_client):
         """The compatibility case: an older client sends only a name."""
@@ -694,7 +699,8 @@ class TestOrgTimezone:
         )
 
         assert response.status_code == status.HTTP_201_CREATED
-        assert Org.objects.get(name="Quiet Org").timezone == "UTC"
+        org = Org.objects.get(name="Quiet Org")
+        assert (org.timezone, org.default_currency) == ("UTC", "USD")
 
     def test_a_timezone_that_is_not_a_zone_is_refused(self, admin_client):
         """A clean 400 rather than a 500 from the database or a silent accept

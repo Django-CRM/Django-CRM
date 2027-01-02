@@ -45,6 +45,10 @@ class AccountsLookupNotifier extends AsyncNotifier<List<AccountLookup>> {
   @override
   Future<List<AccountLookup>> build() => _fetch();
 
+  /// Offers one just made, which a fresh fetch may cut off past its limit.
+  void add(AccountLookup row) =>
+      state = AsyncValue.data([row, ...?state.value]);
+
   Future<void> refresh() async {
     state = const AsyncValue.loading();
     await loadState(_fetch);
@@ -75,6 +79,9 @@ final accountsLookupProvider =
 class ContactsLookupNotifier extends AsyncNotifier<List<ContactLookup>> {
   @override
   Future<List<ContactLookup>> build() => _fetch();
+
+  void add(ContactLookup row) =>
+      state = AsyncValue.data([row, ...?state.value]);
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
