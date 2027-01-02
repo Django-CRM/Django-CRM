@@ -56,6 +56,11 @@ class AuthService {
   /// look like a sign-out that never happened.
   bool get _offlineSession => _refreshUnreachable && !_isExpired(_refreshToken);
   bool _refreshUnreachable = false;
+
+  /// MSAL keeps its own stored account on the device, separate from our
+  /// session. Remember that this session used it so sign-out clears it
+  /// even in a build whose client ID define is absent (tests).
+  bool _microsoftSignInAttempted = false;
   AuthUser? get currentUser => _currentUser;
   List<Organization>? get organizations => _organizations;
   Organization? get selectedOrganization => _selectedOrganization;
@@ -204,6 +209,33 @@ class AuthService {
     }
   }
 
+  Future<SingleAccountPca> _createMicrosoftPca() {
+    return SingleAccountPca.create(
+      clientId: ApiConfig.microsoftClientId,
+      androidConfig: AndroidConfig(
+        configFilePath: 'assets/msal_config.json',
+        redirectUri: ApiConfig.microsoftAndroidRedirectUri,
+      ),
+      appleConfig: AppleConfig(authorityType: AuthorityType.aad),
+    );
+  }
+
+  /// Clear the account MSAL stored on this device.
+  ///
+  /// Single-account mode refuses `acquireToken` while an account is
+  /// still stored (`CURRENT_ACCOUNT_MISMATCH`), so a second Microsoft
+  /// sign-in fails unless the stored account is cleared first. Our own
+  /// session does not need it: the backend session is what signs the
+  /// user in here. Failures are swallowed: clearing is housekeeping,
+  /// and sign-out must still complete if MSAL cannot be reached.
+  Future<void> _clearMicrosoftAccount([SingleAccountPca? pca]) async {
+    try {
+      await (pca ?? await _createMicrosoftPca()).signOut();
+    } catch (e) {
+      debugPrint('AuthService: clearing Microsoft account failed: $e');
+    }
+  }
+
   /// Sign in with Microsoft using MSAL, Microsoft's mobile library.
   ///
   /// MSAL opens the system browser (or the Authenticator app) and hands
@@ -212,17 +244,12 @@ class AuthService {
   /// build has a client ID and the server reports Microsoft configured.
   Future<bool> signInWithMicrosoft() async {
     _deactivated = null;
+    _microsoftSignInAttempted = true;
     try {
       debugPrint('AuthService: Initiating Microsoft Sign-In...');
 
-      final pca = await SingleAccountPca.create(
-        clientId: ApiConfig.microsoftClientId,
-        androidConfig: AndroidConfig(
-          configFilePath: 'assets/msal_config.json',
-          redirectUri: ApiConfig.microsoftAndroidRedirectUri,
-        ),
-        appleConfig: AppleConfig(authorityType: AuthorityType.aad),
-      );
+      final pca = await _createMicrosoftPca();
+      await _clearMicrosoftAccount(pca);
 
       // User.Read is the delegated permission an Entra app registration
       // carries by default; the ID token MSAL returns alongside is what
@@ -697,6 +724,12 @@ class AuthService {
       // the same app session (no path re-registers it).
       await _clearStorage();
       await CrashReporting.clear();
+      // MSAL's stored account must not outlive our session either, or
+      // the next Microsoft sign-in on this phone is refused. Only
+      // builds carrying a client ID ever store one.
+      if (ApiConfig.microsoftClientId.isNotEmpty || _microsoftSignInAttempted) {
+        await _clearMicrosoftAccount();
+      }
     } finally {
       // Always lifts the guard, so a sign-out that throws midway cannot leave
       // registration off for the rest of the session.
