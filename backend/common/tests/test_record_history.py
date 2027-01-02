@@ -462,3 +462,73 @@ def test_a_token_needs_the_records_scope_too(
 ):
     raw, _ = PersonalAccessToken.generate(admin_profile, "Sync", scopes)
     assert _token_client(raw).get(_url("lead", lead)).status_code == status
+
+
+# -------------------------------------------------- links the reader may not open
+
+
+@pytest.fixture
+def linked_ticket(org_a, admin_client, user_profile):
+    """The member's ticket, put under one they may not open, with a contact of
+    theirs and one of somebody else's."""
+    ticket = Case.objects.create(org=org_a, name="Child", status="New", priority="Low")
+    ticket.assigned_to.add(user_profile)
+    parent = Case.objects.create(org=org_a, name="Secret", status="New", priority="Low")
+    mine = Contact.objects.create(org=org_a, first_name="Mina", last_name="M")
+    mine.assigned_to.add(user_profile)
+    other = Contact.objects.create(org=org_a, first_name="Otto", last_name="O")
+    RecordChange.objects.all().delete()
+    response = admin_client.patch(
+        f"/api/cases/{ticket.pk}/",
+        {"parent": str(parent.pk), "contacts": [str(mine.pk), str(other.pk)]},
+        format="json",
+    )
+    assert response.status_code == 200, response.data
+    return ticket, parent
+
+
+def _read(client, ticket):
+    return {
+        change["field"]: change
+        for row in client.get(_url("ticket", ticket)).json()["results"]
+        for change in row["changes"]
+    }
+
+
+def test_a_link_names_only_what_the_reader_may_open(
+    linked_ticket, admin_client, user_client, user_profile
+):
+    ticket, parent = linked_ticket
+    seen = _read(user_client, ticket)
+    assert seen["parent"]["new"] == "A record you cannot open"
+    assert seen["parent"]["old"] is None
+    assert seen["contacts"]["new"] == ["Mina M", "A record you cannot open"]
+    assert set(seen["parent"]) == {"field", "label", "type", "old", "new"}
+
+    seen = _read(admin_client, ticket)
+    assert seen["parent"]["new"] == "Secret"
+    assert seen["contacts"]["new"] == ["Mina M", "Otto O"]
+
+    parent.assigned_to.add(user_profile)
+    assert _read(user_client, ticket)["parent"]["new"] == "Secret"
+
+
+def test_a_change_from_before_ids_were_kept_names_links_to_admins_only(
+    linked_ticket, admin_client, user_client
+):
+    ticket, _parent = linked_ticket
+    for row in RecordChange.objects.all():
+        row.changes = {
+            name: {"old": change["old"], "new": change["new"]}
+            for name, change in row.changes.items()
+        }
+        row.save()
+    assert _read(user_client, ticket)["parent"]["new"] == "A record you cannot open"
+    assert _read(admin_client, ticket)["parent"]["new"] == "Secret"
+
+
+def test_people_and_tags_stay_named_for_a_member(lead, admin_client, user_client):
+    tag = Tags.objects.create(org=lead.org, name="Hot", slug="hot")
+    admin_client.patch(f"/api/leads/{lead.pk}/", {"tags": [str(tag.pk)]}, format="json")
+    (row,) = user_client.get(_url("lead", lead)).json()["results"]
+    assert row["changes"][0]["new"] == ["Hot"]

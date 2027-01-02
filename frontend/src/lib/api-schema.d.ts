@@ -330,7 +330,8 @@ export interface paths {
         };
         /**
          * @description Who changed which field, newest first. Whoever may open the record may
-         *     read it. A link to a record of an off module is left out.
+         *     read it. A link to a record of an off module is left out, and one to a
+         *     record the reader may not open goes without its name.
          */
         get: operations["activities_history_list"];
         put?: never;

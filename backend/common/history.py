@@ -438,6 +438,7 @@ def _shown(moved):
                 name: {
                     "old": _value(entry, name, old, names, entry.columns),
                     "new": _value(entry, name, new, names, row),
+                    **_link_ids(entry.model, name, old, new, names),
                 }
                 for name, (old, new) in changes.items()
             },
@@ -463,6 +464,31 @@ def _name(row):
     if row._meta.label == "common.Profile":
         return row.user.name or row.user.email
     return get_entity_name(row)
+
+
+def linked_object(model, name):
+    """The registry entry of the records a field links to, or None for a plain
+    field and for people, teams, tags and pipelines, which the org shares."""
+    from common.object_registry import BUILT_IN
+
+    target = None if name.startswith(CUSTOM) else _target(model, name)
+    return target and next(
+        (entry for entry in BUILT_IN if entry.model_label == target._meta.label), None
+    )
+
+
+def _link_ids(model, name, old, new, names):
+    """The ids behind a link's names, in their order, so that a reader gets the
+    names of only the records they may open."""
+    if linked_object(model, name) is None:
+        return {}
+    known = names[_target(model, name)]
+
+    def ids(value):
+        rows = value if isinstance(value, list) else [value] if value else []
+        return [str(pk) for pk in sorted(rows, key=lambda pk: known.get(pk, "Deleted"))]
+
+    return {"old_ids": ids(old), "new_ids": ids(new)}
 
 
 def _value(entry, name, value, names, row):

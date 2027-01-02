@@ -64,5 +64,7 @@ stages and choices are written by name, as they were called at the time.
 
 Whoever may open the record may read its history. Everyone else gets the same `404` as for a record
 that does not exist, and so does anyone when the record's module is off. A changed link to a record
-of a switched-off module is left out. A scoped token needs `activities:read` and the record's own
+of a switched-off module is left out. From 1.83.1, a linked record the reader may not open reads
+`A record you cannot open` in place of its name. Changes written by earlier releases did not keep which
+record it was, so for those only admins see the names of linked records. A scoped token needs `activities:read` and the record's own
 read scope, such as `leads:read`; without either it gets a `403`.
